@@ -25,9 +25,17 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
+            'username' => fake()->unique()->userName(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'phone' => fake()->phoneNumber(),
+            'avatar' => null,
+            'gender' => fake()->randomElement(['male', 'female']),
+            'address' => fake()->address(),
+            'calendar_connected' => false,
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'active',
             'remember_token' => Str::random(10),
         ];
     }
@@ -39,6 +47,30 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Indicate that the user is suspended.
+     */
+    public function suspended(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => 'suspended',
+            'suspended_at' => now(),
+            'suspension_reason' => 'Account suspended for violation.',
+        ]);
+    }
+
+    /**
+     * Indicate that the user is banned.
+     */
+    public function banned(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => 'banned',
+            'banned_at' => now(),
+            'banned_reason' => 'Account permanently banned.',
         ]);
     }
 }
