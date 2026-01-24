@@ -25,9 +25,7 @@ class RegisterUserRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:100', 'unique:users', 'regex:/^[a-zA-Z0-9_]+$/'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }
@@ -39,7 +37,6 @@ class RegisterUserRequest extends FormRequest
     {
         $this->merge([
             'email' => strtolower(trim($this->email)),
-            'username' => strtolower(trim($this->username)),
             'name' => strip_tags($this->name),
         ]);
     }

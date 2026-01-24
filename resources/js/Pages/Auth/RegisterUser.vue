@@ -8,9 +8,7 @@ import { Head, Link, useForm } from "@inertiajs/vue3";
 
 const form = useForm({
     name: "",
-    username: "",
     email: "",
-    phone: "",
     password: "",
     password_confirmation: "",
 });
@@ -69,19 +67,6 @@ const submit = () => {
             </div>
 
             <div>
-                <InputLabel for="username" value="Username" />
-                <TextInput
-                    id="username"
-                    type="text"
-                    class="mt-1 block w-full"
-                    v-model="form.username"
-                    required
-                    placeholder="contoh: johndoe"
-                />
-                <InputError class="mt-2" :message="form.errors.username" />
-            </div>
-
-            <div>
                 <InputLabel for="email" value="Email" />
                 <TextInput
                     id="email"
@@ -91,18 +76,6 @@ const submit = () => {
                     required
                 />
                 <InputError class="mt-2" :message="form.errors.email" />
-            </div>
-
-            <div>
-                <InputLabel for="phone" value="No. Telepon (opsional)" />
-                <TextInput
-                    id="phone"
-                    type="tel"
-                    class="mt-1 block w-full"
-                    v-model="form.phone"
-                    placeholder="08xxxxxxxxxx"
-                />
-                <InputError class="mt-2" :message="form.errors.phone" />
             </div>
 
             <div>
