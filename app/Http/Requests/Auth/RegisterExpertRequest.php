@@ -26,12 +26,11 @@ class RegisterExpertRequest extends FormRequest
         return [
             // User fields
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:100', 'unique:users', 'regex:/^[a-zA-Z0-9_]+$/'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'phone' => ['required', 'string', 'max:20'],
             'password' => ['required', 'confirmed', Password::defaults()],
 
             // Expert fields
+            'phone' => ['nullable', 'string', 'max:20'],
             'bio' => ['required', 'string', 'max:1000'],
             'hourly_rate' => ['required', 'numeric', 'min:0'],
             'years_of_experience' => ['required', 'integer', 'min:0', 'max:50'],
@@ -48,7 +47,6 @@ class RegisterExpertRequest extends FormRequest
     {
         $this->merge([
             'email' => strtolower(trim($this->email)),
-            'username' => strtolower(trim($this->username)),
             'name' => strip_tags($this->name),
             'bio' => strip_tags($this->bio),
             'education' => strip_tags($this->education),

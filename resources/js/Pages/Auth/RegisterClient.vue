@@ -10,14 +10,12 @@ import { ref } from "vue";
 const step = ref(1);
 
 const form = useForm({
-    // User fields
+    // User fields (Step 1)
     name: "",
-    username: "",
     email: "",
-    phone: "",
     password: "",
     password_confirmation: "",
-    // Company fields
+    // Company fields (Step 2)
     company_name: "",
     company_type: "",
     company_website: "",
@@ -113,18 +111,6 @@ const submit = () => {
                 </div>
 
                 <div>
-                    <InputLabel for="username" value="Username" />
-                    <TextInput
-                        id="username"
-                        type="text"
-                        class="mt-1 block w-full"
-                        v-model="form.username"
-                        required
-                    />
-                    <InputError class="mt-2" :message="form.errors.username" />
-                </div>
-
-                <div>
                     <InputLabel for="email" value="Email" />
                     <TextInput
                         id="email"
@@ -134,17 +120,6 @@ const submit = () => {
                         required
                     />
                     <InputError class="mt-2" :message="form.errors.email" />
-                </div>
-
-                <div>
-                    <InputLabel for="phone" value="No. Telepon" />
-                    <TextInput
-                        id="phone"
-                        type="tel"
-                        class="mt-1 block w-full"
-                        v-model="form.phone"
-                    />
-                    <InputError class="mt-2" :message="form.errors.phone" />
                 </div>
 
                 <div>

@@ -24,9 +24,9 @@ class RegisterClient
             // Create user
             $user = User::create([
                 'name' => $data['name'],
-                'username' => $data['username'],
+                'username' => $this->generateUsername($data['email']),
                 'email' => $data['email'],
-                'phone' => $data['phone'] ?? null,
+                'phone' => null,
                 'password' => Hash::make($data['password']),
                 'timezone' => 'Asia/Jakarta',
                 'status' => 'active',
@@ -76,5 +76,25 @@ class RegisterClient
 
             return $user;
         });
+    }
+
+    /**
+     * Generate unique username from email.
+     */
+    private function generateUsername(string $email): string
+    {
+        $base = Str::before($email, '@');
+        $base = preg_replace('/[^a-zA-Z0-9_]/', '', $base);
+        $base = strtolower($base);
+
+        $username = $base;
+        $counter = 1;
+
+        while (User::where('username', $username)->exists()) {
+            $username = $base . $counter;
+            $counter++;
+        }
+
+        return $username;
     }
 }

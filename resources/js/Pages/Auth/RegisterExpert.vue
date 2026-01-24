@@ -5,7 +5,7 @@ import InputLabel from "@/Components/InputLabel.vue";
 import PrimaryButton from "@/Components/PrimaryButton.vue";
 import TextInput from "@/Components/TextInput.vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
-import { ref, computed } from "vue";
+import { ref } from "vue";
 
 interface Skill {
     id: number;
@@ -31,14 +31,13 @@ const props = defineProps<{
 const step = ref(1);
 
 const form = useForm({
-    // User fields
+    // User fields (Step 1)
     name: "",
-    username: "",
     email: "",
-    phone: "",
     password: "",
     password_confirmation: "",
-    // Expert fields
+    // Expert fields (Step 2)
+    phone: "",
     bio: "",
     hourly_rate: "",
     years_of_experience: "",
@@ -145,18 +144,6 @@ const formatCurrency = (value: string) => {
                 </div>
 
                 <div>
-                    <InputLabel for="username" value="Username" />
-                    <TextInput
-                        id="username"
-                        type="text"
-                        class="mt-1 block w-full"
-                        v-model="form.username"
-                        required
-                    />
-                    <InputError class="mt-2" :message="form.errors.username" />
-                </div>
-
-                <div>
                     <InputLabel for="email" value="Email" />
                     <TextInput
                         id="email"
@@ -166,18 +153,6 @@ const formatCurrency = (value: string) => {
                         required
                     />
                     <InputError class="mt-2" :message="form.errors.email" />
-                </div>
-
-                <div>
-                    <InputLabel for="phone" value="No. Telepon" />
-                    <TextInput
-                        id="phone"
-                        type="tel"
-                        class="mt-1 block w-full"
-                        v-model="form.phone"
-                        required
-                    />
-                    <InputError class="mt-2" :message="form.errors.phone" />
                 </div>
 
                 <div>
@@ -278,6 +253,18 @@ const formatCurrency = (value: string) => {
                             :message="form.errors.years_of_experience"
                         />
                     </div>
+                </div>
+
+                <div>
+                    <InputLabel for="phone" value="No. Telepon (opsional)" />
+                    <TextInput
+                        id="phone"
+                        type="tel"
+                        class="mt-1 block w-full"
+                        v-model="form.phone"
+                        placeholder="08xxxxxxxxxx"
+                    />
+                    <InputError class="mt-2" :message="form.errors.phone" />
                 </div>
 
                 <div>

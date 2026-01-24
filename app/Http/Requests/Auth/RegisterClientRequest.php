@@ -28,9 +28,7 @@ class RegisterClientRequest extends FormRequest
         return [
             // User fields
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:100', 'unique:users', 'regex:/^[a-zA-Z0-9_]+$/'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'phone' => ['nullable', 'string', 'max:20'],
             'password' => ['required', 'confirmed', Password::defaults()],
 
             // Client/Company fields
@@ -48,7 +46,6 @@ class RegisterClientRequest extends FormRequest
     {
         $this->merge([
             'email' => strtolower(trim($this->email)),
-            'username' => strtolower(trim($this->username)),
             'name' => strip_tags($this->name),
             'company_name' => strip_tags($this->company_name),
             'company_about' => strip_tags($this->company_about),
