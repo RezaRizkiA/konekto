@@ -36,6 +36,10 @@ class RegisterClientRequest extends FormRequest
             'company_type' => ['required', Rule::enum(ClientType::class)],
             'company_website' => ['nullable', 'url', 'max:255'],
             'company_about' => ['nullable', 'string', 'max:1000'],
+
+            // Skills needed (optional)
+            'skill_ids' => ['nullable', 'array'],
+            'skill_ids.*' => ['exists:skills,id'],
         ];
     }
 

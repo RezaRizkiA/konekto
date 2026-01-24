@@ -72,6 +72,11 @@ class RegisterClient
                 'joined_at' => now(),
             ]);
 
+            // Attach skills (optional)
+            if (!empty($data['skill_ids'])) {
+                $client->skills()->attach($data['skill_ids']);
+            }
+
             event(new Registered($user));
 
             return $user;

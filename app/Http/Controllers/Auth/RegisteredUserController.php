@@ -38,7 +38,14 @@ class RegisteredUserController extends Controller
      */
     public function createClient(): Response
     {
-        return Inertia::render('Auth/RegisterClient');
+        $categories = Category::with('subCategories.skills')
+            ->active()
+            ->ordered()
+            ->get();
+
+        return Inertia::render('Auth/RegisterClient', [
+            'categories' => $categories,
+        ]);
     }
 
     /**
