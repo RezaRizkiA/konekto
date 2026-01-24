@@ -24,4 +24,22 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
+/*
+|--------------------------------------------------------------------------
+| Client Routes (placeholder)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'verified'])->prefix('client')->name('client.')->group(function () {
+    Route::get('/dashboard', fn() => Inertia::render('Client/Dashboard'))->name('dashboard');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Expert Routes (placeholder)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'verified'])->prefix('expert')->name('expert.')->group(function () {
+    Route::get('/dashboard', fn() => Inertia::render('Expert/Dashboard'))->name('dashboard');
+});
+
 require __DIR__.'/auth.php';

@@ -2,21 +2,23 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\RegisterClient;
+use App\Actions\Auth\RegisterExpert;
+use App\Actions\Auth\RegisterUser;
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use Illuminate\Auth\Events\Registered;
+use App\Http\Requests\Auth\RegisterClientRequest;
+use App\Http\Requests\Auth\RegisterExpertRequest;
+use App\Http\Requests\Auth\RegisterUserRequest;
+use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
     /**
-     * Display the registration view.
+     * Display the registration type selection page.
      */
     public function create(): Response
     {
@@ -24,28 +26,69 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Handle an incoming registration request.
-     *
-     * @throws \Illuminate\Validation\ValidationException
+     * Display the user registration form.
      */
-    public function store(Request $request): RedirectResponse
+    public function createUser(): Response
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+        return Inertia::render('Auth/RegisterUser');
+    }
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-        ]);
+    /**
+     * Display the client registration form.
+     */
+    public function createClient(): Response
+    {
+        return Inertia::render('Auth/RegisterClient');
+    }
 
-        event(new Registered($user));
+    /**
+     * Display the expert registration form.
+     */
+    public function createExpert(): Response
+    {
+        $categories = Category::with('subCategories.skills')
+            ->active()
+            ->ordered()
+            ->get();
+
+        return Inertia::render('Auth/RegisterExpert', [
+            'categories' => $categories,
+        ]);
+    }
+
+    /**
+     * Handle user registration.
+     */
+    public function storeUser(RegisterUserRequest $request, RegisterUser $action): RedirectResponse
+    {
+        $user = $action->execute($request->validated());
 
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        return redirect()->route('dashboard');
+    }
+
+    /**
+     * Handle client registration.
+     */
+    public function storeClient(RegisterClientRequest $request, RegisterClient $action): RedirectResponse
+    {
+        $user = $action->execute($request->validated());
+
+        Auth::login($user);
+
+        return redirect()->route('client.dashboard');
+    }
+
+    /**
+     * Handle expert registration.
+     */
+    public function storeExpert(RegisterExpertRequest $request, RegisterExpert $action): RedirectResponse
+    {
+        $user = $action->execute($request->validated());
+
+        Auth::login($user);
+
+        return redirect()->route('expert.dashboard');
     }
 }

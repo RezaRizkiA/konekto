@@ -12,25 +12,37 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
+    // Registration type selection
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    // User registration
+    Route::get('register/user', [RegisteredUserController::class, 'createUser'])
+        ->name('register.user');
+    Route::post('register/user', [RegisteredUserController::class, 'storeUser']);
 
+    // Client registration
+    Route::get('register/client', [RegisteredUserController::class, 'createClient'])
+        ->name('register.client');
+    Route::post('register/client', [RegisteredUserController::class, 'storeClient']);
+
+    // Expert registration
+    Route::get('register/expert', [RegisteredUserController::class, 'createExpert'])
+        ->name('register.expert');
+    Route::post('register/expert', [RegisteredUserController::class, 'storeExpert']);
+
+    // Login
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
-
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
+    // Password reset
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
-
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
         ->name('password.email');
-
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
-
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
 });
