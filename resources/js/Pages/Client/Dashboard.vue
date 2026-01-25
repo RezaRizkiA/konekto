@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head } from "@inertiajs/vue3";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import EmailVerificationAlert from "@/Components/EmailVerificationAlert.vue";
 </script>
 
 <template>
@@ -14,7 +15,10 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
         </template>
 
         <div class="py-12">
-            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
+            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8 space-y-6">
+                <!-- Email Verification Alert -->
+                <EmailVerificationAlert />
+
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="p-6 text-gray-900">
                         <h3 class="text-lg font-semibold mb-4">

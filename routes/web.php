@@ -28,8 +28,9 @@ Route::middleware('auth')->group(function () {
 |--------------------------------------------------------------------------
 | Client Routes (placeholder)
 |--------------------------------------------------------------------------
+| Note: Email verification not required, but show warning in dashboard
 */
-Route::middleware(['auth', 'verified'])->prefix('client')->name('client.')->group(function () {
+Route::middleware(['auth'])->prefix('client')->name('client.')->group(function () {
     Route::get('/dashboard', fn() => Inertia::render('Client/Dashboard'))->name('dashboard');
 });
 
@@ -37,8 +38,9 @@ Route::middleware(['auth', 'verified'])->prefix('client')->name('client.')->grou
 |--------------------------------------------------------------------------
 | Expert Routes (placeholder)
 |--------------------------------------------------------------------------
+| Note: Email verification not required, but show warning in dashboard
 */
-Route::middleware(['auth', 'verified'])->prefix('expert')->name('expert.')->group(function () {
+Route::middleware(['auth'])->prefix('expert')->name('expert.')->group(function () {
     Route::get('/dashboard', fn() => Inertia::render('Expert/Dashboard'))->name('dashboard');
 });
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head } from "@inertiajs/vue3";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import EmailVerificationAlert from "@/Components/EmailVerificationAlert.vue";
 </script>
 
 <template>
@@ -14,7 +15,11 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
         </template>
 
         <div class="py-12">
-            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
+            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8 space-y-6">
+                <!-- Email Verification Alert -->
+                <EmailVerificationAlert />
+
+                <!-- Pending Verification Notice -->
                 <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
                     <div class="p-6 text-gray-900">
                         <h3 class="text-lg font-semibold mb-4">
@@ -24,11 +29,11 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
                             Status akun Anda sedang menunggu verifikasi admin.
                         </p>
                         <div
-                            class="rounded-lg bg-yellow-50 border border-yellow-200 p-4"
+                            class="rounded-lg bg-blue-50 border border-blue-200 p-4"
                         >
                             <div class="flex">
                                 <svg
-                                    class="h-5 w-5 text-yellow-400"
+                                    class="h-5 w-5 text-blue-400"
                                     fill="none"
                                     viewBox="0 0 24 24"
                                     stroke-width="1.5"
@@ -42,11 +47,11 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
                                 </svg>
                                 <div class="ml-3">
                                     <h4
-                                        class="text-sm font-medium text-yellow-800"
+                                        class="text-sm font-medium text-blue-800"
                                     >
-                                        Menunggu Verifikasi
+                                        Menunggu Verifikasi Admin
                                     </h4>
-                                    <p class="mt-1 text-sm text-yellow-700">
+                                    <p class="mt-1 text-sm text-blue-700">
                                         Tim kami akan memverifikasi akun Anda
                                         dalam 1-2 hari kerja. Anda akan menerima
                                         email notifikasi setelah akun
