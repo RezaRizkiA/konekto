@@ -27,7 +27,48 @@ const features = [
     },
 ];
 
-const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
+const trustedCompanies = [
+    { name: "Acme Corp", icon: "building" },
+    { name: "Infinite", icon: "infinity" },
+    { name: "Peak", icon: "mountain" },
+    { name: "Nexus", icon: "link" },
+    { name: "Spark", icon: "bolt" },
+];
+
+const experts = [
+    {
+        name: "Dr. Emily Chen",
+        role: "HR/Engineering at TechFlow",
+        image: "/images/girl.png",
+        skills: ["SaaS", "Architecture", "Scale"],
+        price: 200,
+        rating: 4.9,
+    },
+    {
+        name: "James Wilson",
+        role: "Senior Consultant at Blend",
+        image: "/images/boy.png",
+        skills: ["M&A", "Finance", "Growth"],
+        price: 175,
+        rating: 4.8,
+    },
+    {
+        name: "Sophia Rodriguez",
+        role: "CMO at StartupXYZ",
+        image: "/images/girl2.png",
+        skills: ["Branding", "Social", "PR"],
+        price: 150,
+        rating: 4.7,
+    },
+    {
+        name: "Michael Chang",
+        role: "Founder at GrowthLabs",
+        image: "/images/boy2.png",
+        skills: ["Fundraising", "Pitch", "MVP"],
+        price: 225,
+        rating: 4.9,
+    },
+];
 </script>
 
 <template>
@@ -224,55 +265,31 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
                                 <div
                                     class="rounded-2xl overflow-hidden shadow-xl bg-gray-200 aspect-[4/5]"
                                 >
-                                    <div
-                                        class="w-full h-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center"
-                                    >
-                                        <svg
-                                            class="w-20 h-20 text-white/50"
-                                            fill="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
-                                            />
-                                        </svg>
-                                    </div>
+                                    <img
+                                        src="/images/boy.png"
+                                        alt="Expert Consultant"
+                                        class="w-full h-full object-cover"
+                                    />
                                 </div>
                             </div>
                             <div class="space-y-4 pt-8">
                                 <div
                                     class="rounded-2xl overflow-hidden shadow-xl bg-gray-200 aspect-[4/3]"
                                 >
-                                    <div
-                                        class="w-full h-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center"
-                                    >
-                                        <svg
-                                            class="w-16 h-16 text-white/50"
-                                            fill="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"
-                                            />
-                                        </svg>
-                                    </div>
+                                    <img
+                                        src="/images/girl.png"
+                                        alt="Professional Expert"
+                                        class="w-full h-full object-cover"
+                                    />
                                 </div>
                                 <div
                                     class="rounded-2xl overflow-hidden shadow-xl bg-gray-200 aspect-[4/3]"
                                 >
-                                    <div
-                                        class="w-full h-full bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center"
-                                    >
-                                        <svg
-                                            class="w-16 h-16 text-white/50"
-                                            fill="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 14H4v-4h11v4zm0-5H4V9h11v4zm5 5h-4V9h4v9z"
-                                            />
-                                        </svg>
-                                    </div>
+                                    <img
+                                        src="/images/boy2.png"
+                                        alt="Industry Mentor"
+                                        class="w-full h-full object-cover"
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -294,11 +311,87 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
                 >
                     <div
                         v-for="company in trustedCompanies"
-                        :key="company"
-                        class="flex items-center gap-2 text-gray-400"
+                        :key="company.name"
+                        class="flex items-center gap-2 text-gray-500"
                     >
-                        <div class="w-6 h-6 rounded bg-gray-300"></div>
-                        <span class="text-sm font-medium">{{ company }}</span>
+                        <!-- Building Icon -->
+                        <svg
+                            v-if="company.icon === 'building'"
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                            />
+                        </svg>
+                        <!-- Infinity Icon -->
+                        <svg
+                            v-else-if="company.icon === 'infinity'"
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                            />
+                        </svg>
+                        <!-- Mountain Icon -->
+                        <svg
+                            v-else-if="company.icon === 'mountain'"
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M5 3l7 9 7-9M5 21l7-9 7 9"
+                            />
+                        </svg>
+                        <!-- Link Icon -->
+                        <svg
+                            v-else-if="company.icon === 'link'"
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
+                            />
+                        </svg>
+                        <!-- Bolt Icon -->
+                        <svg
+                            v-else
+                            class="w-5 h-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M13 10V3L4 14h7v7l9-11h-7z"
+                            />
+                        </svg>
+                        <span class="text-sm font-medium">{{
+                            company.name
+                        }}</span>
                     </div>
                 </div>
             </div>
@@ -419,30 +512,32 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
                 <!-- Expert Cards -->
                 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div
-                        v-for="i in 4"
-                        :key="i"
+                        v-for="expert in experts"
+                        :key="expert.name"
                         class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-lg transition-shadow"
                     >
-                        <!-- Avatar & Rating -->
+                        <!-- Avatar & Price -->
                         <div class="flex items-start justify-between mb-4">
                             <div
-                                class="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center"
+                                class="w-16 h-16 rounded-full overflow-hidden bg-gray-200"
                             >
-                                <svg
-                                    class="w-8 h-8 text-white/70"
-                                    fill="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
-                                    />
-                                </svg>
+                                <img
+                                    :src="expert.image"
+                                    :alt="expert.name"
+                                    class="w-full h-full object-cover"
+                                />
                             </div>
                             <div class="text-right">
-                                <div
-                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium"
+                                <span
+                                    class="text-[10px] text-gray-400 uppercase tracking-wider"
+                                    >STARTING</span
                                 >
-                                    <span class="text-sm">$200</span>/hr
+                                <div
+                                    class="inline-flex items-center gap-0.5 px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium"
+                                >
+                                    <span class="text-sm font-semibold"
+                                        >${{ expert.price }}</span
+                                    >/hr
                                 </div>
                             </div>
                         </div>
@@ -451,7 +546,7 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
                         <div class="mb-4">
                             <div class="flex items-center gap-2 mb-1">
                                 <h3 class="font-semibold text-gray-900">
-                                    Expert {{ i }}
+                                    {{ expert.name }}
                                 </h3>
                                 <div
                                     class="flex items-center gap-1 text-yellow-500"
@@ -467,29 +562,24 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
                                     </svg>
                                     <span
                                         class="text-sm font-medium text-gray-700"
-                                        >4.{{ 5 + i }}</span
+                                        >{{ expert.rating }}</span
                                     >
                                 </div>
                             </div>
                             <p class="text-sm text-gray-500">
-                                Senior Consultant at TechCorp
+                                {{ expert.role }}
                             </p>
                         </div>
 
                         <!-- Skills -->
                         <div class="flex flex-wrap gap-2 mb-6">
                             <span
+                                v-for="skill in expert.skills"
+                                :key="skill"
                                 class="px-2 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded-full"
-                                >Strategy</span
                             >
-                            <span
-                                class="px-2 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded-full"
-                                >Finance</span
-                            >
-                            <span
-                                class="px-2 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded-full"
-                                >Growth</span
-                            >
+                                {{ skill }}
+                            </span>
                         </div>
 
                         <!-- Book Button -->
@@ -504,82 +594,131 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
         </section>
 
         <!-- Enterprise Section -->
-        <section id="enterprise" class="py-20 lg:py-32 bg-gray-900">
+        <section id="enterprise" class="py-20 lg:py-32 bg-white">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="grid lg:grid-cols-2 gap-12 items-center">
-                    <div>
-                        <span
-                            class="text-emerald-400 text-sm font-medium uppercase tracking-wider"
-                            >For Enterprises</span
-                        >
-                        <h2
-                            class="text-3xl sm:text-4xl font-bold text-white mt-4 mb-6"
-                        >
-                            Scale your team's knowledge base.
-                        </h2>
-                        <p class="text-gray-400 text-lg mb-8">
-                            Give your employees on-demand access to the world's
-                            best mentors. Bulk hours, centralized billing, and
-                            dedicated account management.
-                        </p>
-                        <div class="flex flex-wrap gap-4">
-                            <Link
-                                :href="route('register.client')"
-                                class="inline-flex items-center justify-center px-6 py-3 text-base font-medium text-gray-900 bg-white rounded-lg hover:bg-gray-100 transition-colors"
-                            >
-                                Book Demo
-                            </Link>
-                            <a
-                                href="#"
-                                class="inline-flex items-center justify-center px-6 py-3 text-base font-medium text-white border border-gray-700 rounded-lg hover:border-gray-600 transition-colors"
-                            >
-                                Contact Sales
-                            </a>
-                        </div>
-                    </div>
+                <!-- Card Wrapper with Waves -->
+                <div
+                    class="relative bg-gray-50 rounded-3xl p-8 lg:p-12 overflow-hidden"
+                >
+                    <!-- Bottom Left Wave -->
+                    <svg
+                        class="absolute bottom-0 left-0 w-32 h-32 text-emerald-400/30"
+                        viewBox="0 0 200 200"
+                        fill="currentColor"
+                    >
+                        <path d="M0,200 Q50,150 0,100 Q50,50 0,0 L0,200 Z" />
+                    </svg>
 
-                    <!-- Dashboard Preview -->
-                    <div class="relative">
-                        <div
-                            class="bg-gray-800 rounded-2xl p-6 border border-gray-700"
-                        >
-                            <div class="flex items-center gap-4 mb-6">
-                                <div
-                                    class="w-10 h-10 rounded-lg bg-emerald-500 flex items-center justify-center"
+                    <!-- Top Right Wave -->
+                    <svg
+                        class="absolute top-0 right-0 w-40 h-40 text-emerald-400/40"
+                        viewBox="0 0 200 200"
+                        fill="currentColor"
+                    >
+                        <ellipse cx="200" cy="0" rx="120" ry="100" />
+                    </svg>
+
+                    <div
+                        class="relative z-10 grid lg:grid-cols-2 gap-12 items-center"
+                    >
+                        <div>
+                            <span
+                                class="inline-flex items-center px-3 py-1 rounded-full bg-gray-900 text-white text-xs font-medium uppercase tracking-wider mb-6"
+                            >
+                                For Enterprise
+                            </span>
+                            <h2
+                                class="text-3xl sm:text-4xl font-bold text-gray-900 mb-6"
+                            >
+                                Scale your team's knowledge base.
+                            </h2>
+                            <p class="text-gray-600 text-lg mb-8">
+                                Give your employees on-demand access to the
+                                world's best mentors. Bulk hours, centralized
+                                billing, and dedicated account management.
+                            </p>
+                            <div class="flex flex-wrap gap-4">
+                                <Link
+                                    :href="route('register.client')"
+                                    class="inline-flex items-center justify-center px-6 py-3 text-base font-medium text-white bg-gray-900 rounded-lg hover:bg-gray-800 transition-colors"
                                 >
-                                    <span class="text-white font-bold text-sm"
-                                        >E</span
-                                    >
-                                </div>
-                                <div>
-                                    <h4 class="text-white font-medium">
-                                        Enterprise Dashboard
-                                    </h4>
-                                    <p class="text-gray-500 text-sm">
-                                        Manage your team's consultations
-                                    </p>
-                                </div>
+                                    Book Demo
+                                </Link>
+                                <a
+                                    href="#"
+                                    class="inline-flex items-center justify-center px-6 py-3 text-base font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                                >
+                                    Contact Sales
+                                </a>
                             </div>
-                            <div class="space-y-4">
-                                <div class="bg-gray-700/50 rounded-lg p-4">
+                        </div>
+
+                        <!-- Dashboard Preview -->
+                        <div class="relative">
+                            <div
+                                class="bg-white rounded-2xl p-6 shadow-xl border border-gray-100"
+                            >
+                                <div class="flex items-center gap-3 mb-6">
                                     <div
-                                        class="flex justify-between items-center"
+                                        class="w-10 h-10 rounded-lg bg-emerald-500 flex items-center justify-center"
                                     >
-                                        <span class="text-gray-400 text-sm"
-                                            >Active Sessions</span
+                                        <svg
+                                            class="w-5 h-5 text-white"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
                                         >
-                                        <span
-                                            class="text-emerald-400 font-semibold"
-                                            >+128%</span
-                                        >
+                                            <path
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                stroke-width="2"
+                                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                                            />
+                                        </svg>
                                     </div>
+                                    <div>
+                                        <h4 class="text-gray-900 font-semibold">
+                                            Enterprise Dashboard
+                                        </h4>
+                                        <p class="text-gray-500 text-sm">
+                                            Team usage overview
+                                        </p>
+                                    </div>
+                                </div>
+                                <!-- Progress bars -->
+                                <div class="space-y-3 mb-6">
                                     <div
-                                        class="mt-2 h-2 bg-gray-700 rounded-full overflow-hidden"
+                                        class="h-2 bg-gray-200 rounded-full overflow-hidden"
                                     >
                                         <div
-                                            class="h-full w-3/4 bg-emerald-500 rounded-full"
+                                            class="h-full w-4/5 bg-emerald-500 rounded-full"
                                         ></div>
                                     </div>
+                                    <div
+                                        class="h-2 bg-gray-200 rounded-full overflow-hidden"
+                                    >
+                                        <div
+                                            class="h-full w-3/5 bg-emerald-500 rounded-full"
+                                        ></div>
+                                    </div>
+                                    <div
+                                        class="h-2 bg-gray-200 rounded-full overflow-hidden"
+                                    >
+                                        <div
+                                            class="h-full w-2/3 bg-emerald-500 rounded-full"
+                                        ></div>
+                                    </div>
+                                </div>
+                                <div
+                                    class="flex justify-between items-center py-3 border-t border-gray-100"
+                                >
+                                    <span class="text-gray-600 text-sm"
+                                        >Active Sessions</span
+                                    >
+                                    <span
+                                        class="px-2 py-1 bg-emerald-50 text-emerald-600 text-sm font-semibold rounded"
+                                        >+128%</span
+                                    >
                                 </div>
                             </div>
                         </div>
@@ -589,11 +728,16 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
         </section>
 
         <!-- Footer -->
-        <footer class="bg-gray-900 border-t border-gray-800 py-16">
+        <footer class="bg-white border-t border-gray-100 py-16 relative">
+            <!-- Left Green Accent Bar -->
+            <div
+                class="absolute left-0 bottom-0 w-2 h-32 bg-gradient-to-t from-emerald-400 to-emerald-600 rounded-r-full"
+            ></div>
+
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-2 md:grid-cols-5 gap-8">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
                     <!-- Logo -->
-                    <div class="col-span-2">
+                    <div class="col-span-2 md:col-span-1">
                         <div class="flex items-center gap-2 mb-4">
                             <div
                                 class="w-8 h-8 bg-emerald-500 rounded-lg flex items-center justify-center"
@@ -602,11 +746,11 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
                                     >K</span
                                 >
                             </div>
-                            <span class="text-xl font-bold text-white"
+                            <span class="text-xl font-bold text-gray-900"
                                 >Konekto</span
                             >
                         </div>
-                        <p class="text-gray-400 text-sm max-w-xs">
+                        <p class="text-gray-500 text-sm max-w-xs">
                             The premier platform connecting businesses with
                             industry-leading experts for on-demand video
                             consultations.
@@ -615,33 +759,35 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
 
                     <!-- Platform -->
                     <div>
-                        <h4 class="text-white font-medium mb-4">Platform</h4>
-                        <ul class="space-y-2">
+                        <h4 class="text-gray-900 font-semibold mb-4">
+                            Platform
+                        </h4>
+                        <ul class="space-y-3">
                             <li>
                                 <a
                                     href="#"
-                                    class="text-gray-400 text-sm hover:text-white transition-colors"
+                                    class="text-gray-500 text-sm hover:text-gray-900 transition-colors"
                                     >Browse Experts</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#"
-                                    class="text-gray-400 text-sm hover:text-white transition-colors"
+                                    class="text-gray-500 text-sm hover:text-gray-900 transition-colors"
                                     >How it Works</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#"
-                                    class="text-gray-400 text-sm hover:text-white transition-colors"
+                                    class="text-gray-500 text-sm hover:text-gray-900 transition-colors"
                                     >Pricing</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#"
-                                    class="text-gray-400 text-sm hover:text-white transition-colors"
+                                    class="text-gray-500 text-sm hover:text-gray-900 transition-colors"
                                     >Enterprise</a
                                 >
                             </li>
@@ -650,33 +796,35 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
 
                     <!-- Company -->
                     <div>
-                        <h4 class="text-white font-medium mb-4">Company</h4>
-                        <ul class="space-y-2">
+                        <h4 class="text-gray-900 font-semibold mb-4">
+                            Company
+                        </h4>
+                        <ul class="space-y-3">
                             <li>
                                 <a
                                     href="#"
-                                    class="text-gray-400 text-sm hover:text-white transition-colors"
+                                    class="text-gray-500 text-sm hover:text-gray-900 transition-colors"
                                     >About Us</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#"
-                                    class="text-gray-400 text-sm hover:text-white transition-colors"
+                                    class="text-gray-500 text-sm hover:text-gray-900 transition-colors"
                                     >Careers</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#"
-                                    class="text-gray-400 text-sm hover:text-white transition-colors"
+                                    class="text-gray-500 text-sm hover:text-gray-900 transition-colors"
                                     >Become an Expert</a
                                 >
                             </li>
                             <li>
                                 <a
                                     href="#"
-                                    class="text-gray-400 text-sm hover:text-white transition-colors"
+                                    class="text-gray-500 text-sm hover:text-gray-900 transition-colors"
                                     >Contact</a
                                 >
                             </li>
@@ -685,35 +833,35 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
 
                     <!-- Newsletter -->
                     <div>
-                        <h4 class="text-white font-medium mb-4">
+                        <h4 class="text-gray-900 font-semibold mb-4">
                             Stay Connected
                         </h4>
-                        <div class="flex gap-2">
+                        <div class="space-y-3">
                             <input
                                 type="email"
                                 placeholder="Enter your email"
-                                class="flex-1 px-3 py-2 text-sm bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500"
+                                class="w-full px-4 py-2.5 text-sm bg-white border border-gray-200 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                             />
+                            <button
+                                class="w-full px-4 py-2.5 text-sm font-medium text-white bg-emerald-500 rounded-lg hover:bg-emerald-600 transition-colors"
+                            >
+                                Subscribe
+                            </button>
                         </div>
-                        <button
-                            class="mt-2 w-full px-4 py-2 text-sm font-medium text-white bg-emerald-500 rounded-lg hover:bg-emerald-600 transition-colors"
-                        >
-                            Subscribe
-                        </button>
                     </div>
                 </div>
 
                 <!-- Bottom -->
                 <div
-                    class="mt-12 pt-8 border-t border-gray-800 flex flex-col md:flex-row items-center justify-between gap-4"
+                    class="mt-12 pt-8 border-t border-gray-100 flex flex-col md:flex-row items-center justify-between gap-4"
                 >
-                    <p class="text-gray-500 text-sm">
-                        © 2026 Konekto.id. All rights reserved.
+                    <p class="text-gray-400 text-sm">
+                        © 2026 Konekto.Inc. All rights reserved.
                     </p>
                     <div class="flex items-center gap-4">
                         <a
                             href="#"
-                            class="text-gray-400 hover:text-white transition-colors"
+                            class="text-gray-400 hover:text-gray-600 transition-colors"
                         >
                             <svg
                                 class="w-5 h-5"
@@ -727,7 +875,7 @@ const trustedCompanies = ["Acme Corp", "Infinite", "Peak", "Nexus", "Spark"];
                         </a>
                         <a
                             href="#"
-                            class="text-gray-400 hover:text-white transition-colors"
+                            class="text-gray-400 hover:text-gray-600 transition-colors"
                         >
                             <svg
                                 class="w-5 h-5"
