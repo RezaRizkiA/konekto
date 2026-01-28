@@ -4,4 +4,14 @@
     --color-brand: #00d084;
     --color-brand-hover: #00b070;
     --color-brand-dark: #0b1120;
+    --animate-infinite-scroll: infinite-scroll 40s linear infinite;
+}
+
+@keyframes infinite-scroll {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
 }
