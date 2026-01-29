@@ -21,12 +21,12 @@ const baseStyles =
 const variantStyles = computed(() => {
     const variants = {
         primary:
-            "bg-[#00D084] hover:bg-[#00B070] text-white focus:ring-green-500 shadow-lg shadow-green-200",
+            "bg-brand hover:bg-brand-hover text-white focus:ring-brand shadow-lg shadow-blue-200",
         secondary:
             "bg-white text-gray-900 border border-gray-200 hover:bg-gray-50 focus:ring-gray-200",
         outline:
             "bg-transparent border border-gray-300 text-gray-700 hover:bg-gray-50",
-        dark: "bg-[#0B1120] hover:bg-gray-800 text-white focus:ring-gray-800",
+        dark: "bg-brand-dark hover:bg-gray-800 text-white focus:ring-brand-dark",
     };
     return variants[props.variant];
 });
