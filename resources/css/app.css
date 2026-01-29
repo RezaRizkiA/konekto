@@ -1,11 +1,80 @@
 @import "tailwindcss";
 
+:root {
+    /* Brand Colors - Keeping these consistent */
+    --color-brand-50: #e3f2fd;
+    --color-brand-100: #bbdefb;
+    --color-brand-200: #90caf9;
+    --color-brand-300: #64b5f6;
+    --color-brand-400: #42a5f5;
+    --color-brand-500: #2196f3;
+    --color-brand-600: #1e88e5;
+    --color-brand-700: #1976d2;
+    --color-brand-800: #1565c0;
+    --color-brand-900: #0d47a1;
+    --color-brand-950: #082d64;
+
+    /* Base Colors - Light Mode */
+    --color-bg-primary: #ffffff;
+    --color-bg-secondary: #f8fafc; /* slate-50 */
+    --color-bg-tertiary: #f1f5f9; /* slate-100 */
+
+    --color-text-primary: #0f172a; /* slate-900 */
+    --color-text-secondary: #475569; /* slate-600 */
+    --color-text-tertiary: #94a3b8; /* slate-400 */
+
+    --color-border-primary: #e2e8f0; /* slate-200 */
+    --color-border-secondary: #cbd5e1; /* slate-300 */
+}
+
+.dark {
+    /* Base Colors - Dark Mode */
+    --color-bg-primary: #0f172a; /* slate-900 */
+    --color-bg-secondary: #1e293b; /* slate-800 */
+    --color-bg-tertiary: #334155; /* slate-700 */
+
+    --color-text-primary: #f8fafc; /* slate-50 */
+    --color-text-secondary: #cbd5e1; /* slate-300 */
+    --color-text-tertiary: #94a3b8; /* slate-400 */
+
+    --color-border-primary: #334155; /* slate-700 */
+    --color-border-secondary: #475569; /* slate-600 */
+}
+
 @theme {
-    --color-brand: #1976D2;
-    --color-brand-hover: #1565C0;
-    --color-brand-light: #E3F2FD;
-    --color-brand-dark: #0D47A1;
+    /* Semantic Color Mapping */
+    --color-bg-primary: var(--color-bg-primary);
+    --color-bg-secondary: var(--color-bg-secondary);
+    --color-bg-tertiary: var(--color-bg-tertiary);
+
+    --color-text-primary: var(--color-text-primary);
+    --color-text-secondary: var(--color-text-secondary);
+    --color-text-tertiary: var(--color-text-tertiary);
+
+    --color-border-primary: var(--color-border-primary);
+    --color-border-secondary: var(--color-border-secondary);
+
+    /* Brand Colors */
+    --color-brand: var(--color-brand-700);
+    --color-brand-hover: var(--color-brand-800);
+    --color-brand-light: var(--color-brand-50);
+    --color-brand-dark: var(--color-brand-900);
+
+    /* Extended Brand Palette for specific uses */
+    --color-brand-50: var(--color-brand-50);
+    --color-brand-100: var(--color-brand-100);
+    --color-brand-200: var(--color-brand-200);
+    --color-brand-300: var(--color-brand-300);
+    --color-brand-400: var(--color-brand-400);
+    --color-brand-500: var(--color-brand-500);
+    --color-brand-600: var(--color-brand-600);
+    --color-brand-700: var(--color-brand-700);
+    --color-brand-800: var(--color-brand-800);
+    --color-brand-900: var(--color-brand-900);
+    --color-brand-950: var(--color-brand-950);
     --animate-infinite-scroll: infinite-scroll 40s linear infinite;
+    --animate-infinite-scroll-reverse: infinite-scroll-reverse 40s linear
+        infinite;
 }
 
 @keyframes infinite-scroll {
@@ -14,5 +83,14 @@
     }
     to {
         transform: translateX(-50%);
+    }
+}
+
+@keyframes infinite-scroll-reverse {
+    from {
+        transform: translateX(-50%);
+    }
+    to {
+        transform: translateX(0);
     }
 }

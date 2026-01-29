@@ -1,205 +1,112 @@
 <script setup lang="ts">
-// 1. Vue imports
 import { ref } from "vue";
-
-// 2. Inertia imports
 import { Link } from "@inertiajs/vue3";
+import ThemeToggle from "@/Components/UI/ThemeToggle.vue";
 
-// 3. Component imports
-import KButton from "@/Components/UI/KButton.vue";
-
-// Props
 defineProps<{
     canLogin?: boolean;
     canRegister?: boolean;
 }>();
 
-// Reactive state
-const isMobileMenuOpen = ref(false);
+const isMenuOpen = ref(false);
 
-// Methods
-const toggleMobileMenu = () => {
-    isMobileMenuOpen.value = !isMobileMenuOpen.value;
-};
-
-const closeMobileMenu = () => {
-    isMobileMenuOpen.value = false;
-};
+const navigation = [
+    { name: "Find Experts", href: "#experts" },
+    { name: "Enterprise Solutions", href: "#enterprise" },
+    { name: "About", href: "#about" },
+];
 </script>
 
 <template>
-    <nav
-        class="fixed w-full z-50 bg-white/90 backdrop-blur-md border-b border-gray-100"
+    <header
+        class="sticky top-0 z-50 w-full border-b border-border-primary bg-bg-primary/90 backdrop-blur-md"
     >
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-20">
-                <!-- Logo -->
-                <Link href="/" class="flex items-center">
-                    <img
-                        src="/images/darklogo.png"
-                        alt="Konekto"
-                        class="h-12 w-auto"
-                    />
+        <div
+            class="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-8"
+        >
+            <!-- Logo -->
+            <Link href="/" class="flex items-center gap-2">
+                <img
+                    src="/images/darklogo.png"
+                    alt="Konekto"
+                    class="h-8 w-auto"
+                />
+            </Link>
+
+            <!-- Desktop Nav -->
+            <nav class="hidden md:flex items-center gap-8">
+                <a
+                    v-for="item in navigation"
+                    :key="item.name"
+                    :href="item.href"
+                    class="text-sm font-medium text-text-primary hover:text-brand transition-colors"
+                >
+                    {{ item.name }}
+                </a>
+            </nav>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-3">
+                <ThemeToggle />
+                <Link
+                    :href="route('login')"
+                    class="hidden sm:inline-flex h-10 items-center justify-center rounded-lg bg-brand px-6 text-sm font-bold text-white shadow-sm transition-all hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2"
+                >
+                    Log In
                 </Link>
 
-                <!-- Desktop Nav -->
-                <div class="hidden md:flex items-center space-x-8">
-                    <a
-                        href="#experts"
-                        class="text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors"
-                    >
-                        Find Experts
-                    </a>
-                    <a
-                        href="#enterprise"
-                        class="text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors"
-                    >
-                        Enterprise
-                    </a>
-                    <a
-                        href="#about"
-                        class="text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors"
-                    >
-                        About
-                    </a>
-                </div>
-
-                <!-- Auth Buttons -->
-                <div class="hidden md:flex items-center space-x-4">
-                    <template v-if="canLogin">
-                        <Link
-                            v-if="$page.props.auth.user"
-                            :href="route('dashboard')"
-                            class="text-gray-900 font-medium text-sm"
-                        >
-                            Dashboard
-                        </Link>
-                        <template v-else>
-                            <Link
-                                :href="route('login')"
-                                class="text-gray-900 font-medium text-sm"
-                            >
-                                Log In
-                            </Link>
-                            <KButton
-                                v-if="canRegister"
-                                variant="primary"
-                                size="sm"
-                                :href="route('register')"
-                            >
-                                Sign Up
-                            </KButton>
-                        </template>
-                    </template>
-                </div>
-
                 <!-- Mobile Menu Button -->
-                <div class="md:hidden">
-                    <button
-                        type="button"
-                        class="text-gray-500 hover:text-gray-900 transition-colors"
-                        aria-label="Toggle menu"
-                        @click="toggleMobileMenu"
+                <button
+                    class="md:hidden flex h-10 w-10 items-center justify-center rounded-lg text-text-primary hover:bg-bg-secondary"
+                    @click="isMenuOpen = !isMenuOpen"
+                >
+                    <svg
+                        class="h-6 w-6"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
                     >
-                        <!-- Hamburger icon -->
-                        <svg
-                            v-if="!isMobileMenuOpen"
-                            class="w-6 h-6"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M4 6h16M4 12h16M4 18h16"
-                            />
-                        </svg>
-                        <!-- Close icon -->
-                        <svg
+                        <path
+                            v-if="!isMenuOpen"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+                        />
+                        <path
                             v-else
-                            class="w-6 h-6"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M6 18L18 6M6 6l12 12"
-                            />
-                        </svg>
-                    </button>
-                </div>
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M6 18L18 6M6 6l12 12"
+                        />
+                    </svg>
+                </button>
             </div>
         </div>
 
-        <!-- Mobile Menu -->
+        <!-- Mobile Menu Dropdown -->
         <div
-            v-show="isMobileMenuOpen"
-            class="md:hidden bg-white border-t border-gray-100"
+            v-if="isMenuOpen"
+            class="md:hidden border-t border-border-primary bg-bg-primary px-6 py-4 shadow-lg"
         >
-            <div class="px-4 py-4 space-y-4">
-                <!-- Nav Links -->
+            <div class="flex flex-col space-y-4">
                 <a
-                    href="#experts"
-                    class="block text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors"
-                    @click="closeMobileMenu"
+                    v-for="item in navigation"
+                    :key="item.name"
+                    :href="item.href"
+                    class="text-base font-medium text-text-primary"
+                    @click="isMenuOpen = false"
                 >
-                    Find Experts
+                    {{ item.name }}
                 </a>
-                <a
-                    href="#enterprise"
-                    class="block text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors"
-                    @click="closeMobileMenu"
+                <Link
+                    :href="route('login')"
+                    class="inline-flex h-10 w-full items-center justify-center rounded-lg bg-brand font-bold text-white"
+                    @click="isMenuOpen = false"
                 >
-                    Enterprise
-                </a>
-                <a
-                    href="#about"
-                    class="block text-gray-600 hover:text-gray-900 text-sm font-medium transition-colors"
-                    @click="closeMobileMenu"
-                >
-                    About
-                </a>
-
-                <!-- Auth Links -->
-                <template v-if="canLogin">
-                    <div
-                        v-if="!$page.props.auth.user"
-                        class="pt-4 border-t border-gray-100 space-y-3"
-                    >
-                        <Link
-                            :href="route('login')"
-                            class="block text-gray-900 font-medium text-sm"
-                            @click="closeMobileMenu"
-                        >
-                            Log In
-                        </Link>
-                        <KButton
-                            v-if="canRegister"
-                            variant="primary"
-                            size="sm"
-                            :href="route('register')"
-                            class="w-full"
-                            @click="closeMobileMenu"
-                        >
-                            Sign Up
-                        </KButton>
-                    </div>
-                    <div v-else class="pt-4 border-t border-gray-100">
-                        <Link
-                            :href="route('dashboard')"
-                            class="block text-gray-900 font-medium text-sm"
-                            @click="closeMobileMenu"
-                        >
-                            Dashboard
-                        </Link>
-                    </div>
-                </template>
+                    Log In
+                </Link>
             </div>
         </div>
-    </nav>
+    </header>
 </template>

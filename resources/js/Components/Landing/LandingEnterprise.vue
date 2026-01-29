@@ -1,113 +1,129 @@
 <script setup lang="ts">
-import KButton from "@/Components/UI/KButton.vue";
+// Benefits/Why Choose Us section - replaces old Enterprise section
+interface Benefit {
+    icon: string;
+    title: string;
+    description: string;
+}
+
+const benefits: Benefit[] = [
+    {
+        icon: "verified",
+        title: "Strictly Vetted",
+        description:
+            "We accept less than 1% of applicants. Every expert goes through a rigorous interview and verification process.",
+    },
+    {
+        icon: "lock",
+        title: "Secure & Confidential",
+        description:
+            "Your sessions are private. Enterprise-grade encryption and optional NDAs ensure your strategy stays safe.",
+    },
+    {
+        icon: "satisfaction",
+        title: "Satisfaction Guarantee",
+        description:
+            "Not happy with your session? Let us know within 24 hours and we'll refund your money or find you a new expert.",
+    },
+];
 </script>
 
 <template>
     <section
         id="enterprise"
-        class="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
+        class="mx-auto max-w-7xl px-6 py-24 lg:px-8 bg-bg-primary"
     >
-        <div
-            class="bg-[#F3F6F8] rounded-[2.5rem] p-8 md:p-16 relative overflow-hidden"
-        >
-            <!-- Decorative Circle Top Right -->
-            <div
-                class="absolute top-0 right-0 w-[400px] h-[400px] bg-brand/20 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2"
-            ></div>
+        <div class="mx-auto max-w-2xl text-center">
+            <h2
+                class="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl"
+            >
+                Why industry leaders choose Konekto
+            </h2>
+            <p class="mt-4 text-lg text-text-secondary">
+                We take the friction out of finding and booking top-tier talent.
+            </p>
+        </div>
 
-            <div class="grid lg:grid-cols-2 gap-12 items-center relative z-10">
-                <div>
-                    <div
-                        class="inline-block px-3 py-1 bg-brand-dark text-white text-[10px] font-bold uppercase tracking-wider rounded mb-6"
+        <div class="mt-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-3">
+            <!-- Benefit 1: Verified -->
+            <div class="flex flex-col items-center text-center">
+                <div
+                    class="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-brand"
+                >
+                    <svg
+                        class="h-8 w-8"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
                     >
-                        For Enterprise
-                    </div>
-                    <h2
-                        class="text-4xl md:text-5xl font-bold text-brand-dark mb-6 leading-tight"
-                    >
-                        Scale your team's knowledge base.
-                    </h2>
-                    <p class="text-lg text-gray-600 mb-8 leading-relaxed">
-                        Give your employees on-demand access to the world's best
-                        mentors. Bulk hours, centralized billing, and dedicated
-                        account management.
-                    </p>
-                    <div class="flex flex-wrap gap-4">
-                        <KButton
-                            variant="dark"
-                            size="lg"
-                            :href="route('register.client')"
-                            >Book Demo</KButton
-                        >
-                        <KButton
-                            variant="secondary"
-                            size="lg"
-                            class="bg-white border-transparent shadow-sm"
-                            >Contact Sales</KButton
-                        >
-                    </div>
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                        />
+                    </svg>
                 </div>
+                <h3 class="text-xl font-bold text-text-primary">
+                    {{ benefits[0].title }}
+                </h3>
+                <p class="mt-4 text-base leading-7 text-text-secondary">
+                    {{ benefits[0].description }}
+                </p>
+            </div>
 
-                <!-- Abstract Dashboard Graphic -->
-                <div class="relative">
-                    <div
-                        class="bg-white rounded-2xl shadow-xl p-6 md:p-8 w-full max-w-md mx-auto lg:ml-auto transform rotate-1 hover:rotate-0 transition-transform duration-500"
+            <!-- Benefit 2: Lock -->
+            <div class="flex flex-col items-center text-center">
+                <div
+                    class="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-brand"
+                >
+                    <svg
+                        class="h-8 w-8"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
                     >
-                        <div class="flex items-center gap-4 mb-8">
-                            <div
-                                class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center"
-                            >
-                                <svg
-                                    class="w-6 h-6 text-brand"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                        stroke-width="2"
-                                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                                    />
-                                </svg>
-                            </div>
-                            <div>
-                                <h4 class="font-bold text-gray-900">
-                                    Enterprise Dashboard
-                                </h4>
-                                <p class="text-xs text-gray-500">
-                                    Team usage overview
-                                </p>
-                            </div>
-                        </div>
-
-                        <!-- Mock Chart Lines -->
-                        <div class="space-y-4 mb-8">
-                            <div
-                                class="h-3 bg-gray-100 rounded-full w-3/4"
-                            ></div>
-                            <div
-                                class="h-3 bg-gray-100 rounded-full w-1/2"
-                            ></div>
-                            <div
-                                class="h-3 bg-gray-100 rounded-full w-5/6"
-                            ></div>
-                        </div>
-
-                        <div
-                            class="flex justify-between items-end border-t border-gray-100 pt-6"
-                        >
-                            <div>
-                                <p class="text-sm text-gray-500 mb-1">
-                                    Active Sessions
-                                </p>
-                            </div>
-                            <div class="text-2xl font-bold text-brand">
-                                +128%
-                            </div>
-                        </div>
-                    </div>
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                        />
+                    </svg>
                 </div>
+                <h3 class="text-xl font-bold text-text-primary">
+                    {{ benefits[1].title }}
+                </h3>
+                <p class="mt-4 text-base leading-7 text-text-secondary">
+                    {{ benefits[1].description }}
+                </p>
+            </div>
+
+            <!-- Benefit 3: Satisfaction -->
+            <div class="flex flex-col items-center text-center">
+                <div
+                    class="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-brand"
+                >
+                    <svg
+                        class="h-8 w-8"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-text-primary">
+                    {{ benefits[2].title }}
+                </h3>
+                <p class="mt-4 text-base leading-7 text-text-secondary">
+                    {{ benefits[2].description }}
+                </p>
             </div>
         </div>
     </section>

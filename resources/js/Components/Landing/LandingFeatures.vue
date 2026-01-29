@@ -1,52 +1,81 @@
 <script setup lang="ts">
-const features = [
+interface FeatureCard {
+    type: "individual" | "enterprise";
+    title: string;
+    description: string;
+    imageUrl: string;
+    ctaText: string;
+    ctaHref: string;
+}
+
+const features: FeatureCard[] = [
     {
-        icon: "badge",
-        title: "Strictly Vetted Experts",
+        type: "individual",
+        title: "Accelerate Your Career",
         description:
-            "Every consultant undergoes a rigorous multi-step verification process to ensure quality and expertise.",
+            "Get unstuck with 1-on-1 advice from mentors who have been in your shoes. Perfect for career switching, salary negotiation, or skill building.",
+        imageUrl: "/images/individual.png",
+        ctaText: "Find a Mentor",
+        ctaHref: "#experts",
     },
     {
-        icon: "shield",
-        title: "Secure Transactions",
+        type: "enterprise",
+        title: "Scale Your Team's Expertise",
         description:
-            "Payments are held in escrow and only released when you are satisfied with the consultation session.",
-    },
-    {
-        icon: "calendar",
-        title: "Instant Scheduling",
-        description:
-            "See real-time availability and book calls instantly. No more back-and-forth emails to find a time.",
+            "On-demand access to industry veterans for audits, strategy workshops, and team training. Billed centrally with enterprise-grade security.",
+        imageUrl: "/images/enterprise.png",
+        ctaText: "Explore Enterprise",
+        ctaHref: "#enterprise",
     },
 ];
 </script>
 
 <template>
-    <section id="about" class="py-24 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-20">
-                <h2 class="text-3xl font-bold text-gray-900 mb-4">
-                    Why Professionals Choose Konekto
-                </h2>
-                <p class="text-gray-600">
-                    We handle the logistics so you can focus on the knowledge
-                    transfer.
-                </p>
-            </div>
-
-            <div class="grid md:grid-cols-3 gap-8">
-                <div
-                    v-for="feature in features"
-                    :key="feature.title"
-                    class="bg-gray-50 rounded-2xl p-8 transition-all hover:shadow-lg hover:-translate-y-1 duration-300"
-                >
+    <section class="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+        <div class="grid gap-8 lg:grid-cols-2">
+            <div
+                v-for="feature in features"
+                :key="feature.type"
+                class="group relative overflow-hidden rounded-2xl border transition-all hover:shadow-2xl"
+                :class="
+                    feature.type === 'enterprise'
+                        ? 'bg-slate-900 shadow-xl shadow-gray-900/20 border-slate-800'
+                        : 'bg-bg-primary shadow-xl shadow-gray-200/50 hover:shadow-gray-200/80 border-border-primary'
+                "
+            >
+                <!-- Image -->
+                <div class="relative h-64 w-full overflow-hidden">
                     <div
-                        class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-6"
+                        class="absolute inset-0 z-10 bg-linear-to-t to-transparent"
+                        :class="
+                            feature.type === 'enterprise'
+                                ? 'from-slate-900/80'
+                                : 'from-black/60'
+                        "
+                    ></div>
+                    <div
+                        class="h-full w-full bg-cover bg-center bg-no-repeat transition-transform duration-700 group-hover:scale-105"
+                        :class="
+                            feature.type === 'enterprise' ? 'opacity-90' : ''
+                        "
+                        :style="`background-image: url('${feature.imageUrl}')`"
+                    ></div>
+                </div>
+
+                <!-- Content -->
+                <div class="p-8">
+                    <!-- Badge -->
+                    <div
+                        class="mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide"
+                        :class="
+                            feature.type === 'enterprise'
+                                ? 'bg-slate-800 text-white'
+                                : 'bg-brand-light text-brand'
+                        "
                     >
-                        <!-- Badge Icon -->
                         <svg
-                            v-if="feature.icon === 'badge'"
-                            class="w-6 h-6 text-brand"
+                            v-if="feature.type === 'individual'"
+                            class="h-4 w-4"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -55,28 +84,12 @@ const features = [
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                                 stroke-width="2"
-                                d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
                             />
                         </svg>
-                        <!-- Shield Icon -->
-                        <svg
-                            v-else-if="feature.icon === 'shield'"
-                            class="w-6 h-6 text-brand"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                            />
-                        </svg>
-                        <!-- Calendar Icon -->
                         <svg
                             v-else
-                            class="w-6 h-6 text-brand"
+                            class="h-4 w-4"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -85,16 +98,65 @@ const features = [
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                                 stroke-width="2"
-                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
                             />
                         </svg>
+                        {{
+                            feature.type === "individual"
+                                ? "For Individuals"
+                                : "For Enterprise"
+                        }}
                     </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-3">
+
+                    <!-- Title -->
+                    <h3
+                        class="mb-3 text-2xl font-bold"
+                        :class="
+                            feature.type === 'enterprise'
+                                ? 'text-white'
+                                : 'text-text-primary'
+                        "
+                    >
                         {{ feature.title }}
                     </h3>
-                    <p class="text-gray-600 leading-relaxed">
+
+                    <!-- Description -->
+                    <p
+                        class="mb-6"
+                        :class="
+                            feature.type === 'enterprise'
+                                ? 'text-slate-400'
+                                : 'text-text-secondary'
+                        "
+                    >
                         {{ feature.description }}
                     </p>
+
+                    <!-- CTA -->
+                    <a
+                        :href="feature.ctaHref"
+                        class="inline-flex items-center font-semibold hover:underline"
+                        :class="
+                            feature.type === 'enterprise'
+                                ? 'text-white hover:text-blue-200'
+                                : 'text-brand hover:text-brand-hover'
+                        "
+                    >
+                        {{ feature.ctaText }}
+                        <svg
+                            class="ml-1 h-4 w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M17 8l4 4m0 0l-4 4m4-4H3"
+                            />
+                        </svg>
+                    </a>
                 </div>
             </div>
         </div>

@@ -1,80 +1,78 @@
 <script setup lang="ts">
-import KButton from "@/Components/UI/KButton.vue";
-
-interface Consultant {
+interface Expert {
     id: string;
     name: string;
-    title: string;
-    company: string;
-    image: string;
-    rate: number;
+    role: string;
     rating: number;
+    ratePerHour: number;
+    imageUrl: string;
     tags: string[];
 }
 
-const consultants: Consultant[] = [
+const experts: Expert[] = [
     {
         id: "1",
-        name: "Dr. Emily Chen",
-        title: "HR/Engineering",
-        company: "TechFlow",
-        image: "/images/girl.png",
-        rate: 200,
-        rating: 4.9,
-        tags: ["SaaS", "Architecture", "Scale"],
+        name: "Sarah Jenkins",
+        role: "Ex-VP Marketing at Gojek",
+        rating: 5.0,
+        ratePerHour: 300,
+        imageUrl: "/images/girl.png",
+        tags: ["Growth", "SaaS"],
     },
     {
         id: "2",
-        name: "James Wilson",
-        title: "Senior Consultant",
-        company: "Blend",
-        image: "/images/boy.png",
-        rate: 175,
-        rating: 4.8,
-        tags: ["M&A", "Finance", "Growth"],
+        name: "David Lin",
+        role: "Senior Product Mgr at Microsoft",
+        rating: 4.9,
+        ratePerHour: 550,
+        imageUrl: "/images/boy.png",
+        tags: ["Product", "AI"],
     },
     {
         id: "3",
-        name: "Sophia Rodriguez",
-        title: "CMO",
-        company: "StartupXYZ",
-        image: "/images/girl2.png",
-        rate: 150,
-        rating: 4.7,
-        tags: ["Branding", "Social", "PR"],
+        name: "Elena Rodriguez",
+        role: "Founder at TechStart",
+        rating: 5.0,
+        ratePerHour: 250,
+        imageUrl: "/images/girl2.png",
+        tags: ["Startup", "Fundraising"],
     },
     {
         id: "4",
         name: "Michael Chang",
-        title: "Founder",
-        company: "GrowthLabs",
-        image: "/images/boy2.png",
-        rate: 225,
-        rating: 4.9,
-        tags: ["Fundraising", "Pitch", "MVP"],
+        role: "Ex-Director Ops at Grab",
+        rating: 4.8,
+        ratePerHour: 400,
+        imageUrl: "/images/boy2.png",
+        tags: ["Operations", "Logistics"],
     },
 ];
 </script>
 
 <template>
-    <section id="experts" class="py-16 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-end mb-12">
+    <section id="experts" class="bg-bg-secondary py-20">
+        <div class="mx-auto max-w-7xl px-6 lg:px-8">
+            <!-- Header -->
+            <div
+                class="mb-12 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end"
+            >
                 <div>
-                    <h2 class="text-3xl font-bold text-gray-900 mb-2">
-                        Top Rated Consultants
+                    <h2
+                        class="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl"
+                    >
+                        Meet our featured experts
                     </h2>
-                    <p class="text-gray-600">
-                        Book a session with industry leaders today
+                    <p class="mt-2 text-lg text-text-secondary">
+                        Book 1:1 video calls with top operators.
                     </p>
                 </div>
                 <a
                     href="#"
-                    class="hidden md:flex items-center text-brand font-semibold hover:text-brand-hover transition-colors"
+                    class="group flex items-center gap-1 font-semibold text-brand hover:text-brand-hover"
                 >
                     View all experts
                     <svg
-                        class="ml-2 w-4 h-4"
+                        class="h-5 w-5 transition-transform group-hover:translate-x-1"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -83,108 +81,72 @@ const consultants: Consultant[] = [
                             stroke-linecap="round"
                             stroke-linejoin="round"
                             stroke-width="2"
-                            d="M9 5l7 7-7 7"
+                            d="M17 8l4 4m0 0l-4 4m4-4H3"
                         />
                     </svg>
                 </a>
             </div>
 
-            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Expert Cards Grid -->
+            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 <div
-                    v-for="expert in consultants"
+                    v-for="expert in experts"
                     :key="expert.id"
-                    class="border border-gray-100 rounded-2xl p-6 hover:shadow-xl hover:border-gray-200 transition-all duration-300 bg-white flex flex-col"
+                    class="group flex flex-col rounded-xl bg-bg-primary p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md border border-border-primary"
                 >
-                    <!-- Header with Price & Rating -->
-                    <div class="flex justify-between items-start mb-6">
-                        <div class="relative">
-                            <img
-                                :src="expert.image"
-                                :alt="expert.name"
-                                class="w-16 h-16 rounded-full object-cover border-2 border-white shadow-md"
-                            />
-                            <div
-                                class="absolute -bottom-1 -right-1 bg-white p-0.5 rounded-full"
-                            >
-                                <div
-                                    class="bg-brand w-3 h-3 rounded-full border-2 border-white"
-                                ></div>
-                            </div>
+                    <!-- Image -->
+                    <div
+                        class="relative mb-4 h-64 overflow-hidden rounded-lg bg-bg-tertiary"
+                    >
+                        <img
+                            :src="expert.imageUrl"
+                            :alt="expert.name"
+                            class="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div
+                            class="absolute bottom-2 right-2 rounded-md bg-bg-primary/90 px-2 py-1 text-xs font-bold text-text-primary backdrop-blur-sm shadow-sm"
+                        >
+                            ${{ expert.ratePerHour }}/hr
                         </div>
-                        <div class="flex flex-col items-end gap-2">
-                            <span
-                                class="inline-flex items-center px-2 py-1 rounded bg-blue-50 text-brand text-xs font-bold"
-                            >
-                                ${{ expert.rate }}/hr
-                            </span>
-                            <span
-                                class="inline-flex items-center px-2 py-1 rounded bg-yellow-50 text-yellow-700 text-xs font-bold"
+                    </div>
+
+                    <!-- Content -->
+                    <div class="flex flex-1 flex-col">
+                        <div class="mb-1 flex items-center justify-between">
+                            <h3 class="text-lg font-bold text-text-primary">
+                                {{ expert.name }}
+                            </h3>
+                            <div
+                                class="flex items-center gap-1 text-yellow-500"
                             >
                                 <svg
-                                    class="w-3 h-3 fill-yellow-400 text-yellow-400 mr-1"
-                                    fill="currentColor"
+                                    class="h-4 w-4 fill-current"
                                     viewBox="0 0 20 20"
                                 >
                                     <path
                                         d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"
                                     />
                                 </svg>
-                                {{ expert.rating }}
+                                <span
+                                    class="text-xs font-bold text-text-primary"
+                                    >{{ expert.rating.toFixed(1) }}</span
+                                >
+                            </div>
+                        </div>
+                        <p class="mb-3 text-sm font-medium text-text-secondary">
+                            {{ expert.role }}
+                        </p>
+                        <div class="mt-auto flex flex-wrap gap-2">
+                            <span
+                                v-for="tag in expert.tags"
+                                :key="tag"
+                                class="rounded bg-bg-tertiary px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-text-secondary"
+                            >
+                                {{ tag }}
                             </span>
                         </div>
                     </div>
-
-                    <!-- Info -->
-                    <div class="mb-4">
-                        <h3 class="text-lg font-bold text-gray-900">
-                            {{ expert.name }}
-                        </h3>
-                        <p class="text-sm text-gray-500">
-                            {{ expert.title }} @
-                            <span class="text-gray-700 font-medium">{{
-                                expert.company
-                            }}</span>
-                        </p>
-                    </div>
-
-                    <!-- Tags -->
-                    <div class="flex flex-wrap gap-2 mb-6 flex-grow">
-                        <span
-                            v-for="tag in expert.tags"
-                            :key="tag"
-                            class="px-2 py-1 bg-gray-100 text-gray-600 text-[10px] uppercase font-semibold tracking-wider rounded-md"
-                        >
-                            {{ tag }}
-                        </span>
-                    </div>
-
-                    <!-- Action -->
-                    <KButton variant="dark" full-width size="sm">
-                        Book Now
-                    </KButton>
                 </div>
-            </div>
-
-            <div class="mt-8 text-center md:hidden">
-                <a
-                    href="#"
-                    class="inline-flex items-center text-brand font-semibold hover:text-brand-hover"
-                >
-                    View all experts
-                    <svg
-                        class="ml-2 w-4 h-4"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M9 5l7 7-7 7"
-                        />
-                    </svg>
-                </a>
             </div>
         </div>
     </section>

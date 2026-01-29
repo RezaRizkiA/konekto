@@ -18,7 +18,7 @@ defineProps<{
     <Head title="Konekto - Connect with World-Class Industry Experts" />
 
     <div
-        class="min-h-screen bg-white text-gray-900 font-sans selection:bg-brand selection:text-white"
+        class="min-h-screen bg-bg-primary text-text-primary font-sans selection:bg-brand selection:text-white"
     >
         <LandingNavbar :can-login="canLogin" :can-register="canRegister" />
 

@@ -18,57 +18,29 @@ const companies = [
 </script>
 
 <template>
-    <div
-        class="py-12 border-t border-b border-gray-50 bg-white overflow-hidden relative"
-    >
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-10">
+    <section class="border-y border-border-primary bg-bg-secondary py-10">
+        <div class="mx-auto max-w-7xl px-6 lg:px-8">
             <p
-                class="text-xs font-bold text-gray-400 uppercase tracking-widest"
+                class="mb-8 text-center text-xs font-semibold uppercase tracking-wider text-text-tertiary"
             >
-                Trusted by Industry Leaders
+                Trusted by forward-thinking teams at
             </p>
-        </div>
-
-        <!-- Gradient Masks for smooth fade effect on edges -->
-        <div
-            class="absolute top-0 bottom-0 left-0 w-16 sm:w-32 z-10 bg-gradient-to-r from-white to-transparent pointer-events-none"
-        ></div>
-        <div
-            class="absolute top-0 bottom-0 right-0 w-16 sm:w-32 z-10 bg-gradient-to-l from-white to-transparent pointer-events-none"
-        ></div>
-
-        <div class="flex w-full">
             <div
-                class="flex animate-infinite-scroll gap-16 sm:gap-24 items-center whitespace-nowrap px-8"
+                class="flex flex-wrap items-center justify-center gap-x-10 gap-y-6"
             >
-                <!-- First Set of Logos -->
                 <div
-                    v-for="(company, index) in companies"
-                    :key="`set1-${index}`"
-                    class="flex items-center justify-center grayscale opacity-60 hover:grayscale-0 hover:opacity-100 transition-all duration-300"
+                    v-for="company in companies"
+                    :key="company.name"
+                    class="grayscale opacity-50 transition-all duration-300 hover:grayscale-0 hover:opacity-100"
                 >
                     <img
                         :src="company.logo"
                         :alt="company.name"
                         :title="company.name"
-                        class="h-8 sm:h-12 w-auto object-contain max-w-[120px] sm:max-w-[160px]"
-                    />
-                </div>
-
-                <!-- Second Set (Duplicate) for seamless loop -->
-                <div
-                    v-for="(company, index) in companies"
-                    :key="`set2-${index}`"
-                    class="flex items-center justify-center grayscale opacity-60 hover:grayscale-0 hover:opacity-100 transition-all duration-300"
-                >
-                    <img
-                        :src="company.logo"
-                        :alt="company.name"
-                        :title="company.name"
-                        class="h-8 sm:h-12 w-auto object-contain max-w-[120px] sm:max-w-[160px]"
+                        class="h-8 w-auto object-contain max-w-[120px] dark:invert dark:hover:invert-0"
                     />
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 </template>
