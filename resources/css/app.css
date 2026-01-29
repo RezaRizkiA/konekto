@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-    --color-brand: #00d084;
-    --color-brand-hover: #00b070;
-    --color-brand-dark: #0b1120;
+    --color-brand: #1976D2;
+    --color-brand-hover: #1565C0;
+    --color-brand-light: #E3F2FD;
+    --color-brand-dark: #0D47A1;
     --animate-infinite-scroll: infinite-scroll 40s linear infinite;
 }
 

@@ -38,7 +38,7 @@ const closeMobileMenu = () => {
                     <img
                         src="/images/logo.png"
                         alt="Konekto"
-                        class="h-10 w-auto"
+                        class="h-12 w-auto"
                     />
                 </Link>
 

@@ -55,7 +55,7 @@ import KButton from "@/Components/UI/KButton.vue";
                     >
                         <div class="flex items-center gap-4 mb-8">
                             <div
-                                class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center"
+                                class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center"
                             >
                                 <svg
                                     class="w-6 h-6 text-brand"

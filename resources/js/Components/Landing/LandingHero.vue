@@ -16,11 +16,11 @@ const consultantImages = [
                 <!-- Left Content -->
                 <div class="max-w-2xl">
                     <div
-                        class="inline-flex items-center px-3 py-1 rounded-full bg-green-50 border border-green-100 mb-6"
+                        class="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 border border-blue-100 mb-6"
                     >
                         <div class="w-2 h-2 rounded-full bg-brand mr-2"></div>
                         <span
-                            class="text-xs font-semibold text-green-800 tracking-wide uppercase"
+                            class="text-xs font-semibold text-blue-800 tracking-wide uppercase"
                             >New Features Live</span
                         >
                     </div>
@@ -208,10 +208,10 @@ const consultantImages = [
 
                     <!-- Decorative blurs -->
                     <div
-                        class="absolute -z-10 top-10 right-10 w-64 h-64 bg-green-200 rounded-full blur-3xl opacity-30"
+                        class="absolute -z-10 top-10 right-10 w-64 h-64 bg-blue-200 rounded-full blur-3xl opacity-30"
                     ></div>
                     <div
-                        class="absolute -z-10 bottom-10 left-10 w-64 h-64 bg-blue-200 rounded-full blur-3xl opacity-30"
+                        class="absolute -z-10 bottom-10 left-10 w-64 h-64 bg-blue-300 rounded-full blur-3xl opacity-30"
                     ></div>
                 </div>
             </div>

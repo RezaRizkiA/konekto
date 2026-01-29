@@ -41,7 +41,7 @@ const features = [
                     class="bg-gray-50 rounded-2xl p-8 transition-all hover:shadow-lg hover:-translate-y-1 duration-300"
                 >
                     <div
-                        class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mb-6"
+                        class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-6"
                     >
                         <!-- Badge Icon -->
                         <svg

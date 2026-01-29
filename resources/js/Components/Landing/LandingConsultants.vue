@@ -107,13 +107,13 @@ const consultants: Consultant[] = [
                                 class="absolute -bottom-1 -right-1 bg-white p-0.5 rounded-full"
                             >
                                 <div
-                                    class="bg-green-500 w-3 h-3 rounded-full border-2 border-white"
+                                    class="bg-brand w-3 h-3 rounded-full border-2 border-white"
                                 ></div>
                             </div>
                         </div>
                         <div class="flex flex-col items-end gap-2">
                             <span
-                                class="inline-flex items-center px-2 py-1 rounded bg-green-50 text-brand text-xs font-bold"
+                                class="inline-flex items-center px-2 py-1 rounded bg-blue-50 text-brand text-xs font-bold"
                             >
                                 ${{ expert.rate }}/hr
                             </span>
