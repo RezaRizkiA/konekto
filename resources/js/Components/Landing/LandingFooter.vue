@@ -10,29 +10,12 @@ import KButton from "@/Components/UI/KButton.vue";
             >
                 <!-- Brand -->
                 <div class="space-y-6">
-                    <div class="flex items-center gap-2">
-                        <div
-                            class="w-6 h-6 rounded bg-brand flex items-center justify-center"
-                        >
-                            <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <path
-                                    d="M7 17L17 7M17 7H7M17 7V17"
-                                    stroke="white"
-                                    stroke-width="2"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                />
-                            </svg>
-                        </div>
-                        <span class="text-lg font-bold text-gray-900"
-                            >Konekto</span
-                        >
+                    <div class="flex items-center">
+                        <img
+                            src="/images/darklogo.png"
+                            alt="Konekto"
+                            class="h-10 w-auto"
+                        />
                     </div>
                     <p class="text-sm text-gray-500 leading-relaxed">
                         The premier platform connecting businesses with
