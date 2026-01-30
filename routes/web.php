@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\User\OnboardingController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -14,7 +15,18 @@ Route::get('/', function () {
     ]);
 });
 
+// Legacy dashboard route - redirects based on role
 Route::get('/dashboard', function () {
+    $user = auth()->user();
+
+    if ($user->hasRole('user')) {
+        return redirect()->route('user.dashboard');
+    } elseif ($user->hasRole('client_owner')) {
+        return redirect()->route('client.dashboard');
+    } elseif ($user->hasRole('expert')) {
+        return redirect()->route('expert.dashboard');
+    }
+
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -22,6 +34,24 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| User Routes (Regular Users)
+|--------------------------------------------------------------------------
+*/
+// Onboarding (before dashboard access)
+Route::middleware(['auth', 'verified'])->prefix('onboarding')->name('onboarding.')->group(function () {
+    Route::get('/', [OnboardingController::class, 'show'])->name('show');
+    Route::post('/profile', [OnboardingController::class, 'updateProfile'])->name('profile');
+    Route::post('/interests', [OnboardingController::class, 'updateInterests'])->name('interests');
+    Route::post('/complete', [OnboardingController::class, 'complete'])->name('complete');
+});
+
+// User Dashboard (requires completed onboarding)
+Route::middleware(['auth', 'verified', 'onboarding'])->prefix('user')->name('user.')->group(function () {
+    Route::get('/dashboard', fn () => Inertia::render('User/Dashboard'))->name('dashboard');
 });
 
 /*
