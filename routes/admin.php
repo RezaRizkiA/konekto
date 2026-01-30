@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ExpertController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,8 +24,13 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     // Clients Management (placeholder)
     Route::get('/clients', fn() => inertia('Admin/Clients/Index'))->name('clients.index');
 
-    // Experts Management (placeholder)
-    Route::get('/experts', fn() => inertia('Admin/Experts/Index'))->name('experts.index');
+    // Experts Management
+    Route::get('/experts', [ExpertController::class, 'index'])->name('experts.index');
+    Route::get('/experts/{expert}', [ExpertController::class, 'show'])->name('experts.show');
+    Route::post('/experts/{expert}/approve', [ExpertController::class, 'approve'])->name('experts.approve');
+    Route::post('/experts/{expert}/reject', [ExpertController::class, 'reject'])->name('experts.reject');
+    Route::post('/experts/{expert}/suspend', [ExpertController::class, 'suspend'])->name('experts.suspend');
+    Route::post('/experts/{expert}/reactivate', [ExpertController::class, 'reactivate'])->name('experts.reactivate');
 
     // Categories Management (placeholder)
     Route::get('/categories', fn() => inertia('Admin/Categories/Index'))->name('categories.index');
@@ -38,3 +44,4 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     // Settings (placeholder)
     Route::get('/settings', fn() => inertia('Admin/Settings/Index'))->name('settings.index');
 });
+
