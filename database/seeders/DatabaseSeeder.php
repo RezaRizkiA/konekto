@@ -20,8 +20,8 @@ class DatabaseSeeder extends Seeder
 
         // Create Super Admin
         $superAdmin = User::create([
-            'name' => 'Super Admin',
-            'username' => 'superadmin',
+            'name' => 'Konekto Admin',
+            'username' => 'konektoadmin',
             'email' => 'admin@konekto.id',
             'email_verified_at' => now(),
             'password' => bcrypt('password'),
@@ -30,24 +30,5 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
         ]);
         $superAdmin->assignRole('admin');
-
-        // Create test users (optional, for development)
-        if (app()->environment('local')) {
-            // Test Client Owner
-            $clientOwner = User::factory()->create([
-                'name' => 'Client Owner',
-                'username' => 'clientowner',
-                'email' => 'client@konekto.id',
-            ]);
-            $clientOwner->assignRole('client_owner');
-
-            // Test Expert
-            $expert = User::factory()->create([
-                'name' => 'Test Expert',
-                'username' => 'testexpert',
-                'email' => 'expert@konekto.id',
-            ]);
-            $expert->assignRole('expert');
-        }
     }
 }

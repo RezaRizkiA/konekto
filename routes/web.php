@@ -75,11 +75,19 @@ Route::middleware(['auth', 'role:client_owner'])->prefix('client')->name('client
 
 /*
 |--------------------------------------------------------------------------
-| Expert Routes (placeholder)
+| Expert Routes
 |--------------------------------------------------------------------------
-| Note: Email verification not required, but show warning in dashboard
 */
+// Expert Onboarding (before dashboard access)
 Route::middleware(['auth', 'role:expert'])->prefix('expert')->name('expert.')->group(function () {
+    Route::get('/onboarding', [App\Http\Controllers\Expert\ExpertOnboardingController::class, 'show'])->name('onboarding.show');
+    Route::post('/onboarding/professional-info', [App\Http\Controllers\Expert\ExpertOnboardingController::class, 'updateProfessionalInfo'])->name('onboarding.professional-info');
+    Route::post('/onboarding/skills-pricing', [App\Http\Controllers\Expert\ExpertOnboardingController::class, 'updateSkillsPricing'])->name('onboarding.skills-pricing');
+    Route::post('/onboarding/availability', [App\Http\Controllers\Expert\ExpertOnboardingController::class, 'updateAvailability'])->name('onboarding.availability');
+});
+
+// Expert Dashboard (requires completed onboarding + verified)
+Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert')->name('expert.')->group(function () {
     Route::get('/dashboard', fn () => Inertia::render('Expert/Dashboard'))->name('dashboard');
 });
 
