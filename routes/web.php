@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\User\DashboardController;
 use App\Http\Controllers\User\OnboardingController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -51,7 +52,7 @@ Route::middleware(['auth', 'verified'])->prefix('onboarding')->name('onboarding.
 
 // User Dashboard (requires completed onboarding)
 Route::middleware(['auth', 'verified', 'onboarding'])->prefix('user')->name('user.')->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('User/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });
 
 /*
