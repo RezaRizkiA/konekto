@@ -4,6 +4,7 @@ import InputError from "@/Components/InputError.vue";
 import InputLabel from "@/Components/InputLabel.vue";
 import PrimaryButton from "@/Components/PrimaryButton.vue";
 import TextInput from "@/Components/TextInput.vue";
+import PasswordStrengthIndicator from "@/Components/PasswordStrengthIndicator.vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import { ref } from "vue";
 
@@ -43,6 +44,9 @@ const form = useForm({
     years_of_experience: "",
     education: "",
     skill_ids: [] as number[],
+    terms: false,
+    // Honeypot field - should remain empty
+    website: "",
 });
 
 const toggleSkill = (skillId: number) => {
@@ -128,6 +132,19 @@ const formatCurrency = (value: string) => {
         </p>
 
         <form @submit.prevent="submit" class="space-y-4">
+            <!-- Honeypot field - hidden from real users, bots will fill it -->
+            <div class="hidden" aria-hidden="true">
+                <label for="website">Website</label>
+                <input
+                    type="text"
+                    id="website"
+                    name="website"
+                    v-model="form.website"
+                    tabindex="-1"
+                    autocomplete="off"
+                />
+            </div>
+
             <!-- Step 1: User Info -->
             <template v-if="step === 1">
                 <div>
@@ -165,6 +182,7 @@ const formatCurrency = (value: string) => {
                         required
                     />
                     <InputError class="mt-2" :message="form.errors.password" />
+                    <PasswordStrengthIndicator :password="form.password" />
                 </div>
 
                 <div>
@@ -334,6 +352,40 @@ const formatCurrency = (value: string) => {
                     <p class="mt-1 text-xs text-gray-500">
                         {{ form.skill_ids.length }} keahlian dipilih
                     </p>
+                </div>
+
+                <!-- Terms & Conditions -->
+                <div class="flex items-start">
+                    <div class="flex items-center h-5">
+                        <input
+                            id="terms"
+                            type="checkbox"
+                            v-model="form.terms"
+                            class="h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                            required
+                        />
+                    </div>
+                    <div class="ml-3 text-sm">
+                        <label for="terms" class="text-gray-600">
+                            Saya menyetujui
+                            <a
+                                href="/terms"
+                                target="_blank"
+                                class="text-purple-600 hover:text-purple-500 underline"
+                            >
+                                Syarat & Ketentuan
+                            </a>
+                            dan
+                            <a
+                                href="/privacy"
+                                target="_blank"
+                                class="text-purple-600 hover:text-purple-500 underline"
+                            >
+                                Kebijakan Privasi
+                            </a>
+                        </label>
+                        <InputError class="mt-1" :message="form.errors.terms" />
+                    </div>
                 </div>
 
                 <div class="flex gap-3 pt-4">

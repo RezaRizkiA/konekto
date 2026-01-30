@@ -5,6 +5,7 @@ namespace App\Http\Requests\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class RegisterExpertRequest extends FormRequest
 {
@@ -37,6 +38,12 @@ class RegisterExpertRequest extends FormRequest
             'education' => ['nullable', 'string', 'max:500'],
             'skill_ids' => ['required', 'array', 'min:1'],
             'skill_ids.*' => ['exists:skills,id'],
+
+            // Terms & Conditions
+            'terms' => ['required', 'accepted'],
+
+            // Honeypot - must be empty (bots fill this)
+            'website' => ['nullable', 'max:0'],
         ];
     }
 
@@ -54,6 +61,20 @@ class RegisterExpertRequest extends FormRequest
     }
 
     /**
+     * Handle a passed validation attempt.
+     * Check honeypot field - if filled, silently reject (likely a bot)
+     */
+    protected function passedValidation(): void
+    {
+        // If honeypot is filled, it's a bot - throw validation exception
+        if (!empty($this->website)) {
+            throw ValidationException::withMessages([
+                'email' => 'Terjadi kesalahan. Silakan coba lagi.',
+            ]);
+        }
+    }
+
+    /**
      * Get custom messages for validator errors.
      *
      * @return array<string, string>
@@ -61,14 +82,15 @@ class RegisterExpertRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.regex' => 'Username hanya boleh berisi huruf, angka, dan underscore.',
-            'username.unique' => 'Username sudah digunakan.',
             'email.unique' => 'Email sudah terdaftar.',
-            'phone.required' => 'Nomor telepon wajib diisi untuk expert.',
+            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
             'bio.required' => 'Bio wajib diisi.',
             'hourly_rate.required' => 'Tarif per jam wajib diisi.',
             'skill_ids.required' => 'Pilih minimal 1 keahlian.',
             'skill_ids.min' => 'Pilih minimal 1 keahlian.',
+            'terms.required' => 'Anda harus menyetujui syarat dan ketentuan.',
+            'terms.accepted' => 'Anda harus menyetujui syarat dan ketentuan.',
+            'website.max' => 'Terjadi kesalahan. Silakan coba lagi.',
         ];
     }
 }
