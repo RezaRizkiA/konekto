@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class RegisterClientRequest extends FormRequest
 {
@@ -40,6 +41,12 @@ class RegisterClientRequest extends FormRequest
             // Skills needed (optional)
             'skill_ids' => ['nullable', 'array'],
             'skill_ids.*' => ['exists:skills,id'],
+
+            // Terms & Conditions
+            'terms' => ['required', 'accepted'],
+
+            // Honeypot - must be empty (bots fill this)
+            'website' => ['nullable', 'max:0'],
         ];
     }
 
@@ -57,6 +64,20 @@ class RegisterClientRequest extends FormRequest
     }
 
     /**
+     * Handle a passed validation attempt.
+     * Check honeypot field - if filled, silently reject (likely a bot)
+     */
+    protected function passedValidation(): void
+    {
+        // If honeypot is filled, it's a bot - throw validation exception
+        if (!empty($this->website)) {
+            throw ValidationException::withMessages([
+                'email' => 'Terjadi kesalahan. Silakan coba lagi.',
+            ]);
+        }
+    }
+
+    /**
      * Get custom messages for validator errors.
      *
      * @return array<string, string>
@@ -64,11 +85,13 @@ class RegisterClientRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.regex' => 'Username hanya boleh berisi huruf, angka, dan underscore.',
-            'username.unique' => 'Username sudah digunakan.',
             'email.unique' => 'Email sudah terdaftar.',
+            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
             'company_name.required' => 'Nama perusahaan wajib diisi.',
             'company_type.required' => 'Tipe perusahaan wajib dipilih.',
+            'terms.required' => 'Anda harus menyetujui syarat dan ketentuan.',
+            'terms.accepted' => 'Anda harus menyetujui syarat dan ketentuan.',
+            'website.max' => 'Terjadi kesalahan. Silakan coba lagi.',
         ];
     }
 }

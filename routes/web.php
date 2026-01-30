@@ -31,7 +31,7 @@ Route::middleware('auth')->group(function () {
 | Note: Email verification not required, but show warning in dashboard
 */
 Route::middleware(['auth'])->prefix('client')->name('client.')->group(function () {
-    Route::get('/dashboard', fn() => Inertia::render('Client/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', fn () => Inertia::render('Client/Dashboard'))->name('dashboard');
 });
 
 /*
@@ -41,7 +41,7 @@ Route::middleware(['auth'])->prefix('client')->name('client.')->group(function (
 | Note: Email verification not required, but show warning in dashboard
 */
 Route::middleware(['auth'])->prefix('expert')->name('expert.')->group(function () {
-    Route::get('/dashboard', fn() => Inertia::render('Expert/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', fn () => Inertia::render('Expert/Dashboard'))->name('dashboard');
 });
 
 require __DIR__.'/auth.php';
