@@ -36,7 +36,9 @@ interface Appointment {
     created_at?: string;
 }
 
-interface Earnings {
+interface EarningsSummary {
+    total_earnings: number;
+    pending_balance: number;
     last_7_days: number;
     this_month: number;
     last_month: number;
@@ -47,7 +49,7 @@ const props = defineProps<{
     stats: Stats;
     pendingAppointments: Appointment[];
     upcomingAppointments: Appointment[];
-    recentEarnings: Earnings;
+    earningsSummary: EarningsSummary;
 }>();
 
 const formatPrice = (price: number | null) => {
@@ -256,8 +258,8 @@ const formatRating = (rating: number | string | null) => {
                             </div>
                         </div>
                         <p class="text-xs text-gray-400 mt-2">
-                            Bulan lalu:
-                            {{ formatPrice(recentEarnings.last_month) }}
+                            Saldo pending:
+                            {{ formatPrice(earningsSummary.pending_balance) }}
                         </p>
                     </div>
                 </div>

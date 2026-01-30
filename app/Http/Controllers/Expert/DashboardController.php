@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Expert;
 
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Transaction;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,8 +29,8 @@ class DashboardController extends Controller
         // Get upcoming appointments (confirmed)
         $upcomingAppointments = $this->getUpcomingAppointments($expert);
 
-        // Get recent earnings
-        $recentEarnings = $this->getRecentEarnings($expert);
+        // Get earnings summary (using transactions)
+        $earningsSummary = $this->getEarningsSummary($expert);
 
         return Inertia::render('Expert/Dashboard', [
             'expert' => [
@@ -44,7 +45,7 @@ class DashboardController extends Controller
             'stats' => $stats,
             'pendingAppointments' => $pendingAppointments,
             'upcomingAppointments' => $upcomingAppointments,
-            'recentEarnings' => $recentEarnings,
+            'earningsSummary' => $earningsSummary,
         ]);
     }
 
@@ -56,6 +57,12 @@ class DashboardController extends Controller
         $now = Carbon::now();
         $startOfMonth = $now->copy()->startOfMonth();
         $endOfMonth = $now->copy()->endOfMonth();
+
+        // Get month earnings from transactions (net earnings after platform fee)
+        $monthEarnings = Transaction::where('expert_id', $expert->id)
+            ->where('payment_status', 'paid')
+            ->whereBetween('paid_at', [$startOfMonth, $endOfMonth])
+            ->sum('expert_earning');
 
         return [
             'pending_requests' => Appointment::where('expert_id', $expert->id)
@@ -72,11 +79,7 @@ class DashboardController extends Controller
                 ->whereBetween('appointment_date', [$startOfMonth, $endOfMonth])
                 ->count(),
 
-            'month_earnings' => Appointment::where('expert_id', $expert->id)
-                ->where('status', 'completed')
-                ->whereBetween('appointment_date', [$startOfMonth, $endOfMonth])
-                ->sum('price'),
-
+            'month_earnings' => $monthEarnings,
             'total_completed' => $expert->total_appointments,
             'rating' => $expert->rating,
         ];
@@ -141,37 +144,50 @@ class DashboardController extends Controller
     }
 
     /**
-     * Get recent earnings summary.
+     * Get earnings summary from transactions.
      */
-    private function getRecentEarnings($expert): array
+    private function getEarningsSummary($expert): array
     {
         $now = Carbon::now();
         
+        // Total earnings (all time, paid transactions)
+        $totalEarnings = Transaction::where('expert_id', $expert->id)
+            ->where('payment_status', 'paid')
+            ->sum('expert_earning');
+
+        // Pending balance (paid but not yet paid out)
+        $pendingBalance = Transaction::where('expert_id', $expert->id)
+            ->where('payment_status', 'paid')
+            ->where('payout_status', 'pending')
+            ->sum('expert_earning');
+
         // Last 7 days
-        $last7Days = Appointment::where('expert_id', $expert->id)
-            ->where('status', 'completed')
-            ->where('appointment_date', '>=', $now->copy()->subDays(7))
-            ->sum('price');
+        $last7Days = Transaction::where('expert_id', $expert->id)
+            ->where('payment_status', 'paid')
+            ->where('paid_at', '>=', $now->copy()->subDays(7))
+            ->sum('expert_earning');
 
         // This month
-        $thisMonth = Appointment::where('expert_id', $expert->id)
-            ->where('status', 'completed')
-            ->whereBetween('appointment_date', [
+        $thisMonth = Transaction::where('expert_id', $expert->id)
+            ->where('payment_status', 'paid')
+            ->whereBetween('paid_at', [
                 $now->copy()->startOfMonth(),
                 $now->copy()->endOfMonth()
             ])
-            ->sum('price');
+            ->sum('expert_earning');
 
         // Last month
-        $lastMonth = Appointment::where('expert_id', $expert->id)
-            ->where('status', 'completed')
-            ->whereBetween('appointment_date', [
+        $lastMonth = Transaction::where('expert_id', $expert->id)
+            ->where('payment_status', 'paid')
+            ->whereBetween('paid_at', [
                 $now->copy()->subMonth()->startOfMonth(),
                 $now->copy()->subMonth()->endOfMonth()
             ])
-            ->sum('price');
+            ->sum('expert_earning');
 
         return [
+            'total_earnings' => $totalEarnings,
+            'pending_balance' => $pendingBalance,
             'last_7_days' => $last7Days,
             'this_month' => $thisMonth,
             'last_month' => $lastMonth,
