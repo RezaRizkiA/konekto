@@ -455,9 +455,10 @@ const formatRating = (rating: number | string | null) => {
                 <!-- Quick Actions -->
                 <div class="bg-white rounded-xl shadow-sm p-5">
                     <h3 class="font-semibold text-gray-900 mb-4">Aksi Cepat</h3>
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <button
-                            class="flex items-center gap-2 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-colors text-left"
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                        <Link
+                            :href="route('expert.availability.index')"
+                            class="flex items-center gap-2 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-colors"
                         >
                             <svg
                                 class="w-5 h-5 text-purple-500"
@@ -473,45 +474,10 @@ const formatRating = (rating: number | string | null) => {
                                 />
                             </svg>
                             <span class="text-sm">Atur Jadwal</span>
-                        </button>
-                        <button
-                            class="flex items-center gap-2 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-colors text-left"
-                        >
-                            <svg
-                                class="w-5 h-5 text-purple-500"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                                />
-                            </svg>
-                            <span class="text-sm">Edit Profil</span>
-                        </button>
-                        <button
-                            class="flex items-center gap-2 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-colors text-left"
-                        >
-                            <svg
-                                class="w-5 h-5 text-purple-500"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                            </svg>
-                            <span class="text-sm">Lihat Pendapatan</span>
-                        </button>
-                        <button
-                            class="flex items-center gap-2 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-colors text-left"
+                        </Link>
+                        <Link
+                            :href="route('expert.reviews.index')"
+                            class="flex items-center gap-2 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-colors"
                         >
                             <svg
                                 class="w-5 h-5 text-purple-500"
@@ -527,7 +493,64 @@ const formatRating = (rating: number | string | null) => {
                                 />
                             </svg>
                             <span class="text-sm">Lihat Review</span>
-                        </button>
+                        </Link>
+                        <Link
+                            :href="route('expert.bank-accounts.index')"
+                            class="flex items-center gap-2 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-colors"
+                        >
+                            <svg
+                                class="w-5 h-5 text-purple-500"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
+                                />
+                            </svg>
+                            <span class="text-sm">Rekening Bank</span>
+                        </Link>
+                        <Link
+                            :href="route('expert.payouts.index')"
+                            class="flex items-center gap-2 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-colors"
+                        >
+                            <svg
+                                class="w-5 h-5 text-purple-500"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                />
+                            </svg>
+                            <span class="text-sm">Riwayat Pencairan</span>
+                        </Link>
+                        <Link
+                            href="#"
+                            class="flex items-center gap-2 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-colors"
+                        >
+                            <svg
+                                class="w-5 h-5 text-purple-500"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                                />
+                            </svg>
+                            <span class="text-sm">Edit Profil</span>
+                        </Link>
                     </div>
                 </div>
             </div>
