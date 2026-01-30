@@ -30,9 +30,9 @@ interface Appointment {
     appointment_date: string;
     start_time: string;
     end_time: string;
-    total_price?: number;
+    price?: number;
     status?: string;
-    meeting_url?: string;
+    meeting_link?: string;
     created_at?: string;
 }
 
@@ -326,7 +326,7 @@ const formatRating = (rating: number | string | null) => {
                                         <p
                                             class="font-semibold text-purple-600"
                                         >
-                                            {{ formatPrice(apt.total_price) }}
+                                            {{ formatPrice(apt.price) }}
                                         </p>
                                         <p class="text-xs text-gray-400">
                                             {{ apt.created_at }}

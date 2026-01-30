@@ -59,7 +59,7 @@ class DashboardController extends Controller
 
         return [
             'pending_requests' => Appointment::where('expert_id', $expert->id)
-                ->where('status', 'pending')
+                ->where('status', 'pending_expert')
                 ->count(),
 
             'today_appointments' => Appointment::where('expert_id', $expert->id)
@@ -75,7 +75,7 @@ class DashboardController extends Controller
             'month_earnings' => Appointment::where('expert_id', $expert->id)
                 ->where('status', 'completed')
                 ->whereBetween('appointment_date', [$startOfMonth, $endOfMonth])
-                ->sum('total_price'),
+                ->sum('price'),
 
             'total_completed' => $expert->total_appointments,
             'rating' => $expert->rating,
@@ -88,7 +88,7 @@ class DashboardController extends Controller
     private function getPendingAppointments($expert): array
     {
         return Appointment::where('expert_id', $expert->id)
-            ->where('status', 'pending')
+            ->where('status', 'pending_expert')
             ->with(['user:id,name,avatar', 'skill:id,name'])
             ->orderBy('created_at', 'desc')
             ->limit(5)
@@ -104,7 +104,7 @@ class DashboardController extends Controller
                 'appointment_date' => Carbon::parse($apt->appointment_date)->format('d M Y'),
                 'start_time' => Carbon::parse($apt->start_time)->format('H:i'),
                 'end_time' => Carbon::parse($apt->end_time)->format('H:i'),
-                'total_price' => $apt->total_price,
+                'price' => $apt->price,
                 'created_at' => $apt->created_at->diffForHumans(),
             ])
             ->toArray();
@@ -135,7 +135,7 @@ class DashboardController extends Controller
                 'start_time' => Carbon::parse($apt->start_time)->format('H:i'),
                 'end_time' => Carbon::parse($apt->end_time)->format('H:i'),
                 'status' => $apt->status,
-                'meeting_url' => $apt->meeting_url,
+                'meeting_link' => $apt->meeting_link,
             ])
             ->toArray();
     }
@@ -151,7 +151,7 @@ class DashboardController extends Controller
         $last7Days = Appointment::where('expert_id', $expert->id)
             ->where('status', 'completed')
             ->where('appointment_date', '>=', $now->copy()->subDays(7))
-            ->sum('total_price');
+            ->sum('price');
 
         // This month
         $thisMonth = Appointment::where('expert_id', $expert->id)
@@ -160,7 +160,7 @@ class DashboardController extends Controller
                 $now->copy()->startOfMonth(),
                 $now->copy()->endOfMonth()
             ])
-            ->sum('total_price');
+            ->sum('price');
 
         // Last month
         $lastMonth = Appointment::where('expert_id', $expert->id)
@@ -169,7 +169,7 @@ class DashboardController extends Controller
                 $now->copy()->subMonth()->startOfMonth(),
                 $now->copy()->subMonth()->endOfMonth()
             ])
-            ->sum('total_price');
+            ->sum('price');
 
         return [
             'last_7_days' => $last7Days,
