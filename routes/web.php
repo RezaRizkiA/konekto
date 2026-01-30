@@ -52,8 +52,8 @@ Route::middleware(['auth', 'verified'])->prefix('onboarding')->name('onboarding.
     Route::post('/complete', [OnboardingController::class, 'complete'])->name('complete');
 });
 
-// User Dashboard (requires completed onboarding)
-Route::middleware(['auth', 'verified', 'onboarding'])->prefix('user')->name('user.')->group(function () {
+// User Dashboard (requires completed onboarding, role:user only)
+Route::middleware(['auth', 'verified', 'role:user', 'onboarding'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 });
 
@@ -69,7 +69,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 |--------------------------------------------------------------------------
 | Note: Email verification not required, but show warning in dashboard
 */
-Route::middleware(['auth'])->prefix('client')->name('client.')->group(function () {
+Route::middleware(['auth', 'role:client_owner'])->prefix('client')->name('client.')->group(function () {
     Route::get('/dashboard', fn () => Inertia::render('Client/Dashboard'))->name('dashboard');
 });
 
@@ -79,7 +79,7 @@ Route::middleware(['auth'])->prefix('client')->name('client.')->group(function (
 |--------------------------------------------------------------------------
 | Note: Email verification not required, but show warning in dashboard
 */
-Route::middleware(['auth'])->prefix('expert')->name('expert.')->group(function () {
+Route::middleware(['auth', 'role:expert'])->prefix('expert')->name('expert.')->group(function () {
     Route::get('/dashboard', fn () => Inertia::render('Expert/Dashboard'))->name('dashboard');
 });
 
