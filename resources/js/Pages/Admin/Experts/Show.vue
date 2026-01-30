@@ -83,12 +83,19 @@ const reactivate = () => {
     }
 };
 
-const formatPrice = (price: number) => {
+const formatPrice = (price: number | null) => {
+    if (!price) return "-";
     return new Intl.NumberFormat("id-ID", {
         style: "currency",
         currency: "IDR",
         minimumFractionDigits: 0,
     }).format(price);
+};
+
+const formatRating = (rating: number | string | null) => {
+    if (rating === null || rating === undefined) return "-";
+    const num = typeof rating === "string" ? parseFloat(rating) : rating;
+    return isNaN(num) ? "-" : `⭐ ${num.toFixed(1)}`;
 };
 
 const getStatusBadge = (status: string) => {
@@ -223,7 +230,10 @@ const getStatusBadge = (status: string) => {
                             <div>
                                 <dt class="text-gray-500">Bahasa</dt>
                                 <dd>
-                                    {{ expert.languages.join(", ") || "-" }}
+                                    {{
+                                        (expert.languages || []).join(", ") ||
+                                        "-"
+                                    }}
                                 </dd>
                             </div>
                         </dl>
@@ -238,11 +248,7 @@ const getStatusBadge = (status: string) => {
                             <div class="flex justify-between">
                                 <dt class="text-gray-500">Rating</dt>
                                 <dd>
-                                    {{
-                                        expert.rating
-                                            ? `⭐ ${expert.rating.toFixed(1)}`
-                                            : "-"
-                                    }}
+                                    {{ formatRating(expert.rating) }}
                                 </dd>
                             </div>
                             <div class="flex justify-between">
@@ -274,17 +280,26 @@ const getStatusBadge = (status: string) => {
                     <h2 class="font-semibold text-gray-900 mb-3">Keahlian</h2>
                     <div class="flex flex-wrap gap-2">
                         <span
-                            v-for="skill in expert.skills"
+                            v-for="skill in expert.skills || []"
                             :key="skill"
                             class="px-3 py-1 bg-indigo-50 text-indigo-700 text-sm rounded-full"
                         >
                             {{ skill }}
                         </span>
+                        <span
+                            v-if="!expert.skills || expert.skills.length === 0"
+                            class="text-gray-400 text-sm"
+                        >
+                            Belum ada keahlian
+                        </span>
                     </div>
                 </div>
 
                 <!-- Availability -->
-                <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+                <div
+                    v-if="expert.availability && expert.availability.length > 0"
+                    class="bg-white rounded-lg shadow-sm p-6 mb-6"
+                >
                     <h2 class="font-semibold text-gray-900 mb-3">Jadwal</h2>
                     <div class="grid grid-cols-7 gap-2">
                         <div
@@ -315,7 +330,10 @@ const getStatusBadge = (status: string) => {
 
                 <!-- Certifications -->
                 <div
-                    v-if="expert.certifications.length > 0"
+                    v-if="
+                        expert.certifications &&
+                        expert.certifications.length > 0
+                    "
                     class="bg-white rounded-lg shadow-sm p-6 mb-6"
                 >
                     <h2 class="font-semibold text-gray-900 mb-3">
