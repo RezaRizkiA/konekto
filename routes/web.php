@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\User\BookingController;
 use App\Http\Controllers\User\DashboardController;
+use App\Http\Controllers\User\ExpertController;
 use App\Http\Controllers\User\OnboardingController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -53,6 +55,12 @@ Route::middleware(['auth', 'verified'])->prefix('onboarding')->name('onboarding.
 // User Dashboard (requires completed onboarding)
 Route::middleware(['auth', 'verified', 'onboarding'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+});
+
+// Expert Profile & Booking (no onboarding middleware - redirect to onboarding handled by frontend)
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/experts/{slug}', [ExpertController::class, 'show'])->name('experts.show');
+    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
 });
 
 /*
