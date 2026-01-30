@@ -17,7 +17,7 @@ const companies = [
     { name: "BADAN POM", logo: "/images/company/BADAN_POM.png" },
     { name: "DB Schenker", logo: "/images/company/Logo_DB_Schenker.svg" },
     { name: "Manulife", logo: "/images/company/Manulife_logo_(2018).svg" },
-    { name: "PPI", logo: "/images/company/PPI.png" },
+    { name: "PPI", logo: "/images/company/PPI.svg" },
     { name: "Al Azka", logo: "/images/company/alazka.png" },
     { name: "BAF", logo: "/images/company/baf.svg" },
     { name: "BMKG", logo: "/images/company/bmkg.png" },
@@ -65,10 +65,10 @@ const isPng = (logo: string) => logo.endsWith(".png");
                                 :alt="company.name"
                                 :title="company.name"
                                 :class="[
-                                    'w-auto object-contain',
-                                    isPng(company.logo)
-                                        ? 'h-12 max-w-[150px]'
-                                        : 'h-8 max-w-[120px]',
+                                    'max-h-12 w-auto max-w-[160px] object-contain opacity-60 grayscale transition-all duration-300 hover:opacity-100 hover:grayscale-0',
+                                    // isPng(company.logo)
+                                    //     ? 'h-12 max-w-[150px]'
+                                    //     : 'h-8 max-w-[120px]',
                                 ]"
                             />
                         </div>
@@ -82,10 +82,10 @@ const isPng = (logo: string) => logo.endsWith(".png");
                                 :alt="company.name"
                                 :title="company.name"
                                 :class="[
-                                    'w-auto object-contain',
-                                    isPng(company.logo)
-                                        ? 'h-12 max-w-[150px]'
-                                        : 'h-8 max-w-[120px]',
+                                    'max-h-12 w-auto max-w-[160px] object-contain opacity-60 grayscale transition-all duration-300 hover:opacity-100 hover:grayscale-0',
+                                    // isPng(company.logo)
+                                    //     ? 'h-12 max-w-[150px]'
+                                    //     : 'h-8 max-w-[120px]',
                                 ]"
                             />
                         </div>
@@ -105,10 +105,10 @@ const isPng = (logo: string) => logo.endsWith(".png");
                                 :alt="company.name"
                                 :title="company.name"
                                 :class="[
-                                    'w-auto object-contain',
-                                    isPng(company.logo)
-                                        ? 'h-12 max-w-[150px]'
-                                        : 'h-8 max-w-[120px]',
+                                    'max-h-12 w-auto max-w-[160px] object-contain opacity-60 grayscale transition-all duration-300 hover:opacity-100 hover:grayscale-0',
+                                    // isPng(company.logo)
+                                    //     ? 'h-12 max-w-[150px]'
+                                    //     : 'h-8 max-w-[120px]',
                                 ]"
                             />
                         </div>
@@ -122,10 +122,10 @@ const isPng = (logo: string) => logo.endsWith(".png");
                                 :alt="company.name"
                                 :title="company.name"
                                 :class="[
-                                    'w-auto object-contain',
-                                    isPng(company.logo)
-                                        ? 'h-12 max-w-[150px]'
-                                        : 'h-8 max-w-[120px]',
+                                    'max-h-12 w-auto max-w-[160px] object-contain opacity-60 grayscale transition-all duration-300 hover:opacity-100 hover:grayscale-0',
+                                    // isPng(company.logo)
+                                    //     ? 'h-12 max-w-[150px]'
+                                    //     : 'h-8 max-w-[120px]',
                                 ]"
                             />
                         </div>

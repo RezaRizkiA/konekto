@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import { Link } from "@inertiajs/vue3";
+import { Menu, X } from "lucide-vue-next";
 import ThemeToggle from "@/Components/UI/ThemeToggle.vue";
+import LoginModal from "@/Components/Auth/LoginModal.vue";
 
 defineProps<{
     canLogin?: boolean;
@@ -9,12 +11,23 @@ defineProps<{
 }>();
 
 const isMenuOpen = ref(false);
+const isLoginModalOpen = ref(false);
 
 const navigation = [
     { name: "Find Experts", href: "#experts" },
     { name: "Enterprise Solutions", href: "#enterprise" },
     { name: "About", href: "#about" },
 ];
+
+// Check for login query param on mount
+onMounted(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("login") === "true") {
+        isLoginModalOpen.value = true;
+        // Clean up the URL without triggering navigation
+        window.history.replaceState({}, "", "/");
+    }
+});
 </script>
 
 <template>
@@ -48,38 +61,20 @@ const navigation = [
             <!-- Actions -->
             <div class="flex items-center gap-3">
                 <ThemeToggle />
-                <Link
-                    :href="route('login')"
-                    class="hidden sm:inline-flex h-10 items-center justify-center rounded-lg bg-brand px-6 text-sm font-bold text-white shadow-sm transition-all hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2"
+                <button
+                    @click="isLoginModalOpen = true"
+                    class="hidden md:inline-flex h-10 items-center justify-center rounded-lg bg-brand px-6 text-sm font-bold text-white shadow-sm transition-all hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2"
                 >
                     Log In
-                </Link>
+                </button>
 
                 <!-- Mobile Menu Button -->
                 <button
                     class="md:hidden flex h-10 w-10 items-center justify-center rounded-lg text-text-primary hover:bg-bg-secondary"
                     @click="isMenuOpen = !isMenuOpen"
                 >
-                    <svg
-                        class="h-6 w-6"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke-width="1.5"
-                        stroke="currentColor"
-                    >
-                        <path
-                            v-if="!isMenuOpen"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-                        />
-                        <path
-                            v-else
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M6 18L18 6M6 6l12 12"
-                        />
-                    </svg>
+                    <X v-if="isMenuOpen" class="h-6 w-6" />
+                    <Menu v-else class="h-6 w-6" />
                 </button>
             </div>
         </div>
@@ -99,14 +94,18 @@ const navigation = [
                 >
                     {{ item.name }}
                 </a>
-                <Link
-                    :href="route('login')"
+                <button
+                    @click="
+                        isMenuOpen = false;
+                        isLoginModalOpen = true;
+                    "
                     class="inline-flex h-10 w-full items-center justify-center rounded-lg bg-brand font-bold text-white"
-                    @click="isMenuOpen = false"
                 >
                     Log In
-                </Link>
+                </button>
             </div>
         </div>
     </header>
+
+    <LoginModal :show="isLoginModalOpen" @close="isLoginModalOpen = false" />
 </template>

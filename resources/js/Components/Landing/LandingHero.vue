@@ -66,7 +66,7 @@ const avatars = ["/images/boy.png", "/images/girl.png", "/images/boy2.png"];
                 <KButton
                     variant="secondary"
                     size="lg"
-                    :href="route('register.expert')"
+                    :href="route('register')"
                     class="min-w-[160px]"
                 >
                     Get Started

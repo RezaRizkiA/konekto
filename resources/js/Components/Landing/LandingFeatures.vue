@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { User, Building2, ArrowRight } from "lucide-vue-next";
+
 interface FeatureCard {
     type: "individual" | "enterprise";
     title: string;
@@ -73,34 +75,11 @@ const features: FeatureCard[] = [
                                 : 'bg-brand-light text-brand'
                         "
                     >
-                        <svg
+                        <User
                             v-if="feature.type === 'individual'"
                             class="h-4 w-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                            />
-                        </svg>
-                        <svg
-                            v-else
-                            class="h-4 w-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                            />
-                        </svg>
+                        />
+                        <Building2 v-else class="h-4 w-4" />
                         {{
                             feature.type === "individual"
                                 ? "For Individuals"
@@ -143,19 +122,7 @@ const features: FeatureCard[] = [
                         "
                     >
                         {{ feature.ctaText }}
-                        <svg
-                            class="ml-1 h-4 w-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M17 8l4 4m0 0l-4 4m4-4H3"
-                            />
-                        </svg>
+                        <ArrowRight class="ml-1 h-4 w-4" />
                     </a>
                 </div>
             </div>

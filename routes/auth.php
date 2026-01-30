@@ -34,10 +34,7 @@ Route::middleware('guest')->group(function () {
     Route::post('register/expert', [RegisteredUserController::class, 'storeExpert'])
         ->middleware('throttle:5,1');
 
-    // Login
-    Route::get('login', [AuthenticatedSessionController::class, 'create'])
-        ->name('login');
-    Route::post('login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login');
 
     // Password reset
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])

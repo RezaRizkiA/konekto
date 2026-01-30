@@ -16,7 +16,7 @@ Route::get('/', function () {
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
     ]);
-});
+})->middleware('guest')->name('welcome');
 
 // Legacy dashboard route - redirects based on role
 Route::get('/dashboard', function () {
@@ -91,23 +91,23 @@ Route::middleware(['auth', 'role:expert'])->prefix('expert')->name('expert.')->g
 // Expert Dashboard (requires completed onboarding + verified)
 Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert')->name('expert.')->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\Expert\DashboardController::class, 'index'])->name('dashboard');
-    
+
     // Availability Management
     Route::get('/availability', [App\Http\Controllers\Expert\AvailabilityController::class, 'index'])->name('availability.index');
     Route::put('/availability', [App\Http\Controllers\Expert\AvailabilityController::class, 'update'])->name('availability.update');
-    
+
     // Reviews
     Route::get('/reviews', [App\Http\Controllers\Expert\ReviewController::class, 'index'])->name('reviews.index');
-    
+
     // Bank Accounts
     Route::get('/bank-accounts', [App\Http\Controllers\Expert\BankAccountController::class, 'index'])->name('bank-accounts.index');
     Route::post('/bank-accounts', [App\Http\Controllers\Expert\BankAccountController::class, 'store'])->name('bank-accounts.store');
     Route::put('/bank-accounts/{bankAccount}/primary', [App\Http\Controllers\Expert\BankAccountController::class, 'setPrimary'])->name('bank-accounts.set-primary');
     Route::delete('/bank-accounts/{bankAccount}', [App\Http\Controllers\Expert\BankAccountController::class, 'destroy'])->name('bank-accounts.destroy');
-    
+
     // Payouts
     Route::get('/payouts', [App\Http\Controllers\Expert\PayoutController::class, 'index'])->name('payouts.index');
-    
+
     // Profile
     Route::get('/profile', [App\Http\Controllers\Expert\ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile/basic', [App\Http\Controllers\Expert\ProfileController::class, 'updateBasicInfo'])->name('profile.update-basic');
