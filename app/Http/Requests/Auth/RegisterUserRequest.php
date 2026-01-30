@@ -5,6 +5,7 @@ namespace App\Http\Requests\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class RegisterUserRequest extends FormRequest
 {
@@ -27,6 +28,9 @@ class RegisterUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Password::defaults()],
+            'terms' => ['required', 'accepted'],
+            // Honeypot - must be empty (bots fill this)
+            'website' => ['nullable', 'max:0'],
         ];
     }
 
@@ -42,6 +46,20 @@ class RegisterUserRequest extends FormRequest
     }
 
     /**
+     * Handle a passed validation attempt.
+     * Check honeypot field - if filled, silently reject (likely a bot)
+     */
+    protected function passedValidation(): void
+    {
+        // If honeypot is filled, it's a bot - throw validation exception
+        if (!empty($this->website)) {
+            throw ValidationException::withMessages([
+                'email' => 'Terjadi kesalahan. Silakan coba lagi.',
+            ]);
+        }
+    }
+
+    /**
      * Get custom messages for validator errors.
      *
      * @return array<string, string>
@@ -49,9 +67,11 @@ class RegisterUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.regex' => 'Username hanya boleh berisi huruf, angka, dan underscore.',
-            'username.unique' => 'Username sudah digunakan.',
             'email.unique' => 'Email sudah terdaftar.',
+            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
+            'terms.required' => 'Anda harus menyetujui syarat dan ketentuan.',
+            'terms.accepted' => 'Anda harus menyetujui syarat dan ketentuan.',
+            'website.max' => 'Terjadi kesalahan. Silakan coba lagi.',
         ];
     }
 }

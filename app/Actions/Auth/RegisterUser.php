@@ -26,6 +26,8 @@ class RegisterUser
             'status' => 'active',
         ]);
 
+        $user->assignRole('user');
+
         event(new Registered($user));
 
         return $user;

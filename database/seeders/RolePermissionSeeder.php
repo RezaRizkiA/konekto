@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class RolePermissionSeeder extends Seeder
 {
@@ -19,6 +19,7 @@ class RolePermissionSeeder extends Seeder
 
         // Create roles
         $adminRole = Role::create(['name' => 'admin', 'guard_name' => 'web']);
+        $userRole = Role::create(['name' => 'user', 'guard_name' => 'web']);
         $clientOwnerRole = Role::create(['name' => 'client_owner', 'guard_name' => 'web']);
         $employeeRole = Role::create(['name' => 'employee', 'guard_name' => 'web']);
         $expertRole = Role::create(['name' => 'expert', 'guard_name' => 'web']);
@@ -30,43 +31,43 @@ class RolePermissionSeeder extends Seeder
             'users.create',
             'users.update',
             'users.delete',
-            
+
             // Client management
             'clients.view',
             'clients.create',
             'clients.update',
             'clients.delete',
             'clients.approve',
-            
+
             // Expert management
             'experts.view',
             'experts.create',
             'experts.update',
             'experts.delete',
             'experts.verify',
-            
+
             // Appointment management
             'appointments.view',
             'appointments.create',
             'appointments.update',
             'appointments.delete',
             'appointments.approve',
-            
+
             // Transaction management
             'transactions.view',
             'transactions.create',
             'transactions.refund',
-            
+
             // Payout management
             'payouts.view',
             'payouts.process',
-            
+
             // Category management
             'categories.view',
             'categories.create',
             'categories.update',
             'categories.delete',
-            
+
             // Platform settings
             'settings.view',
             'settings.update',
@@ -103,6 +104,12 @@ class RolePermissionSeeder extends Seeder
             'appointments.view',
             'appointments.update',
             'payouts.view',
+        ]);
+
+        // Regular user permissions
+        $userRole->givePermissionTo([
+            'appointments.view',
+            'appointments.create',
         ]);
     }
 }

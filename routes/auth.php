@@ -19,17 +19,20 @@ Route::middleware('guest')->group(function () {
     // User registration
     Route::get('register/user', [RegisteredUserController::class, 'createUser'])
         ->name('register.user');
-    Route::post('register/user', [RegisteredUserController::class, 'storeUser']);
+    Route::post('register/user', [RegisteredUserController::class, 'storeUser'])
+        ->middleware('throttle:5,1');
 
     // Client registration
     Route::get('register/client', [RegisteredUserController::class, 'createClient'])
         ->name('register.client');
-    Route::post('register/client', [RegisteredUserController::class, 'storeClient']);
+    Route::post('register/client', [RegisteredUserController::class, 'storeClient'])
+        ->middleware('throttle:5,1');
 
     // Expert registration
     Route::get('register/expert', [RegisteredUserController::class, 'createExpert'])
         ->name('register.expert');
-    Route::post('register/expert', [RegisteredUserController::class, 'storeExpert']);
+    Route::post('register/expert', [RegisteredUserController::class, 'storeExpert'])
+        ->middleware('throttle:5,1');
 
     // Login
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
