@@ -84,6 +84,11 @@ class Expert extends Model
         return $this->hasMany(Payout::class);
     }
 
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
