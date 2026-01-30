@@ -22,7 +22,9 @@ Route::get('/', function () {
 Route::get('/dashboard', function () {
     $user = auth()->user();
 
-    if ($user->hasRole('user')) {
+    if ($user->hasRole('admin')) {
+        return redirect()->route('admin.dashboard');
+    } elseif ($user->hasRole('user')) {
         return redirect()->route('user.dashboard');
     } elseif ($user->hasRole('client_owner')) {
         return redirect()->route('client.dashboard');
