@@ -90,7 +90,7 @@ Route::middleware(['auth', 'role:expert'])->prefix('expert')->name('expert.')->g
 
 // Expert Dashboard (requires completed onboarding + verified)
 Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert')->name('expert.')->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Expert/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', [App\Http\Controllers\Expert\DashboardController::class, 'index'])->name('dashboard');
 });
 
 require __DIR__.'/auth.php';
