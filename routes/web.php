@@ -107,6 +107,14 @@ Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert'
     
     // Payouts
     Route::get('/payouts', [App\Http\Controllers\Expert\PayoutController::class, 'index'])->name('payouts.index');
+    
+    // Profile
+    Route::get('/profile', [App\Http\Controllers\Expert\ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile/basic', [App\Http\Controllers\Expert\ProfileController::class, 'updateBasicInfo'])->name('profile.update-basic');
+    Route::post('/profile/avatar', [App\Http\Controllers\Expert\ProfileController::class, 'updateAvatar'])->name('profile.update-avatar');
+    Route::put('/profile/professional', [App\Http\Controllers\Expert\ProfileController::class, 'updateProfessional'])->name('profile.update-professional');
+    Route::put('/profile/skills', [App\Http\Controllers\Expert\ProfileController::class, 'updateSkills'])->name('profile.update-skills');
+    Route::put('/profile/availability', [App\Http\Controllers\Expert\ProfileController::class, 'updateAvailability'])->name('profile.update-availability');
 });
 
 require __DIR__.'/auth.php';
