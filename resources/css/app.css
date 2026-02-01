@@ -1,7 +1,12 @@
 @import "tailwindcss";
 
 :root {
-    /* Brand Colors - Keeping these consistent */
+    /* Primary Colors - From Design System */
+    --color-primary: #135bec;
+    --color-primary-dark: #0e46b9;
+    --color-primary-light: #3b82f6;
+
+    /* Brand Colors - Extended Palette */
     --color-brand-50: #e3f2fd;
     --color-brand-100: #bbdefb;
     --color-brand-200: #90caf9;
@@ -18,10 +23,12 @@
     --color-bg-primary: #ffffff;
     --color-bg-secondary: #f8fafc; /* slate-50 */
     --color-bg-tertiary: #f1f5f9; /* slate-100 */
+    --color-bg-offset: #f8f9fc; /* offset background */
 
-    --color-text-primary: #0f172a; /* slate-900 */
+    --color-text-primary: #0d121b; /* main text */
     --color-text-secondary: #475569; /* slate-600 */
     --color-text-tertiary: #94a3b8; /* slate-400 */
+    --color-text-muted: #64748b; /* muted text */
 
     --color-border-primary: #e2e8f0; /* slate-200 */
     --color-border-secondary: #cbd5e1; /* slate-300 */
@@ -29,27 +36,39 @@
 
 .dark {
     /* Base Colors - Dark Mode */
-    --color-bg-primary: #0f172a; /* slate-900 */
+    --color-bg-primary: #101622; /* dark background */
     --color-bg-secondary: #1e293b; /* slate-800 */
     --color-bg-tertiary: #334155; /* slate-700 */
+    --color-bg-offset: #0f172a; /* dark offset */
 
     --color-text-primary: #f8fafc; /* slate-50 */
     --color-text-secondary: #cbd5e1; /* slate-300 */
     --color-text-tertiary: #94a3b8; /* slate-400 */
+    --color-text-muted: #94a3b8; /* muted text dark */
 
     --color-border-primary: #334155; /* slate-700 */
     --color-border-secondary: #475569; /* slate-600 */
 }
 
 @theme {
+    /* Font Family */
+    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+    /* Primary Color System */
+    --color-primary: var(--color-primary);
+    --color-primary-dark: var(--color-primary-dark);
+    --color-primary-light: var(--color-primary-light);
+
     /* Semantic Color Mapping */
     --color-bg-primary: var(--color-bg-primary);
     --color-bg-secondary: var(--color-bg-secondary);
     --color-bg-tertiary: var(--color-bg-tertiary);
+    --color-bg-offset: var(--color-bg-offset);
 
     --color-text-primary: var(--color-text-primary);
     --color-text-secondary: var(--color-text-secondary);
     --color-text-tertiary: var(--color-text-tertiary);
+    --color-text-muted: var(--color-text-muted);
 
     --color-border-primary: var(--color-border-primary);
     --color-border-secondary: var(--color-border-secondary);
@@ -93,4 +112,21 @@
     to {
         transform: translateX(0);
     }
+}
+
+/* Text Gradient Utility Class */
+.text-gradient {
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-image: linear-gradient(to right, #135bec, #3b82f6);
+}
+
+/* Material Symbols Configuration */
+.material-symbols-outlined {
+    font-variation-settings:
+        "FILL" 0,
+        "wght" 400,
+        "GRAD" 0,
+        "opsz" 24;
 }

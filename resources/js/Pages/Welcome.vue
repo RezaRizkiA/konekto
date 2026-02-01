@@ -18,11 +18,11 @@ defineProps<{
     <Head title="Konekto - Connect with World-Class Industry Experts" />
 
     <div
-        class="min-h-screen bg-bg-primary text-text-primary font-sans selection:bg-brand selection:text-white"
+        class="min-h-screen flex flex-col bg-[#FDFCF8] text-text-primary font-sans selection:bg-primary selection:text-white"
     >
         <LandingNavbar :can-login="canLogin" :can-register="canRegister" />
 
-        <main>
+        <main class="grow">
             <LandingHero />
             <LandingTrustBar />
             <LandingFeatures />
