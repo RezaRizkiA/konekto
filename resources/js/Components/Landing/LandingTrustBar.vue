@@ -16,75 +16,35 @@ const companies = [
     { name: "Telkomsel", logo: "/images/company/Telkomsel_idIm1_cNgs_1.svg" },
     { name: "Indofood", logo: "/images/company/Indofood_id9KXr8AT4_1.svg" },
     { name: "Astra Honda", logo: "/images/company/Logo_AHM.svg" },
-    { name: "BADAN POM", logo: "/images/company/BADAN_POM.png" },
     { name: "DB Schenker", logo: "/images/company/Logo_DB_Schenker.svg" },
     { name: "Manulife", logo: "/images/company/Manulife_logo_(2018).svg" },
     { name: "PPI", logo: "/images/company/PPI.svg" },
     { name: "Al Azka", logo: "/images/company/alazka.png" },
-    { name: "BAF", logo: "/images/company/baf.svg" },
-    { name: "BMKG", logo: "/images/company/bmkg.png" },
-    { name: "Emsindo", logo: "/images/company/emsindo.png" },
     { name: "Hillcon", logo: "/images/company/hillcon.png" },
     { name: "Kemenkes", logo: "/images/company/kemenkes.svg" },
     { name: "Privy", logo: "/images/company/privy.png" },
-    { name: "Sampoerna", logo: "/images/company/sampoerna.svg" },
     {
         name: "Surveyor Indonesia",
         logo: "/images/company/surveyorindonesia.png",
     },
 ];
-
-// Split into two rows for different directions
-const topRow = companies.slice(0, Math.ceil(companies.length / 2));
-const bottomRow = companies.slice(Math.ceil(companies.length / 2));
 </script>
 
 <template>
-    <section
-        class="border-y border-border-primary bg-bg-secondary py-12 overflow-hidden"
-    >
-        <div class="mx-auto max-w-7xl px-6 lg:px-8">
-            <p
-                class="mb-10 text-center text-xs font-semibold uppercase tracking-widest text-text-tertiary"
-            >
-                Trusted by forward-thinking teams at
-            </p>
-            <!-- Marquee Rows Container -->
-            <div class="flex flex-col gap-8">
-                <!-- Top Row - Left to Right -->
-                <div class="marquee-container">
-                    <div class="marquee-track">
+    <section class="border-y-2 border-black bg-black py-6 overflow-hidden">
+        <div class="w-full">
+            <!-- Marquee Container -->
+            <div class="marquee-container">
+                <div class="marquee-track">
+                    <!-- We repeat the content 3 times to ensure seamless infinite loop -->
+                    <template v-for="i in 3" :key="i">
                         <TrustLogo
-                            v-for="company in topRow"
-                            :key="'top-first-' + company.name"
+                            v-for="company in companies"
+                            :key="i + '-' + company.name"
                             :name="company.name"
                             :logo="company.logo"
                         />
-                        <TrustLogo
-                            v-for="company in topRow"
-                            :key="'top-second-' + company.name"
-                            :name="company.name"
-                            :logo="company.logo"
-                        />
-                    </div>
-                </div>
-
-                <!-- Bottom Row - Right to Left (Reverse) -->
-                <div class="marquee-container">
-                    <div class="marquee-track marquee-reverse">
-                        <TrustLogo
-                            v-for="company in bottomRow"
-                            :key="'bottom-first-' + company.name"
-                            :name="company.name"
-                            :logo="company.logo"
-                        />
-                        <TrustLogo
-                            v-for="company in bottomRow"
-                            :key="'bottom-second-' + company.name"
-                            :name="company.name"
-                            :logo="company.logo"
-                        />
-                    </div>
+                    </template>
                 </div>
             </div>
         </div>
@@ -95,6 +55,7 @@ const bottomRow = companies.slice(Math.ceil(companies.length / 2));
 .marquee-container {
     width: 100%;
     overflow: hidden;
+    /* Optional: Minimal mask for fading edges, but dark theme usually looks good without heavy fade */
     mask-image: linear-gradient(
         to right,
         transparent 0%,
@@ -114,20 +75,18 @@ const bottomRow = companies.slice(Math.ceil(companies.length / 2));
 .marquee-track {
     display: flex;
     align-items: center;
-    gap: 2rem;
+    gap: 4rem; /* Wide gap for spacious look */
     width: max-content;
-    animation: marquee 50s linear infinite;
     will-change: transform;
     transform: translateZ(0);
-    backface-visibility: hidden;
 }
 
-.marquee-track:hover {
-    animation-play-state: paused;
-}
-
-.marquee-reverse {
-    animation: marquee-reverse 50s linear infinite;
+/* 
+  Using Tailwind's arbitrary values is possible, but for smooth infinite marquees,
+  explicit keyframes are often safer to control timing and transform origin.
+*/
+.marquee-track {
+    animation: marquee 60s linear infinite;
 }
 
 @keyframes marquee {
@@ -135,16 +94,11 @@ const bottomRow = companies.slice(Math.ceil(companies.length / 2));
         transform: translate3d(0, 0, 0);
     }
     100% {
-        transform: translate3d(-50%, 0, 0);
-    }
-}
-
-@keyframes marquee-reverse {
-    0% {
-        transform: translate3d(-50%, 0, 0);
-    }
-    100% {
-        transform: translate3d(0, 0, 0);
+        transform: translate3d(
+            -33.33%,
+            0,
+            0
+        ); /* Move 1/3 since we triplicated content */
     }
 }
 </style>

@@ -20,9 +20,8 @@ defineProps<Props>();
     align-items: center;
     justify-content: center;
     width: 140px;
-    height: 56px;
+    height: 60px;
     padding: 0.5rem;
-    border-radius: 0.5rem;
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -32,12 +31,13 @@ defineProps<Props>();
     width: auto;
     height: auto;
     object-fit: contain;
-    filter: grayscale(100%) opacity(0.6);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Make logos white: brightness(0) makes it black, invert(1) makes it white */
+    filter: brightness(0) invert(1) opacity(0.7);
+    transition: all 0.4s ease;
 }
 
 .trust-logo:hover img {
-    filter: grayscale(0%) opacity(1);
-    transform: scale(1.05);
+    filter: brightness(0) invert(1) opacity(1);
+    transform: scale(1.1);
 }
 </style>
