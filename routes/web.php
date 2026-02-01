@@ -18,6 +18,10 @@ Route::get('/', function () {
     ]);
 })->middleware('guest')->name('welcome');
 
+// Public expert listing
+Route::get('/experts', [ExpertController::class, 'index'])->name('experts.index');
+Route::get('/experts/{slug}', [ExpertController::class, 'show'])->name('experts.show');
+
 // Legacy dashboard route - redirects based on role
 Route::get('/dashboard', function () {
     $user = auth()->user();
@@ -61,7 +65,6 @@ Route::middleware(['auth', 'verified', 'role:user', 'onboarding'])->prefix('user
 
 // Expert Profile & Booking (no onboarding middleware - redirect to onboarding handled by frontend)
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/experts/{slug}', [ExpertController::class, 'show'])->name('experts.show');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
 });
 

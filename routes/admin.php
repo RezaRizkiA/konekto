@@ -19,10 +19,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // Users Management (placeholder)
-    Route::get('/users', fn() => inertia('Admin/Users/Index'))->name('users.index');
+    Route::get('/users', fn () => inertia('Admin/Users/Index'))->name('users.index');
 
     // Clients Management (placeholder)
-    Route::get('/clients', fn() => inertia('Admin/Clients/Index'))->name('clients.index');
+    Route::get('/clients', fn () => inertia('Admin/Clients/Index'))->name('clients.index');
 
     // Experts Management
     Route::get('/experts', [ExpertController::class, 'index'])->name('experts.index');
@@ -33,15 +33,14 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/experts/{expert}/reactivate', [ExpertController::class, 'reactivate'])->name('experts.reactivate');
 
     // Categories Management (placeholder)
-    Route::get('/categories', fn() => inertia('Admin/Categories/Index'))->name('categories.index');
+    Route::get('/categories', fn () => inertia('Admin/Categories/Index'))->name('categories.index');
 
     // Appointments Management (placeholder)
-    Route::get('/appointments', fn() => inertia('Admin/Appointments/Index'))->name('appointments.index');
+    Route::get('/appointments', fn () => inertia('Admin/Appointments/Index'))->name('appointments.index');
 
     // Transactions Management (placeholder)
-    Route::get('/transactions', fn() => inertia('Admin/Transactions/Index'))->name('transactions.index');
+    Route::get('/transactions', fn () => inertia('Admin/Transactions/Index'))->name('transactions.index');
 
     // Settings (placeholder)
-    Route::get('/settings', fn() => inertia('Admin/Settings/Index'))->name('settings.index');
+    Route::get('/settings', fn () => inertia('Admin/Settings/Index'))->name('settings.index');
 });
-

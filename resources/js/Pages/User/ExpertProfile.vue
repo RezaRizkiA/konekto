@@ -1,462 +1,740 @@
 <script setup lang="ts">
-import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
-import TimeSlotPicker from "@/Components/TimeSlotPicker.vue";
-import ReviewList from "@/Components/ReviewList.vue";
-import InputError from "@/Components/InputError.vue";
-import PrimaryButton from "@/Components/PrimaryButton.vue";
-import { Head, useForm, Link } from "@inertiajs/vue3";
-import { ref, computed } from "vue";
+import { Head, Link } from "@inertiajs/vue3";
+import { ref } from "vue";
+import {
+    ChevronLeft,
+    Share,
+    Star,
+    Check,
+    Award,
+    Linkedin,
+    Twitter,
+    Globe,
+    Video,
+    Clock,
+    ArrowLeft,
+    ArrowRight,
+} from "lucide-vue-next";
 
-interface Expert {
-    id: number;
-    slug: string;
-    name: string;
-    avatar: string | null;
-    bio: string;
-    hourly_rate: number;
-    rating: number;
-    total_reviews: number;
-    total_appointments: number;
-    years_of_experience: number;
-    education: string | null;
-    certifications: string[];
-    languages: string[];
-    is_available: boolean;
-    is_verified: boolean;
-    skills: string[];
-    timezone: string;
-}
-
-interface Review {
-    id: number;
-    rating: number;
-    comment: string;
-    is_anonymous: boolean;
-    user_name: string;
-    user_avatar: string | null;
-    expert_response: string | null;
-    created_at: string;
-}
-
-interface TimeSlot {
-    start: string;
-    end: string;
-}
-
-interface DaySlot {
-    date: string;
-    day_name: string;
-    day_short: string;
-    date_formatted: string;
-    is_today: boolean;
-    slots: TimeSlot[];
-}
-
+// Define Props
 const props = defineProps<{
-    expert: Expert;
-    reviews: Review[];
-    availability: DaySlot[];
+    expert: {
+        id: number;
+        slug: string;
+        name: string;
+        avatar: string | null;
+        title: string;
+        company: string;
+        bio: string;
+        hourly_rate: number;
+        rating: number;
+        total_reviews: number;
+        years_of_experience: number;
+        skills: string[];
+        // Allow flexible mapping for dummy data fallback
+        [key: string]: any;
+    };
 }>();
 
-const showBookingForm = ref(false);
-const selectedDate = ref<string | null>(null);
+// State
+const bookingStep = ref<"plan" | "scheduler">("plan");
+const selectedDate = ref<number>(0);
 const selectedTime = ref<string | null>(null);
+const selectedDuration = ref<string>("60min");
+const bookingNote = ref("");
+const isBooking = ref(false);
+const bookingSuccess = ref(false);
 
-const form = useForm({
-    expert_slug: props.expert.slug,
-    date: "",
-    start_time: "",
-    description: "",
+// Constant noise texture
+const noiseTexture = `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E")`;
+
+// Mock Data
+const MOCK_REVIEWS = [
+    {
+        id: 1,
+        user: "Alex T.",
+        date: "2 days ago",
+        rating: 5,
+        comment:
+            "Absolutely worth every penny. The advice on scaling our infrastructure was immediately actionable.",
+    },
+    {
+        id: 2,
+        user: "Maria G.",
+        date: "1 week ago",
+        rating: 5,
+        comment:
+            "Clear, concise, and incredibly knowledgeable. Helped me unblock a strategy issue I've had for months.",
+    },
+    {
+        id: 3,
+        user: "John D.",
+        date: "2 weeks ago",
+        rating: 4,
+        comment:
+            "Great session, though we ran out of time. Definitely booking a follow-up.",
+    },
+];
+
+const WHAT_TO_EXPECT = [
+    "Preliminary analysis of your current challenges before the call.",
+    "A recorded video of our session for you to keep.",
+    "A summarized action plan document delivered within 24 hours.",
+    "Access to my private templates and frameworks.",
+];
+
+// Mock Dates (Next 5 days)
+const dates = Array.from({ length: 5 }).map((_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    return {
+        day: d.toLocaleDateString("en-US", { weekday: "short" }),
+        date: d.getDate(),
+        fullDate: d,
+    };
 });
 
-const handleSlotSelect = (date: string, time: string) => {
-    selectedDate.value = date;
-    selectedTime.value = time;
-    form.date = date;
-    form.start_time = time;
-    showBookingForm.value = true;
+// Mock Time Slots
+const timeSlots = [
+    { time: "09:00", available: true },
+    { time: "10:00", available: false },
+    { time: "11:00", available: true },
+    { time: "13:00", available: true },
+    { time: "14:00", available: true },
+    { time: "16:00", available: false },
+];
+
+const handleBook = () => {
+    if (!selectedTime.value) return;
+    isBooking.value = true;
+    setTimeout(() => {
+        isBooking.value = false;
+        bookingSuccess.value = true;
+    }, 2000);
 };
 
-const submitBooking = () => {
-    form.post(route("bookings.store"));
+const handleBack = () => {
+    // Use Inertia visit or window location depending on requirements.
+    // Using standard window.history.back() for simplicity or route to home
+    window.history.back();
 };
 
-const formatPrice = (price: number) => {
+const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("id-ID", {
         style: "currency",
         currency: "IDR",
         minimumFractionDigits: 0,
         maximumFractionDigits: 0,
-    }).format(price);
+    }).format(amount);
 };
-
-const ratingStars = computed(() => {
-    return Array.from(
-        { length: 5 },
-        (_, i) => i < Math.round(props.expert.rating),
-    );
-});
 </script>
 
 <template>
     <Head :title="expert.name" />
 
-    <AuthenticatedLayout>
-        <div class="py-6">
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <!-- Back Button -->
-                <Link
-                    :href="route('user.dashboard')"
-                    class="inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-6"
+    <div class="min-h-screen bg-[#FDFCF8] font-sans relative">
+        <!-- Background Noise Texture -->
+        <div
+            class="fixed inset-0 z-0 opacity-[0.03] pointer-events-none mix-blend-multiply"
+            :style="{ backgroundImage: noiseTexture }"
+        ></div>
+
+        <!-- Success Message Overlay -->
+        <div
+            v-if="bookingSuccess"
+            class="fixed inset-0 z-50 bg-[#FDFCF8] flex flex-col items-center justify-center p-6 text-center animate-in fade-in zoom-in duration-300"
+        >
+            <div
+                class="fixed inset-0 z-0 opacity-[0.03] pointer-events-none mix-blend-multiply"
+                :style="{ backgroundImage: noiseTexture }"
+            ></div>
+
+            <div
+                class="w-full max-w-md bg-white border-2 border-black p-8 shadow-[8px_8px_0px_0px_#000] relative z-10"
+            >
+                <div
+                    class="w-20 h-20 bg-green-400 border-2 border-black flex items-center justify-center mb-6 mx-auto shadow-[4px_4px_0px_0px_#000]"
                 >
-                    <svg
-                        class="w-4 h-4 mr-1"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke-width="2"
-                        stroke="currentColor"
+                    <Check class="w-10 h-10 text-black" />
+                </div>
+                <h2 class="text-3xl font-black uppercase text-black mb-4">
+                    Booking Confirmed
+                </h2>
+                <div
+                    class="bg-gray-50 border-2 border-black p-4 mb-8 text-left"
+                >
+                    <p
+                        class="font-mono text-xs font-bold uppercase text-gray-500 mb-1"
                     >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M15.75 19.5L8.25 12l7.5-7.5"
-                        />
-                    </svg>
-                    Kembali
-                </Link>
+                        Session Details
+                    </p>
+                    <p
+                        class="text-lg font-bold text-black border-b-2 border-black pb-2 mb-2"
+                    >
+                        {{ expert.name }}
+                    </p>
+                    <p class="text-sm font-medium">
+                        {{ dates[selectedDate].day }},
+                        {{ dates[selectedDate].date }} @ {{ selectedTime }}
+                    </p>
+                    <p class="text-sm font-medium mt-1 text-gray-500">
+                        Google Meet Link sent to your email.
+                    </p>
+                </div>
+                <button
+                    @click="handleBack"
+                    class="w-full bg-black text-white border-2 border-black p-4 font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_#135bec] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_0px_#135bec] transition-all"
+                >
+                    Back to Directory
+                </button>
+            </div>
+        </div>
 
-                <div class="lg:grid lg:grid-cols-3 lg:gap-8">
-                    <!-- Left Column: Expert Info -->
-                    <div class="lg:col-span-2 space-y-6">
-                        <!-- Header Card -->
-                        <div class="bg-white rounded-xl shadow-sm p-6">
-                            <div class="flex items-start gap-4">
-                                <!-- Avatar -->
-                                <div class="relative shrink-0">
-                                    <div
-                                        class="w-20 h-20 rounded-full bg-linear-to-br from-indigo-100 to-purple-100 overflow-hidden"
-                                    >
-                                        <img
-                                            v-if="expert.avatar"
-                                            :src="expert.avatar"
-                                            :alt="expert.name"
-                                            class="w-full h-full object-cover"
-                                        />
-                                        <div
-                                            v-else
-                                            class="w-full h-full flex items-center justify-center text-2xl font-bold text-indigo-600"
-                                        >
-                                            {{
-                                                expert.name
-                                                    .charAt(0)
-                                                    .toUpperCase()
-                                            }}
-                                        </div>
-                                    </div>
-                                    <!-- Verified Badge -->
-                                    <div
-                                        v-if="expert.is_verified"
-                                        class="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center border-2 border-white"
-                                    >
-                                        <svg
-                                            class="w-4 h-4 text-white"
-                                            fill="currentColor"
-                                            viewBox="0 0 20 20"
-                                        >
-                                            <path
-                                                fill-rule="evenodd"
-                                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                                clip-rule="evenodd"
-                                            />
-                                        </svg>
-                                    </div>
-                                </div>
+        <!-- 1. Navbar -->
+        <nav class="sticky top-0 z-40 bg-[#FDFCF8] border-b-2 border-black">
+            <div
+                class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between"
+            >
+                <button
+                    @click="handleBack"
+                    class="flex items-center justify-center w-10 h-10 bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000] hover:translate-y-0.5 hover:translate-x-0.5 hover:shadow-none transition-all"
+                >
+                    <ChevronLeft class="w-5 h-5" />
+                </button>
 
-                                <div class="flex-1">
-                                    <div class="flex items-center gap-2">
-                                        <h1
-                                            class="text-2xl font-bold text-gray-900"
-                                        >
-                                            {{ expert.name }}
-                                        </h1>
-                                        <span
-                                            v-if="expert.is_available"
-                                            class="px-2 py-0.5 text-xs font-medium bg-green-100 text-green-700 rounded-full"
-                                        >
-                                            Tersedia
-                                        </span>
-                                    </div>
+                <div class="flex items-center gap-4">
+                    <button
+                        class="hidden sm:flex items-center gap-2 px-4 py-2 bg-white border-2 border-black text-xs font-black uppercase tracking-widest hover:bg-black hover:text-white transition-colors"
+                    >
+                        <Share class="w-4 h-4" />
+                        <span>Share Profile</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
 
-                                    <!-- Rating -->
-                                    <div class="flex items-center gap-2 mt-2">
-                                        <div class="flex items-center gap-0.5">
-                                            <svg
-                                                v-for="(
-                                                    filled, index
-                                                ) in ratingStars"
-                                                :key="index"
-                                                class="w-5 h-5"
-                                                :class="
-                                                    filled
-                                                        ? 'text-yellow-400'
-                                                        : 'text-gray-200'
-                                                "
-                                                fill="currentColor"
-                                                viewBox="0 0 20 20"
-                                            >
-                                                <path
-                                                    d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"
-                                                />
-                                            </svg>
-                                        </div>
-                                        <span class="font-semibold">{{
-                                            expert.rating.toFixed(1)
-                                        }}</span>
-                                        <span class="text-gray-500"
-                                            >({{
-                                                expert.total_reviews
-                                            }}
-                                            review)</span
-                                        >
-                                    </div>
-
-                                    <!-- Stats -->
-                                    <div
-                                        class="flex items-center gap-4 mt-3 text-sm text-gray-600"
-                                    >
-                                        <span
-                                            >📅
-                                            {{ expert.years_of_experience }}
-                                            tahun pengalaman</span
-                                        >
-                                        <span
-                                            >✅
-                                            {{ expert.total_appointments }}
-                                            konsultasi</span
-                                        >
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Skills -->
-                            <div class="flex flex-wrap gap-2 mt-4">
-                                <span
-                                    v-for="skill in expert.skills"
-                                    :key="skill"
-                                    class="px-3 py-1 bg-indigo-50 text-indigo-700 text-sm rounded-full"
-                                >
-                                    {{ skill }}
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Bio -->
-                        <div class="bg-white rounded-xl shadow-sm p-6">
-                            <h2
-                                class="text-lg font-semibold text-gray-900 mb-3"
-                            >
-                                Tentang
-                            </h2>
-                            <p class="text-gray-600 whitespace-pre-line">
-                                {{ expert.bio }}
-                            </p>
-
-                            <!-- Education & Certifications -->
-                            <div
-                                v-if="
-                                    expert.education ||
-                                    expert.certifications.length > 0
+        <!-- 2. Main Layout -->
+        <div
+            class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 lg:py-12 relative z-10"
+        >
+            <div class="flex flex-col lg:flex-row gap-12">
+                <!-- Left Column: Expert Info (65%) -->
+                <div class="w-full lg:w-[65%] space-y-12">
+                    <!-- Header Profile -->
+                    <div class="flex flex-col sm:flex-row gap-8 items-start">
+                        <div class="relative flex-shrink-0">
+                            <img
+                                :src="
+                                    expert.avatar ||
+                                    `https://ui-avatars.com/api/?name=${expert.name}&background=random`
                                 "
-                                class="mt-6 pt-6 border-t border-gray-100"
-                            >
-                                <div v-if="expert.education" class="mb-4">
-                                    <h3
-                                        class="text-sm font-medium text-gray-900 mb-1"
-                                    >
-                                        Pendidikan
-                                    </h3>
-                                    <p class="text-sm text-gray-600">
-                                        {{ expert.education }}
-                                    </p>
-                                </div>
-
-                                <div v-if="expert.certifications.length > 0">
-                                    <h3
-                                        class="text-sm font-medium text-gray-900 mb-2"
-                                    >
-                                        Sertifikasi
-                                    </h3>
-                                    <ul class="space-y-1">
-                                        <li
-                                            v-for="cert in expert.certifications"
-                                            :key="cert"
-                                            class="flex items-center gap-2 text-sm text-gray-600"
-                                        >
-                                            <svg
-                                                class="w-4 h-4 text-green-500"
-                                                fill="currentColor"
-                                                viewBox="0 0 20 20"
-                                            >
-                                                <path
-                                                    fill-rule="evenodd"
-                                                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                                                    clip-rule="evenodd"
-                                                />
-                                            </svg>
-                                            {{ cert }}
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <!-- Languages -->
+                                :alt="expert.name"
+                                class="w-32 h-32 sm:w-40 sm:h-40 object-cover border-2 border-black shadow-[8px_8px_0px_0px_#000] grayscale"
+                            />
                             <div
-                                v-if="expert.languages.length > 0"
-                                class="mt-4 pt-4 border-t border-gray-100"
+                                class="absolute -bottom-3 -right-3 bg-yellow-300 border-2 border-black px-2 py-1"
                             >
-                                <h3
-                                    class="text-sm font-medium text-gray-900 mb-2"
+                                <span
+                                    class="text-xs font-black uppercase tracking-widest"
+                                    >Top Rated</span
                                 >
-                                    Bahasa
-                                </h3>
-                                <div class="flex gap-2">
-                                    <span
-                                        v-for="lang in expert.languages"
-                                        :key="lang"
-                                        class="px-2 py-1 bg-gray-100 text-gray-700 text-sm rounded"
-                                    >
-                                        {{ lang }}
-                                    </span>
-                                </div>
                             </div>
                         </div>
 
-                        <!-- Reviews -->
-                        <div class="bg-white rounded-xl shadow-sm p-6">
-                            <h2
-                                class="text-lg font-semibold text-gray-900 mb-4"
-                            >
-                                Review ({{ expert.total_reviews }})
-                            </h2>
-                            <ReviewList :reviews="reviews" />
+                        <div class="flex-1 space-y-4">
+                            <div>
+                                <h1
+                                    class="text-4xl md:text-5xl font-black uppercase text-black leading-none mb-2"
+                                >
+                                    {{ expert.name }}
+                                </h1>
+                                <p
+                                    class="text-lg md:text-xl font-bold uppercase tracking-wide text-gray-800 flex flex-wrap gap-2 items-center"
+                                >
+                                    {{ expert.title || "Expert" }}
+                                    <span class="text-primary font-black"
+                                        >@</span
+                                    >
+                                    <span
+                                        class="underline decoration-2 underline-offset-4"
+                                        >{{
+                                            expert.company || "Independent"
+                                        }}</span
+                                    >
+                                </p>
+                            </div>
+
+                            <!-- Social Media Links -->
+                            <div class="flex gap-3">
+                                <button
+                                    class="w-10 h-10 border-2 border-black flex items-center justify-center hover:bg-black hover:text-white transition-all shadow-[2px_2px_0px_0px_#000] active:translate-y-[2px] active:shadow-none"
+                                >
+                                    <Linkedin class="w-5 h-5" />
+                                </button>
+                                <button
+                                    class="w-10 h-10 border-2 border-black flex items-center justify-center hover:bg-black hover:text-white transition-all shadow-[2px_2px_0px_0px_#000] active:translate-y-[2px] active:shadow-none"
+                                >
+                                    <Twitter class="w-5 h-5" />
+                                </button>
+                                <button
+                                    class="w-10 h-10 border-2 border-black flex items-center justify-center hover:bg-black hover:text-white transition-all shadow-[2px_2px_0px_0px_#000] active:translate-y-[2px] active:shadow-none"
+                                >
+                                    <Globe class="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2 pt-2">
+                                <span
+                                    class="px-3 py-1 bg-black text-white border-2 border-black text-xs font-bold uppercase tracking-widest"
+                                >
+                                    Technology
+                                </span>
+                                <div
+                                    class="flex items-center gap-1 px-3 py-1 bg-white border-2 border-black"
+                                >
+                                    <Check class="w-4 h-4 text-primary" />
+                                    <span
+                                        class="text-xs font-bold uppercase tracking-widest"
+                                        >Verified Expert</span
+                                    >
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Right Column: Booking Sidebar (Sticky) -->
-                    <div class="lg:col-span-1 mt-6 lg:mt-0">
-                        <div class="sticky top-6">
-                            <div class="bg-white rounded-xl shadow-sm p-6">
-                                <!-- Price -->
-                                <div class="text-center mb-6">
-                                    <span class="text-sm text-gray-500"
-                                        >Mulai dari</span
-                                    >
-                                    <p
-                                        class="text-3xl font-bold text-indigo-600"
-                                    >
-                                        {{ formatPrice(expert.hourly_rate) }}
-                                    </p>
-                                    <span class="text-sm text-gray-500"
-                                        >/jam</span
-                                    >
-                                </div>
+                    <!-- Quick Stats - Neo Brutalist -->
+                    <div
+                        class="grid grid-cols-1 sm:grid-cols-3 border-2 border-black bg-white shadow-[4px_4px_0px_0px_#000]"
+                    >
+                        <div
+                            class="p-6 border-b-2 sm:border-b-0 sm:border-r-2 border-black flex flex-col items-center justify-center text-center"
+                        >
+                            <Star class="w-8 h-8 mb-2" />
+                            <p class="text-3xl font-black">
+                                {{ expert.rating }}
+                            </p>
+                            <p
+                                class="text-[10px] font-bold uppercase tracking-widest text-gray-500"
+                            >
+                                Rating ({{ expert.total_reviews }})
+                            </p>
+                        </div>
+                        <div
+                            class="p-6 border-b-2 sm:border-b-0 sm:border-r-2 border-black flex flex-col items-center justify-center text-center"
+                        >
+                            <Clock class="w-8 h-8 mb-2" />
+                            <p class="text-3xl font-black">150+</p>
+                            <p
+                                class="text-[10px] font-bold uppercase tracking-widest text-gray-500"
+                            >
+                                Sessions Done
+                            </p>
+                        </div>
+                        <div
+                            class="p-6 flex flex-col items-center justify-center text-center"
+                        >
+                            <Award class="w-8 h-8 mb-2" />
+                            <p class="text-3xl font-black">
+                                {{ expert.years_of_experience || 5 }} Yrs
+                            </p>
+                            <p
+                                class="text-[10px] font-bold uppercase tracking-widest text-gray-500"
+                            >
+                                Experience
+                            </p>
+                        </div>
+                    </div>
 
-                                <!-- Time Slot Picker -->
-                                <div v-if="!showBookingForm">
-                                    <TimeSlotPicker
-                                        :availability="availability"
-                                        @select="handleSlotSelect"
-                                    />
-                                </div>
+                    <!-- About Section -->
+                    <div class="border-l-4 border-black pl-6 py-2">
+                        <h3
+                            class="text-xl font-black uppercase mb-4 flex items-center gap-2"
+                        >
+                            <span class="w-3 h-3 bg-primary"></span>
+                            About
+                        </h3>
+                        <div
+                            class="text-lg font-medium text-gray-700 leading-relaxed space-y-4"
+                        >
+                            <p>{{ expert.bio }}</p>
+                            <p>
+                                I am passionate about mentoring the next
+                                generation of leaders and helping businesses
+                                navigate complex challenges.
+                            </p>
+                        </div>
+                    </div>
 
-                                <!-- Booking Form -->
-                                <form
-                                    v-else
-                                    @submit.prevent="submitBooking"
-                                    class="space-y-4"
+                    <!-- Certifications -->
+                    <div>
+                        <h3
+                            class="text-xl font-black uppercase mb-6 flex items-center gap-2"
+                        >
+                            <span class="w-3 h-3 bg-primary"></span>
+                            Credentials
+                        </h3>
+                        <div class="flex flex-wrap gap-3">
+                            <div
+                                v-for="(skill, i) in expert.skills"
+                                :key="i"
+                                class="flex items-center gap-2 px-4 py-3 bg-white border-2 border-black shadow-[2px_2px_0px_0px_#000]"
+                            >
+                                <Award class="w-4 h-4 text-black" />
+                                <span
+                                    class="text-xs font-bold uppercase tracking-wide"
+                                    >{{ skill }}</span
                                 >
-                                    <!-- Selected Slot -->
-                                    <div class="p-3 bg-indigo-50 rounded-lg">
-                                        <p class="text-sm text-indigo-700">
-                                            <span class="font-medium"
-                                                >Jadwal dipilih:</span
-                                            >
-                                            {{ selectedDate }} •
-                                            {{ selectedTime }}
-                                        </p>
-                                        <button
-                                            type="button"
-                                            @click="showBookingForm = false"
-                                            class="text-xs text-indigo-600 hover:underline mt-1"
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Client Reviews Section -->
+                    <div class="pt-8 border-t-2 border-black border-dashed">
+                        <div class="flex items-center justify-between mb-8">
+                            <h3
+                                class="text-2xl font-black uppercase flex items-center gap-3"
+                            >
+                                <span class="w-4 h-4 bg-black"></span>
+                                Client Reviews
+                            </h3>
+                            <div
+                                class="text-sm font-bold uppercase tracking-wide"
+                            >
+                                Average:
+                                <span class="bg-black text-white px-2 py-1 ml-1"
+                                    >{{ expert.rating }} / 5.0</span
+                                >
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div
+                                v-for="review in MOCK_REVIEWS"
+                                :key="review.id"
+                                class="bg-white border-2 border-black p-6 shadow-[4px_4px_0px_0px_rgba(0,0,0,0.1)] hover:shadow-[4px_4px_0px_0px_#000] transition-shadow"
+                            >
+                                <div
+                                    class="flex justify-between items-start mb-4"
+                                >
+                                    <div class="flex items-center gap-3">
+                                        <div
+                                            class="w-10 h-10 bg-gray-200 border border-black flex items-center justify-center font-bold"
                                         >
-                                            Ganti waktu
-                                        </button>
+                                            {{ review.user.charAt(0) }}
+                                        </div>
+                                        <div>
+                                            <p
+                                                class="font-bold uppercase text-sm"
+                                            >
+                                                {{ review.user }}
+                                            </p>
+                                            <p
+                                                class="text-[10px] text-gray-500 font-mono uppercase"
+                                            >
+                                                {{ review.date }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="flex">
+                                        <Star
+                                            v-for="i in 5"
+                                            :key="i"
+                                            class="w-4 h-4"
+                                            :class="
+                                                i <= review.rating
+                                                    ? 'fill-black text-black'
+                                                    : 'text-gray-300'
+                                            "
+                                        />
+                                    </div>
+                                </div>
+                                <p
+                                    class="text-sm font-medium text-gray-600 leading-relaxed"
+                                >
+                                    "{{ review.comment }}"
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            class="mt-8 w-full py-4 border-2 border-black bg-white hover:bg-black hover:text-white transition-colors font-black uppercase tracking-widest text-sm flex items-center justify-center gap-2 group"
+                        >
+                            Load More Reviews
+                            <span
+                                class="material-symbols-outlined text-lg group-hover:rotate-90 transition-transform"
+                                >+</span
+                            >
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Sticky Booking Widget (35%) -->
+                <div class="w-full lg:w-[35%] relative">
+                    <div class="sticky top-24 space-y-8">
+                        <!-- BOOKING WIDGET CONTAINER -->
+                        <div
+                            class="bg-white border-2 border-black shadow-[8px_8px_0px_0px_#000] transition-all duration-300"
+                        >
+                            <!-- --- STATE 1: PLAN OVERVIEW --- -->
+                            <div
+                                v-if="bookingStep === 'plan'"
+                                class="animate-in fade-in slide-in-from-left-4 duration-300"
+                            >
+                                <div
+                                    class="bg-black text-white p-4 border-b-2 border-black flex justify-between items-center"
+                                >
+                                    <span
+                                        class="text-xs font-bold uppercase tracking-widest"
+                                        >Book a Video Plan</span
+                                    >
+                                    <Video class="w-5 h-5" />
+                                </div>
+
+                                <div class="p-8">
+                                    <h3
+                                        class="text-2xl font-black uppercase leading-tight mb-4"
+                                    >
+                                        1:1 Video Consultation
+                                    </h3>
+                                    <p
+                                        class="text-sm font-medium text-gray-600 mb-6 leading-relaxed"
+                                    >
+                                        Book a 1:1 live video consultation & get
+                                        personalized advice tailored to your
+                                        specific context.
+                                    </p>
+
+                                    <div class="flex items-center gap-2 mb-6">
+                                        <span
+                                            class="px-2 py-1 bg-yellow-300 border border-black text-xs font-bold uppercase"
+                                            >Rating: {{ expert.rating }}</span
+                                        >
+                                        <div class="flex text-black">
+                                            <Star
+                                                v-for="i in 5"
+                                                :key="i"
+                                                class="w-3 h-3 fill-black text-black"
+                                            />
+                                        </div>
                                     </div>
 
-                                    <!-- Description -->
+                                    <div
+                                        class="mb-8 p-4 bg-gray-50 border-2 border-black border-dashed"
+                                    >
+                                        <p
+                                            class="text-[10px] font-bold uppercase tracking-widest text-gray-500 mb-1"
+                                        >
+                                            Starting At
+                                        </p>
+                                        <p class="text-2xl font-black">
+                                            {{
+                                                formatCurrency(
+                                                    expert.hourly_rate,
+                                                )
+                                            }}
+                                        </p>
+                                    </div>
+
+                                    <div
+                                        class="mb-8 flex items-center gap-3 text-sm font-bold border-l-4 border-primary pl-3 bg-blue-50 py-2"
+                                    >
+                                        <Clock class="w-5 h-5 text-primary" />
+                                        <span
+                                            >Next available — 4:20am on
+                                            2/28</span
+                                        >
+                                    </div>
+
+                                    <button
+                                        @click="bookingStep = 'scheduler'"
+                                        class="w-full bg-primary text-white border-2 border-black p-4 font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_#000] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_0px_#000] transition-all flex justify-between items-center group"
+                                    >
+                                        <span>See Times</span>
+                                        <ArrowRight
+                                            class="w-5 h-5 group-hover:translate-x-1 transition-transform"
+                                        />
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- --- STATE 2: SCHEDULER --- -->
+                            <div
+                                v-if="bookingStep === 'scheduler'"
+                                class="animate-in fade-in slide-in-from-right-4 duration-300"
+                            >
+                                <!-- Breadcrumb / Back -->
+                                <div
+                                    class="bg-gray-100 p-3 border-b-2 border-black flex items-center gap-2"
+                                >
+                                    <button
+                                        @click="bookingStep = 'plan'"
+                                        class="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest hover:text-primary transition-colors"
+                                    >
+                                        <ArrowLeft class="w-4 h-4" />
+                                        Back to Plan
+                                    </button>
+                                </div>
+
+                                <div class="p-6 space-y-6">
+                                    <!-- Duration Selector -->
                                     <div>
                                         <label
-                                            for="description"
-                                            class="block text-sm font-medium text-gray-700 mb-1"
+                                            class="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-2"
+                                            >Duration</label
                                         >
-                                            Ceritakan masalah Anda
-                                        </label>
+                                        <div class="flex border-2 border-black">
+                                            <button
+                                                v-for="dur in [
+                                                    '30min',
+                                                    '60min',
+                                                ]"
+                                                :key="dur"
+                                                @click="selectedDuration = dur"
+                                                class="flex-1 py-2 text-xs font-bold uppercase tracking-widest transition-colors"
+                                                :class="
+                                                    selectedDuration === dur
+                                                        ? 'bg-black text-white'
+                                                        : 'bg-white text-black hover:bg-gray-100'
+                                                "
+                                            >
+                                                {{ dur }}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Date Selector -->
+                                    <div>
+                                        <label
+                                            class="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-2"
+                                            >Select Date</label
+                                        >
+                                        <div
+                                            class="flex gap-2 overflow-x-auto no-scrollbar pb-1"
+                                        >
+                                            <button
+                                                v-for="(d, idx) in dates"
+                                                :key="idx"
+                                                @click="selectedDate = idx"
+                                                class="flex-shrink-0 flex flex-col items-center justify-center w-14 h-16 border-2 transition-all"
+                                                :class="
+                                                    selectedDate === idx
+                                                        ? 'bg-primary border-black text-white shadow-[2px_2px_0px_0px_#000] translate-x-[-1px] translate-y-[-1px]'
+                                                        : 'bg-white border-black text-black hover:bg-gray-50'
+                                                "
+                                            >
+                                                <span
+                                                    class="text-[10px] font-bold uppercase"
+                                                    >{{ d.day }}</span
+                                                >
+                                                <span
+                                                    class="text-lg font-black"
+                                                    >{{ d.date }}</span
+                                                >
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Time Slots -->
+                                    <div>
+                                        <label
+                                            class="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-2"
+                                            >Available Time</label
+                                        >
+                                        <div class="grid grid-cols-3 gap-2">
+                                            <button
+                                                v-for="(slot, idx) in timeSlots"
+                                                :key="idx"
+                                                :disabled="!slot.available"
+                                                @click="
+                                                    selectedTime = slot.time
+                                                "
+                                                class="py-2 px-1 text-xs font-bold border-2 transition-all"
+                                                :class="[
+                                                    !slot.available
+                                                        ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+                                                        : selectedTime ===
+                                                            slot.time
+                                                          ? 'bg-black text-white border-black shadow-[2px_2px_0px_0px_#135bec]'
+                                                          : 'bg-white text-black border-black hover:bg-primary hover:text-white',
+                                                ]"
+                                            >
+                                                {{ slot.time }}
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Brief Form -->
+                                    <div>
+                                        <label
+                                            class="block text-xs font-bold uppercase tracking-wide text-gray-500 mb-2"
+                                            >Topic (Optional)</label
+                                        >
                                         <textarea
-                                            id="description"
-                                            v-model="form.description"
-                                            rows="4"
-                                            class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-                                            placeholder="Jelaskan secara singkat apa yang ingin Anda konsultasikan..."
-                                        ></textarea>
-                                        <InputError
-                                            :message="form.errors.description"
+                                            class="w-full border-2 border-black p-3 text-sm font-medium focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all resize-none bg-gray-50 placeholder:text-gray-400"
+                                            rows="2"
+                                            placeholder="What do you want to discuss?"
+                                            v-model="bookingNote"
                                         />
                                     </div>
 
-                                    <!-- Summary -->
-                                    <div class="pt-4 border-t border-gray-100">
-                                        <div
-                                            class="flex justify-between text-sm mb-2"
-                                        >
-                                            <span class="text-gray-600"
-                                                >Durasi</span
-                                            >
-                                            <span>1 jam</span>
-                                        </div>
-                                        <div
-                                            class="flex justify-between font-semibold"
-                                        >
-                                            <span>Total</span>
-                                            <span class="text-indigo-600">{{
-                                                formatPrice(expert.hourly_rate)
-                                            }}</span>
-                                        </div>
-                                    </div>
-
-                                    <InputError :message="form.errors.date" />
-                                    <InputError
-                                        :message="form.errors.start_time"
-                                    />
-
-                                    <PrimaryButton
-                                        :disabled="form.processing"
-                                        :class="{
-                                            'opacity-25': form.processing,
-                                        }"
-                                        class="w-full justify-center py-3"
+                                    <!-- CTA Button -->
+                                    <button
+                                        @click="handleBook"
+                                        :disabled="!selectedTime || isBooking"
+                                        class="w-full bg-primary text-white border-2 border-black p-4 font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_#000] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_0px_#000] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                     >
-                                        {{
-                                            form.processing
-                                                ? "Memproses..."
-                                                : "Booking Sekarang"
-                                        }}
-                                    </PrimaryButton>
-                                </form>
+                                        <span v-if="isBooking"
+                                            >Processing...</span
+                                        >
+                                        <span v-else>Confirm Appointment</span>
+                                    </button>
+                                </div>
                             </div>
+                        </div>
+
+                        <!-- WHAT TO EXPECT SECTION -->
+                        <div
+                            class="border-2 border-black bg-yellow-300 p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] relative"
+                        >
+                            <div
+                                class="absolute -top-3 left-4 bg-black text-white px-2 py-1 text-xs font-bold uppercase tracking-widest"
+                            >
+                                Expert's Note
+                            </div>
+                            <h4 class="font-black uppercase text-lg mb-4 mt-2">
+                                What to expect
+                            </h4>
+                            <ul class="space-y-3">
+                                <li
+                                    v-for="(item, idx) in WHAT_TO_EXPECT"
+                                    :key="idx"
+                                    class="flex gap-3 items-start"
+                                >
+                                    <Check class="w-5 h-5 mt-0.5" />
+                                    <span
+                                        class="text-sm font-bold leading-snug"
+                                        >{{ item }}</span
+                                    >
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Guarantee text below widget -->
+                        <div class="text-center">
+                            <p
+                                class="text-[10px] font-bold uppercase tracking-widest text-gray-400"
+                            >
+                                Secure Payment • 100% Satisfaction
+                            </p>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </AuthenticatedLayout>
+
+        <component :is="'style'">
+            .no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar {
+            -ms-overflow-style: none; scrollbar-width: none; }
+        </component>
+    </div>
 </template>

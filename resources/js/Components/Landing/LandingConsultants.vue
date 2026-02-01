@@ -87,7 +87,7 @@ const experts: Expert[] = [
                         and ready to deploy for your specific needs.
                     </p>
                     <Link
-                        href="#all-experts"
+                        :href="route('experts.index')"
                         class="group flex items-center gap-3 px-6 py-3 bg-black text-white font-bold uppercase tracking-widest border-2 border-black hover:bg-white hover:text-black transition-all shadow-[4px_4px_0px_0px_rgba(19,91,236,1)]"
                     >
                         View All Experts

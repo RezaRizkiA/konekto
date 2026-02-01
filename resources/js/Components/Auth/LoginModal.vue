@@ -3,12 +3,11 @@ import { ref, watch, onUnmounted } from "vue";
 import { useForm, Link } from "@inertiajs/vue3";
 import {
     X,
-    Lock,
-    AlertCircle,
     Eye,
     EyeOff,
-    LogIn,
     Loader2,
+    ArrowRight,
+    AlertCircle,
 } from "lucide-vue-next";
 
 const props = defineProps<{
@@ -67,213 +66,234 @@ const submit = () => {
         >
             <div
                 v-if="show"
-                class="fixed inset-0 z-100 flex items-end justify-center sm:items-center"
+                class="fixed inset-0 z-[100] flex items-center justify-center p-4"
             >
                 <!-- Backdrop -->
                 <div
-                    class="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+                    class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
                     @click="close"
                 ></div>
 
                 <!-- Modal Container -->
                 <div
-                    class="relative w-full h-full sm:h-auto sm:max-w-[480px] transform bg-bg-primary sm:rounded-2xl p-6 shadow-2xl transition-all flex flex-col justify-center sm:block"
+                    class="relative w-full max-w-md transform bg-[#FDFCF8] border-2 border-black shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] transition-all"
                 >
-                    <!-- Close Button -->
-                    <button
-                        @click="close"
-                        class="absolute right-4 top-4 rounded-full p-2 text-text-secondary hover:bg-bg-secondary hover:text-text-primary transition-colors"
+                    <!-- Decorative Header Bar -->
+                    <div
+                        class="flex items-center justify-between border-b-2 border-black bg-black px-4 py-3 text-white"
                     >
-                        <X :size="24" />
-                    </button>
-
-                    <!-- Header -->
-                    <div class="mb-8 text-center sm:mt-2">
-                        <div
-                            class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand/10 text-brand"
-                        >
-                            <Lock :size="28" />
-                        </div>
-                        <h2 class="text-2xl font-bold text-text-primary">
-                            Welcome back
-                        </h2>
-                        <p class="mt-2 text-sm text-text-secondary">
-                            Access your dashboard to manage bookings and
-                            expertise.
-                        </p>
-                    </div>
-
-                    <!-- Social Login -->
-                    <button
-                        type="button"
-                        class="flex w-full items-center justify-center gap-3 rounded-lg border border-border-primary bg-bg-primary px-4 py-3 font-semibold text-text-primary transition-all hover:bg-bg-secondary hover:border-border-secondary focus:ring-2 focus:ring-brand/20 focus:outline-none"
-                    >
-                        <svg class="h-5 w-5" viewBox="0 0 24 24">
-                            <path
-                                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                                fill="#4285F4"
-                            />
-                            <path
-                                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                                fill="#34A853"
-                            />
-                            <path
-                                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                                fill="#FBBC05"
-                            />
-                            <path
-                                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                                fill="#EA4335"
-                            />
-                        </svg>
-                        Sign in with Google
-                    </button>
-
-                    <!-- Divider -->
-                    <div class="relative my-6">
-                        <div class="absolute inset-0 flex items-center">
-                            <div
-                                class="w-full border-t border-border-primary"
-                            ></div>
-                        </div>
-                        <div class="relative flex justify-center text-sm">
+                        <div class="flex items-center gap-2">
                             <span
-                                class="bg-bg-primary px-2 text-text-secondary"
+                                class="h-3 w-3 border border-white bg-primary"
+                            ></span>
+                            <span
+                                class="font-mono text-xs font-bold uppercase tracking-widest"
                             >
-                                or sign in with email
+                                System Access
                             </span>
                         </div>
+                        <button
+                            @click="close"
+                            class="transition-colors hover:text-primary"
+                        >
+                            <X :size="20" class="stroke-[3]" />
+                        </button>
                     </div>
 
-                    <!-- Form -->
-                    <form @submit.prevent="submit" class="space-y-5">
-                        <!-- Email Input -->
-                        <div class="relative">
-                            <input
-                                type="email"
-                                id="login-email"
-                                v-model="form.email"
-                                class="peer block w-full rounded-lg border bg-bg-primary px-4 pb-2.5 pt-4 text-sm text-text-primary focus:outline-none focus:ring-4"
-                                :class="
-                                    form.errors.email
-                                        ? 'border-red-500 focus:border-red-500 focus:ring-red-200/50'
-                                        : 'border-border-primary focus:border-brand focus:ring-brand/20'
-                                "
-                                placeholder=" "
-                            />
-                            <label
-                                for="login-email"
-                                class="absolute left-1 top-2 z-10 origin-left -translate-y-4 scale-75 transform bg-bg-primary px-2 text-sm text-text-secondary duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-focus:top-2 peer-focus:-translate-y-4 peer-focus:scale-75 peer-focus:px-2 peer-focus:text-brand"
-                                :class="{
-                                    'text-red-500 peer-focus:text-red-500':
-                                        form.errors.email,
-                                }"
+                    <div class="p-8">
+                        <!-- Header Content -->
+                        <div class="mb-8">
+                            <h2
+                                class="mb-2 text-4xl font-black uppercase leading-none tracking-tighter text-black"
                             >
-                                Email address
-                            </label>
+                                Member<br />Login
+                            </h2>
+                            <div class="mb-4 h-1 w-12 bg-primary"></div>
                             <p
-                                v-if="form.errors.email"
-                                class="mt-1 text-xs text-red-500 flex items-center gap-1"
+                                class="max-w-xs text-sm font-medium text-gray-500"
                             >
-                                <AlertCircle :size="14" />
-                                {{ form.errors.email }}
+                                Enter your credentials to access the expert
+                                network dashboard.
                             </p>
                         </div>
 
-                        <!-- Password Input with Toggle -->
-                        <div>
-                            <div class="relative">
-                                <input
-                                    :type="showPassword ? 'text' : 'password'"
-                                    id="login-password"
-                                    v-model="form.password"
-                                    class="peer block w-full rounded-lg border bg-transparent px-4 pb-2.5 pt-4 pr-10 text-sm text-text-primary focus:outline-none focus:ring-4"
-                                    :class="
-                                        form.errors.password
-                                            ? 'border-red-500 focus:border-red-500 focus:ring-red-200/50'
-                                            : 'border-border-primary focus:border-brand focus:ring-brand/20'
-                                    "
-                                    placeholder=" "
+                        <!-- Social Login -->
+                        <button
+                            type="button"
+                            class="group mb-6 flex w-full items-center justify-center gap-3 border-2 border-black bg-white px-4 py-3 font-bold uppercase tracking-wide text-black transition-all hover:bg-gray-50 hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,0.1)]"
+                        >
+                            <svg
+                                class="h-5 w-5 grayscale transition-all group-hover:grayscale-0"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                                    fill="#4285F4"
                                 />
-                                <label
-                                    for="login-password"
-                                    class="absolute left-1 top-2 z-10 origin-left -translate-y-4 scale-75 transform bg-bg-primary px-2 text-sm text-text-secondary duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-focus:top-2 peer-focus:-translate-y-4 peer-focus:scale-75 peer-focus:px-2 peer-focus:text-brand"
-                                    :class="{
-                                        'text-red-500 peer-focus:text-red-500':
-                                            form.errors.password,
-                                    }"
-                                >
-                                    Password
-                                </label>
-                                <!-- Show/Hide Password Toggle -->
-                                <button
-                                    type="button"
-                                    @click="showPassword = !showPassword"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text-primary focus:outline-none transition-colors"
-                                >
-                                    <EyeOff v-if="showPassword" :size="20" />
-                                    <Eye v-else :size="20" />
-                                </button>
+                                <path
+                                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                                    fill="#34A853"
+                                />
+                                <path
+                                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                                    fill="#FBBC05"
+                                />
+                                <path
+                                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                                    fill="#EA4335"
+                                />
+                            </svg>
+                            <span>Continue with Google</span>
+                        </button>
+
+                        <div class="relative mb-6">
+                            <div class="absolute inset-0 flex items-center">
+                                <div
+                                    class="w-full border-t border-gray-300"
+                                ></div>
                             </div>
-                            <p
-                                v-if="form.errors.password"
-                                class="mt-1 text-xs text-red-500 flex items-center gap-1"
-                            >
-                                <AlertCircle :size="14" />
-                                {{ form.errors.password }}
-                            </p>
+                            <div class="relative flex justify-center">
+                                <span
+                                    class="bg-[#FDFCF8] px-2 text-[10px] font-bold uppercase tracking-widest text-gray-400"
+                                >
+                                    Or use email
+                                </span>
+                            </div>
                         </div>
 
-                        <!-- Remember Me & Forgot Password -->
-                        <div class="flex items-center justify-between">
-                            <label class="flex items-center cursor-pointer">
+                        <!-- Form -->
+                        <form @submit.prevent="submit" class="space-y-5">
+                            <!-- Email Input -->
+                            <div class="space-y-1">
+                                <label
+                                    for="email"
+                                    class="font-mono text-xs font-bold uppercase text-black"
+                                >
+                                    Email Address
+                                </label>
+                                <input
+                                    type="email"
+                                    id="email"
+                                    v-model="form.email"
+                                    class="block w-full rounded-none border-2 p-3 text-sm font-medium text-black placeholder:text-gray-400 focus:outline-none focus:ring-0 transition-colors"
+                                    :class="
+                                        form.errors.email
+                                            ? 'border-red-500 bg-red-50'
+                                            : 'border-black bg-white focus:border-primary'
+                                    "
+                                    placeholder="name@company.com"
+                                />
+                                <p
+                                    v-if="form.errors.email"
+                                    class="flex items-center gap-1 text-[10px] font-bold uppercase text-red-500"
+                                >
+                                    <AlertCircle :size="12" />
+                                    {{ form.errors.email }}
+                                </p>
+                            </div>
+
+                            <!-- Password Input -->
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <label
+                                        for="password"
+                                        class="font-mono text-xs font-bold uppercase text-black"
+                                    >
+                                        Password
+                                    </label>
+                                    <Link
+                                        :href="route('password.request')"
+                                        @click="close"
+                                        class="text-[10px] font-bold uppercase text-gray-500 hover:text-black hover:underline"
+                                    >
+                                        Forgot?
+                                    </Link>
+                                </div>
+                                <div class="relative">
+                                    <input
+                                        :type="
+                                            showPassword ? 'text' : 'password'
+                                        "
+                                        id="password"
+                                        v-model="form.password"
+                                        class="block w-full rounded-none border-2 p-3 pr-10 text-sm font-medium text-black placeholder:text-gray-400 focus:outline-none focus:ring-0 transition-colors"
+                                        :class="
+                                            form.errors.password
+                                                ? 'border-red-500 bg-red-50'
+                                                : 'border-black bg-white focus:border-primary'
+                                        "
+                                        placeholder="••••••••"
+                                    />
+                                    <button
+                                        type="button"
+                                        @click="showPassword = !showPassword"
+                                        class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 focus:outline-none hover:text-black"
+                                    >
+                                        <EyeOff
+                                            v-if="showPassword"
+                                            :size="20"
+                                        />
+                                        <Eye v-else :size="20" />
+                                    </button>
+                                </div>
+                                <p
+                                    v-if="form.errors.password"
+                                    class="flex items-center gap-1 text-[10px] font-bold uppercase text-red-500"
+                                >
+                                    <AlertCircle :size="12" />
+                                    {{ form.errors.password }}
+                                </p>
+                            </div>
+
+                            <!-- Remember Me Checkbox -->
+                            <div class="flex items-center">
                                 <input
                                     type="checkbox"
+                                    id="remember"
                                     v-model="form.remember"
-                                    class="h-4 w-4 rounded border-border-primary text-brand shadow-sm focus:ring-brand focus:ring-offset-0"
+                                    class="h-4 w-4 rounded-none border-2 border-black text-black focus:ring-0"
                                 />
-                                <span class="ml-2 text-sm text-text-secondary">
+                                <label
+                                    for="remember"
+                                    class="ml-2 font-mono text-xs font-bold uppercase text-gray-500"
+                                >
                                     Remember me
-                                </span>
-                            </label>
+                                </label>
+                            </div>
 
-                            <Link
-                                :href="route('password.request')"
-                                @click="close"
-                                class="text-sm font-semibold text-brand hover:text-brand-hover hover:underline"
+                            <!-- Submit Button -->
+                            <button
+                                type="submit"
+                                :disabled="form.processing"
+                                class="mt-4 flex w-full items-center justify-center gap-2 border-2 border-black bg-black p-4 font-black uppercase tracking-widest text-white transition-all hover:border-primary hover:bg-primary hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-y-[2px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-70"
                             >
-                                Forgot password?
-                            </Link>
+                                <Loader2
+                                    v-if="form.processing"
+                                    class="h-5 w-5 animate-spin"
+                                />
+                                <span v-else>Authenticate</span>
+                                <ArrowRight
+                                    v-if="!form.processing"
+                                    class="h-5 w-5"
+                                />
+                            </button>
+                        </form>
+
+                        <!-- Footer -->
+                        <div
+                            class="mt-8 border-t border-gray-200 pt-6 text-center"
+                        >
+                            <p class="text-xs font-medium text-gray-500">
+                                New to Konekto?
+                                <Link
+                                    :href="route('register')"
+                                    @click="close"
+                                    class="font-bold uppercase text-black decoration-2 underline-offset-4 hover:text-primary hover:underline"
+                                >
+                                    Request Access
+                                </Link>
+                            </p>
                         </div>
-
-                        <!-- Submit Button -->
-                        <button
-                            type="submit"
-                            :disabled="form.processing"
-                            class="group relative flex w-full items-center justify-center overflow-hidden rounded-lg bg-brand px-4 py-3 text-sm font-bold text-white shadow-lg shadow-brand/30 transition-all hover:bg-brand-hover focus:outline-none focus:ring-4 focus:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-70"
-                        >
-                            <Loader2
-                                v-if="form.processing"
-                                class="mr-2 h-5 w-5 animate-spin"
-                            />
-                            <template v-else>Log In</template>
-                            <LogIn
-                                v-if="!form.processing"
-                                class="ml-2 h-[18px] w-[18px] transition-transform group-hover:translate-x-1"
-                            />
-                        </button>
-                    </form>
-
-                    <!-- Footer -->
-                    <div class="mt-8 text-center text-sm text-text-secondary">
-                        Don't have an account?
-                        <Link
-                            :href="route('register')"
-                            @click="close"
-                            class="font-semibold text-brand hover:text-brand-hover hover:underline"
-                        >
-                            Sign up
-                        </Link>
                     </div>
                 </div>
             </div>
