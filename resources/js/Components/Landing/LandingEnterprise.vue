@@ -1,31 +1,56 @@
 <script setup lang="ts">
-import { ShieldCheck, Lock, Smile } from "lucide-vue-next";
+import {
+    Brain,
+    BadgeCheck,
+    Zap,
+    Receipt,
+    Building2,
+    Shield,
+} from "lucide-vue-next";
 
-// Benefits/Why Choose Us section - replaces old Enterprise section
-interface Benefit {
-    icon: string;
-    title: string;
-    description: string;
-}
-
-const benefits: Benefit[] = [
+// "Why Choose Us" / System Advantage Section
+const features = [
     {
-        icon: "verified",
-        title: "Strictly Vetted",
+        number: "01",
+        icon: Brain,
+        title: "Curated Matching",
         description:
-            "We accept less than 1% of applicants. Every expert goes through a rigorous interview and verification process.",
+            "Stop sifting through profiles. Our AI-driven matching combined with human vetting ensures you find the perfect expert for your specific context.",
     },
     {
-        icon: "lock",
-        title: "Secure & Confidential",
+        number: "02",
+        icon: BadgeCheck,
+        title: "Top 1% Talent",
         description:
-            "Your sessions are private. Enterprise-grade encryption and optional NDAs ensure your strategy stays safe.",
+            "Rigorous vetting process. We accept less than 1% of applicants to ensure you only work with proven industry leaders and practitioners.",
     },
     {
-        icon: "satisfaction",
-        title: "Satisfaction Guarantee",
+        number: "03",
+        icon: Zap,
+        title: "Speed to Insight",
         description:
-            "Not happy with your session? Let us know within 24 hours and we'll refund your money or find you a new expert.",
+            "Don't wait weeks for a consultation. Book directly on expert calendars and get answers within 24 hours.",
+    },
+    {
+        number: "04",
+        icon: Receipt,
+        title: "Ease of Billing",
+        description:
+            "One contract, one monthly invoice. We handle payouts, tax forms, compliance, and currency conversions so your finance team stays happy.",
+    },
+    {
+        number: "05",
+        icon: Building2,
+        title: "Enterprise Solutions",
+        description:
+            "Custom frameworks, dedicated account managers, and bulk hour packages designed for high-growth organizations scaling their teams.",
+    },
+    {
+        number: "06",
+        icon: Shield,
+        title: "Secure Platform",
+        description:
+            "Enterprise-grade security, NDA protection, and satisfaction guarantees on every session. Your intellectual property is safe with us.",
     },
 ];
 </script>
@@ -33,64 +58,92 @@ const benefits: Benefit[] = [
 <template>
     <section
         id="enterprise"
-        class="mx-auto max-w-7xl px-6 py-24 lg:px-8 bg-bg-primary"
+        class="bg-[#FDFCF8] border-b-2 border-black relative"
     >
-        <div class="mx-auto max-w-2xl text-center">
-            <h2
-                class="text-3xl font-bold tracking-tight text-text-primary sm:text-4xl"
+        <div class="mx-auto max-w-[1440px]">
+            <!-- Section Intro -->
+            <div
+                class="p-8 lg:p-12 border-x-0 lg:border-x-2 border-black flex flex-col md:flex-row justify-between items-end gap-6 bg-white"
             >
-                Why industry leaders choose Konekto
-            </h2>
-            <p class="mt-4 text-lg text-text-secondary">
-                We take the friction out of finding and booking top-tier talent.
-            </p>
-        </div>
-
-        <div class="mt-16 grid gap-12 sm:grid-cols-2 lg:grid-cols-3">
-            <!-- Benefit 1: Verified -->
-            <div class="flex flex-col items-center text-center">
-                <div
-                    class="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-brand"
-                >
-                    <ShieldCheck class="h-8 w-8" />
+                <div>
+                    <div class="flex items-center gap-2 mb-4">
+                        <span
+                            class="w-3 h-3 bg-primary border border-black"
+                        ></span>
+                        <span
+                            class="text-xs font-bold uppercase tracking-widest text-gray-500"
+                            >Why Konekto</span
+                        >
+                    </div>
+                    <h2
+                        class="text-4xl md:text-5xl font-black uppercase tracking-tighter text-black leading-none"
+                    >
+                        System
+                        <span
+                            class="stroke-text text-transparent"
+                            style="-webkit-text-stroke: 1px black"
+                            >Advantage</span
+                        >
+                    </h2>
                 </div>
-                <h3 class="text-xl font-bold text-text-primary">
-                    {{ benefits[0].title }}
-                </h3>
-                <p class="mt-4 text-base leading-7 text-text-secondary">
-                    {{ benefits[0].description }}
+                <p class="max-w-md text-sm font-medium text-gray-600">
+                    Built for speed, quality, and scale. We remove the friction
+                    from connecting with expertise so you can focus on
+                    execution.
                 </p>
             </div>
 
-            <!-- Benefit 2: Lock -->
-            <div class="flex flex-col items-center text-center">
+            <!-- Grid with Gap Borders -->
+            <!-- We use bg-black on the container and gap-0.5 to create the borders between white items -->
+            <div
+                class="bg-black border-2 border-black gap-0.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+            >
                 <div
-                    class="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-brand"
+                    v-for="(item, index) in features"
+                    :key="index"
+                    class="group relative p-8 lg:p-12 bg-[#FDFCF8] hover:bg-white transition-colors duration-300 flex flex-col justify-between"
                 >
-                    <Lock class="h-8 w-8" />
-                </div>
-                <h3 class="text-xl font-bold text-text-primary">
-                    {{ benefits[1].title }}
-                </h3>
-                <p class="mt-4 text-base leading-7 text-text-secondary">
-                    {{ benefits[1].description }}
-                </p>
-            </div>
+                    <div>
+                        <div class="mb-8 flex justify-between items-start">
+                            <div
+                                class="w-12 h-12 bg-white text-black flex items-center justify-center border-2 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] group-hover:translate-x-1 group-hover:translate-y-1 group-hover:shadow-none transition-all group-hover:bg-primary group-hover:text-white"
+                            >
+                                <component
+                                    :is="item.icon"
+                                    class="text-2xl h-6 w-6"
+                                />
+                            </div>
+                            <span
+                                class="font-mono text-3xl font-black text-gray-200 group-hover:text-black/10 transition-colors"
+                            >
+                                {{ item.number }}
+                            </span>
+                        </div>
+                        <h3
+                            class="text-xl font-black uppercase tracking-tight mb-4"
+                        >
+                            {{ item.title }}
+                        </h3>
+                        <p
+                            class="text-sm font-medium text-gray-600 leading-relaxed"
+                        >
+                            {{ item.description }}
+                        </p>
+                    </div>
 
-            <!-- Benefit 3: Satisfaction -->
-            <div class="flex flex-col items-center text-center">
-                <div
-                    class="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-brand"
-                >
-                    <Smile class="h-8 w-8" />
+                    <!-- Hover Line Animation -->
+                    <div
+                        class="w-0 group-hover:w-full h-1 bg-primary mt-8 transition-all duration-500"
+                    ></div>
                 </div>
-                <h3 class="text-xl font-bold text-text-primary">
-                    {{ benefits[2].title }}
-                </h3>
-                <p class="mt-4 text-base leading-7 text-text-secondary">
-                    {{ benefits[2].description }}
-                </p>
             </div>
         </div>
     </section>
 </template>
+
+<style scoped>
+.stroke-text {
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke-width: 1px;
+}
+</style>

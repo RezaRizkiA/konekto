@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { Link } from "@inertiajs/vue3";
-import { Menu, X, Workflow } from "lucide-vue-next";
+import { Menu, X, Podcast } from "lucide-vue-next";
 import ThemeToggle from "@/Components/UI/ThemeToggle.vue";
 import LoginModal from "@/Components/Auth/LoginModal.vue";
 
@@ -45,7 +45,7 @@ onMounted(() => {
                     <div
                         class="flex h-10 w-10 items-center justify-center bg-primary text-white border border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
                     >
-                        <Workflow class="h-6 w-6" />
+                        <Podcast class="h-6 w-6" />
                     </div>
                     <h1
                         class="text-xl md:text-2xl font-black tracking-tight uppercase text-black"
