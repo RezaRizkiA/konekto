@@ -55,10 +55,7 @@ onUnmounted(() => {
     >
         <!-- Noise Texture Overlay (Global) -->
         <div
-            class="pointer-events-none absolute inset-0 z-0 opacity-[0.03] mix-blend-multiply"
-            style="
-                background-image: url(&quot;data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E&quot;);
-            "
+            class="pointer-events-none absolute inset-0 z-0 opacity-[0.03] mix-blend-multiply noise-bg"
         ></div>
 
         <div class="relative z-10 flex flex-1 flex-col lg:flex-row">
@@ -329,6 +326,10 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.noise-bg {
+    --noise: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='1'/%3E%3C/svg%3E");
+    background-image: var(--noise);
+}
 .stroke-text {
     -webkit-text-fill-color: transparent;
     -webkit-text-stroke-width: 2px;

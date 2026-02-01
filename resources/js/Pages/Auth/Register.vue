@@ -1,141 +1,178 @@
 <script setup lang="ts">
-import GuestLayout from "@/Layouts/GuestLayout.vue";
 import { Head, Link } from "@inertiajs/vue3";
+import {
+    User,
+    Building2,
+    Award,
+    ChevronRight,
+    ArrowLeft,
+} from "lucide-vue-next";
 
-interface RegistrationType {
+interface RoleOption {
+    id: string;
     title: string;
+    subtitle: string;
     description: string;
     href: string;
-    icon: string;
-    color: string;
+    icon: "user" | "building" | "expert";
+    features: string[];
 }
 
-const types: RegistrationType[] = [
+const roles: RoleOption[] = [
     {
-        title: "User",
+        id: "user",
+        title: "As a User",
+        subtitle: "Individual",
         description:
-            "Daftar sebagai individual untuk mencari dan berkonsultasi dengan expert.",
+            "I want to find experts and book 1-on-1 consultations instantly.",
         href: route("register.user"),
         icon: "user",
-        color: "blue",
+        features: [
+            "Browse 1000+ Experts",
+            "Instant Booking",
+            "Secure Payments",
+        ],
     },
     {
-        title: "Perusahaan",
+        id: "client",
+        title: "As a Client",
+        subtitle: "Company / SME",
         description:
-            "Daftar sebagai pemilik perusahaan untuk mengelola tim dan appointment.",
+            "I need to manage bookings for my team and access enterprise features.",
         href: route("register.client"),
         icon: "building",
-        color: "green",
+        features: [
+            "Team Dashboard",
+            "Centralized Billing",
+            "Talent Management",
+        ],
     },
     {
-        title: "Expert",
-        description: "Daftar sebagai expert untuk menawarkan jasa konsultasi.",
+        id: "expert",
+        title: "As an Expert",
+        subtitle: "Professional",
+        description:
+            "I want to offer my expertise, manage my schedule, and earn income.",
         href: route("register.expert"),
-        icon: "academic",
-        color: "purple",
+        icon: "expert",
+        features: ["Set Availability", "Video Tools", "Monetize Skills"],
     },
 ];
-
-const colorClasses: Record<string, string> = {
-    blue: "bg-blue-50 border-blue-200 hover:border-blue-400 hover:bg-blue-100",
-    green: "bg-green-50 border-green-200 hover:border-green-400 hover:bg-green-100",
-    purple: "bg-purple-50 border-purple-200 hover:border-purple-400 hover:bg-purple-100",
-};
-
-const iconColorClasses: Record<string, string> = {
-    blue: "bg-blue-100 text-blue-600",
-    green: "bg-green-100 text-green-600",
-    purple: "bg-purple-100 text-purple-600",
-};
 </script>
 
 <template>
-    <GuestLayout>
-        <Head title="Daftar" />
+    <Head title="Get Started" />
 
-        <div class="text-center mb-8">
-            <h2 class="text-2xl font-bold text-gray-900">Daftar Akun</h2>
-            <p class="mt-2 text-sm text-gray-600">
-                Pilih tipe akun yang ingin Anda daftarkan
-            </p>
-        </div>
-
-        <div class="space-y-4">
+    <div class="min-h-screen bg-bg-secondary flex flex-col">
+        <!-- Minimal Header -->
+        <header
+            class="w-full py-6 px-6 flex items-center justify-between border-b border-border-primary bg-bg-primary"
+        >
+            <Link href="/" class="flex items-center gap-2">
+                <img
+                    src="/images/darklogo.png"
+                    alt="Konekto"
+                    class="h-8 w-auto"
+                />
+            </Link>
             <Link
-                v-for="type in types"
-                :key="type.title"
-                :href="type.href"
-                :class="[
-                    colorClasses[type.color],
-                    'block rounded-xl border-2 p-6 transition-all duration-200',
-                ]"
+                href="/"
+                class="flex items-center gap-1 text-sm font-medium text-text-secondary hover:text-text-primary transition-colors"
             >
-                <div class="flex items-start gap-4">
-                    <div
-                        :class="[
-                            iconColorClasses[type.color],
-                            'flex h-12 w-12 shrink-0 items-center justify-center rounded-lg',
-                        ]"
+                <ArrowLeft class="h-4 w-4" />
+                Back to Home
+            </Link>
+        </header>
+
+        <!-- Main Content -->
+        <main class="grow flex items-center justify-center p-6">
+            <div class="max-w-5xl w-full">
+                <!-- Hero Text -->
+                <div class="text-center mb-12">
+                    <h2
+                        class="text-3xl md:text-4xl font-bold text-text-primary mb-4"
                     >
-                        <svg
-                            class="h-6 w-6"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke-width="1.5"
-                            stroke="currentColor"
-                        >
-                            <path
-                                v-if="type.icon === 'user'"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"
-                            />
-                            <path
-                                v-else-if="type.icon === 'building'"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z"
-                            />
-                            <path
-                                v-else
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5"
-                            />
-                        </svg>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="text-lg font-semibold text-gray-900">
-                            {{ type.title }}
-                        </h3>
-                        <p class="mt-1 text-sm text-gray-600">
-                            {{ type.description }}
-                        </p>
-                    </div>
-                    <svg
-                        class="h-5 w-5 text-gray-400"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke-width="1.5"
-                        stroke="currentColor"
+                        How will you use Konekto?
+                    </h2>
+                    <p
+                        class="text-lg text-text-secondary max-w-2xl mx-auto leading-relaxed"
                     >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M8.25 4.5l7.5 7.5-7.5 7.5"
-                        />
-                    </svg>
+                        Choose your role to get a personalized experience. You
+                        can always add more roles later.
+                    </p>
                 </div>
-            </Link>
-        </div>
 
-        <div class="mt-6 text-center">
-            <Link
-                :href="route('login')"
-                class="text-sm text-gray-600 underline hover:text-gray-900"
-            >
-                Sudah punya akun? Login
-            </Link>
-        </div>
-    </GuestLayout>
+                <!-- Role Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                    <Link
+                        v-for="role in roles"
+                        :key="role.id"
+                        :href="role.href"
+                        class="group relative cursor-pointer rounded-2xl p-8 border-2 transition-all duration-300 ease-in-out bg-bg-primary border-border-primary hover:border-brand hover:shadow-xl hover:shadow-brand/10 hover:scale-[1.02]"
+                    >
+                        <!-- Icon -->
+                        <div
+                            class="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-bg-tertiary text-text-secondary group-hover:bg-brand group-hover:text-white transition-colors"
+                        >
+                            <User v-if="role.icon === 'user'" class="h-7 w-7" />
+                            <Building2
+                                v-else-if="role.icon === 'building'"
+                                class="h-7 w-7"
+                            />
+                            <Award v-else class="h-7 w-7" />
+                        </div>
+
+                        <!-- Content -->
+                        <div
+                            class="mb-2 text-xs font-bold uppercase tracking-wider text-brand"
+                        >
+                            {{ role.subtitle }}
+                        </div>
+                        <h3
+                            class="mb-3 text-xl font-bold text-text-primary flex items-center gap-2"
+                        >
+                            {{ role.title }}
+                            <ChevronRight
+                                class="h-5 w-5 text-text-secondary opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all"
+                            />
+                        </h3>
+                        <p
+                            class="text-sm text-text-secondary leading-relaxed mb-6 min-h-[48px]"
+                        >
+                            {{ role.description }}
+                        </p>
+
+                        <!-- Features List -->
+                        <div
+                            class="space-y-2 pt-6 border-t border-border-primary"
+                        >
+                            <div
+                                v-for="(feature, idx) in role.features"
+                                :key="idx"
+                                class="flex items-center gap-2 text-xs font-medium text-text-secondary"
+                            >
+                                <div
+                                    class="w-1.5 h-1.5 rounded-full bg-text-secondary group-hover:bg-brand transition-colors"
+                                />
+                                {{ feature }}
+                            </div>
+                        </div>
+                    </Link>
+                </div>
+
+                <!-- Footer -->
+                <div class="flex justify-center">
+                    <p class="text-sm text-text-secondary">
+                        Already have an account?
+                        <Link
+                            href="/?login=true"
+                            class="font-semibold text-brand hover:underline"
+                        >
+                            Log in
+                        </Link>
+                    </p>
+                </div>
+            </div>
+        </main>
+    </div>
 </template>
