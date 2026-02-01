@@ -35,10 +35,10 @@ onMounted(() => {
 <template>
     <!-- Navbar with bottom border in neo-brutalist style -->
     <header class="relative w-full z-50 bg-[#FDFCF8] border-b-2 border-black">
-        <div class="w-full flex flex-col lg:flex-row">
+        <div class="w-full flex flex-col desktop:flex-row">
             <!-- LEFT COLUMN: Logo + Main Navigation (60%) -->
             <div
-                class="w-full lg:w-[60%] px-6 lg:px-12 h-24 flex items-center justify-between lg:justify-start lg:gap-16"
+                class="w-full desktop:w-[60%] px-6 desktop:px-12 h-20 md:h-24 flex items-center justify-between desktop:justify-start desktop:gap-12 2xl:gap-16"
             >
                 <!-- Logo -->
                 <Link href="/" class="flex items-center gap-2 shrink-0">
@@ -48,27 +48,27 @@ onMounted(() => {
                         <Workflow class="h-6 w-6" />
                     </div>
                     <h1
-                        class="text-2xl font-black tracking-tight uppercase text-black"
+                        class="text-xl md:text-2xl font-black tracking-tight uppercase text-black"
                     >
                         Konekto.
                     </h1>
                 </Link>
 
-                <!-- Desktop Navigation -->
-                <nav class="hidden lg:flex items-center gap-6 xl:gap-8">
+                <!-- Desktop Navigation - Uses custom breakpoint -->
+                <nav class="hidden desktop:flex items-center gap-4 2xl:gap-6">
                     <a
                         v-for="item in navigation"
                         :key="item.name"
                         :href="item.href"
-                        class="text-sm font-bold uppercase tracking-wide text-black hover:text-primary transition-colors"
+                        class="text-sm font-bold uppercase tracking-wide text-black hover:text-primary transition-colors whitespace-nowrap"
                     >
                         {{ item.name }}
                     </a>
                 </nav>
 
-                <!-- Mobile Menu Toggle -->
+                <!-- Mobile/Tablet Menu Toggle -->
                 <button
-                    class="ml-auto lg:hidden flex h-10 w-10 items-center justify-center text-black hover:bg-gray-100"
+                    class="desktop:hidden flex h-10 w-10 items-center justify-center text-black hover:bg-gray-100 border border-black"
                     @click="isMenuOpen = !isMenuOpen"
                 >
                     <X v-if="isMenuOpen" class="h-6 w-6" />
@@ -76,9 +76,9 @@ onMounted(() => {
                 </button>
             </div>
 
-            <!-- RIGHT COLUMN: Actions (40%) -->
+            <!-- RIGHT COLUMN: Actions (40%) - Uses custom breakpoint -->
             <div
-                class="hidden lg:flex w-full lg:w-[40%] h-24 items-center justify-end px-6 lg:px-12 bg-[#FDFCF8]"
+                class="hidden desktop:flex w-full desktop:w-[40%] h-24 items-center justify-end px-6 desktop:px-12 bg-[#FDFCF8]"
             >
                 <div class="flex items-center gap-3">
                     <ThemeToggle />
@@ -92,28 +92,31 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- Mobile Menu Dropdown -->
+        <!-- Mobile/Tablet Menu Dropdown -->
         <div
             v-if="isMenuOpen"
-            class="lg:hidden border-t border-black bg-white px-6 py-4 shadow-xl relative z-50"
+            class="desktop:hidden border-t-2 border-black bg-white px-6 py-4 shadow-xl"
         >
             <div class="flex flex-col space-y-4">
                 <a
                     v-for="item in navigation"
                     :key="item.name"
                     :href="item.href"
-                    class="text-lg font-bold uppercase text-black"
+                    class="text-lg font-bold uppercase text-black hover:text-primary transition-colors"
                     @click="isMenuOpen = false"
                 >
                     {{ item.name }}
                 </a>
-                <div class="pt-4 border-t border-gray-100">
+                <div
+                    class="pt-4 border-t border-gray-200 flex items-center gap-3"
+                >
+                    <ThemeToggle />
                     <button
                         @click="
                             isMenuOpen = false;
                             isLoginModalOpen = true;
                         "
-                        class="inline-flex h-12 w-full items-center justify-center bg-primary font-bold uppercase tracking-widest text-white border border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+                        class="inline-flex h-12 grow items-center justify-center bg-primary font-bold uppercase tracking-widest text-white border border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
                     >
                         Log In
                     </button>
