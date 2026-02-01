@@ -1,5 +1,73 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Custom Preflight / CSS Reset Extensions
+   Using @layer base so Tailwind utilities can override these styles
+   ========================================================================== */
+
+@layer base {
+    /* Interactive Elements - Cursor Pointer */
+    button,
+    [type="button"],
+    [type="reset"],
+    [type="submit"],
+    [role="button"],
+    summary,
+    label[for] {
+        cursor: pointer;
+    }
+
+    /* Links - Pointer and No Underline by Default */
+    a {
+        cursor: pointer;
+        text-decoration: none;
+        color: inherit;
+    }
+
+    /* Form Elements - Base Reset */
+    input,
+    textarea,
+    select {
+        cursor: text;
+    }
+
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="range"],
+    input[type="file"],
+    select {
+        cursor: pointer;
+    }
+
+    /* Disabled State */
+    button:disabled,
+    input:disabled,
+    textarea:disabled,
+    select:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    /* Focus Ring Default */
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+
+    /* Smooth Scroll */
+    html {
+        scroll-behavior: smooth;
+    }
+
+    /* Remove tap highlight on mobile */
+    button,
+    a,
+    input,
+    textarea,
+    select {
+        -webkit-tap-highlight-color: transparent;
+    }
+}
 :root {
     /* Primary Colors - From Design System */
     --color-primary: #135bec;
