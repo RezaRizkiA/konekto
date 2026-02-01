@@ -35,10 +35,10 @@ onMounted(() => {
 <template>
     <!-- Navbar with bottom border in neo-brutalist style -->
     <header class="relative w-full z-50 bg-[#FDFCF8] border-b-2 border-black">
-        <div class="w-full flex flex-col desktop:flex-row">
+        <div class="w-full flex flex-col xl:flex-row">
             <!-- LEFT COLUMN: Logo + Main Navigation (60%) -->
             <div
-                class="w-full desktop:w-[60%] px-6 desktop:px-12 h-20 md:h-24 flex items-center justify-between desktop:justify-start desktop:gap-12 2xl:gap-16"
+                class="w-full xl:w-[60%] px-6 xl:px-12 h-20 md:h-24 flex items-center justify-between xl:justify-start xl:gap-12 2xl:gap-16"
             >
                 <!-- Logo -->
                 <Link href="/" class="flex items-center gap-2 shrink-0">
@@ -54,8 +54,8 @@ onMounted(() => {
                     </h1>
                 </Link>
 
-                <!-- Desktop Navigation - Uses custom breakpoint -->
-                <nav class="hidden desktop:flex items-center gap-4 2xl:gap-6">
+                <!-- Desktop Navigation - Shows at xl (1280px+) -->
+                <nav class="hidden xl:flex items-center gap-4 2xl:gap-6">
                     <a
                         v-for="item in navigation"
                         :key="item.name"
@@ -68,7 +68,7 @@ onMounted(() => {
 
                 <!-- Mobile/Tablet Menu Toggle -->
                 <button
-                    class="desktop:hidden flex h-10 w-10 items-center justify-center text-black hover:bg-gray-100 border border-black"
+                    class="xl:hidden flex h-10 w-10 items-center justify-center text-black hover:bg-gray-100 border border-black"
                     @click="isMenuOpen = !isMenuOpen"
                 >
                     <X v-if="isMenuOpen" class="h-6 w-6" />
@@ -76,9 +76,9 @@ onMounted(() => {
                 </button>
             </div>
 
-            <!-- RIGHT COLUMN: Actions (40%) - Uses custom breakpoint -->
+            <!-- RIGHT COLUMN: Actions (40%) - Shows at xl (1280px+) -->
             <div
-                class="hidden desktop:flex w-full desktop:w-[40%] h-24 items-center justify-end px-6 desktop:px-12 bg-[#FDFCF8]"
+                class="hidden xl:flex w-full xl:w-[40%] h-24 items-center justify-end px-6 xl:px-12 bg-[#FDFCF8]"
             >
                 <div class="flex items-center gap-3">
                     <ThemeToggle />
@@ -95,7 +95,7 @@ onMounted(() => {
         <!-- Mobile/Tablet Menu Dropdown -->
         <div
             v-if="isMenuOpen"
-            class="desktop:hidden border-t-2 border-black bg-white px-6 py-4 shadow-xl"
+            class="xl:hidden border-t-2 border-black bg-white px-6 py-4 shadow-xl"
         >
             <div class="flex flex-col space-y-4">
                 <a
