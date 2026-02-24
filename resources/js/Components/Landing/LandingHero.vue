@@ -61,7 +61,7 @@ onUnmounted(() => {
         <div class="relative z-10 flex flex-1 flex-col lg:flex-row">
             <!-- LEFT COLUMN: Typography & Content (Matched to Navbar 60%) -->
             <div
-                class="relative z-20 flex w-full flex-col overflow-hidden border-r-0 border-black bg-[#FDFCF8] lg:w-[60%] lg:border-r-2"
+                class="relative z-20 flex w-full flex-col overflow-hidden border-r-0 border-black bg-[#FDFCF8] lg:w-full lg:border-r-2"
             >
                 <!-- BACKGROUND SHADOW TEXT EFFECT -->
                 <div
@@ -93,10 +93,6 @@ onUnmounted(() => {
                             class="text-xs font-bold uppercase tracking-widest text-black"
                             >Jakarta, ID</span
                         >
-                        <span
-                            class="text-xs font-bold uppercase tracking-widest text-black"
-                            >Singapore, SG</span
-                        >
                     </div>
                 </div>
 
@@ -106,45 +102,32 @@ onUnmounted(() => {
                 >
                     <!-- Headline -->
                     <h1
-                        class="mb-10 flex flex-col text-left font-black uppercase leading-[0.85] tracking-tighter text-black drop-shadow-sm"
+                        class="mb-10 flex flex-col text-center font-black uppercase leading-[0.85] tracking-tighter text-black drop-shadow-sm"
                     >
                         <span class="text-[15vw] lg:text-[8vw] xl:text-[9vw]">
-                            UNLOCK
+                            CONNECT WITH
                         </span>
                         <span
                             class="stroke-text relative ml-2 text-[15vw] text-transparent lg:ml-8 lg:text-[8vw] xl:text-[9vw]"
                             style="-webkit-text-stroke: 2px black"
                         >
-                            YOUR
-                            <!-- Decorative squiggly line -->
-                            <svg
-                                class="absolute -right-16 top-1/2 h-12 w-24 text-primary max-xl:hidden"
-                                viewBox="0 0 100 50"
-                            >
-                                <path
-                                    d="M0 25 Q 25 0 50 25 T 100 25"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="8"
-                                />
-                            </svg>
+                            EXPERTS.
                         </span>
                         <span class="text-[15vw] lg:text-[8vw] xl:text-[9vw]">
-                            POTENTIAL
+                            ACCELERATE YOUR
+                        </span>
+                        <span
+                            class="stroke-text relative ml-2 text-[15vw] text-transparent lg:ml-8 lg:text-[8vw] xl:text-[9vw]"
+                            style="-webkit-text-stroke: 2px black"
+                        >
+                            GROWTH.
                         </span>
                     </h1>
 
-                    <!-- Subtext & CTA -->
+                    <!-- CTA -->
                     <div
-                        class="flex flex-col items-start gap-8 sm:flex-row lg:pl-2"
+                        class="flex justify-center sm:flex-row"
                     >
-                        <p
-                            class="max-w-xs rounded-lg bg-[#FDFCF8]/50 p-2 text-sm font-medium leading-6 text-gray-600 backdrop-blur-sm"
-                        >
-                            We offer a curated collection of industry leaders
-                            designed to help you express your unique personality
-                            and professional capability.
-                        </p>
 
                         <!-- CTA BUTTON -->
                         <Link
@@ -163,133 +146,6 @@ onUnmounted(() => {
                 </div>
             </div>
 
-            <!-- RIGHT COLUMN: Full Bleed Image (Matched to Navbar 40%) -->
-            <div
-                class="group relative min-h-[50vh] w-full overflow-hidden border-t-2 border-black bg-black lg:min-h-auto lg:w-[40%] lg:border-t-0"
-            >
-                <!-- Slider Implementation -->
-                <div
-                    v-for="(img, index) in heroImages"
-                    :key="img.id"
-                    class="absolute inset-0 h-full w-full transition-all duration-1500 ease-in-out"
-                    :class="
-                        index === currentSlide
-                            ? 'z-10 opacity-100'
-                            : 'z-0 opacity-0'
-                    "
-                >
-                    <img
-                        :src="img.url"
-                        :alt="img.name"
-                        class="h-full w-full object-cover grayscale contrast-125 transition-transform duration-8000 ease-linear"
-                        :class="
-                            index === currentSlide ? 'scale-100' : 'scale-110'
-                        "
-                    />
-                    <!-- Subtle Gradient Overlay -->
-                    <div
-                        class="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent opacity-60"
-                    ></div>
-                </div>
-
-                <!-- Badge - Positioned Top Left of Right Column -->
-                <div
-                    class="absolute left-6 top-6 z-30 hidden animate-spin-slow lg:block"
-                >
-                    <div
-                        class="relative flex h-32 w-32 items-center justify-center"
-                    >
-                        <!-- Starburst -->
-                        <svg
-                            viewBox="0 0 200 200"
-                            class="absolute inset-0 h-full w-full text-[#135bec] drop-shadow-xl"
-                            fill="currentColor"
-                        >
-                            <polygon
-                                points="100,0 130,35 170,30 165,70 200,100 165,130 170,170 130,165 100,200 70,165 30,170 35,130 0,100 35,70 30,30 70,35"
-                            />
-                        </svg>
-                        <!-- Text Path -->
-                        <svg
-                            viewBox="0 0 200 200"
-                            class="absolute inset-0 h-full w-full"
-                        >
-                            <defs>
-                                <path
-                                    id="textCircle"
-                                    d="M 100, 100 m -60, 0 a 60,60 0 1,1 120,0 a 60,60 0 1,1 -120,0"
-                                />
-                            </defs>
-                            <text
-                                class="fill-white text-[12px] font-black uppercase tracking-[0.24em]"
-                                style="font-weight: 900"
-                            >
-                                <textPath
-                                    href="#textCircle"
-                                    startOffset="50%"
-                                    text-anchor="middle"
-                                >
-                                    • Verified • Partner • Verified • Partner •
-                                </textPath>
-                            </text>
-                        </svg>
-                        <!-- Center Icon -->
-                        <div
-                            class="absolute flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#135bec] bg-white"
-                        >
-                            <BadgeCheck class="text-xl text-black" />
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Info Card - Floating Bottom Center/Left -->
-                <div
-                    class="absolute bottom-24 left-6 right-6 z-20 lg:left-12 lg:right-auto lg:w-80"
-                >
-                    <div
-                        v-for="(img, index) in heroImages"
-                        :key="`text-${index}`"
-                        class="absolute bottom-0 left-0 w-full transition-all duration-700"
-                        :class="
-                            index === currentSlide
-                                ? 'translate-y-0 opacity-100'
-                                : 'pointer-events-none translate-y-8 opacity-0'
-                        "
-                    >
-                        <div
-                            class="border-2 border-black bg-white p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]"
-                        >
-                            <div class="mb-3 flex items-start justify-between">
-                                <p
-                                    class="font-mono text-[10px] uppercase tracking-widest text-gray-500"
-                                >
-                                    Featured Expert
-                                </p>
-                                <BadgeCheck class="h-5 w-5 text-primary" />
-                            </div>
-
-                            <p
-                                class="mb-1 text-xl font-black uppercase leading-none text-black"
-                            >
-                                {{ img.name }}
-                            </p>
-                            <p
-                                class="mb-4 text-xs font-bold uppercase tracking-wide text-gray-500"
-                            >
-                                {{ img.role }}
-                            </p>
-
-                            <div class="mb-4 h-1px w-full bg-gray-200"></div>
-
-                            <p
-                                class="text-sm italic leading-snug text-gray-800"
-                            >
-                                "{{ img.quote }}"
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
 
         <!-- Bottom Ticker - Overlaying bottom edge -->

@@ -22,7 +22,7 @@ return new class extends Migration
             $table->integer('total_appointments')->default(0);
             $table->timestamps();
 
-            $table->unique(['employee_id', 'period_month', 'period_year']);
+            $table->unique(['employee_id', 'period_month', 'period_year'], 'emp_budget_m_y_uk');
         });
     }
 

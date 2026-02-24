@@ -32,3 +32,4 @@ Thumbs.db
 
 # SQLite database
 /database/*.sqlite
+/rules.md

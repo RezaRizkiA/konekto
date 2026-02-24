@@ -167,6 +167,9 @@
     --animate-infinite-scroll: infinite-scroll 40s linear infinite;
     --animate-infinite-scroll-reverse: infinite-scroll-reverse 40s linear
         infinite;
+
+    /* Shadow */
+    --shadow-neo-sm: 3px 3px 0px 0px #000000;
 }
 
 @keyframes infinite-scroll {
@@ -202,4 +205,11 @@
         "wght" 400,
         "GRAD" 0,
         "opsz" 24;
+}
+
+.bg-grid-pattern {
+    background-size: 40px 40px;
+    background-image:
+        linear-gradient(to right, #f0f0f0 1px, transparent 1px),
+        linear-gradient(to bottom, #f0f0f0 1px, transparent 1px);
 }
