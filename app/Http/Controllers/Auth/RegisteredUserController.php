@@ -96,6 +96,6 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect()->route('expert.dashboard');
+        return redirect()->route('expert.onboarding.pending');
     }
 }

@@ -103,7 +103,7 @@ const noiseTexture = `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns
             <!-- Primary Button -->
             <button 
                 @click="openMailClient"
-                class="w-full sm:w-auto min-w-[260px] group relative flex items-center justify-center gap-3 bg-black text-white border-2 border-black px-8 py-4 font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_#135bec] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_0px_#135bec] transition-all active:translate-y-0 active:shadow-none"
+                class="w-full sm:w-auto min-w-65 group relative flex items-center justify-center gap-3 bg-black text-white border-2 border-black px-8 py-4 font-black uppercase tracking-widest shadow-[4px_4px_0px_0px_#135bec] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_0px_#135bec] transition-all active:translate-y-0 active:shadow-none"
             >
                 <span>Open Gmail / Outlook</span>
                 <ArrowRight class="w-5 h-5 transition-transform group-hover:translate-x-1" />

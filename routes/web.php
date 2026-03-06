@@ -2,10 +2,17 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\BookingController;
-use App\Http\Controllers\User\DashboardController;
 use App\Http\Controllers\User\ExpertController;
 use App\Http\Controllers\User\OnboardingController;
 use Illuminate\Foundation\Application;
+use App\Http\Controllers\User\DashboardController as UserDashboard;
+use App\Http\Controllers\Expert\ExpertOnboardingController;
+use App\Http\Controllers\Expert\DashboardController as ExpertDashboard;
+use App\Http\Controllers\Expert\AvailabilityController as ExpertAvailability;
+use App\Http\Controllers\Expert\ReviewController as ExpertReview;
+use App\Http\Controllers\Expert\BankAccountController as ExpertBankAccount;
+use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
+use App\Http\Controllers\Expert\ProfileController as ExpertProfile;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -60,13 +67,15 @@ Route::middleware(['auth', 'verified'])->prefix('onboarding')->name('onboarding.
 
 // User Dashboard (requires completed onboarding, role:user only)
 Route::middleware(['auth', 'verified', 'role:user', 'onboarding'])->prefix('user')->name('user.')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [UserDashboard::class, 'index'])->name('dashboard');
 });
 
 // Expert Profile & Booking (no onboarding middleware - redirect to onboarding handled by frontend)
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
 });
+
+
 
 /*
 |--------------------------------------------------------------------------
@@ -75,8 +84,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 | Note: Email verification not required, but show warning in dashboard
 */
 Route::middleware(['auth', 'role:client_owner'])->prefix('client')->name('client.')->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Client/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', fn() => Inertia::render('Client/Dashboard'))->name('dashboard');
 });
+
+
 
 /*
 |--------------------------------------------------------------------------
@@ -84,40 +95,40 @@ Route::middleware(['auth', 'role:client_owner'])->prefix('client')->name('client
 |--------------------------------------------------------------------------
 */
 // Expert Onboarding (before dashboard access)
-Route::middleware(['auth', 'role:expert'])->prefix('expert')->name('expert.')->group(function () {
-    Route::get('/onboarding', [App\Http\Controllers\Expert\ExpertOnboardingController::class, 'show'])->name('onboarding.show');
-    Route::post('/onboarding/professional-info', [App\Http\Controllers\Expert\ExpertOnboardingController::class, 'updateProfessionalInfo'])->name('onboarding.professional-info');
-    Route::post('/onboarding/skills-pricing', [App\Http\Controllers\Expert\ExpertOnboardingController::class, 'updateSkillsPricing'])->name('onboarding.skills-pricing');
-    Route::post('/onboarding/availability', [App\Http\Controllers\Expert\ExpertOnboardingController::class, 'updateAvailability'])->name('onboarding.availability');
+Route::middleware(['auth', 'verified', 'role:expert', 'expert.approved'])->prefix('expert')->name('expert.')->group(function () {
+    Route::get('/onboarding/pending', [ExpertOnboardingController::class, 'showPendingVerification'])->name('onboarding.pending');
+    Route::get('/onboarding', [ExpertOnboardingController::class, 'show'])->name('onboarding.show');
+    Route::post('/onboarding/professional-info', [ExpertOnboardingController::class, 'updateProfessionalInfo'])->name('onboarding.professional-info');
+    Route::post('/onboarding/skills-pricing', [ExpertOnboardingController::class, 'updateSkillsPricing'])->name('onboarding.skills-pricing');
+    Route::post('/onboarding/availability', [ExpertOnboardingController::class, 'updateAvailability'])->name('onboarding.availability');
+
+    Route::get('/dashboard', [ExpertDashboard::class, 'index'])->name('dashboard');
+
+    // Availability Management
+    Route::get('/availability', [ExpertAvailability::class, 'index'])->name('availability.index');
+    Route::put('/availability', [ExpertAvailability::class, 'update'])->name('availability.update');
+
+    // Reviews
+    Route::get('/reviews', [ExpertReview::class, 'index'])->name('reviews.index');
+
+    // Bank Accounts
+    Route::get('/bank-accounts', [ExpertBankAccount::class, 'index'])->name('bank-accounts.index');
+    Route::post('/bank-accounts', [ExpertBankAccount::class, 'store'])->name('bank-accounts.store');
+    Route::put('/bank-accounts/{bankAccount}/primary', [ExpertBankAccount::class, 'setPrimary'])->name('bank-accounts.set-primary');
+    Route::delete('/bank-accounts/{bankAccount}', [ExpertBankAccount::class, 'destroy'])->name('bank-accounts.destroy');
+
+    // Payouts
+    Route::get('/payouts', [ExpertPayout::class, 'index'])->name('payouts.index');
+
+    // Profile
+    Route::get('/profile', [ExpertProfile::class, 'edit'])->name('profile.edit');
+    Route::put('/profile/basic', [ExpertProfile::class, 'updateBasicInfo'])->name('profile.update-basic');
+    Route::post('/profile/avatar', [ExpertProfile::class, 'updateAvatar'])->name('profile.update-avatar');
+    Route::put('/profile/professional', [ExpertProfile::class, 'updateProfessional'])->name('profile.update-professional');
+    Route::put('/profile/skills', [ExpertProfile::class, 'updateSkills'])->name('profile.update-skills');
+    Route::put('/profile/availability', [ExpertProfile::class, 'updateAvailability'])->name('profile.update-availability');
 });
 
 // Expert Dashboard (requires completed onboarding + verified)
-Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert')->name('expert.')->group(function () {
-    Route::get('/dashboard', [App\Http\Controllers\Expert\DashboardController::class, 'index'])->name('dashboard');
 
-    // Availability Management
-    Route::get('/availability', [App\Http\Controllers\Expert\AvailabilityController::class, 'index'])->name('availability.index');
-    Route::put('/availability', [App\Http\Controllers\Expert\AvailabilityController::class, 'update'])->name('availability.update');
-
-    // Reviews
-    Route::get('/reviews', [App\Http\Controllers\Expert\ReviewController::class, 'index'])->name('reviews.index');
-
-    // Bank Accounts
-    Route::get('/bank-accounts', [App\Http\Controllers\Expert\BankAccountController::class, 'index'])->name('bank-accounts.index');
-    Route::post('/bank-accounts', [App\Http\Controllers\Expert\BankAccountController::class, 'store'])->name('bank-accounts.store');
-    Route::put('/bank-accounts/{bankAccount}/primary', [App\Http\Controllers\Expert\BankAccountController::class, 'setPrimary'])->name('bank-accounts.set-primary');
-    Route::delete('/bank-accounts/{bankAccount}', [App\Http\Controllers\Expert\BankAccountController::class, 'destroy'])->name('bank-accounts.destroy');
-
-    // Payouts
-    Route::get('/payouts', [App\Http\Controllers\Expert\PayoutController::class, 'index'])->name('payouts.index');
-
-    // Profile
-    Route::get('/profile', [App\Http\Controllers\Expert\ProfileController::class, 'edit'])->name('profile.edit');
-    Route::put('/profile/basic', [App\Http\Controllers\Expert\ProfileController::class, 'updateBasicInfo'])->name('profile.update-basic');
-    Route::post('/profile/avatar', [App\Http\Controllers\Expert\ProfileController::class, 'updateAvatar'])->name('profile.update-avatar');
-    Route::put('/profile/professional', [App\Http\Controllers\Expert\ProfileController::class, 'updateProfessional'])->name('profile.update-professional');
-    Route::put('/profile/skills', [App\Http\Controllers\Expert\ProfileController::class, 'updateSkills'])->name('profile.update-skills');
-    Route::put('/profile/availability', [App\Http\Controllers\Expert\ProfileController::class, 'updateAvailability'])->name('profile.update-availability');
-});
-
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

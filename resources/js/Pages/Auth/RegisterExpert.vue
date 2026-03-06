@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import InputError from "@/Components/InputError.vue";
-import PasswordStrengthIndicator from "@/Components/PasswordStrengthIndicator.vue";
+import LoginModal from "@/Components/Auth/LoginModal.vue";
+import SkillModal from "@/Components/Auth/SkillModal.vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import { ref } from "vue";
+import { useValidator } from "@/Composables/useValidator";
+import { step1Schema, step2Schema } from "@/Schemas/expert";
 import {
   User,
   Mail,
@@ -11,6 +14,15 @@ import {
   ArrowLeft,
   ChevronDown,
   ArrowRight,
+  Loader2,
+  AlertCircle,
+  Briefcase,
+  Linkedin,
+  Link as LinkIcon,
+  Clock,
+  FileText,
+  Plus,
+  X,
 } from "lucide-vue-next";
 
 interface Skill {
@@ -36,45 +48,68 @@ const props = defineProps<{
 
 const step = ref(1);
 const showPassword = ref(false);
-const showPasswordConfirm = ref(false);
-
-const expandedCategory = ref<string | null>(null);
-const expandedSubCategory = ref<string | null>(null);
+const isLoginModalOpen = ref(false);
+const isSkillModalOpen = ref(false);
 
 const form = useForm({
-  // User fields (Step 1)
+  // Phase 1: Akun Dasar
   name: "",
   email: "",
   password: "",
-  password_confirmation: "",
-  // Expert fields (Step 2)
-  phone: "",
-  bio: "",
-  hourly_rate: "",
+
+  // Phase 2: Kredibilitas & Profesional
+  current_position: "",
+  linkedin_url: "",
+  portfolio_url: "",
   years_of_experience: "",
-  education: "",
+  bio: "",
+  detailed_experience: "",
   skill_ids: [] as number[],
   terms: false,
-  // Honeypot field - should remain empty
+
+  // Honeypot field
   website: "",
 });
 
-const toggleSkill = (skillId: number) => {
+// ==========================================
+// METHODS
+// ==========================================
+const getSkillName = (skillId: number) => {
+  for (const category of props.categories) {
+    for (const sub of category.sub_categories) {
+      const found = sub.skills.find((s) => s.id === skillId);
+      if (found) return found.name;
+    }
+  }
+  return "Unknown Skill";
+};
+
+const removeSkill = (skillId: number) => {
   const index = form.skill_ids.indexOf(skillId);
   if (index > -1) {
     form.skill_ids.splice(index, 1);
-  } else {
-    form.skill_ids.push(skillId);
   }
 };
 
-const isSkillSelected = (skillId: number) => form.skill_ids.includes(skillId);
-
 const nextStep = () => {
-  if (step.value < 2) {
-    step.value++;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  form.clearErrors();
+  const result = step1Schema.safeParse(form.data());
+
+  if (!result.success) {
+    const formattedErrors: Record<string, string> = {};
+    result.error.issues.forEach((issue) => {
+      const key = issue.path[0] as string;
+      if (!formattedErrors[key]) formattedErrors[key] = issue.message;
+    });
+
+    console.log("Validasi Step 1 Gagal:", formattedErrors);
+    form.setError(formattedErrors);
+    return;
   }
+
+  console.log("Validasi Step 1 Sukses!");
+  step.value++;
+  window.scrollTo({ top: 0, behavior: "smooth" });
 };
 
 const prevStep = () => {
@@ -85,15 +120,27 @@ const prevStep = () => {
 };
 
 const submit = () => {
+  form.clearErrors();
+  const result = step2Schema.safeParse(form.data());
+
+  if (!result.success) {
+    const formattedErrors: Record<string, string> = {};
+    result.error.issues.forEach((issue) => {
+      const key = issue.path[0] as string;
+      if (!formattedErrors[key]) formattedErrors[key] = issue.message;
+    });
+
+    console.log("Validasi Step 2 Gagal:", formattedErrors);
+    form.setError(formattedErrors);
+    return;
+  }
+
+  // Jika sukses, tembak ke backend
   form.post(route("register.expert"), {
     onFinish: () => {
-      form.reset("password", "password_confirmation");
+      form.reset("password");
     },
   });
-};
-
-const formatCurrency = (value: string) => {
-  return new Intl.NumberFormat("id-ID").format(Number(value) || 0);
 };
 </script>
 
@@ -103,8 +150,6 @@ const formatCurrency = (value: string) => {
   <div
     class="min-h-screen w-full bg-[#FDFCF8] flex flex-col relative font-sans overflow-hidden text-black"
   >
-    <!-- <div class="absolute inset-0 z-0 opacity-[0.03] pointer-events-none mix-blend-multiply noise-bg"></div> -->
-
     <div
       class="fixed inset-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none select-none opacity-[0.03]"
     >
@@ -176,7 +221,7 @@ const formatCurrency = (value: string) => {
             >
           </h1>
           <p class="text-gray-600 font-medium max-w-lg mx-auto">
-            Complete your partner profile to monetize your expertise.
+            Complete your partner profile to be discovered by top clients.
           </p>
         </div>
 
@@ -197,8 +242,8 @@ const formatCurrency = (value: string) => {
                 1
               </div>
               <span
-                class="text-[10px] font-bold uppercase tracking-widest mt-2 absolute -bottom-6 w-32 text-center"
-                >Personal Info</span
+                class="text-[10px] font-bold uppercase tracking-widest mt-2 absolute -bottom-6 w-max text-center"
+                >Account Setup</span
               >
             </div>
             <div class="flex-1 h-0.5 bg-black mx-4"></div>
@@ -217,8 +262,8 @@ const formatCurrency = (value: string) => {
                 2
               </div>
               <span
-                class="text-[10px] font-bold uppercase tracking-widest mt-2 absolute -bottom-6 w-32 text-center"
-                >Expert Profile</span
+                class="text-[10px] font-bold uppercase tracking-widest mt-2 absolute -bottom-6 w-max text-center"
+                >Professional Profile</span
               >
             </div>
           </div>
@@ -245,15 +290,17 @@ const formatCurrency = (value: string) => {
                 <label
                   class="font-mono text-xs font-bold uppercase tracking-widest text-black"
                   for="name"
-                  >User Name</label
+                  >Full Name</label
                 >
                 <div class="relative group">
                   <input
                     type="text"
                     id="name"
-                    required
                     v-model="form.name"
                     class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
+                    :class="{
+                      'border-red-500 ring-2 ring-red-200': form.errors.name,
+                    }"
                     placeholder="E.g. John Doe"
                   />
                   <div
@@ -262,7 +309,12 @@ const formatCurrency = (value: string) => {
                     <User class="h-5 w-5 text-black" />
                   </div>
                 </div>
-                <InputError class="mt-2" :message="form.errors.name" />
+                <p
+                  v-if="form.errors.name"
+                  class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+                >
+                  <AlertCircle class="h-3 w-3" /> {{ form.errors.name }}
+                </p>
               </div>
 
               <div class="space-y-2">
@@ -275,10 +327,12 @@ const formatCurrency = (value: string) => {
                   <input
                     type="email"
                     id="email"
-                    required
                     v-model="form.email"
                     class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
-                    placeholder="name@company.com"
+                    :class="{
+                      'border-red-500 ring-2 ring-red-200': form.errors.email,
+                    }"
+                    placeholder="name@email.com"
                   />
                   <div
                     class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none"
@@ -286,7 +340,12 @@ const formatCurrency = (value: string) => {
                     <Mail class="h-5 w-5 text-black" />
                   </div>
                 </div>
-                <InputError class="mt-2" :message="form.errors.email" />
+                <p
+                  v-if="form.errors.email"
+                  class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+                >
+                  <AlertCircle class="h-3 w-3" /> {{ form.errors.email }}
+                </p>
               </div>
             </div>
 
@@ -300,9 +359,11 @@ const formatCurrency = (value: string) => {
                 <input
                   :type="showPassword ? 'text' : 'password'"
                   id="password"
-                  required
                   v-model="form.password"
                   class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
+                  :class="{
+                    'border-red-500 ring-2 ring-red-200': form.errors.password,
+                  }"
                   placeholder="Create a strong password"
                 />
                 <button
@@ -314,8 +375,15 @@ const formatCurrency = (value: string) => {
                   <Eye v-else class="h-5 w-5" />
                 </button>
               </div>
-              <InputError class="mt-2" :message="form.errors.password" />
-              <PasswordStrengthIndicator :password="form.password" class="mt-2" />
+              <p
+                v-if="form.errors.password"
+                class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+              >
+                <AlertCircle class="h-3 w-3" /> {{ form.errors.password }}
+              </p>
+              <p class="text-[10px] font-mono text-gray-500 mt-2 uppercase">
+                MUST BE AT LEAST 8 CHARACTERS WITH SYMBOLS.
+              </p>
             </div>
 
             <div class="pt-6">
@@ -333,16 +401,56 @@ const formatCurrency = (value: string) => {
               </button>
             </div>
 
-            <div class="mt-8 text-center">
-              <p class="text-sm font-medium text-gray-600">
-                Already have an account?
-                <Link
-                  :href="route('login')"
-                  class="ml-2 font-black text-black uppercase underline hover:text-primary transition-colors decoration-2 underline-offset-4"
+            <div class="animate-in fade-in slide-in-from-bottom-2 duration-700">
+              <div class="relative flex py-5 items-center">
+                <div class="grow border-t-2 border-black"></div>
+                <span
+                  class="shrink-0 mx-4 text-xs font-bold uppercase tracking-widest text-gray-500"
+                  >Or Join With</span
                 >
-                  Log In
-                </Link>
-              </p>
+                <div class="grow border-t-2 border-black"></div>
+              </div>
+
+              <a
+                href="/auth/google"
+                class="flex items-center justify-center gap-3 w-full bg-white border-2 border-black p-4 font-bold uppercase tracking-wide shadow-[4px_4px_0px_0px_#000000] hover:shadow-[6px_6px_0px_0px_#000000] hover:-translate-y-0.5 transition-all group cursor-pointer"
+              >
+                <svg
+                  class="h-5 w-5 grayscale group-hover:grayscale-0 transition-all"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                    fill="#4285F4"
+                  />
+                  <path
+                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    fill="#34A853"
+                  />
+                  <path
+                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                    fill="#FBBC05"
+                  />
+                  <path
+                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                    fill="#EA4335"
+                  />
+                </svg>
+                <span>Continue with Google</span>
+              </a>
+
+              <div class="mt-8 text-center">
+                <p class="text-sm font-medium text-gray-600">
+                  Already have an account?
+                  <button
+                    type="button"
+                    @click="isLoginModalOpen = true"
+                    class="ml-2 font-black text-black uppercase underline hover:text-primary transition-colors decoration-2 underline-offset-4"
+                  >
+                    Log In
+                  </button>
+                </p>
+              </div>
             </div>
           </div>
 
@@ -351,6 +459,141 @@ const formatCurrency = (value: string) => {
             class="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500"
           >
             <div class="space-y-6">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="space-y-2 md:col-span-2">
+                  <label
+                    class="font-mono text-xs font-bold uppercase tracking-widest text-black"
+                    for="current_position"
+                    >Headline / Current Role</label
+                  >
+                  <div class="relative group">
+                    <input
+                      type="text"
+                      id="current_position"
+                      v-model="form.current_position"
+                      class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
+                      :class="{
+                        'border-red-500 ring-2 ring-red-200':
+                          form.errors.current_position,
+                      }"
+                      placeholder="E.g. Senior Product Manager at TechCorp"
+                    />
+                    <div
+                      class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none"
+                    >
+                      <Briefcase class="h-5 w-5 text-black" />
+                    </div>
+                  </div>
+                  <p
+                    v-if="form.errors.current_position"
+                    class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+                  >
+                    <AlertCircle class="h-3 w-3" />
+                    {{ form.errors.current_position }}
+                  </p>
+                </div>
+
+                <div class="space-y-2">
+                  <label
+                    class="font-mono text-xs font-bold uppercase tracking-widest text-black"
+                    for="years_of_experience"
+                    >Experience (Yrs)</label
+                  >
+                  <div class="relative group">
+                    <input
+                      type="number"
+                      id="years_of_experience"
+                      v-model="form.years_of_experience"
+                      class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
+                      :class="{
+                        'border-red-500 ring-2 ring-red-200':
+                          form.errors.years_of_experience,
+                      }"
+                      placeholder="5"
+                    />
+                    <div
+                      class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none"
+                    >
+                      <Clock class="h-5 w-5 text-black" />
+                    </div>
+                  </div>
+                  <p
+                    v-if="form.errors.years_of_experience"
+                    class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+                  >
+                    <AlertCircle class="h-3 w-3" />
+                    {{ form.errors.years_of_experience }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-2">
+                  <label
+                    class="font-mono text-xs font-bold uppercase tracking-widest text-black"
+                    for="linkedin_url"
+                    >LinkedIn Profile</label
+                  >
+                  <div class="relative group">
+                    <input
+                      type="url"
+                      id="linkedin_url"
+                      v-model="form.linkedin_url"
+                      class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
+                      :class="{
+                        'border-red-500 ring-2 ring-red-200': form.errors.linkedin_url,
+                      }"
+                      placeholder="https://linkedin.com/in/username"
+                    />
+                    <div
+                      class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none"
+                    >
+                      <Linkedin class="h-5 w-5 text-black" />
+                    </div>
+                  </div>
+                  <p
+                    v-if="form.errors.linkedin_url"
+                    class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+                  >
+                    <AlertCircle class="h-3 w-3" />
+                    {{ form.errors.linkedin_url }}
+                  </p>
+                </div>
+
+                <div class="space-y-2">
+                  <label
+                    class="font-mono text-xs font-bold uppercase tracking-widest text-black"
+                    for="portfolio_url"
+                    >Portfolio / Website
+                    <span class="text-gray-400 font-normal">(Optional)</span></label
+                  >
+                  <div class="relative group">
+                    <input
+                      type="url"
+                      id="portfolio_url"
+                      v-model="form.portfolio_url"
+                      class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
+                      :class="{
+                        'border-red-500 ring-2 ring-red-200': form.errors.portfolio_url,
+                      }"
+                      placeholder="https://yourwebsite.com"
+                    />
+                    <div
+                      class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none"
+                    >
+                      <LinkIcon class="h-5 w-5 text-black" />
+                    </div>
+                  </div>
+                  <p
+                    v-if="form.errors.portfolio_url"
+                    class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+                  >
+                    <AlertCircle class="h-3 w-3" />
+                    {{ form.errors.portfolio_url }}
+                  </p>
+                </div>
+              </div>
+
               <div class="space-y-2">
                 <label
                   class="font-mono text-xs font-bold uppercase tracking-widest text-black"
@@ -359,206 +602,111 @@ const formatCurrency = (value: string) => {
                 >
                 <textarea
                   id="bio"
-                  required
                   v-model="form.bio"
                   rows="3"
                   class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all resize-none"
-                  placeholder="Share your experience and expertise..."
+                  :class="{
+                    'border-red-500 ring-2 ring-red-200': form.errors.bio,
+                  }"
+                  placeholder="I help companies scale their product strategy and build high-performing teams..."
                 ></textarea>
-                <InputError class="mt-2" :message="form.errors.bio" />
+                <p
+                  v-if="form.errors.bio"
+                  class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+                >
+                  <AlertCircle class="h-3 w-3" /> {{ form.errors.bio }}
+                </p>
+                <p class="text-[10px] font-mono text-gray-500 mt-1 uppercase text-right">
+                  MINIMUM 50 CHARACTERS
+                </p>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="space-y-2">
-                  <label
-                    class="font-mono text-xs font-bold uppercase tracking-widest text-black"
-                    for="hourly_rate"
-                    >Hourly Rate (IDR)</label
+              <div class="space-y-2">
+                <label
+                  class="font-mono text-xs font-bold uppercase tracking-widest text-black"
+                  for="detailed_experience"
+                  >Detailed Experience
+                  <span class="text-gray-400 font-normal">(Optional)</span></label
+                >
+                <textarea
+                  id="detailed_experience"
+                  v-model="form.detailed_experience"
+                  rows="4"
+                  class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all resize-none"
+                  :class="{
+                    'border-red-500 ring-2 ring-red-200': form.errors.detailed_experience,
+                  }"
+                  placeholder="Share a brief timeline of your past roles and major achievements to help our curation team..."
+                ></textarea>
+                <p
+                  v-if="form.errors.detailed_experience"
+                  class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+                >
+                  <AlertCircle class="h-3 w-3" />
+                  {{ form.errors.detailed_experience }}
+                </p>
+              </div>
+            </div>
+
+            <div class="space-y-2 mt-8">
+              <label
+                class="font-mono text-xs font-bold uppercase tracking-widest text-black"
+                >Your Expertise</label
+              >
+
+              <div
+                class="border-2 border-black bg-white p-4 min-h-25 flex flex-wrap gap-2 items-start transition-colors"
+                :class="{ 'border-red-500 bg-red-50': form.errors.skill_ids }"
+              >
+                <template v-if="form.skill_ids.length > 0">
+                  <span
+                    v-for="id in form.skill_ids"
+                    :key="id"
+                    class="bg-black text-white px-3 py-1.5 text-xs font-bold uppercase tracking-wide border border-black flex items-center gap-2 shadow-[2px_2px_0px_0px_rgba(0,0,0,0.2)]"
                   >
-                  <input
-                    type="number"
-                    id="hourly_rate"
-                    required
-                    min="0"
-                    v-model="form.hourly_rate"
-                    class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
-                    placeholder="e.g. 500000"
-                  />
+                    {{ getSkillName(id) }}
+                    <button
+                      type="button"
+                      @click="removeSkill(id)"
+                      class="hover:text-red-400 transition-colors"
+                    >
+                      <X class="w-3 h-3" />
+                    </button>
+                  </span>
+                </template>
+
+                <template v-else>
                   <p
-                    class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mt-1"
+                    class="text-sm font-bold text-gray-400 uppercase tracking-widest flex items-center justify-center w-full h-full opacity-50 py-4"
                   >
-                    Rp {{ formatCurrency(form.hourly_rate) }} / Hour
+                    No expertise selected yet.
                   </p>
-                  <InputError class="mt-2" :message="form.errors.hourly_rate" />
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="font-mono text-xs font-bold uppercase tracking-widest text-black"
-                    for="years_of_experience"
-                    >Experience (Years)</label
-                  >
-                  <input
-                    type="number"
-                    id="years_of_experience"
-                    required
-                    min="0"
-                    max="50"
-                    v-model="form.years_of_experience"
-                    class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
-                    placeholder="e.g. 5"
-                  />
-                  <InputError class="mt-2" :message="form.errors.years_of_experience" />
-                </div>
+                </template>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="space-y-2">
-                  <label
-                    class="font-mono text-xs font-bold uppercase tracking-widest text-black"
-                    for="phone"
-                    >Phone Number
-                    <span class="text-gray-400 font-normal">(Optional)</span></label
-                  >
-                  <input
-                    type="tel"
-                    id="phone"
-                    v-model="form.phone"
-                    class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
-                    placeholder="08xxxxxxxxxx"
-                  />
-                  <InputError class="mt-2" :message="form.errors.phone" />
-                </div>
-
-                <div class="space-y-2">
-                  <label
-                    class="font-mono text-xs font-bold uppercase tracking-widest text-black"
-                    for="education"
-                    >Education
-                    <span class="text-gray-400 font-normal">(Optional)</span></label
-                  >
-                  <input
-                    type="text"
-                    id="education"
-                    v-model="form.education"
-                    class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
-                    placeholder="e.g. B.Sc Computer Science"
-                  />
-                  <InputError class="mt-2" :message="form.errors.education" />
-                </div>
-              </div>
-            </div>
-
-            <div class="p-6 bg-white border-2 border-black relative">
-              <div
-                class="absolute -top-3 left-4 bg-primary text-white px-2 py-1 text-xs font-bold uppercase tracking-widest border border-black"
+              <p
+                v-if="form.errors.skill_ids"
+                class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
               >
-                Your Expertise
-              </div>
-              <p class="text-sm text-gray-500 mb-4 mt-2">
-                Select the categories that match your skills (Minimum 1).
+                <AlertCircle class="h-3 w-3" /> {{ form.errors.skill_ids }}
               </p>
-              <InputError class="mt-2 mb-4" :message="form.errors.skill_ids" />
 
-              <div class="space-y-3">
-                <div
-                  v-if="categories.length === 0"
-                  class="text-sm text-gray-500 text-center py-4 italic border-2 border-dashed border-gray-300"
-                >
-                  Belum ada kategori keahlian tersedia.
-                </div>
-
-                <div
-                  v-for="category in categories"
-                  :key="category.id"
-                  class="border-2 border-black bg-gray-50 transition-all"
-                >
-                  <button
-                    type="button"
-                    @click="
-                      expandedCategory =
-                        expandedCategory === category.name ? null : category.name
-                    "
-                    class="w-full flex items-center justify-between p-4 bg-white hover:bg-gray-50 transition-colors text-left border-b-2 border-transparent hover:border-black"
-                  >
-                    <span class="text-base font-black uppercase tracking-tight">{{
-                      category.name
-                    }}</span>
-                    <div
-                      class="border-2 border-black p-1 transition-transform"
-                      :class="
-                        expandedCategory === category.name
-                          ? 'rotate-180 bg-black text-white'
-                          : 'bg-white'
-                      "
-                    >
-                      <ChevronDown class="w-4 h-4" />
-                    </div>
-                  </button>
-
-                  <div
-                    v-show="expandedCategory === category.name"
-                    class="p-4 border-t-2 border-black bg-[#FDFCF8]"
-                  >
-                    <div
-                      v-for="subCategory in category.sub_categories"
-                      :key="subCategory.id"
-                      class="mb-4 last:mb-0"
-                    >
-                      <div
-                        class="flex items-center gap-2 mb-3 cursor-pointer"
-                        @click="
-                          expandedSubCategory =
-                            expandedSubCategory === subCategory.name
-                              ? null
-                              : subCategory.name
-                        "
-                      >
-                        <span class="w-2 h-2 bg-primary"></span>
-                        <h4 class="font-bold text-sm uppercase">
-                          {{ subCategory.name }}
-                        </h4>
-                      </div>
-
-                      <div
-                        v-show="expandedSubCategory === subCategory.name"
-                        class="flex flex-wrap gap-2 pl-4 animate-in fade-in slide-in-from-top-1"
-                      >
-                        <button
-                          v-for="skill in subCategory.skills"
-                          :key="skill.id"
-                          type="button"
-                          @click="toggleSkill(skill.id)"
-                          class="px-4 py-2 text-xs font-bold uppercase tracking-wide border-2 transition-all shadow-[2px_2px_0px_0px_rgba(0,0,0,0.1)] hover:shadow-none hover:translate-x-[2px] hover:translate-y-[2px]"
-                          :class="
-                            isSkillSelected(skill.id)
-                              ? 'bg-black border-black text-white'
-                              : 'bg-white border-black text-black hover:bg-gray-100'
-                          "
-                        >
-                          {{ skill.name }}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                v-if="form.skill_ids.length > 0"
-                class="mt-4 p-3 bg-yellow-100 border-2 border-black flex items-center justify-between"
+              <button
+                type="button"
+                @click="isSkillModalOpen = true"
+                class="w-full border-2 border-black border-dashed p-4 font-bold uppercase tracking-widest hover:bg-primary hover:text-white hover:border-solid hover:border-primary transition-all flex items-center justify-center gap-2 mt-2"
               >
-                <span class="text-xs font-bold uppercase">Selected Skills</span>
-                <span class="font-black text-lg">{{ form.skill_ids.length }}</span>
-              </div>
+                <Plus class="w-5 h-5" />
+                Select Skills ({{ form.skill_ids.length }} / 10)
+              </button>
             </div>
 
-            <div class="flex items-start bg-gray-50 border-2 border-black p-4">
+            <!-- terms & privacy -->
+            <div class="flex items-start bg-gray-50 border-2 border-black p-4 mt-8">
               <div class="flex items-center h-5 mt-0.5 relative">
                 <input
                   id="terms"
                   type="checkbox"
-                  required
                   v-model="form.terms"
                   class="peer appearance-none h-6 w-6 border-2 border-black bg-white checked:bg-primary transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]"
                 />
@@ -593,26 +741,57 @@ const formatCurrency = (value: string) => {
                     >Privacy Policy</a
                   >
                 </label>
-                <InputError class="mt-1" :message="form.errors.terms" />
+                <p
+                  v-if="form.errors.terms"
+                  class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1"
+                >
+                  <AlertCircle class="h-3 w-3" /> {{ form.errors.terms }}
+                </p>
               </div>
             </div>
 
+            <!-- button submit  -->
             <button
               type="submit"
               :disabled="form.processing"
-              class="w-full bg-primary border-2 border-black p-5 text-white font-black uppercase tracking-widest shadow-[6px_6px_0px_0px_#000000] hover:shadow-[8px_8px_0px_0px_#000000] hover:-translate-y-1 transition-all active:translate-y-0 active:shadow-none disabled:opacity-70 disabled:cursor-not-allowed group"
+              class="w-full bg-primary border-2 border-black p-5 text-white font-black uppercase tracking-widest shadow-[6px_6px_0px_0px_#000000] hover:shadow-[8px_8px_0px_0px_#000000] hover:-translate-y-1 transition-all active:translate-y-0 active:shadow-none disabled:opacity-70 disabled:cursor-not-allowed group relative overflow-hidden mt-6"
             >
-              <span class="flex items-center justify-center gap-3">
-                {{ form.processing ? "Processing..." : "Complete Registration" }}
-                <ArrowRight
+              <span class="relative z-10 flex items-center justify-center gap-3">
+                <Loader2 v-if="form.processing" class="h-5 w-5 animate-spin" />
+                <span>{{
+                  form.processing ? "Processing..." : "Submit Application"
+                }}</span>
+                <span
                   v-if="!form.processing"
-                  class="h-6 w-6 group-hover:translate-x-2 transition-transform"
-                />
+                  class="group-hover:translate-x-2 transition-transform"
+                >
+                  <ArrowRight class="h-6 w-6" />
+                </span>
               </span>
             </button>
+            <p
+              class="text-center text-xs font-bold text-gray-400 mt-2 uppercase tracking-widest"
+            >
+              YOUR PROFILE WILL BE REVIEWED BY OUR CURATION TEAM.
+            </p>
           </div>
         </form>
       </div>
     </main>
+
+    <LoginModal :show="isLoginModalOpen" @close="isLoginModalOpen = false" />
+    <SkillModal
+      :show="isSkillModalOpen"
+      :categories="categories"
+      :initial-selected="form.skill_ids"
+      @close="isSkillModalOpen = false"
+      @save="
+        (newSkills) => {
+          form.skill_ids = newSkills;
+          form.clearErrors('skill_ids');
+          isSkillModalOpen = false;
+        }
+      "
+    />
   </div>
 </template>

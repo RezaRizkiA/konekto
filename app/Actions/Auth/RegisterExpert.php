@@ -37,17 +37,21 @@ class RegisterExpert
             $expert = Expert::create([
                 'user_id' => $user->id,
                 'slug' => Str::slug($data['name']) . '-' . Str::random(6),
+
+
+                'current_position' => $data['current_position'],
+                'linkedin_url' => $data['linkedin_url'],
+                'portfolio_url' => $data['portfolio_url'] ?? null,
                 'bio' => $data['bio'],
-                'hourly_rate' => $data['hourly_rate'],
+                'detailed_experience' => $data['detailed_experience'] ?? null,
                 'years_of_experience' => $data['years_of_experience'],
-                'education' => $data['education'] ?? null,
+
                 'availability_status' => 'offline',
                 'rating' => 0,
                 'total_appointments' => 0,
                 'total_reviews' => 0,
-                'status' => 'pending', // Needs admin verification
+                'status' => 'pending',
                 'is_verified' => false,
-                'timezone' => 'Asia/Jakarta',
             ]);
 
             // Attach skills

@@ -28,15 +28,17 @@ class RegisterExpertRequest extends FormRequest
             // User fields
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'password' => ['required', Password::defaults()],
 
             // Expert fields
-            'phone' => ['nullable', 'string', 'max:20'],
-            'bio' => ['required', 'string', 'max:1000'],
-            'hourly_rate' => ['required', 'numeric', 'min:0'],
-            'years_of_experience' => ['required', 'integer', 'min:0', 'max:50'],
-            'education' => ['nullable', 'string', 'max:500'],
-            'skill_ids' => ['required', 'array', 'min:1'],
+            'current_position' => ['required', 'string', 'min:5', 'max:100'],
+            'linkedin_url' => ['required', 'url', 'regex:/linkedin\.com/i'],
+            'portfolio_url' => ['nullable', 'url'],
+            'bio' => ['required', 'string', 'min:50', 'max:2000'],
+            'detailed_experience' => ['nullable', 'string'],
+            'years_of_experience' => ['required', 'integer', 'min:1', 'max:50'],
+
+            'skill_ids' => ['required', 'array', 'min:1', 'max:10'],
             'skill_ids.*' => ['exists:skills,id'],
 
             // Terms & Conditions
@@ -53,10 +55,11 @@ class RegisterExpertRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'email' => strtolower(trim($this->email)),
             'name' => strip_tags($this->name),
+            'email' => strtolower(trim($this->email)),
             'bio' => strip_tags($this->bio),
-            'education' => strip_tags($this->education),
+            'current_position' => strip_tags($this->current_position),
+            'detailed_experience' => strip_tags($this->detailed_experience),
         ]);
     }
 
@@ -83,9 +86,9 @@ class RegisterExpertRequest extends FormRequest
     {
         return [
             'email.unique' => 'Email sudah terdaftar.',
-            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
-            'bio.required' => 'Bio wajib diisi.',
-            'hourly_rate.required' => 'Tarif per jam wajib diisi.',
+            'linkedin_url.regex' => 'Harus berupa link profil LinkedIn yang valid.',
+            'bio.required' => 'Bio profil wajib diisi.',
+            'bio.min' => 'Bio profil terlalu singkat (minimal 50 karakter).',
             'skill_ids.required' => 'Pilih minimal 1 keahlian.',
             'skill_ids.min' => 'Pilih minimal 1 keahlian.',
             'terms.required' => 'Anda harus menyetujui syarat dan ketentuan.',

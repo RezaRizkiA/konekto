@@ -160,15 +160,19 @@ class ExpertOnboardingController extends Controller
     /**
      * Show pending verification page.
      */
-    private function showPendingVerification($expert): Response
+    public function showPendingVerification(Request $request)
     {
-        return Inertia::render('Expert/Onboarding/PendingVerification', [
-            'expert' => [
-                'name' => $expert->user->name,
-                'status' => $expert->status,
-                'created_at' => $expert->created_at->diffForHumans(),
-            ],
-        ]);
+        $user = $request->user();
+
+        if (!$user->expert) {
+            return redirect()->route('login');
+        }
+
+        if ($user->expert->status === 'active') {
+            return redirect()->route('expert.dashboard');
+        }
+
+        return Inertia::render('Expert/Onboarding/PendingVerification', []);
     }
 
     /**

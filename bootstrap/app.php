@@ -23,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
             'onboarding' => \App\Http\Middleware\EnsureOnboardingCompleted::class,
-            'expert.onboarding' => \App\Http\Middleware\EnsureExpertOnboardingCompleted::class,
+            'expert.approved' => \App\Http\Middleware\EnsureExpertIsApproved::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

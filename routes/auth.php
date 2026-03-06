@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\Expert\ExpertOnboardingController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -34,6 +35,10 @@ Route::middleware('guest')->group(function () {
     Route::post('register/expert', [RegisteredUserController::class, 'storeExpert'])
         ->middleware('throttle:5,1');
 
+    // Login
+    Route::get('login', function () {
+        return redirect()->route('welcome')->with('canLogin', true);
+    });
     Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login');
 
     // Password reset
