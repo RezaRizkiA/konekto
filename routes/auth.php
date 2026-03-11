@@ -4,15 +4,15 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\ExpertRegisterController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
-use App\Http\Controllers\Expert\ExpertOnboardingController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('guest')->group(function () {
+Route::middleware('guest')->prefix('auth')->group(function () {
     // Registration type selection
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
@@ -30,9 +30,10 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,1');
 
     // Expert registration
-    Route::get('register/expert', [RegisteredUserController::class, 'createExpert'])
+    Route::get('register/expert', [ExpertRegisterController::class, 'create'])
         ->name('register.expert');
-    Route::post('register/expert', [RegisteredUserController::class, 'storeExpert'])
+    Route::post('register/expert', [ExpertRegisterController::class, 'store'])
+        ->name('register.expert')
         ->middleware('throttle:5,1');
 
     // Login
@@ -51,6 +52,7 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
 });
+
 
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)
