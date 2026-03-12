@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Auth\ExpertRegisterController;
+use App\Http\Controllers\Auth\RegisteredExpertController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\BookingController;
 use App\Http\Controllers\User\ExpertController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\Expert\ReviewController as ExpertReview;
 use App\Http\Controllers\Expert\BankAccountController as ExpertBankAccount;
 use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -31,7 +34,7 @@ Route::get('/experts/{slug}', [ExpertController::class, 'show'])->name('experts.
 
 // Legacy dashboard route - redirects based on role
 Route::get('/dashboard', function () {
-    $user = auth()->user();
+    $user = Auth::user();
 
     if ($user->hasRole('admin')) {
         return redirect()->route('admin.dashboard');
@@ -94,13 +97,23 @@ Route::middleware(['auth', 'role:client_owner'])->prefix('client')->name('client
 | Expert Routes
 |--------------------------------------------------------------------------
 */
+
+Route::middleware(['auth', 'role:expert'])->prefix('register')->name('register.')->group(function () {
+    // Expert registration
+    Route::get('/expert/onboarding', [ExpertRegisterController::class, 'edit'])
+        ->name('expert.onboarding');
+    Route::post('/expert/onboarding', [ExpertRegisterController::class, 'update'])
+        ->name('expert.onboarding')
+        ->middleware('throttle:5,1');   
+});
+
+Route::middleware(['auth', 'role:expert'])->group(function () {
+    Route::get('/expert/onboarding/pending', [ExpertOnboardingController::class, 'index'])
+        ->name('expert.onboarding.pending');
+});
+
 // Expert Onboarding (before dashboard access)
 Route::middleware(['auth', 'verified', 'role:expert', 'expert.approved'])->prefix('expert')->name('expert.')->group(function () {
-    Route::get('/onboarding/pending', [ExpertOnboardingController::class, 'showPendingVerification'])->name('onboarding.pending');
-    Route::get('/onboarding', [ExpertOnboardingController::class, 'show'])->name('onboarding.show');
-    Route::post('/onboarding/professional-info', [ExpertOnboardingController::class, 'updateProfessionalInfo'])->name('onboarding.professional-info');
-    Route::post('/onboarding/skills-pricing', [ExpertOnboardingController::class, 'updateSkillsPricing'])->name('onboarding.skills-pricing');
-    Route::post('/onboarding/availability', [ExpertOnboardingController::class, 'updateAvailability'])->name('onboarding.availability');
 
     Route::get('/dashboard', [ExpertDashboard::class, 'index'])->name('dashboard');
 
