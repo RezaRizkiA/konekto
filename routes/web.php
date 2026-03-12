@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Auth\ExpertRegisterController;
-use App\Http\Controllers\Auth\RegisteredExpertController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\BookingController;
 use App\Http\Controllers\User\ExpertController;
