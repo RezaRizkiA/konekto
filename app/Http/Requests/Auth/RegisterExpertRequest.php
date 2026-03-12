@@ -24,28 +24,29 @@ class RegisterExpertRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isStep1 = $this->routeIs('register.expert');
+        if ($isStep1) {
+            return [
+                'name' => ['required', 'string', 'max:255'],
+                'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+                'password' => ['required', Password::defaults()],
+                // Honeypot - must be empty (bots fill this)
+                'website' => ['nullable', 'max:0'],
+            ];
+        }
+        
         return [
-            // User fields
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'password' => ['required', Password::defaults()],
-
-            // Expert fields
             'current_position' => ['required', 'string', 'min:5', 'max:100'],
             'linkedin_url' => ['required', 'url', 'regex:/linkedin\.com/i'],
             'portfolio_url' => ['nullable', 'url'],
             'bio' => ['required', 'string', 'min:50', 'max:2000'],
-            'detailed_experience' => ['nullable', 'string'],
             'years_of_experience' => ['required', 'integer', 'min:1', 'max:50'],
-
+            'cv_file' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
             'skill_ids' => ['required', 'array', 'min:1', 'max:10'],
             'skill_ids.*' => ['exists:skills,id'],
 
             // Terms & Conditions
             'terms' => ['required', 'accepted'],
-
-            // Honeypot - must be empty (bots fill this)
-            'website' => ['nullable', 'max:0'],
         ];
     }
 
@@ -94,6 +95,9 @@ class RegisterExpertRequest extends FormRequest
             'terms.required' => 'Anda harus menyetujui syarat dan ketentuan.',
             'terms.accepted' => 'Anda harus menyetujui syarat dan ketentuan.',
             'website.max' => 'Terjadi kesalahan. Silakan coba lagi.',
+            'cv_file.file' => 'File CV harus berupa file yang valid.',
+            'cv_file.mimes' => 'File CV harus berupa PDF.',
+            'cv_file.max' => 'Ukuran file CV maksimal 5MB.',
         ];
     }
 }
