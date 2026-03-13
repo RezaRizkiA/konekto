@@ -85,4 +85,9 @@ class ExpertRegisterController extends Controller
     {
         //
     }
+
+    public function rejected()
+    {
+        dd('Halaman Rejected');
+    }
 }
