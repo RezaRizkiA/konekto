@@ -3,11 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\RegisterClient;
-use App\Actions\Auth\RegisterExpert;
 use App\Actions\Auth\RegisterUser;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterClientRequest;
-use App\Http\Requests\Auth\RegisterExpertRequest;
 use App\Http\Requests\Auth\RegisterUserRequest;
 use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
@@ -85,17 +83,5 @@ class RegisteredUserController extends Controller
         Auth::login($user);
 
         return redirect()->route('client.dashboard');
-    }
-
-    /**
-     * Handle expert registration.
-     */
-    public function storeExpert(RegisterExpertRequest $request, RegisterExpert $action): RedirectResponse
-    {
-        $user = $action->execute($request->validated());
-
-        Auth::login($user);
-
-        return redirect()->route('expert.onboarding.pending');
     }
 }
