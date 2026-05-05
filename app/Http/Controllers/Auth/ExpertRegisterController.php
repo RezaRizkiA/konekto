@@ -40,7 +40,7 @@ class ExpertRegisterController extends Controller
         $user = $action->execute($validated);
         Auth::login($user);
         $user->sendEmailVerificationNotification();
-        return redirect()->route('register.expert.onboarding');
+        return redirect()->route('expert.onboarding');
     }
 
     /**
