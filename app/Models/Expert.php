@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Expert extends Model
 {
@@ -16,18 +17,23 @@ class Expert extends Model
     protected $fillable = [
         'user_id',
         'slug',
+        'current_position',
+        'linkedin_url',
+        'portfolio_url',
+        'cv_file',
+        'years_of_experience',
         'bio',
+        'detailed_experience',
         'hourly_rate',
+        'education',
+        'certifications',
+        'languages',
         'availability_status',
         'rating',
         'total_appointments',
         'total_reviews',
-        'years_of_experience',
-        'education',
-        'certifications',
         'status',
         'suspension_reason',
-        'languages',
         'timezone',
         'verified_at',
         'suspended_at',
@@ -94,15 +100,25 @@ class Expert extends Model
         return $this->hasMany(Review::class);
     }
 
+    public function categories()
+    {
+        return $this->belongsToMany(Category::class, 'expert_skills', 'expert_id', 'skill_id')
+            ->join('skills', 'expert_skills.skill_id', '=', 'skills.id')
+            ->join('sub_categories', 'skills.sub_category_id', '=', 'sub_categories.id')
+            ->join('categories', 'sub_categories.category_id', '=', 'categories.id')
+            ->select('categories.*')
+            ->distinct();
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Scopes
     |--------------------------------------------------------------------------
     */
 
-    public function scopeActive($query)
+    public function scopeApproved($query)
     {
-        return $query->where('status', 'active');
+        return $query->where('status', 'approved');
     }
 
     public function scopeVerified($query)
@@ -121,9 +137,9 @@ class Expert extends Model
     |--------------------------------------------------------------------------
     */
 
-    public function isActive(): bool
+    public function isApproved(): bool
     {
-        return $this->status === 'active';
+        return $this->status === 'approved';
     }
 
     public function isAvailable(): bool
@@ -141,5 +157,20 @@ class Expert extends Model
         $this->rating = $this->reviews()->avg('rating');
         $this->total_reviews = $this->reviews()->count();
         $this->save();
+    }
+
+    public function getCvUrlAttribute(): ?string
+    {
+        if (!$this->cv_file) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->cv_file);
+    }
+
+    public function hasCv(): bool
+    {
+        return $this->cv_file !== null &&
+            Storage::disk('public')->exists($this->cv_file);
     }
 }
