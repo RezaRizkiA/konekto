@@ -17,7 +17,7 @@ class ExpertController extends Controller
     public function index(Request $request): Response
     {
         $experts = Expert::with(['user:id,name,avatar', 'skills:id,name'])
-            ->active()
+            ->approved()
             ->verified()
             ->when($request->search, function ($query, $search) {
                 $query->whereHas('user', function ($q) use ($search) {
@@ -30,7 +30,7 @@ class ExpertController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        return Inertia::render('Experts/Index', [
+        return Inertia::render('Experts/Expert', [
             'experts' => $experts->through(fn ($expert) => [
                 'id' => $expert->id,
                 'slug' => $expert->slug,
@@ -65,7 +65,7 @@ class ExpertController extends Controller
             },
         ])
             ->where('slug', $slug)
-            ->active()
+            ->approved()
             ->verified()
             ->first();
 
@@ -80,8 +80,8 @@ class ExpertController extends Controller
                     'slug' => $slug,
                     'name' => $mockName,
                     'avatar' => "https://ui-avatars.com/api/?name={$slug}&background=random",
-                    'title' => 'Senior Consultant', // Default mock
-                    'company' => 'Tech Solutions', // Default mock
+                    'title' => 'Senior Consultant',
+                    'company' => 'Tech Solutions',
                     'bio' => "This is a dummy profile for {$mockName} to demonstrate the UI. The actual data is not in the database yet.",
                     'hourly_rate' => 1500000,
                     'rating' => 4.9,
@@ -96,8 +96,8 @@ class ExpertController extends Controller
                     'skills' => ['Strategy', 'Growth', 'Management'],
                     'timezone' => 'Asia/Jakarta',
                 ],
-                'reviews' => [], // Component handles empty or uses its own mock
-                'availability' => [], // Component handles empty
+                'reviews' => [],
+                'availability' => [],
             ]);
         }
 
