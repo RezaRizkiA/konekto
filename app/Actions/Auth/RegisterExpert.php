@@ -78,7 +78,6 @@ class RegisterExpert
                     $cvPath = $this->storeCvFile($data['cv_file'], $user->id);
                 }
 
-
                 $expert->update([
                     'current_position' => $data['current_position'] ?? $expert->current_position,
                     'linkedin_url' => $data['linkedin_url'] ?? $expert->linkedin_url,
