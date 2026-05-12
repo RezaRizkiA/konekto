@@ -1,22 +1,27 @@
 <script setup lang="ts">
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
-import { Link } from '@inertiajs/vue3';
+import GuestNavbar from "@/Components/Layout/Guest/GuestNavbar.vue";
+import GuestFooter from "@/Components/Layout/Guest/GuestFooter.vue";
+import { usePage } from "@inertiajs/vue3";
+
+const page = usePage();
+const canLogin = page.props.canLogin as boolean | undefined;
+const canRegister = page.props.canRegister as boolean | undefined;
 </script>
 
 <template>
     <div
-        class="flex min-h-screen flex-col items-center bg-gray-100 pt-6 sm:justify-center sm:pt-0"
+        class="relative min-h-screen flex flex-col bg-background text-on-background font-sans selection:bg-primary selection:text-on-primary transition-colors duration-300"
     >
-        <div>
-            <Link href="/">
-                <ApplicationLogo class="h-20 w-20 fill-current text-gray-500" />
-            </Link>
-        </div>
+        <GuestNavbar
+            :can-login="canLogin"
+            :can-register="canRegister"
+            class="bg-transparent"
+        />
 
-        <div
-            class="mt-6 w-full overflow-hidden bg-white px-6 py-4 shadow-md sm:max-w-md sm:rounded-lg"
-        >
+        <main class="grow">
             <slot />
-        </div>
+        </main>
+
+        <GuestFooter />
     </div>
 </template>
