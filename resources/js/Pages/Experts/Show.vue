@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from "@inertiajs/vue3";
+import { Head, router } from "@inertiajs/vue3";
 import { ref, computed } from "vue";
 import { Icon } from "@iconify/vue";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
@@ -14,7 +14,6 @@ const props = defineProps<{
         avatar: string | null;
         title: string;
         bio: string;
-        detailed_experience: string;
         hourly_rate: number;
         rating: number;
         total_reviews: number;
@@ -26,7 +25,6 @@ const props = defineProps<{
         availability_status: string;
         languages: string[];
         certifications: string[];
-        education: string | null;
         skills_by_subcategory: Record<string, string[]>;
         sub_categories: string[];
         categories: string[];
@@ -41,65 +39,7 @@ const props = defineProps<{
     };
 }>();
 
-// Active tab
-const activeTab = ref<"overview" | "experience" | "portfolio" | "reviews">(
-    "overview",
-);
-const tabs = [
-    { key: "overview", label: "Overview" },
-    { key: "experience", label: "Experience" },
-    { key: "portfolio", label: "Portfolio" },
-    { key: "reviews", label: "Reviews" },
-] as const;
-
-// Booking
-const bookingStep = ref<"plan" | "scheduler">("plan");
-const selectedDate = ref(0);
-const selectedTime = ref<string | null>(null);
-const selectedDuration = ref("60min");
-const bookingNote = ref("");
-const isBooking = ref(false);
-const bookingSuccess = ref(false);
-const showFullBio = ref(false);
-
-const dates = Array.from({ length: 5 }).map((_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    return {
-        day: d.toLocaleDateString("en-US", { weekday: "short" }),
-        date: d.getDate(),
-        month: d.toLocaleDateString("en-US", { month: "short" }),
-    };
-});
-
-const timeSlots = [
-    { time: "09:00", available: true },
-    { time: "10:00", available: false },
-    { time: "11:00", available: true },
-    { time: "13:00", available: true },
-    { time: "14:00", available: true },
-    { time: "16:00", available: false },
-];
-
-// Dummy data for sections not from backend
-const successRate = 99;
-const responseTime = "<15m";
-
-const handleBack = () => {
-    if (window.history.length > 1) {
-        window.history.back();
-    } else {
-        router.visit("/experts");
-    }
-};
-
-const linkCopied = ref(false);
-const copyShareLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    linkCopied.value = true;
-    setTimeout(() => (linkCopied.value = false), 2000);
-};
-
+// Computed helpers
 const skillsBySubcategory = computed(() => {
     const data = props.expert.skills_by_subcategory;
     if (data && Object.keys(data).length > 0) {
@@ -108,100 +48,56 @@ const skillsBySubcategory = computed(() => {
     return null;
 });
 
-const caseStudies = [
-    {
-        id: 1,
-        title: "Enterprise Cloud Migration & Optimization",
-        description:
-            "Redesigning multi-million dollar architecture for a leading fintech, resulting in massive cost savings.",
-        tag: "ENTERPRISE",
-        tagColor: "brand-blue",
-        stat: "-37% Cost",
-        image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&h=250&fit=crop",
-    },
-    {
-        id: 2,
-        title: "AI Ethics & Security Framework Implementation",
-        description:
-            "Establishing comprehensive security protocols for generative AI deployment in healthcare.",
-        tag: "SECURITY",
-        tagColor: "green-500",
-        stat: "Zero Breaches",
-        image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=400&h=250&fit=crop",
-    },
-];
+const isOnline = computed(
+    () => props.expert.availability_status === "available",
+);
 
-const sessionTypes = [
-    {
-        id: "video",
-        icon: "solar:videocamera-record-bold-duotone",
-        title: "Video Masterclass",
-        duration: "45 Minutes",
-        description:
-            "Screen sharing, whiteboarding, and pair programming for complex architectural reviews.",
-        price: 150000,
-        btnText: "Book Masterclass",
-        featured: true,
-        tags: ["Screen Share", "Code Review", "Recording Included"],
-    },
-    {
-        id: "voice",
-        icon: "solar:phone-calling-bold-duotone",
-        title: "Voice Call",
-        duration: "30 Minutes",
-        description: "In-depth discussion and architectural planning.",
-        price: 75000,
-        btnText: "Select Voice Call",
-        featured: false,
-        tags: [],
-    },
-    {
-        id: "chat",
-        icon: "solar:chat-round-dots-bold-duotone",
-        title: "Chat Consultation",
-        duration: "30 Minutes",
-        description: "Quick technical questions and async code review.",
-        price: 25000,
-        btnText: "Select Chat",
-        featured: false,
-        tags: [],
-    },
-];
+// Tabs
+const activeTab = ref<"profil" | "keahlian" | "ulasan">("profil");
+const tabs = [
+    { key: "profil", label: "Profil & Pengalaman" },
+    { key: "keahlian", label: "Area Keahlian" },
+    { key: "ulasan", label: "Ulasan Klien" },
+] as const;
 
-const nextAvailable = [
-    { label: "Today", time: "19:00", tz: "WIB" },
-    { label: "Tomorrow", time: "13:00", tz: "WIB" },
-];
+// Skills display
+const showAllSkills = ref(false);
 
-const selectedSession = ref("video");
+const displayedSubcategories = computed(() => {
+    const entries = skillsBySubcategory.value
+        ? Object.entries(skillsBySubcategory.value)
+        : [];
+    if (showAllSkills.value) return entries;
+    return entries.slice(0, 4);
+});
 
-const howItWorks = [
-    { icon: "solar:list-check-bold-duotone", text: "Choose your session type" },
-    {
-        icon: "solar:calendar-bold-duotone",
-        text: "Book a time in the calendar",
-    },
-    {
-        icon: "solar:videocamera-record-bold-duotone",
-        text: "Meet with your expert",
-    },
-    {
-        icon: "solar:document-text-bold-duotone",
-        text: "Receive recording & summary notes",
-    },
-];
+const hasMoreSubcategories = computed(() => {
+    return skillsBySubcategory.value
+        ? Object.keys(skillsBySubcategory.value).length > 4
+        : false;
+});
 
-const toolsPlatforms = [
-    { name: "Figma", icon: "logos:figma", detail: "UI Design" },
-    {
-        name: "VS Code",
-        icon: "logos:visual-studio-code",
-        detail: "Development",
-    },
-    { name: "AWS", icon: "logos:aws", detail: "Infrastructure" },
-    { name: "Jira", icon: "logos:jira", detail: "Project Mgmt" },
-];
+// Bio expand
+const showFullBio = ref(false);
 
+// Navigation
+const handleBack = () => {
+    if (window.history.length > 1) {
+        window.history.back();
+    } else {
+        router.visit("/experts");
+    }
+};
+
+// Share link
+const linkCopied = ref(false);
+const copyShareLink = () => {
+    navigator.clipboard.writeText(window.location.href);
+    linkCopied.value = true;
+    setTimeout(() => (linkCopied.value = false), 2000);
+};
+
+// Currency formatter
 const formatCurrency = (amount: number) =>
     new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -210,797 +106,738 @@ const formatCurrency = (amount: number) =>
         maximumFractionDigits: 0,
     }).format(amount);
 
-const showAllSkills = ref(false);
-
-const displayedSubcategories = computed(() => {
-    const entries = skillsBySubcategory.value
-        ? Object.entries(skillsBySubcategory.value)
-        : [];
-    if (showAllSkills.value) return entries;
-    return entries.slice(0, 3);
-});
-
-const hasMoreSubcategories = computed(() => {
-    return skillsBySubcategory.value
-        ? Object.keys(skillsBySubcategory.value).length > 3
-        : false;
-});
-
-const handleShowAllSkills = () => {
-    activeTab.value = "experience";
-    showAllSkills.value = true;
-};
+// Stars array for reviews
 const starsArray = computed(() => [1, 2, 3, 4, 5]);
 </script>
 
 <template>
     <Head :title="expert.name" />
 
-    <!-- Main Layout -->
-    <div class="app-container py-8 pb-16">
-        <!-- Back button -->
+    <div class="app-container py-8 md:py-12 lg:py-16">
         <div class="mb-6">
-            <button
-                @click="handleBack"
-                class="inline-flex items-center gap-2 text-sm font-medium text-text-secondary hover:text-text-primary transition-colors group"
-            >
-                <Icon
-                    icon="solar:alt-arrow-left-linear"
-                    class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform"
-                />
-                Back to Experts
-            </button>
+            <nav class="inline-flex items-center gap-2 text-sm font-medium">
+                <button
+                    @click="handleBack"
+                    class="inline-flex items-center gap-1.5 text-text-secondary hover:text-text-primary transition-colors group"
+                >
+                    <Icon
+                        icon="solar:alt-arrow-left-linear"
+                        class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform"
+                    />
+                    Back to Experts
+                </button>
+                <div class="text-on-background/50 font-semibold">/</div>
+                <span class="text-on-background/50 font-semibold">{{
+                    expert.name
+                }}</span>
+            </nav>
         </div>
-        <div class="flex flex-col lg:flex-row gap-10 lg:gap-40">
-            <!-- Left Column 68% -->
-            <div class="w-full lg:w-[68%] space-y-8">
-                <!-- Section 1: Profile Header -->
-                <div
-                    class="flex flex-col md:flex-row gap-6 md:gap-8 items-start"
+
+        <div class="flex flex-col lg:flex-row gap-12">
+            <!-- Left Column: Main Content -->
+            <div class="flex-grow lg:max-w-[760px]">
+                <!-- Profile Header -->
+                <section
+                    class="flex flex-col md:flex-row items-center gap-8 mb-10"
                 >
                     <!-- Avatar -->
                     <div
-                        class="relative w-28 h-28 md:w-48 md:h-48 rounded-2xl overflow-hidden bg-bg-tertiary shrink-0 border border-border-bg shadow-modern-md"
+                        class="relative w-40 h-40 rounded-xl overflow-hidden border border-outline-variant bg-surface-container shrink-0"
                     >
                         <img
                             :src="
                                 expert.avatar ||
-                                `https://ui-avatars.com/api/?name=${expert.name}&background=random&size=160`
+                                `https://ui-avatars.com/api/?name=${expert.name}&background=random&size=256`
                             "
                             :alt="expert.name"
                             class="w-full h-full object-cover"
                         />
-                        <!-- Availability badge -->
-                        <div
-                            v-if="expert.availability_status === 'available'"
-                            class="absolute bottom-2 left-2 flex items-center gap-1.5 bg-green-500/90 text-white text-[10px] font-bold px-2 py-1 rounded-full backdrop-blur-sm"
-                        >
-                            <span
-                                class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"
-                            ></span>
-                            Online Now
-                        </div>
                     </div>
 
                     <!-- Info -->
-                    <div class="flex-1 min-w-0 space-y-3">
-                        <div>
-                            <div class="flex items-center gap-3 flex-wrap">
-                                <h1
-                                    class="text-2xl md:text-3xl font-bold text-text-primary tracking-tight"
-                                >
-                                    {{ expert.name }}
-                                </h1>
-
-                                <div class="flex gap-2">
-                                    <a
-                                        v-if="expert.linkedin_url"
-                                        :href="expert.linkedin_url"
-                                        target="_blank"
-                                        class="w-8 h-8 rounded-lg border border-border-bg bg-bg-primary flex-center text-text-secondary hover:text-brand-blue hover:border-brand-blue/30 transition-all"
-                                    >
-                                        <Icon
-                                            icon="logos:linkedin-icon"
-                                            class="w-4 h-4"
-                                        />
-                                    </a>
-                                    <a
-                                        v-if="expert.portfolio_url"
-                                        :href="expert.portfolio_url"
-                                        target="_blank"
-                                        class="w-8 h-8 rounded-lg border border-border-bg bg-bg-primary flex-center text-text-secondary hover:text-brand-blue hover:border-brand-blue/30 transition-all"
-                                    >
-                                        <Icon
-                                            icon="streamline-plump-color:web"
-                                            class="w-4 h-4"
-                                        />
-                                    </a>
-                                    <button
-                                        @click="copyShareLink"
-                                        class="w-8 h-8 rounded-lg border border-border-bg bg-bg-primary flex-center text-text-secondary hover:text-brand-blue hover:border-brand-blue/30 transition-all relative"
-                                        title="Copy link"
-                                    >
-                                        <Icon
-                                            :icon="
-                                                linkCopied
-                                                    ? 'lucide:check'
-                                                    : 'lucide:share'
-                                            "
-                                            class="w-4 h-4"
-                                            :class="
-                                                linkCopied
-                                                    ? 'text-emerald-500'
-                                                    : ''
-                                            "
-                                        />
-                                    </button>
-                                </div>
-                            </div>
-                            <p
-                                class="text-base text-text-secondary font-medium mt-0.5"
-                            >
-                                {{ expert.title }}
-                            </p>
-                        </div>
-
-                        <!-- Badges & Rating Row -->
-                        <div class="flex items-center gap-3 flex-wrap">
-                            <!-- Verified Badge -->
-                            <div
-                                v-if="expert.is_verified"
-                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-blue/10 text-brand-blue border border-brand-blue/20"
-                            >
-                                <Icon
-                                    icon="solar:verified-check-bold"
-                                    class="w-4 h-4"
-                                />
-                                <span
-                                    class="text-sm font-light text-text-secondary"
-                                    >TOP 1% MENTOR</span
-                                >
-                            </div>
-                            <!-- Rating -->
-                            <div class="flex items-center gap-1.5">
-                                <Icon
-                                    icon="solar:star-bold"
-                                    class="w-4 h-4 text-brand-orange"
-                                />
-                                <span
-                                    class="text-sm font-semibold text-text-primary"
-                                    >{{ expert.rating.toFixed(1) }}/5</span
-                                >
-                                <span class="text-xs text-text-muted"
-                                    >({{ expert.total_reviews }}+
-                                    sessions)</span
-                                >
-                            </div>
-                        </div>
-
-                        <!-- Stats row -->
-                        <div class="flex items-center justify-between gap-3">
-                            <div
-                                class="flex-1 text-center px-3 py-2.5 rounded-lg bg-bg-primary border border-border-bg"
-                            >
-                                <p
-                                    class="text-xl md:text-2xl font-bold text-text-primary"
-                                >
-                                    {{ successRate }}%
-                                </p>
-                                <p
-                                    class="text-[10px] font-semibold text-text-muted uppercase tracking-wider mt-0.5"
-                                >
-                                    Success Rate
-                                </p>
-                            </div>
-                            <div
-                                class="flex-1 text-center px-3 py-2.5 rounded-lg bg-bg-primary border border-border-bg"
-                            >
-                                <p
-                                    class="text-xl md:text-2xl font-bold text-text-primary"
-                                >
-                                    {{ responseTime }}
-                                </p>
-                                <p
-                                    class="text-[10px] font-semibold text-text-muted uppercase tracking-wider mt-0.5"
-                                >
-                                    Response Time
-                                </p>
-                            </div>
-                            <div
-                                class="flex-1 text-center px-3 py-2.5 rounded-lg bg-bg-primary border border-border-bg"
-                            >
-                                <p
-                                    class="text-xl md:text-2xl font-bold text-text-primary"
-                                >
-                                    {{ expert.years_of_experience }}+
-                                </p>
-                                <p
-                                    class="text-[10px] font-semibold text-text-muted uppercase tracking-wider mt-0.5"
-                                >
-                                    Years Exp
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Section 2: Expertise Categories -->
-                <div v-if="expert.categories && expert.categories.length > 0">
-                    <div class="flex flex-wrap gap-2">
-                        <span
-                            v-for="cat in expert.categories"
-                            :key="cat"
-                            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-brand-blue/8 text-brand-blue border border-brand-blue/15 hover:bg-brand-blue/15 transition-colors cursor-default"
+                    <div class="space-y-2 text-center md:text-left flex-grow">
+                        <!-- Availability -->
+                        <div
+                            class="flex items-center justify-center md:justify-start gap-2"
                         >
-                            <Icon
-                                icon="solar:bookmark-bold-duotone"
-                                class="w-4 h-4 opacity-70"
-                            />
-                            {{ cat }}
-                        </span>
-                    </div>
-                </div>
+                            <span
+                                class="w-2 h-2 rounded-full"
+                                :class="
+                                    isOnline
+                                        ? 'bg-emerald-500 animate-pulse'
+                                        : 'bg-outline'
+                                "
+                            ></span>
+                            <span
+                                class="text-sm font-semibold text-secondary tracking-wide"
+                            >
+                                {{
+                                    isOnline
+                                        ? "Tersedia untuk Konsultasi"
+                                        : "Sedang Tidak Tersedia"
+                                }}
+                            </span>
+                        </div>
 
-                <!-- Section 3: Tabs & Content -->
-                <div class="space-y-8">
-                    <!-- Tabs -->
-                    <div class="flex gap-6 border-b border-border-bg mb-8">
+                        <!-- Name -->
+                        <h1
+                            class="text-2xl md:text-4xl font-bold text-primary tracking-tight leading-tight"
+                        >
+                            {{ expert.name }}
+                        </h1>
+
+                        <!-- Title -->
+                        <p
+                            class="text-base md:text-lg text-secondary font-medium"
+                        >
+                            {{ expert.title }}
+                        </p>
+
+                        <!-- Rating -->
+                        <div
+                            class="flex items-center justify-center md:justify-start gap-2 text-on-tertiary-container"
+                        >
+                            <Icon icon="solar:star-bold" class="w-5 h-5" />
+                            <span class="text-sm font-semibold tracking-wide">
+                                {{ expert.rating.toFixed(1) }}/5.0 ({{
+                                    expert.total_reviews
+                                }}+ Review)
+                            </span>
+                        </div>
+
+                        <!-- Actions row -->
+                        <div
+                            class="flex items-center justify-center md:justify-start gap-3 pt-2 flex-wrap"
+                        >
+                            <!-- Message button -->
+                            <button
+                                class="inline-flex items-center gap-2 px-6 py-2 rounded-xl border border-outline text-primary font-semibold text-sm hover:bg-surface-container-low transition-all"
+                            >
+                                <Icon
+                                    icon="solar:chat-round-dots-bold-duotone"
+                                    class="w-5 h-5"
+                                />
+                                Kirim Pesan
+                            </button>
+
+                            <!-- Social links -->
+                            <a
+                                v-if="expert.linkedin_url"
+                                :href="expert.linkedin_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="w-10 h-10 rounded-full border border-outline-variant flex-center text-secondary hover:text-primary hover:border-primary transition-all"
+                            >
+                                <Icon
+                                    icon="logos:linkedin-icon"
+                                    class="w-5 h-5"
+                                />
+                            </a>
+                            <a
+                                v-if="expert.portfolio_url"
+                                :href="expert.portfolio_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="w-10 h-10 rounded-full border border-outline-variant flex-center text-secondary hover:text-primary hover:border-primary transition-all"
+                            >
+                                <Icon
+                                    icon="solar:global-bold-duotone"
+                                    class="w-5 h-5"
+                                />
+                            </a>
+                            <button
+                                @click="copyShareLink"
+                                class="w-10 h-10 rounded-full border border-outline-variant flex-center text-secondary hover:text-primary hover:border-primary transition-all"
+                                :title="linkCopied ? 'Copied!' : 'Share'"
+                            >
+                                <Icon
+                                    :icon="
+                                        linkCopied
+                                            ? 'solar:check-circle-bold'
+                                            : 'solar:share-bold-duotone'
+                                    "
+                                    class="w-5 h-5"
+                                    :class="
+                                        linkCopied
+                                            ? 'text-on-tertiary-container'
+                                            : ''
+                                    "
+                                />
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Tabs Navigation (Sticky) -->
+                <div
+                    class="sticky top-[73px] z-40 bg-background border-b border-outline-variant mb-8"
+                >
+                    <div class="flex gap-8 overflow-x-auto scrollbar-none">
                         <button
                             v-for="tab in tabs"
                             :key="tab.key"
                             @click="activeTab = tab.key"
-                            class="pb-3 text-sm font-semibold transition-colors border-b-2 -mb-px"
+                            class="py-4 text-sm font-semibold tracking-wide transition-colors whitespace-nowrap border-b-2"
                             :class="
                                 activeTab === tab.key
-                                    ? 'text-text-primary border-text-primary'
-                                    : 'text-text-muted border-transparent hover:text-text-secondary'
+                                    ? 'text-primary border-primary'
+                                    : 'text-secondary border-transparent hover:text-primary'
                             "
                         >
                             {{ tab.label }}
                         </button>
                     </div>
-                    <!-- About / Tentang Expert -->
-                    <div
-                        v-show="
-                            activeTab === 'overview' ||
-                            activeTab === 'experience'
-                        "
-                        class="space-y-3"
-                    >
-                        <h2 class="text-lg font-bold text-text-primary">
-                            Tentang Expert
+                </div>
+
+                <!-- Tab Content: Profil & Pengalaman -->
+                <div v-show="activeTab === 'profil'" class="space-y-8">
+                    <!-- Bio -->
+                    <section>
+                        <h2 class="text-2xl font-semibold text-primary mb-6">
+                            Tentang {{ expert.name.split(" ").pop() }}
                         </h2>
+
                         <div
-                            class="text-sm text-text-secondary leading-relaxed space-y-2"
+                            v-if="!expert.bio"
+                            class="flex flex-col items-center justify-center py-10 px-4 text-center bg-surface-container rounded-xl border border-outline-variant"
                         >
-                            <p v-if="expert.bio">{{ expert.bio }}</p>
-                            <p v-if="expert.detailed_experience">
-                                {{ expert.detailed_experience }}
-                            </p>
+                            <Icon
+                                icon="solar:user-speak-rounded-bold-duotone"
+                                class="w-10 h-10 text-outline mb-2"
+                            />
                             <p
-                                v-if="
-                                    !expert.bio && !expert.detailed_experience
-                                "
-                                class="text-text-muted italic"
+                                class="text-on-surface-variant text-sm font-medium"
                             >
-                                No bio available yet.
+                                Bio belum tersedia
                             </p>
                         </div>
-                        <button
-                            v-if="expert.bio || expert.detailed_experience"
-                            @click="showFullBio = !showFullBio"
-                            class="text-sm font-semibold text-brand-blue hover:underline"
+
+                        <div
+                            v-else
+                            class="space-y-4 text-base text-on-surface-variant leading-relaxed"
                         >
-                            {{
-                                showFullBio ? "Show Less" : "Lihat Selengkapnya"
-                            }}
-                            ▼
-                        </button>
+                            <p :class="{ 'line-clamp-4': !showFullBio }">
+                                {{ expert.bio }}
+                            </p>
+                            <button
+                                v-if="expert.bio.length > 250"
+                                @click="showFullBio = !showFullBio"
+                                class="text-sm font-semibold text-primary hover:text-primary/80 transition-colors inline-flex items-center gap-1"
+                            >
+                                {{
+                                    showFullBio
+                                        ? "Sembunyikan"
+                                        : "Lihat selengkapnya"
+                                }}
+                                <Icon
+                                    icon="solar:alt-arrow-down-linear"
+                                    class="w-3.5 h-3.5 transition-transform"
+                                    :class="{ 'rotate-180': showFullBio }"
+                                />
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Informasi Tambahan Card -->
+                    <section
+                        class="p-6 rounded-xl border border-outline-variant bg-surface-container-low"
+                    >
+                        <h3
+                            class="text-xs font-bold text-primary mb-4 uppercase tracking-widest"
+                        >
+                            Informasi Tambahan
+                        </h3>
+                        <ul
+                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+                        >
+                            <li
+                                v-if="
+                                    expert.languages &&
+                                    expert.languages.length > 0
+                                "
+                                class="flex items-center gap-3"
+                            >
+                                <Icon
+                                    icon="solar:translation-bold-duotone"
+                                    class="w-5 h-5 text-secondary"
+                                />
+                                <span class="text-base text-on-surface"
+                                    >Bahasa
+                                    {{ expert.languages.join(", ") }}</span
+                                >
+                            </li>
+                            <li class="flex items-center gap-3">
+                                <Icon
+                                    icon="solar:calendar-bold-duotone"
+                                    class="w-5 h-5 text-secondary"
+                                />
+                                <span class="text-base text-on-surface"
+                                    >{{ expert.years_of_experience }}+ Tahun
+                                    Pengalaman</span
+                                >
+                            </li>
+                            <li class="flex items-center gap-3">
+                                <Icon
+                                    icon="solar:users-group-rounded-bold-duotone"
+                                    class="w-5 h-5 text-secondary"
+                                />
+                                <span class="text-base text-on-surface"
+                                    >{{ expert.total_appointments }} Sesi
+                                    Selesai</span
+                                >
+                            </li>
+                        </ul>
+                    </section>
+
+                    <!-- Categories -->
+                    <section
+                        v-if="expert.categories && expert.categories.length > 0"
+                    >
+                        <h3
+                            class="text-xs font-bold text-primary mb-3 uppercase tracking-widest"
+                        >
+                            Domain Keahlian
+                        </h3>
+                        <div class="flex flex-wrap gap-2">
+                            <span
+                                v-for="cat in expert.categories"
+                                :key="cat"
+                                class="px-3 py-1.5 rounded-lg text-sm font-medium bg-surface-container-high text-on-surface-variant border border-outline-variant/50"
+                            >
+                                {{ cat }}
+                            </span>
+                        </div>
+                    </section>
+
+                    <!-- Quick Stats Grid -->
+                    <section>
+                        <h3
+                            class="text-xs font-bold text-primary mb-3 uppercase tracking-widest"
+                        >
+                            Statistik
+                        </h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            <div
+                                class="text-center p-4 rounded-xl bg-surface-container border border-outline-variant/50"
+                            >
+                                <p class="text-xl font-bold text-on-surface">
+                                    {{ expert.rating.toFixed(1) }}
+                                </p>
+                                <p
+                                    class="text-[11px] font-medium text-outline uppercase tracking-wider mt-1"
+                                >
+                                    Rating
+                                </p>
+                            </div>
+                            <div
+                                class="text-center p-4 rounded-xl bg-surface-container border border-outline-variant/50"
+                            >
+                                <p class="text-xl font-bold text-on-surface">
+                                    {{ expert.total_reviews }}
+                                </p>
+                                <p
+                                    class="text-[11px] font-medium text-outline uppercase tracking-wider mt-1"
+                                >
+                                    Reviews
+                                </p>
+                            </div>
+                            <div
+                                class="text-center p-4 rounded-xl bg-surface-container border border-outline-variant/50"
+                            >
+                                <p class="text-xl font-bold text-on-surface">
+                                    {{ expert.years_of_experience }}+
+                                </p>
+                                <p
+                                    class="text-[11px] font-medium text-outline uppercase tracking-wider mt-1"
+                                >
+                                    Tahun
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Tab Content: Area Keahlian -->
+                <div v-show="activeTab === 'keahlian'" class="space-y-6">
+                    <div
+                        v-if="
+                            (!skillsBySubcategory ||
+                                Object.keys(skillsBySubcategory).length ===
+                                    0) &&
+                            (!expert.certifications ||
+                                expert.certifications.length === 0)
+                        "
+                        class="flex flex-col items-center justify-center py-10 px-4 text-center bg-surface-container rounded-xl border border-outline-variant"
+                    >
+                        <Icon
+                            icon="solar:medal-star-bold-duotone"
+                            class="w-10 h-10 text-outline mb-2"
+                        />
+                        <p class="text-on-surface-variant text-sm font-medium">
+                            Keahlian belum tersedia
+                        </p>
+                        <p class="text-outline text-xs mt-0.5">
+                            Belum ada informasi keahlian atau sertifikasi.
+                        </p>
                     </div>
 
-                    <!-- Skills -->
-                    <div v-show="activeTab === 'overview'" class="space-y-3">
-                        <h2 class="text-lg font-bold text-text-primary">
-                            Skills & Expertise
-                        </h2>
-
-                        <!-- Grouped by subcategory -->
-                        <div
-                            v-if="skillsBySubcategory"
-                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+                    <template v-else>
+                        <!-- Skills by subcategory as descriptive cards -->
+                        <section
+                            v-if="
+                                skillsBySubcategory &&
+                                Object.keys(skillsBySubcategory).length > 0
+                            "
                         >
-                            <div
-                                v-for="[
-                                    subcategory,
-                                    skills,
-                                ] in displayedSubcategories"
-                                :key="subcategory"
-                                class="flex flex-col gap-2"
+                            <h3
+                                class="text-2xl font-semibold text-primary mb-6"
                             >
-                                <div class="flex items-center gap-2">
-                                    <Icon
-                                        icon="solar:folder-with-files-bold-duotone"
-                                        class="w-4 h-4 text-brand-purple"
-                                    />
-                                    <h3
-                                        class="text-sm font-semibold text-text-primary leading-tight"
-                                    >
+                                Area Keahlian
+                            </h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div
+                                    v-for="[
+                                        subcategory,
+                                        skills,
+                                    ] in displayedSubcategories"
+                                    :key="subcategory"
+                                    class="p-5 rounded-xl border border-outline-variant bg-surface-container-lowest space-y-3"
+                                >
+                                    <div class="flex items-center gap-2">
+                                        <Icon
+                                            icon="solar:folder-with-files-bold-duotone"
+                                            class="w-7 h-7 text-primary"
+                                        />
+                                    </div>
+                                    <h4 class="text-lg font-bold text-primary">
                                         {{ subcategory }}
-                                    </h3>
-                                </div>
-                                <div class="flex flex-wrap gap-1.5 pl-6">
-                                    <span
-                                        v-for="(skill, i) in skills"
-                                        :key="i"
-                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-bg-tertiary text-text-secondary border border-border-bg hover:border-brand-purple/25 hover:text-text-primary transition-colors"
-                                    >
+                                    </h4>
+                                    <div class="flex flex-wrap gap-1.5">
                                         <span
-                                            class="w-1.5 h-1.5 rounded-full bg-brand-purple/60"
-                                        ></span>
-                                        {{ skill }}
-                                    </span>
+                                            v-for="(skill, i) in skills"
+                                            :key="i"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container-high text-on-surface-variant border border-outline-variant/40"
+                                        >
+                                            <span
+                                                class="w-1 h-1 rounded-full bg-primary/50"
+                                            ></span>
+                                            {{ skill }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Load More -->
+                            <div
+                                v-if="hasMoreSubcategories && !showAllSkills"
+                                class="flex justify-center pt-4"
+                            >
+                                <button
+                                    @click="showAllSkills = true"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-primary bg-primary/5 border border-primary/15 hover:bg-primary/10 transition-colors"
+                                >
+                                    <Icon
+                                        icon="solar:alt-arrow-down-linear"
+                                        class="w-4 h-4"
+                                    />
+                                    Tampilkan semua
+                                </button>
+                            </div>
+                        </section>
+
+                        <!-- Certifications -->
+                        <section
+                            v-if="
+                                expert.certifications &&
+                                expert.certifications.length > 0
+                            "
+                        >
+                            <h3
+                                class="text-xs font-bold text-primary mb-3 uppercase tracking-widest"
+                            >
+                                Sertifikasi
+                            </h3>
+                            <div class="flex flex-wrap gap-2">
+                                <span
+                                    v-for="(cert, i) in expert.certifications"
+                                    :key="i"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container border border-outline-variant/50 text-sm font-medium text-on-surface"
+                                >
+                                    <Icon
+                                        icon="solar:verified-check-bold"
+                                        class="w-4 h-4 text-primary"
+                                    />
+                                    {{ cert }}
+                                </span>
+                            </div>
+                        </section>
+                    </template>
+                </div>
+
+                <!-- Tab Content: Ulasan Klien -->
+                <div v-show="activeTab === 'ulasan'" class="space-y-5">
+                    <div
+                        v-if="!expert.reviews || expert.reviews.length === 0"
+                        class="flex flex-col items-center justify-center py-10 px-4 text-center bg-surface-container rounded-xl border border-outline-variant"
+                    >
+                        <Icon
+                            icon="solar:chat-square-star-bold-duotone"
+                            class="w-10 h-10 text-outline mb-2"
+                        />
+                        <p class="text-on-surface-variant text-sm font-medium">
+                            Belum ada ulasan
+                        </p>
+                        <p class="text-outline text-xs mt-0.5">
+                            Expert ini belum menerima ulasan.
+                        </p>
+                    </div>
+
+                    <template v-else>
+                        <h2 class="text-2xl font-semibold text-primary mb-6">
+                            Testimoni Klien
+                        </h2>
+                        <div class="space-y-4">
+                            <div
+                                v-for="review in expert.reviews"
+                                :key="review.id"
+                                class="p-6 rounded-xl border border-outline-variant bg-surface-container-lowest space-y-4"
+                            >
+                                <!-- Stars -->
+                                <div
+                                    class="flex gap-0.5 text-on-tertiary-container"
+                                >
+                                    <Icon
+                                        v-for="i in starsArray"
+                                        :key="i"
+                                        icon="solar:star-bold"
+                                        class="w-4 h-4"
+                                        :class="
+                                            i <= review.rating
+                                                ? 'text-on-tertiary-container'
+                                                : 'text-outline-variant'
+                                        "
+                                    />
+                                </div>
+
+                                <!-- Quote -->
+                                <p
+                                    class="text-base text-on-surface italic leading-relaxed"
+                                >
+                                    "{{ review.comment }}"
+                                </p>
+
+                                <!-- Reviewer -->
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-8 h-8 rounded-full bg-surface-container flex-center text-xs font-bold text-on-surface-variant"
+                                    >
+                                        {{ review.user.charAt(0) }}
+                                    </div>
+                                    <p
+                                        class="text-sm font-semibold text-primary"
+                                    >
+                                        {{ review.user }}
+                                    </p>
                                 </div>
                             </div>
                         </div>
+                    </template>
+                </div>
+            </div>
 
-                        <!-- Load More Button -->
+            <!-- Right Column: Sidebar -->
+            <aside class="w-full lg:w-[380px] lg:shrink-0">
+                <div class="sticky top-24 space-y-6">
+                    <!-- Service Packages -->
+                    <div
+                        class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-modern-sm p-6 space-y-4"
+                    >
+                        <h3 class="text-lg font-bold text-primary mb-4">
+                            Pilih Paket Konsultasi
+                        </h3>
+
+                        <!-- Package: Basic -->
                         <div
-                            v-if="hasMoreSubcategories && !showAllSkills"
-                            class="flex justify-center pt-2"
+                            class="p-4 rounded-xl border border-outline-variant bg-surface-container-low hover:border-primary transition-colors cursor-pointer"
                         >
-                            <button
-                                @click="handleShowAllSkills"
-                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-brand-blue bg-brand-blue/5 border border-brand-blue/15 hover:bg-brand-blue/10 transition-colors"
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="text-sm font-bold text-primary">
+                                    Quick Check-in
+                                </h4>
+                                <span class="text-sm font-bold text-primary">{{
+                                    formatCurrency(expert.hourly_rate * 0.5)
+                                }}</span>
+                            </div>
+                            <div
+                                class="flex items-center gap-2 text-secondary mb-3"
                             >
                                 <Icon
-                                    icon="solar:alt-arrow-down-linear"
+                                    icon="solar:clock-circle-bold-duotone"
                                     class="w-4 h-4"
                                 />
-                                Load More
+                                <span class="text-xs font-medium"
+                                    >30 Menit</span
+                                >
+                            </div>
+                            <ul
+                                class="text-xs text-on-surface-variant space-y-1 mb-4"
+                            >
+                                <li class="flex items-center gap-1">
+                                    <Icon
+                                        icon="solar:check-read-linear"
+                                        class="w-3.5 h-3.5"
+                                    />
+                                    Konsultasi masalah spesifik
+                                </li>
+                                <li class="flex items-center gap-1">
+                                    <Icon
+                                        icon="solar:check-read-linear"
+                                        class="w-3.5 h-3.5"
+                                    />
+                                    Rekomendasi langkah awal
+                                </li>
+                            </ul>
+                            <button
+                                class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all"
+                            >
+                                Pilih Paket
+                            </button>
+                        </div>
+
+                        <!-- Package: Popular -->
+                        <div
+                            class="p-4 rounded-xl border-2 border-primary bg-surface-container-lowest relative cursor-pointer"
+                        >
+                            <div
+                                class="absolute -top-3 left-4 bg-primary text-on-primary px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase"
+                            >
+                                Populer
+                            </div>
+                            <div
+                                class="flex justify-between items-start mb-2 mt-1"
+                            >
+                                <h4 class="text-sm font-bold text-primary">
+                                    Strategy Session
+                                </h4>
+                                <span class="text-sm font-bold text-primary">{{
+                                    formatCurrency(expert.hourly_rate)
+                                }}</span>
+                            </div>
+                            <div
+                                class="flex items-center gap-2 text-secondary mb-3"
+                            >
+                                <Icon
+                                    icon="solar:clock-circle-bold-duotone"
+                                    class="w-4 h-4"
+                                />
+                                <span class="text-xs font-medium">1 Jam</span>
+                            </div>
+                            <ul
+                                class="text-xs text-on-surface-variant space-y-1 mb-4"
+                            >
+                                <li class="flex items-center gap-1">
+                                    <Icon
+                                        icon="solar:check-read-linear"
+                                        class="w-3.5 h-3.5"
+                                    />
+                                    Analisis bisnis mendalam
+                                </li>
+                                <li class="flex items-center gap-1">
+                                    <Icon
+                                        icon="solar:check-read-linear"
+                                        class="w-3.5 h-3.5"
+                                    />
+                                    Action plan komprehensif
+                                </li>
+                                <li class="flex items-center gap-1">
+                                    <Icon
+                                        icon="solar:check-read-linear"
+                                        class="w-3.5 h-3.5"
+                                    />
+                                    Dokumen ringkasan sesi
+                                </li>
+                            </ul>
+                            <button
+                                class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all"
+                            >
+                                Pilih Paket
+                            </button>
+                        </div>
+
+                        <!-- Package: Premium -->
+                        <div
+                            class="p-4 rounded-xl border border-outline-variant bg-surface-container-low hover:border-primary transition-colors cursor-pointer"
+                        >
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="text-sm font-bold text-primary">
+                                    Deep Dive
+                                </h4>
+                                <span class="text-sm font-bold text-primary">{{
+                                    formatCurrency(expert.hourly_rate * 2)
+                                }}</span>
+                            </div>
+                            <div
+                                class="flex items-center gap-2 text-secondary mb-3"
+                            >
+                                <Icon
+                                    icon="solar:clock-circle-bold-duotone"
+                                    class="w-4 h-4"
+                                />
+                                <span class="text-xs font-medium">2 Jam</span>
+                            </div>
+                            <ul
+                                class="text-xs text-on-surface-variant space-y-1 mb-4"
+                            >
+                                <li class="flex items-center gap-1">
+                                    <Icon
+                                        icon="solar:check-read-linear"
+                                        class="w-3.5 h-3.5"
+                                    />
+                                    Audit operasional lengkap
+                                </li>
+                                <li class="flex items-center gap-1">
+                                    <Icon
+                                        icon="solar:check-read-linear"
+                                        class="w-3.5 h-3.5"
+                                    />
+                                    Workshop strategi tim
+                                </li>
+                                <li class="flex items-center gap-1">
+                                    <Icon
+                                        icon="solar:check-read-linear"
+                                        class="w-3.5 h-3.5"
+                                    />
+                                    Follow-up 1 minggu
+                                </li>
+                            </ul>
+                            <button
+                                class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all"
+                            >
+                                Pilih Paket
                             </button>
                         </div>
                     </div>
 
-                    <!-- Certifications -->
+                    <!-- Languages sidebar (compact) -->
                     <div
-                        v-if="
-                            expert.certifications &&
-                            expert.certifications.length > 0
-                        "
-                        v-show="
-                            activeTab === 'overview' ||
-                            activeTab === 'experience'
-                        "
-                        class="space-y-3"
+                        v-if="expert.languages && expert.languages.length > 0"
+                        class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 space-y-3"
                     >
-                        <h2 class="text-lg font-bold text-text-primary">
-                            Certifications
-                        </h2>
-                        <div class="flex flex-wrap gap-2">
+                        <h3 class="text-sm font-bold text-on-surface">
+                            Bahasa
+                        </h3>
+                        <div class="flex flex-wrap gap-1.5">
                             <span
-                                v-for="(cert, i) in expert.certifications"
-                                :key="i"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-bg-secondary border border-border-bg text-sm font-medium text-text-primary"
+                                v-for="lang in expert.languages"
+                                :key="lang"
+                                class="px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant"
                             >
-                                <Icon
-                                    icon="solar:verified-check-bold"
-                                    class="w-4 h-4 text-brand-purple"
-                                />
-                                {{ cert }}
+                                {{ lang }}
                             </span>
                         </div>
                     </div>
-
-                    <!-- Featured Case Studies -->
-                    <div
-                        v-show="
-                            activeTab === 'overview' ||
-                            activeTab === 'portfolio'
-                        "
-                        class="space-y-4"
-                    >
-                        <div class="flex-between">
-                            <h2 class="text-lg font-bold text-text-primary">
-                                Featured Case Studies
-                            </h2>
-                            <div class="flex gap-1">
-                                <button
-                                    class="w-7 h-7 rounded-full border border-border-bg flex-center text-text-muted hover:text-text-primary hover:border-text-primary transition-all"
-                                >
-                                    <Icon
-                                        icon="solar:alt-arrow-left-linear"
-                                        class="w-4 h-4"
-                                    />
-                                </button>
-                                <button
-                                    class="w-7 h-7 rounded-full border border-border-bg flex-center text-text-muted hover:text-text-primary hover:border-text-primary transition-all"
-                                >
-                                    <Icon
-                                        icon="solar:alt-arrow-right-linear"
-                                        class="w-4 h-4"
-                                    />
-                                </button>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div
-                                v-for="cs in caseStudies"
-                                :key="cs.id"
-                                class="group rounded-xl border border-border-bg overflow-hidden bg-bg-primary hover:shadow-modern-md transition-all"
-                            >
-                                <div class="relative h-36 overflow-hidden">
-                                    <img
-                                        :src="cs.image"
-                                        :alt="cs.title"
-                                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                    />
-                                    <div
-                                        class="absolute top-3 left-3 flex gap-2"
-                                    >
-                                        <span
-                                            class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-black/70 text-white backdrop-blur-sm"
-                                            >{{ cs.tag }}</span
-                                        >
-                                        <span
-                                            class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-500/90 text-white"
-                                            >{{ cs.stat }}</span
-                                        >
-                                    </div>
-                                </div>
-                                <div class="p-4 space-y-1.5">
-                                    <h3
-                                        class="font-bold text-sm text-text-primary leading-snug"
-                                    >
-                                        {{ cs.title }}
-                                    </h3>
-                                    <p
-                                        class="text-xs text-text-secondary leading-relaxed line-clamp-2"
-                                    >
-                                        {{ cs.description }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Client Reviews / Ulasan Klien -->
-                    <div
-                        v-show="
-                            activeTab === 'overview' || activeTab === 'reviews'
-                        "
-                        class="space-y-5 pt-6 border-t border-border-bg"
-                    >
-                        <h2 class="text-lg font-bold text-text-primary">
-                            Ulasan Klien
-                        </h2>
-                        <div
-                            v-if="expert.reviews.length > 0"
-                            class="grid grid-cols-1 md:grid-cols-2 gap-4"
-                        >
-                            <div
-                                v-for="review in expert.reviews"
-                                :key="review.id"
-                                class="glass-box p-5 hover:shadow-modern-md transition-shadow"
-                            >
-                                <div
-                                    class="flex justify-between items-start mb-3"
-                                >
-                                    <div class="flex items-center gap-3">
-                                        <div
-                                            class="w-9 h-9 rounded-full bg-bg-tertiary flex-center text-sm font-bold text-text-secondary"
-                                        >
-                                            {{ review.user.charAt(0) }}
-                                        </div>
-                                        <div>
-                                            <p
-                                                class="font-semibold text-sm text-text-primary"
-                                            >
-                                                {{ review.user }}
-                                            </p>
-                                            <p class="text-xs text-text-muted">
-                                                {{ review.date }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div class="flex gap-0.5">
-                                        <Icon
-                                            icon="solar:star-bold"
-                                            v-for="i in starsArray"
-                                            :key="i"
-                                            class="w-3.5 h-3.5"
-                                            :class="
-                                                i <= review.rating
-                                                    ? 'text-brand-orange'
-                                                    : 'text-border-bg'
-                                            "
-                                        />
-                                    </div>
-                                </div>
-                                <p
-                                    class="text-sm text-text-secondary leading-relaxed"
-                                >
-                                    "{{ review.comment }}"
-                                </p>
-                            </div>
-                        </div>
-                        <p v-else class="text-text-muted text-sm italic">
-                            No reviews yet.
-                        </p>
-                    </div>
                 </div>
-            </div>
-
-            <!-- Right Column 32% Sidebar -->
-            <div class="w-full lg:w-[32%] relative">
-                <div class="sticky top-24 space-y-5">
-                    <!-- Book a Session Header -->
-                    <!-- Book a Session Card -->
-                    <div class="glass-box overflow-hidden p-6 space-y-6">
-                        <!-- Header -->
-                        <div
-                            class="flex items-center justify-between pb-5 border-b border-border-bg"
-                        >
-                            <h3 class="text-lg font-bold text-text-primary">
-                                Book a Session
-                            </h3>
-                            <div
-                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20"
-                            >
-                                <Icon
-                                    icon="solar:bolt-bold"
-                                    class="w-3.5 h-3.5 text-emerald-500"
-                                />
-                                <span
-                                    class="text-[10px] font-bold text-emerald-500 uppercase tracking-wider"
-                                    >Fast Response</span
-                                >
-                            </div>
-                        </div>
-
-                        <!-- Session Cards -->
-                        <div class="space-y-4">
-                            <div
-                                v-for="session in sessionTypes"
-                                :key="session.id"
-                                class="rounded-xl border overflow-hidden transition-all"
-                                :class="
-                                    session.featured
-                                        ? 'bg-text-primary text-bg-primary border-transparent'
-                                        : 'bg-bg-primary border-border-bg hover:shadow-modern-sm'
-                                "
-                            >
-                                <div class="p-4 space-y-3">
-                                    <!-- Premium badge -->
-                                    <div
-                                        v-if="session.featured"
-                                        class="flex justify-end"
-                                    >
-                                        <span
-                                            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-orange/20 text-brand-orange"
-                                        >
-                                            Premium
-                                        </span>
-                                    </div>
-
-                                    <!-- Title row -->
-                                    <div
-                                        class="flex items-start justify-between gap-3"
-                                    >
-                                        <div class="flex items-start gap-3">
-                                            <div
-                                                class="w-9 h-9 rounded-lg flex-center shrink-0 mt-0.5"
-                                                :class="
-                                                    session.featured
-                                                        ? 'bg-white/10'
-                                                        : 'bg-bg-tertiary'
-                                                "
-                                            >
-                                                <Icon
-                                                    :icon="session.icon"
-                                                    class="w-4.5 h-4.5"
-                                                    :class="
-                                                        session.featured
-                                                            ? 'text-white/80'
-                                                            : 'text-text-muted'
-                                                    "
-                                                />
-                                            </div>
-                                            <div>
-                                                <p class="font-bold text-sm">
-                                                    {{ session.title }}
-                                                </p>
-                                                <p
-                                                    v-if="session.duration"
-                                                    class="text-xs mt-0.5"
-                                                    :class="
-                                                        session.featured
-                                                            ? 'text-white/60'
-                                                            : 'text-text-muted'
-                                                    "
-                                                >
-                                                    {{ session.duration }}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <p class="font-bold text-base shrink-0">
-                                            {{ formatCurrency(session.price) }}
-                                        </p>
-                                    </div>
-
-                                    <!-- Description -->
-                                    <p
-                                        class="text-xs leading-relaxed"
-                                        :class="
-                                            session.featured
-                                                ? 'text-white/60'
-                                                : 'text-text-secondary'
-                                        "
-                                    >
-                                        {{ session.description }}
-                                    </p>
-
-                                    <!-- Tags -->
-                                    <div
-                                        v-if="
-                                            session.tags &&
-                                            session.tags.length > 0
-                                        "
-                                        class="flex flex-wrap gap-1.5"
-                                    >
-                                        <span
-                                            v-for="tag in session.tags"
-                                            :key="tag"
-                                            class="px-2.5 py-1 rounded-md text-[10px] font-semibold"
-                                            :class="
-                                                session.featured
-                                                    ? 'bg-white/10 text-white/80'
-                                                    : 'bg-bg-tertiary text-text-secondary'
-                                            "
-                                        >
-                                            {{ tag }}
-                                        </span>
-                                    </div>
-
-                                    <!-- CTA Button -->
-                                    <button
-                                        @click="selectedSession = session.id"
-                                        class="w-full py-2.5 rounded-lg text-sm font-bold transition-all"
-                                        :class="
-                                            session.featured
-                                                ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                                                : 'bg-text-primary text-bg-primary hover:opacity-90'
-                                        "
-                                    >
-                                        {{ session.btnText }}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Next Available -->
-                        <div class="space-y-3">
-                            <p
-                                class="text-[10px] font-bold text-text-muted uppercase tracking-wider"
-                            >
-                                Next Available
-                            </p>
-                            <div class="flex gap-3">
-                                <div
-                                    v-for="slot in nextAvailable"
-                                    :key="slot.label"
-                                    class="flex-1 px-3.5 py-3 rounded-xl border border-border-bg bg-bg-primary hover:border-brand-blue/30 transition-all cursor-pointer"
-                                >
-                                    <p
-                                        class="text-sm font-bold text-text-primary"
-                                    >
-                                        {{ slot.label }} · {{ slot.time }}
-                                    </p>
-                                    <p class="text-xs text-text-muted mt-0.5">
-                                        {{ slot.tz }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Trust Badges -->
-                        <div
-                            class="flex items-center justify-center gap-6 pt-4 border-t border-border-bg"
-                        >
-                            <div class="flex items-center gap-1.5">
-                                <Icon
-                                    icon="solar:shield-check-bold"
-                                    class="w-4 h-4 text-text-muted"
-                                />
-                                <span
-                                    class="text-[10px] font-bold text-text-muted uppercase tracking-wider"
-                                    >NDA Protected</span
-                                >
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <Icon
-                                    icon="solar:lock-keyhole-bold"
-                                    class="w-4 h-4 text-text-muted"
-                                />
-                                <span
-                                    class="text-[10px] font-bold text-text-muted uppercase tracking-wider"
-                                    >Secure Payment</span
-                                >
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- How It Works -->
-                    <div class="glass-box p-5 space-y-3">
-                        <h3 class="text-sm font-bold text-text-primary">
-                            How it Works
-                        </h3>
-                        <div
-                            v-for="(step, idx) in howItWorks"
-                            :key="idx"
-                            class="flex items-center gap-3"
-                        >
-                            <div
-                                class="w-7 h-7 rounded-full bg-bg-tertiary flex-center shrink-0"
-                            >
-                                <Icon
-                                    :icon="step.icon"
-                                    class="w-3.5 h-3.5 text-text-muted"
-                                />
-                            </div>
-                            <span class="text-xs text-text-secondary">{{
-                                step.text
-                            }}</span>
-                        </div>
-                    </div>
-
-                    <!-- Tools & Platforms -->
-                    <div class="glass-box p-5 space-y-3">
-                        <h3 class="text-sm font-bold text-text-primary">
-                            Tools & Platforms
-                        </h3>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div
-                                v-for="tool in toolsPlatforms"
-                                :key="tool.name"
-                                class="flex items-center gap-2 px-3 py-2 rounded-lg bg-bg-secondary border border-border-bg"
-                            >
-                                <Icon :icon="tool.icon" class="w-4 h-4" />
-                                <div>
-                                    <p
-                                        class="text-xs font-semibold text-text-primary leading-tight"
-                                    >
-                                        {{ tool.name }}
-                                    </p>
-                                    <p class="text-[10px] text-text-muted">
-                                        {{ tool.detail }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Free Inquiry CTA -->
-                    <button
-                        class="w-full py-3 rounded-xl border-2 border-dashed border-border-bg text-sm font-semibold text-text-secondary hover:border-brand-blue hover:text-brand-blue transition-all flex-center gap-2"
-                    >
-                        <Icon
-                            icon="solar:clock-circle-bold-duotone"
-                            class="w-4 h-4"
-                        />
-                        Free 5-Minute Inquiry
-                    </button>
-                </div>
-            </div>
+            </aside>
         </div>
     </div>
 </template>
-
-<style scoped>
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-.no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-}
-</style>
