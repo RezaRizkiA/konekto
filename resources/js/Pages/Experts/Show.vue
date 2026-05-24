@@ -1,10 +1,30 @@
 <script setup lang="ts">
-import { Head, router } from "@inertiajs/vue3";
+import { Head, router, usePage } from "@inertiajs/vue3";
 import { ref, computed } from "vue";
 import { Icon } from "@iconify/vue";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import CalendarModal from "@/Components/Layout/App/CalendarModal.vue";
 
 defineOptions({ layout: AuthenticatedLayout });
+
+interface PackageInfo {
+    id: number;
+    key: string;
+    name: string;
+    duration: string;
+    duration_minutes: number;
+    priceMultiplier: number;
+    features: string[];
+    popular?: boolean;
+}
+
+interface SlotInfo {
+    day: string;
+    date: string;
+    time: string;
+    full: string;
+    dateIso: string;
+}
 
 const props = defineProps<{
     expert: {
@@ -37,6 +57,8 @@ const props = defineProps<{
             date: string;
         }[];
     };
+    packages: PackageInfo[];
+    available_slots: SlotInfo[];
 }>();
 
 // Computed helpers
@@ -108,6 +130,68 @@ const formatCurrency = (amount: number) =>
 
 // Stars array for reviews
 const starsArray = computed(() => [1, 2, 3, 4, 5]);
+
+// ── Booking Flow ──
+const selectedPackage = ref<PackageInfo | null>(null);
+const selectedSlotIndex = ref<number | null>(null);
+const bookingNote = ref("");
+const isBooking = ref(false);
+const showCalendarModal = ref(false);
+
+// Available slots from backend (real expert availability minus booked appointments)
+const availableSlots = ref<SlotInfo[]>([...props.available_slots]);
+
+const selectPackage = (pkg: PackageInfo) => {
+    selectedPackage.value = pkg;
+    selectedSlotIndex.value = null;
+    bookingNote.value = "";
+};
+
+const clearPackage = () => {
+    selectedPackage.value = null;
+    selectedSlotIndex.value = null;
+    bookingNote.value = "";
+};
+
+const handleSelectCustomSlot = (slot: { dateStr: string; timeStr: string; formatted: string; dateIso: string }) => {
+    // Check if the slot already exists
+    const existingIndex = availableSlots.value.findIndex(s => s.full === slot.formatted);
+    if (existingIndex !== -1) {
+        selectedSlotIndex.value = existingIndex;
+    } else {
+        const dayPart = slot.dateStr.split(", ")[0];
+        const datePart = slot.dateStr.split(", ")[1];
+        const newSlot = {
+            day: dayPart,
+            date: datePart,
+            time: slot.timeStr,
+            full: slot.formatted,
+            dateIso: slot.dateIso,
+        };
+        availableSlots.value.push(newSlot);
+        selectedSlotIndex.value = availableSlots.value.length - 1;
+    }
+};
+
+const handleConfirmBooking = () => {
+    if (selectedSlotIndex.value === null || !selectedPackage.value) return;
+    isBooking.value = true;
+    
+    const slot = availableSlots.value[selectedSlotIndex.value];
+    const cleanTime = slot.time.replace(" WIB", "").trim();
+
+    router.post(route('expert.booking', { slug: props.expert.slug }), {
+        expert_slug: props.expert.slug,
+        package_key: selectedPackage.value.key,
+        date: slot.dateIso,
+        start_time: cleanTime,
+        description: bookingNote.value || `Konsultasi Paket ${selectedPackage.value.name} dengan ${props.expert.name}`,
+    }, {
+        onFinish: () => {
+            isBooking.value = false;
+        }
+    });
+};
 </script>
 
 <template>
@@ -133,7 +217,7 @@ const starsArray = computed(() => [1, 2, 3, 4, 5]);
             </nav>
         </div>
 
-        <div class="flex flex-col lg:flex-row gap-12">
+        <div class="flex flex-col justify-between lg:flex-row gap-12">
             <!-- Left Column: Main Content -->
             <div class="flex-grow lg:max-w-[760px]">
                 <!-- Profile Header -->
@@ -241,7 +325,7 @@ const starsArray = computed(() => [1, 2, 3, 4, 5]);
                                 class="w-10 h-10 rounded-full border border-outline-variant flex-center text-secondary hover:text-primary hover:border-primary transition-all"
                             >
                                 <Icon
-                                    icon="solar:global-bold-duotone"
+                                    icon="boxicons:globe"
                                     class="w-5 h-5"
                                 />
                             </a>
@@ -358,7 +442,7 @@ const starsArray = computed(() => [1, 2, 3, 4, 5]);
                                 class="flex items-center gap-3"
                             >
                                 <Icon
-                                    icon="solar:translation-bold-duotone"
+                                    icon="solar:global-bold-duotone"
                                     class="w-5 h-5 text-secondary"
                                 />
                                 <span class="text-base text-on-surface"
@@ -410,7 +494,7 @@ const starsArray = computed(() => [1, 2, 3, 4, 5]);
                     </section>
 
                     <!-- Quick Stats Grid -->
-                    <section>
+                    <!-- <section>
                         <h3
                             class="text-xs font-bold text-primary mb-3 uppercase tracking-widest"
                         >
@@ -454,7 +538,7 @@ const starsArray = computed(() => [1, 2, 3, 4, 5]);
                                 </p>
                             </div>
                         </div>
-                    </section>
+                    </section> -->
                 </div>
 
                 <!-- Tab Content: Area Keahlian -->
@@ -648,178 +732,171 @@ const starsArray = computed(() => [1, 2, 3, 4, 5]);
             <!-- Right Column: Sidebar -->
             <aside class="w-full lg:w-[380px] lg:shrink-0">
                 <div class="sticky top-24 space-y-6">
-                    <!-- Service Packages -->
+                    <!-- Service Packages / Booking Flow -->
                     <div
-                        class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-modern-sm p-6 space-y-4"
+                        class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-modern-sm"
                     >
-                        <h3 class="text-lg font-bold text-primary mb-4">
-                            Pilih Paket Konsultasi
-                        </h3>
+                        <!-- ═══ Step 1: Package Selection ═══ -->
+                        <template v-if="!selectedPackage">
+                            <div class="p-6 space-y-4">
+                                <h3 class="text-lg font-bold text-primary">
+                                    Pilih Paket Konsultasi
+                                </h3>
 
-                        <!-- Package: Basic -->
-                        <div
-                            class="p-4 rounded-xl border border-outline-variant bg-surface-container-low hover:border-primary transition-colors cursor-pointer"
-                        >
-                            <div class="flex justify-between items-start mb-2">
-                                <h4 class="text-sm font-bold text-primary">
-                                    Quick Check-in
-                                </h4>
-                                <span class="text-sm font-bold text-primary">{{
-                                    formatCurrency(expert.hourly_rate * 0.5)
-                                }}</span>
-                            </div>
-                            <div
-                                class="flex items-center gap-2 text-secondary mb-3"
-                            >
-                                <Icon
-                                    icon="solar:clock-circle-bold-duotone"
-                                    class="w-4 h-4"
-                                />
-                                <span class="text-xs font-medium"
-                                    >30 Menit</span
+                                <div
+                                    v-for="pkg in props.packages"
+                                    :key="pkg.key"
+                                    class="p-4 rounded-xl border transition-colors cursor-pointer"
+                                    :class="pkg.popular
+                                        ? 'border-2 border-primary bg-surface-container-lowest relative'
+                                        : 'border-outline-variant bg-surface-container-low hover:border-primary'"
                                 >
-                            </div>
-                            <ul
-                                class="text-xs text-on-surface-variant space-y-1 mb-4"
-                            >
-                                <li class="flex items-center gap-1">
-                                    <Icon
-                                        icon="solar:check-read-linear"
-                                        class="w-3.5 h-3.5"
-                                    />
-                                    Konsultasi masalah spesifik
-                                </li>
-                                <li class="flex items-center gap-1">
-                                    <Icon
-                                        icon="solar:check-read-linear"
-                                        class="w-3.5 h-3.5"
-                                    />
-                                    Rekomendasi langkah awal
-                                </li>
-                            </ul>
-                            <button
-                                class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all"
-                            >
-                                Pilih Paket
-                            </button>
-                        </div>
+                                    <!-- Popular badge -->
+                                    <div
+                                        v-if="pkg.popular"
+                                        class="absolute -top-3 left-4 bg-primary text-on-primary px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase"
+                                    >
+                                        Populer
+                                    </div>
 
-                        <!-- Package: Popular -->
-                        <div
-                            class="p-4 rounded-xl border-2 border-primary bg-surface-container-lowest relative cursor-pointer"
-                        >
-                            <div
-                                class="absolute -top-3 left-4 bg-primary text-on-primary px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase"
-                            >
-                                Populer
+                                    <div class="flex justify-between items-start mb-2" :class="{ 'mt-1': pkg.popular }">
+                                        <h4 class="text-sm font-bold text-primary">{{ pkg.name }}</h4>
+                                        <span class="text-sm font-bold text-primary">
+                                            {{ formatCurrency(expert.hourly_rate * pkg.priceMultiplier) }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-secondary mb-3">
+                                        <Icon icon="solar:clock-circle-bold-duotone" class="w-4 h-4" />
+                                        <span class="text-xs font-medium">{{ pkg.duration }}</span>
+                                    </div>
+                                    <ul class="text-xs text-on-surface-variant space-y-1 mb-4">
+                                        <li v-for="(feat, fi) in pkg.features" :key="fi" class="flex items-center gap-1">
+                                            <Icon icon="solar:check-read-linear" class="w-3.5 h-3.5 shrink-0" />
+                                            {{ feat }}
+                                        </li>
+                                    </ul>
+                                    <button
+                                        @click="selectPackage(pkg)"
+                                        class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all"
+                                    >
+                                        Pilih Paket
+                                    </button>
+                                </div>
                             </div>
-                            <div
-                                class="flex justify-between items-start mb-2 mt-1"
-                            >
-                                <h4 class="text-sm font-bold text-primary">
-                                    Strategy Session
-                                </h4>
-                                <span class="text-sm font-bold text-primary">{{
-                                    formatCurrency(expert.hourly_rate)
-                                }}</span>
-                            </div>
-                            <div
-                                class="flex items-center gap-2 text-secondary mb-3"
-                            >
-                                <Icon
-                                    icon="solar:clock-circle-bold-duotone"
-                                    class="w-4 h-4"
-                                />
-                                <span class="text-xs font-medium">1 Jam</span>
-                            </div>
-                            <ul
-                                class="text-xs text-on-surface-variant space-y-1 mb-4"
-                            >
-                                <li class="flex items-center gap-1">
-                                    <Icon
-                                        icon="solar:check-read-linear"
-                                        class="w-3.5 h-3.5"
-                                    />
-                                    Analisis bisnis mendalam
-                                </li>
-                                <li class="flex items-center gap-1">
-                                    <Icon
-                                        icon="solar:check-read-linear"
-                                        class="w-3.5 h-3.5"
-                                    />
-                                    Action plan komprehensif
-                                </li>
-                                <li class="flex items-center gap-1">
-                                    <Icon
-                                        icon="solar:check-read-linear"
-                                        class="w-3.5 h-3.5"
-                                    />
-                                    Dokumen ringkasan sesi
-                                </li>
-                            </ul>
-                            <button
-                                class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all"
-                            >
-                                Pilih Paket
-                            </button>
-                        </div>
+                        </template>
 
-                        <!-- Package: Premium -->
-                        <div
-                            class="p-4 rounded-xl border border-outline-variant bg-surface-container-low hover:border-primary transition-colors cursor-pointer"
-                        >
-                            <div class="flex justify-between items-start mb-2">
-                                <h4 class="text-sm font-bold text-primary">
-                                    Deep Dive
-                                </h4>
-                                <span class="text-sm font-bold text-primary">{{
-                                    formatCurrency(expert.hourly_rate * 2)
-                                }}</span>
+                        <!-- ═══ Step 2: Scheduler ═══ -->
+                        <template v-else>
+                            <div class="p-6 space-y-6">
+                                <!-- Back -->
+                                <button
+                                    @click="clearPackage"
+                                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary hover:text-primary transition-colors group"
+                                >
+                                    <Icon
+                                        icon="solar:arrow-left-linear"
+                                        class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform"
+                                    />
+                                    Kembali
+                                </button>
+
+                                <!-- Selected Package Summary -->
+                                <div class="p-4 rounded-xl border border-outline-variant bg-surface-container-low">
+                                    <p class="text-[10px] font-bold text-secondary uppercase tracking-widest mb-1">Paket Terpilih</p>
+                                    <h4 class="text-base font-bold text-primary">{{ selectedPackage.name }}</h4>
+                                    <div class="flex items-center gap-3 mt-1.5">
+                                        <span class="text-sm font-bold text-primary">
+                                            {{ formatCurrency(expert.hourly_rate * selectedPackage.priceMultiplier) }}
+                                        </span>
+                                        <span class="flex items-center gap-1 text-xs text-secondary">
+                                            <Icon icon="solar:clock-circle-bold-duotone" class="w-3.5 h-3.5" />
+                                            {{ selectedPackage.duration }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Available Slots -->
+                                <div class="space-y-3">
+                                    <h4 class="text-base font-bold text-primary">Waktu & Tanggal yang tersedia</h4>
+                                    
+                                    <!-- Empty state when no slots available -->
+                                    <div
+                                        v-if="availableSlots.length === 0"
+                                        class="flex flex-col items-center justify-center py-6 text-center bg-surface-container rounded-xl border border-outline-variant"
+                                    >
+                                        <Icon icon="solar:calendar-minimalistic-bold-duotone" class="w-8 h-8 text-outline mb-2" />
+                                        <p class="text-sm font-medium text-on-surface-variant">Tidak ada slot tersedia minggu ini</p>
+                                        <p class="text-xs text-outline mt-0.5">Gunakan kalender untuk memilih tanggal lain</p>
+                                    </div>
+                                    
+                                    <div v-else class="grid grid-cols-2 gap-2.5">
+                                        <button
+                                            v-for="(slot, idx) in availableSlots"
+                                            :key="idx"
+                                            @click="selectedSlotIndex = idx"
+                                            class="flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all"
+                                            :class="selectedSlotIndex === idx
+                                                ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                                                : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'"
+                                        >
+                                            <span class="text-xs font-semibold text-on-surface">{{ slot.day }}, {{ slot.date }}</span>
+                                            <span class="text-sm font-bold text-primary mt-0.5">{{ slot.time }}</span>
+                                        </button>
+                                    </div>
+                                    <button
+                                        @click="showCalendarModal = true"
+                                        class="text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+                                    >
+                                        Lihat kalender lengkap
+                                    </button>
+                                    
+                                    <!-- Date & Time validation errors -->
+                                    <p v-if="usePage().props.errors?.start_time" class="text-xs font-semibold text-red-500 mt-1.5 flex items-center gap-1">
+                                        <Icon icon="solar:info-circle-bold" class="w-4 h-4 shrink-0" />
+                                        {{ usePage().props.errors?.start_time }}
+                                    </p>
+                                    <p v-if="usePage().props.errors?.date" class="text-xs font-semibold text-red-500 mt-1.5 flex items-center gap-1">
+                                        <Icon icon="solar:info-circle-bold" class="w-4 h-4 shrink-0" />
+                                        {{ usePage().props.errors?.date }}
+                                    </p>
+                                </div>
+
+                                <!-- Booking Note -->
+                                <div class="space-y-2">
+                                    <h4 class="text-base font-bold text-primary">Note Booking</h4>
+                                    <textarea
+                                        v-model="bookingNote"
+                                        rows="4"
+                                        placeholder="Ceritakan singkat masalah bisnis Anda..."
+                                        class="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3.5 text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all resize-none"
+                                    />
+                                    
+                                    <!-- Note Booking validation errors -->
+                                    <p v-if="usePage().props.errors?.description" class="text-xs font-semibold text-red-500 mt-1 flex items-center gap-1">
+                                        <Icon icon="solar:info-circle-bold" class="w-4 h-4 shrink-0" />
+                                        {{ usePage().props.errors?.description }}
+                                    </p>
+                                </div>
+
+                                <!-- CTA -->
+                                <button
+                                    @click="handleConfirmBooking"
+                                    :disabled="selectedSlotIndex === null || isBooking"
+                                    class="w-full py-3.5 rounded-xl bg-on-surface text-surface text-sm font-bold hover:bg-on-surface/90 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                                >
+                                    {{ isBooking ? 'Memproses...' : 'Konfirmasi Jadwal' }}
+                                </button>
+
+                                <!-- Disclaimer -->
+                                <p class="text-center text-[11px] text-outline leading-relaxed">
+                                    Anda tidak akan dikenakan biaya sampai jadwal dikonfirmasi oleh Expert.
+                                </p>
                             </div>
-                            <div
-                                class="flex items-center gap-2 text-secondary mb-3"
-                            >
-                                <Icon
-                                    icon="solar:clock-circle-bold-duotone"
-                                    class="w-4 h-4"
-                                />
-                                <span class="text-xs font-medium">2 Jam</span>
-                            </div>
-                            <ul
-                                class="text-xs text-on-surface-variant space-y-1 mb-4"
-                            >
-                                <li class="flex items-center gap-1">
-                                    <Icon
-                                        icon="solar:check-read-linear"
-                                        class="w-3.5 h-3.5"
-                                    />
-                                    Audit operasional lengkap
-                                </li>
-                                <li class="flex items-center gap-1">
-                                    <Icon
-                                        icon="solar:check-read-linear"
-                                        class="w-3.5 h-3.5"
-                                    />
-                                    Workshop strategi tim
-                                </li>
-                                <li class="flex items-center gap-1">
-                                    <Icon
-                                        icon="solar:check-read-linear"
-                                        class="w-3.5 h-3.5"
-                                    />
-                                    Follow-up 1 minggu
-                                </li>
-                            </ul>
-                            <button
-                                class="w-full py-2.5 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all"
-                            >
-                                Pilih Paket
-                            </button>
-                        </div>
+                        </template>
                     </div>
 
                     <!-- Languages sidebar (compact) -->
-                    <div
+                    <!-- <div
                         v-if="expert.languages && expert.languages.length > 0"
                         class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 space-y-3"
                     >
@@ -835,9 +912,16 @@ const starsArray = computed(() => [1, 2, 3, 4, 5]);
                                 {{ lang }}
                             </span>
                         </div>
-                    </div>
+                    </div> -->
                 </div>
             </aside>
         </div>
     </div>
+
+    <!-- Calendar Selector Modal -->
+    <CalendarModal
+        :show="showCalendarModal"
+        @close="showCalendarModal = false"
+        @select="handleSelectCustomSlot"
+    />
 </template>
