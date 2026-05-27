@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import GuestNavbar from "@/Components/Layout/Guest/GuestNavbar.vue";
-import GuestFooter from "@/Components/Layout/Guest/GuestFooter.vue";
-import { usePage } from "@inertiajs/vue3";
+import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import GuestNavbar from '@/Components/Layout/Guest/GuestNavbar.vue';
+import GuestFooter from '@/Components/Layout/Guest/GuestFooter.vue';
+import type { GuestLayoutPageProps } from '@/types';
 
-const page = usePage();
-const canLogin = page.props.canLogin as boolean | undefined;
-const canRegister = page.props.canRegister as boolean | undefined;
+const page = usePage<GuestLayoutPageProps>();
+
+const canLogin = computed<boolean>(() => page.props.canLogin ?? false);
+const canRegister = computed<boolean>(() => page.props.canRegister ?? false);
 </script>
 
 <template>
@@ -25,5 +28,3 @@ const canRegister = page.props.canRegister as boolean | undefined;
         <GuestFooter />
     </div>
 </template>
-
-

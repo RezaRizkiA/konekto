@@ -1,54 +1,58 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed, ref } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import AppNavbar from '@/Components/Layout/App/AppNavbar.vue';
 import AppFooter from '@/Components/Layout/App/AppFooter.vue';
+import type { AuthenticatedLayoutPageProps, User } from '@/types';
 
-// State for Navbar
-const searchQuery = ref('');
-const isNotificationOpen = ref(false);
-const isProfileOpen = ref(false);
+const page = usePage<AuthenticatedLayoutPageProps>();
 
-const page = usePage();
+const searchQuery = ref<string>('');
+const isNotificationOpen = ref<boolean>(false);
+const isProfileOpen = ref<boolean>(false);
 
-// Reactive user — automatically updates when Inertia props change (e.g. after login)
-const user = computed(() => page.props.auth?.user || null);
+const user = computed<User | null>(() => page.props.auth.user);
 
-// Handlers
-const handleLogout = () => {
+const closeDropdowns = (): void => {
+    isNotificationOpen.value = false;
+    isProfileOpen.value = false;
+};
+
+const handleLogout = (): void => {
     router.post(route('logout'));
 };
 
-const handleDashboard = () => {
+const handleDashboard = (): void => {
     router.visit(route('dashboard'));
 };
 
-const handleSearch = () => {
-    router.visit(route('experts.index', { search: searchQuery.value }));
+const handleSearch = (): void => {
+    const query = searchQuery.value.trim();
+
+    router.visit(route('experts.index', query !== '' ? { search: query } : {}));
 };
 </script>
 
 <template>
-    <div class="min-h-screen font-sans bg-surface text-on-surface selection:bg-primary selection:text-on-primary flex flex-col relative">
-        <!-- Navbar -->
+    <div
+        class="min-h-screen font-sans bg-surface text-on-surface selection:bg-primary selection:text-on-primary flex flex-col relative"
+    >
         <AppNavbar
             :user="user"
             :search-query="searchQuery"
+            :is-notification-open="isNotificationOpen"
+            :is-profile-open="isProfileOpen"
             @update:search-query="searchQuery = $event"
             @search="handleSearch"
             @logout="handleLogout"
             @dashboard="handleDashboard"
             @toggle-notification="isNotificationOpen = !isNotificationOpen"
             @toggle-profile="isProfileOpen = !isProfileOpen"
-            :is-notification-open="isNotificationOpen"
-            :is-profile-open="isProfileOpen"
-            @close-dropdowns="isNotificationOpen = false; isProfileOpen = false"
+            @close-dropdowns="closeDropdowns"
         />
 
-        <!-- Main Content -->
         <main class="grow">
-            <!-- Page Heading (optional, if any page still uses the #header slot) -->
-            <header class="" v-if="$slots.header">
+            <header v-if="$slots.header">
                 <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                     <slot name="header" />
                 </div>
@@ -57,7 +61,6 @@ const handleSearch = () => {
             <slot />
         </main>
 
-        <!-- Footer -->
         <AppFooter />
     </div>
 </template>
