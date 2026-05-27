@@ -8,6 +8,17 @@ declare global {
         axios: AxiosInstance;
     }
 
+    // View Transitions API (Chrome 111+, Safari 18+)
+    interface Document {
+        startViewTransition?: (callback: () => void | Promise<void>) => ViewTransition;
+    }
+
+    interface ViewTransition {
+        finished: Promise<void>;
+        ready: Promise<void>;
+        updateCallbackDone: Promise<void>;
+    }
+
     /* eslint-disable no-var */
     var route: typeof ziggyRoute;
 }
