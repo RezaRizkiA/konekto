@@ -1,13 +1,14 @@
 <script setup lang="ts">
+import { AlertCircle } from 'lucide-vue-next';
+
 defineProps<{
-    message?: string;
+  message?: string;
 }>();
 </script>
 
 <template>
-    <div v-show="message">
-        <p class="text-sm text-red-600">
-            {{ message }}
-        </p>
-    </div>
+  <p v-if="message" class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
+    <AlertCircle class="h-3 w-3" />
+    {{ message }}
+  </p>
 </template>
