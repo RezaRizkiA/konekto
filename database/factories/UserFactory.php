@@ -2,12 +2,14 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserStatus;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
+ * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
@@ -35,7 +37,7 @@ class UserFactory extends Factory
             'address' => fake()->address(),
             'calendar_connected' => false,
             'timezone' => 'Asia/Jakarta',
-            'status' => 'active',
+            'status' => UserStatus::Active,
             'remember_token' => Str::random(10),
         ];
     }
@@ -51,12 +53,23 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user is inactive.
+     */
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => UserStatus::Inactive,
+            'inactive_at' => now(),
+        ]);
+    }
+
+    /**
      * Indicate that the user is suspended.
      */
     public function suspended(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => 'suspended',
+            'status' => UserStatus::Suspended,
             'suspended_at' => now(),
             'suspension_reason' => 'Account suspended for violation.',
         ]);
@@ -68,7 +81,7 @@ class UserFactory extends Factory
     public function banned(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => 'banned',
+            'status' => UserStatus::Banned,
             'banned_at' => now(),
             'banned_reason' => 'Account permanently banned.',
         ]);
