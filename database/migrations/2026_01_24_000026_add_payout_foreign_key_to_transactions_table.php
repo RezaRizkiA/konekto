@@ -16,7 +16,7 @@ return new class extends Migration
                 ->references('id')
                 ->on('payouts')
                 ->nullOnDelete();
-            
+
             $table->index('payout_id');
         });
     }

@@ -20,7 +20,8 @@ return new class extends Migration
             $table->boolean('calendar_connected')->default(false)->after('address');
             $table->string('timezone', 50)->default('Asia/Jakarta')->after('calendar_connected');
             $table->enum('status', ['active', 'inactive', 'suspended', 'banned'])->default('active')->after('timezone');
-            $table->timestamp('suspended_at')->nullable()->after('status');
+            $table->timestamp('inactive_at')->nullable()->after('status');
+            $table->timestamp('suspended_at')->nullable()->after('inactive_at');
             $table->text('suspension_reason')->nullable()->after('suspended_at');
             $table->timestamp('banned_at')->nullable()->after('suspension_reason');
             $table->text('banned_reason')->nullable()->after('banned_at');
@@ -43,7 +44,7 @@ return new class extends Migration
             $table->dropColumn([
                 'username', 'phone', 'avatar', 'gender', 'address',
                 'calendar_connected', 'timezone', 'status', 'suspended_at',
-                'suspension_reason', 'banned_at', 'banned_reason', 'last_login_at'
+                'suspension_reason', 'banned_at', 'banned_reason', 'last_login_at',
             ]);
         });
     }

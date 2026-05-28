@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->foreignId('client_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('expert_id')->nullable()->constrained()->nullOnDelete();
-            
+
             // Amount breakdown
             $table->decimal('amount', 10, 2);
             $table->decimal('platform_fee_percentage', 5, 2)->default(0);
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->decimal('payment_gateway_fee', 10, 2)->default(0);
             $table->decimal('expert_earning', 10, 2);
             $table->string('currency', 3)->default('IDR');
-            
+
             // Payment
             $table->enum('payment_method', ['credit_card', 'bank_transfer', 'ewallet', 'qris', 'balance'])->nullable();
             $table->enum('payment_status', ['pending', 'paid', 'failed', 'refunded', 'cancelled'])->default('pending');
@@ -34,18 +34,18 @@ return new class extends Migration
             $table->string('payment_gateway_ref', 255)->nullable();
             $table->timestamp('paid_at')->nullable();
             $table->text('payment_url')->nullable();
-            
+
             // Payout to expert
             $table->enum('payout_status', ['pending', 'processing', 'completed', 'failed'])->default('pending');
             $table->unsignedBigInteger('payout_id')->nullable();
             $table->timestamp('payout_scheduled_at')->nullable();
             $table->timestamp('payout_completed_at')->nullable();
-            
+
             // Refund
             $table->decimal('refund_amount', 10, 2)->nullable();
             $table->text('refund_reason')->nullable();
             $table->timestamp('refunded_at')->nullable();
-            
+
             $table->json('metadata')->nullable();
             $table->timestamps();
 
