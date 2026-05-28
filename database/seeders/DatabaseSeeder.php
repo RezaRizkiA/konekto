@@ -16,6 +16,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolePermissionSeeder::class,
             CategorySeeder::class,
+            ExpertSeeder::class,
+            ReviewSeeder::class,
         ]);
 
         // Create Super Admin
@@ -30,5 +32,17 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
         ]);
         $superAdmin->assignRole('admin');
+
+        $user = User::create([
+            'name' => 'Konekto User',
+            'username' => 'konektouser',
+            'email' => 'user@konekto.id',
+            'email_verified_at' => now(),
+            'password' => bcrypt('password'),
+            'phone' => '081234567890',
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'active',
+        ]);
+        $user->assignRole('user');
     }
 }

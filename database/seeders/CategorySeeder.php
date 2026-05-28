@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\Category;
-use App\Models\SubCategory;
 use App\Models\Skill;
+use App\Models\SubCategory;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 class CategorySeeder extends Seeder
@@ -14,51 +14,234 @@ class CategorySeeder extends Seeder
     {
         // Data Struktur: Category -> Sub Categories -> Skills
         $data = [
-            'Technology' => [
-                'Software & SaaS' => ['Cloud Architecture', 'DevOps', 'Cybersecurity', 'Full Stack Development', 'AI & Machine Learning', 'API Integration'],
-                'Hardware & Electronics' => ['Semiconductors', 'IoT Devices', 'Embedded Systems', 'Consumer Electronics', 'PCB Design'],
-                'IT Infrastructure' => ['Network Administration', 'Data Center Management', 'Enterprise ERP (SAP/Oracle)', 'Database Management'],
-                'Emerging Tech' => ['Blockchain', 'Web3', 'AR/VR', 'Quantum Computing', 'Robotics'],
+            'Psychological Counseling' => [
+                'Psychological Fundamental' => [
+                    'Psychological model (CBT, Psychodynamic, Humanistic, etc.)',
+                    'Mental health',
+                    'Code of ethics',
+                    'Confidentiality',
+                    'Social sensitivity',
+                    'Trauma',
+                    'Phobia',
+                    'Disorder',
+                ],
+                'Counseling Skills' => [
+                    'Listening',
+                    'Empathic',
+                    'Questioning',
+                    'Clarification',
+                    'Summarization',
+                    'Goal-setting',
+                ],
+                'Assessment & Diagnosis' => [
+                    'Mental status',
+                    'Psychological tests',
+                    'Case formulation',
+                    'Risk assessment (self-harm, suicide, abuse)',
+                    'Differential diagnosis',
+                ],
+                'Intervention' => [
+                    'Cognitive Behavioral Therapy (CBT)',
+                    'Acceptance & Commitment Therapy (ACT)',
+                    'Person-Centered Therapy (PCT)',
+                    'Narrative therapy',
+                    'Solution-Focused Brief Therapy (SFBT)',
+                    'Psychoeducation',
+                ],
+                'Communication & Relational' => [
+                    'Building connection',
+                    'Verbal communication',
+                    'Non-verbal communication',
+                    'Managing transference',
+                    'Boundary setting',
+                    'Feedback delivery',
+                ],
+                'Mental Health (Clinical)' => [
+                    'Psychiatric assessment',
+                    'Psychopharmacology',
+                    'Crisis intervention',
+                    'Case management',
+                    'Community mental health',
+                ],
             ],
-            'Medical Devices & Diagnostics' => [
-                'Medical Equipment' => ['Surgical Robotics', 'Imaging Systems (MRI/CT)', 'Patient Monitoring', 'Prosthetics'],
-                'Diagnostics' => ['In-Vitro Diagnostics', 'Molecular Diagnostics', 'Point-of-Care Testing'],
-                'Regulatory & Quality' => ['FDA Compliance', 'ISO 13485', 'Clinical Trials Management', 'Medical Device Reporting'],
+
+            'Hypnotherapy' => [
+                'Hypnotherapy Techniques' => [
+                    'Hypnotherapy',
+                    'Clinical Hypnotherapy',
+                    'Neuro-Linguistic Programming (NLP)',
+                    'Mindfulness-Based Cognitive Therapy (MBCT)',
+                    'Eye Movement Desensitization and Reprocessing (EMDR)',
+                ],
+                'Complementary Therapy' => [
+                    'Art therapy',
+                    'Play therapy',
+                    'Narrative therapy',
+                    'Psychoeducation',
+                ],
+                'Foundational Support Skills' => [
+                    'Listening',
+                    'Empathic',
+                    'Building connection',
+                    'Boundary setting',
+                    'Goal-setting',
+                ],
             ],
-            'Pharmaceuticals & Biotechnology' => [
-                'Drug Discovery' => ['Small Molecule', 'Biologics', 'Gene Therapy', 'Vaccine Development'],
-                'Clinical Development' => ['Clinical Operations', 'Pharmacovigilance', 'Biostatistics', 'Regulatory Affairs (Pharma)'],
-                'Commercialization' => ['Market Access', 'Pricing & Reimbursement', 'Pharma Supply Chain', 'Medical Affairs'],
+
+            'Business/Career Coaching' => [
+                'Strategic Management' => [
+                    'Strategic planning',
+                    'Visioning & goal setting',
+                    'Business model analysis',
+                    'Risk management',
+                    'Performance monitoring',
+                ],
+                'Leadership & Teamwork' => [
+                    'Team motivation',
+                    'Conflict resolution',
+                    'Delegation & supervision',
+                    'Coaching & mentoring',
+                    'Change management',
+                ],
+                'Coaching & Mentoring' => [
+                    'One-on-one coaching',
+                    'Goal-oriented mentoring',
+                    'Behavioral coaching',
+                    'Career guidance',
+                    'Growth mindset facilitation',
+                ],
+                'Sales & Business Development' => [
+                    'Negotiation & closing',
+                    'Prospecting & lead conversion',
+                    'Sales funnel management',
+                    'Relationship management',
+                    'Key account handling',
+                ],
+                'Marketing & Branding' => [
+                    'Market analysis',
+                    'Digital marketing',
+                    'Brand positioning',
+                    'Customer segmentation',
+                    'Marketing campaign planning',
+                ],
+                'Human Resource' => [
+                    'Talent acquisition',
+                    'Employee development',
+                    'Performance appraisal',
+                    'Industrial relations',
+                    'Compensation & benefits',
+                ],
             ],
-            'Industrials' => [
-                'Manufacturing' => ['Lean Six Sigma', 'Supply Chain Optimization', 'Factory Automation', 'Quality Control'],
-                'Energy & Utilities' => ['Renewable Energy', 'Oil & Gas Upstream', 'Power Grid Management', 'Sustainability Strategy'],
-                'Aerospace & Defense' => ['Avionics', 'Defense Contracting', 'Aircraft Maintenance', 'Space Systems'],
-                'Chemicals' => ['Petrochemicals', 'Specialty Chemicals', 'Agrochemicals', 'Polymer Science'],
+
+            'Financial' => [
+                'Personal Finance' => [
+                    'Budgeting & saving',
+                    'Debt management',
+                    'Insurance planning',
+                    'Retirement planning',
+                    'Financial goal setting',
+                ],
+                'Investment Analysis' => [
+                    'Fundamental analysis',
+                    'Technical analysis',
+                    'Portfolio management',
+                    'Asset allocation',
+                    'Risk-return assessment',
+                ],
+                'Corporate Finance' => [
+                    'Capital structure optimization',
+                    'Valuation methods (DCF, comparable)',
+                    'M&A analysis',
+                    'Working capital management',
+                    'Financial modeling',
+                ],
+                'Financial Reporting & Accounting' => [
+                    'Financial reporting',
+                    'Budgeting & forecasting',
+                    'Cost control',
+                    'Cash flow management',
+                    'Financial statement analysis',
+                ],
+                'Accounting & Audit' => [
+                    'IFRS/GAAP standards',
+                    'Internal audit',
+                    'External audit procedures',
+                    'Forensic accounting',
+                    'Management accounting',
+                ],
+                'Financial Risk Management' => [
+                    'Market risk',
+                    'Credit risk',
+                    'Operational risk',
+                    'Hedging strategies',
+                    'Stress testing',
+                ],
             ],
-            'Consumer Goods' => [
-                'Food & Beverage' => ['Food Safety', 'FMCG Product Development', 'Sustainable Packaging', 'Restaurant Chains'],
-                'Retail & E-commerce' => ['D2C Strategy', 'Omnichannel Retail', 'Merchandising', 'Inventory Management'],
-                'Apparel & Fashion' => ['Textile Sourcing', 'Fashion Design', 'Luxury Brand Management'],
+
+            'Taxes' => [
+                'Personal Taxation' => [
+                    'Tax planning',
+                    'Tax reporting',
+                    'Tax compliance',
+                    'Financial goal setting (tax-efficient)',
+                ],
+                'Corporate Taxation' => [
+                    'Corporate tax compliance',
+                    'Transfer pricing',
+                    'International taxation',
+                    'Financial regulation',
+                ],
+                'Tax Law & Dispute' => [
+                    'Tax dispute resolution',
+                    'VAT & customs law',
+                    'Tax compliance',
+                    'Transfer pricing (legal)',
+                ],
+                'Trade & Customs' => [
+                    'Import/export documentation',
+                    'Customs clearance',
+                    'Trade compliance',
+                    'Incoterms',
+                    'Tariff classification',
+                ],
             ],
-            'Payments & Insurance' => [
-                'FinTech' => ['Payment Gateways', 'Digital Wallets', 'Lending Platforms', 'Fraud Detection'],
-                'Insurance' => ['Actuarial Science', 'Underwriting', 'Claims Management', 'InsurTech', 'Risk Assessment'],
-                'Banking' => ['Retail Banking', 'Corporate Banking', 'Trade Finance', 'Regulatory Compliance (KYC/AML)'],
-            ],
-            'Finance' => [
-                'Capital Markets' => ['IPO Strategy', 'Equity Research', 'Fixed Income', 'Derivatives'],
-                'Private Equity & VC' => ['Due Diligence', 'Deal Sourcing', 'Valuation', 'Portfolio Management'],
-                'Asset Management' => ['Hedge Fund Strategy', 'Wealth Management', 'Asset Allocation'],
-            ],
-            'Professional Services' => [
-                'Consulting' => ['Strategy Consulting', 'Operations Consulting', 'HR Consulting', 'Change Management'],
-                'Advertising & PR' => ['Brand Strategy', 'Crisis Communications', 'Digital Marketing', 'SEO/SEM', 'Social Media Strategy'],
-                'Legal Services' => ['Corporate Law', 'Intellectual Property', 'M&A Law', 'Labor Law'],
-            ],
-            'Law Firms & Expert Witness' => [
-                'Litigation Support' => ['Forensic Accounting', 'Economic Damages', 'Computer Forensics'],
-                'Expert Witness' => ['Patent Infringement', 'Medical Malpractice', 'Product Liability'],
+
+            'Health/Nutrition' => [
+                'Clinical Skills' => [
+                    'Patient assessment',
+                    'Physical examination',
+                    'Medical history taking',
+                    'Diagnosis formulation',
+                    'Clinical documentation',
+                ],
+                'Nursing & Patient Care' => [
+                    'Wound care & dressing',
+                    'Vital sign monitoring',
+                    'Patient education',
+                    'IV therapy',
+                    'Infection control',
+                ],
+                'Nutrition & Wellness' => [
+                    'Nutritional assessment',
+                    'Dietary planning & meal design',
+                    'Weight management',
+                    'Sports nutrition',
+                    'Clinical nutrition',
+                ],
+                'Public Health & Prevention' => [
+                    'Epidemiology',
+                    'Health promotion & prevention',
+                    'Community health assessment',
+                    'Disease surveillance',
+                    'Health policy advocacy',
+                ],
+                'Rehabilitation' => [
+                    'Physiotherapy techniques',
+                    'Occupational therapy',
+                    'Speech & language therapy',
+                    'Functional rehabilitation',
+                    'Assistive device training',
+                ],
             ],
         ];
 
