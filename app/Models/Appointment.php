@@ -1,11 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
+use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentType;
+use App\Enums\ApprovalStatus;
+use App\Enums\MeetingPlatform;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Appointment extends Model
@@ -13,10 +18,10 @@ class Appointment extends Model
     use HasFactory;
 
     protected $fillable = [
-        'client_id',
         'user_id',
         'expert_id',
         'skill_id',
+        'consultation_package_id',
         'type',
         'title',
         'description',
@@ -25,10 +30,6 @@ class Appointment extends Model
         'end_time',
         'duration_minutes',
         'status',
-        'internal_approve_status',
-        'internal_approved_by_user_id',
-        'internal_approved_at',
-        'internal_rejection_reason',
         'expert_approve_status',
         'expert_responded_at',
         'expert_rejection_reason',
@@ -47,13 +48,15 @@ class Appointment extends Model
     {
         return [
             'appointment_date' => 'date',
-            'start_time' => 'datetime:H:i',
-            'end_time' => 'datetime:H:i',
+            'duration_minutes' => 'integer',
             'price' => 'decimal:2',
-            'internal_approved_at' => 'datetime',
             'expert_responded_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
+            'status' => AppointmentStatus::class,
+            'type' => AppointmentType::class,
+            'expert_approve_status' => ApprovalStatus::class,
+            'meeting_platform' => MeetingPlatform::class,
         ];
     }
 
@@ -62,11 +65,6 @@ class Appointment extends Model
     | Relationships
     |--------------------------------------------------------------------------
     */
-
-    public function client(): BelongsTo
-    {
-        return $this->belongsTo(Client::class);
-    }
 
     public function user(): BelongsTo
     {
@@ -83,19 +81,14 @@ class Appointment extends Model
         return $this->belongsTo(Skill::class);
     }
 
-    public function internalApprovedBy(): BelongsTo
+    public function consultationPackage(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'internal_approved_by_user_id');
+        return $this->belongsTo(ConsultationPackage::class);
     }
 
     public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by_user_id');
-    }
-
-    public function participants(): HasMany
-    {
-        return $this->hasMany(AppointmentParticipant::class);
     }
 
     public function transaction(): HasOne
@@ -114,20 +107,42 @@ class Appointment extends Model
     |--------------------------------------------------------------------------
     */
 
-    public function scopeStatus($query, string $status)
+    public function scopeStatus($query, AppointmentStatus|string $status)
     {
-        return $query->where('status', $status);
+        $value = $status instanceof AppointmentStatus ? $status->value : $status;
+
+        return $query->where('status', $value);
     }
 
     public function scopeConfirmed($query)
     {
-        return $query->where('status', 'confirmed');
+        return $query->where('status', AppointmentStatus::Confirmed);
     }
 
     public function scopeUpcoming($query)
     {
-        return $query->where('appointment_date', '>=', now()->toDateString())
-            ->whereIn('status', ['confirmed', 'pending_expert']);
+        return $query
+            ->where('appointment_date', '>=', now()->toDateString())
+            ->whereIn('status', [
+                AppointmentStatus::PendingPayment,
+                AppointmentStatus::PendingExpert,
+                AppointmentStatus::Confirmed,
+                AppointmentStatus::InProgress,
+            ]);
+    }
+
+    public function scopeForExpert($query, Expert|int $expert)
+    {
+        $expertId = $expert instanceof Expert ? $expert->id : $expert;
+
+        return $query->where('expert_id', $expertId);
+    }
+
+    public function scopeForUser($query, User|int $user)
+    {
+        $userId = $user instanceof User ? $user->id : $user;
+
+        return $query->where('user_id', $userId);
     }
 
     /*
@@ -136,23 +151,69 @@ class Appointment extends Model
     |--------------------------------------------------------------------------
     */
 
-    public function isConfirmed(): bool
+    public function isPendingPayment(): bool
     {
-        return $this->status === 'confirmed';
+        return $this->status === AppointmentStatus::PendingPayment;
+    }
+
+    public function isPendingExpert(): bool
+    {
+        return $this->status === AppointmentStatus::PendingExpert;
     }
 
     public function isPending(): bool
     {
-        return in_array($this->status, ['pending_internal_approval', 'pending_expert']);
+        return in_array($this->status, [
+            AppointmentStatus::PendingPayment,
+            AppointmentStatus::PendingExpert,
+        ], true);
+    }
+
+    public function isConfirmed(): bool
+    {
+        return $this->status === AppointmentStatus::Confirmed;
+    }
+
+    public function isInProgress(): bool
+    {
+        return $this->status === AppointmentStatus::InProgress;
     }
 
     public function isCompleted(): bool
     {
-        return $this->status === 'completed';
+        return $this->status === AppointmentStatus::Completed;
     }
 
     public function isCancelled(): bool
     {
-        return $this->status === 'cancelled';
+        return $this->status === AppointmentStatus::Cancelled;
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->status === AppointmentStatus::Rejected;
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->status === AppointmentStatus::Expired;
+    }
+
+    public function getDurationLabelAttribute(): string
+    {
+        if ($this->duration_minutes < 60) {
+            return "{$this->duration_minutes} Menit";
+        }
+
+        $hours = $this->duration_minutes / 60;
+
+        return ($hours == (int) $hours)
+            ? ((int) $hours).' Jam'
+            : number_format($hours, 1).' Jam';
+    }
+
+    public function getFormattedPriceAttribute(): string
+    {
+        return 'Rp '.number_format((float) $this->price, 0, ',', '.');
     }
 }

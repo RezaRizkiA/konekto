@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\InvitationStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +28,7 @@ class EmployeeInvitation extends Model
     {
         return [
             'expires_at' => 'datetime',
+            'status' => InvitationStatus::class,
         ];
     }
 
@@ -59,6 +61,6 @@ class EmployeeInvitation extends Model
 
     public function isPending(): bool
     {
-        return $this->status === 'pending' && !$this->isExpired();
+        return $this->status === InvitationStatus::Pending && ! $this->isExpired();
     }
 }

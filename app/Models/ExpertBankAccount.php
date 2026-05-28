@@ -56,11 +56,11 @@ class ExpertBankAccount extends Model
     {
         $number = $this->account_number;
         $length = strlen($number);
-        
+
         if ($length <= 4) {
             return $number;
         }
-        
-        return str_repeat('*', $length - 4) . substr($number, -4);
+
+        return str_repeat('*', $length - 4).substr($number, -4);
     }
 }

@@ -72,6 +72,6 @@ class Review extends Model
 
     public function hasExpertResponse(): bool
     {
-        return !is_null($this->expert_response);
+        return ! is_null($this->expert_response);
     }
 }

@@ -49,6 +49,7 @@ class ExpertAvailability extends Model
     public function getDayName(): string
     {
         $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
         return $days[$this->day_of_week] ?? '';
     }
 }

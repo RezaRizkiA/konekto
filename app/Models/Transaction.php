@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,6 +58,7 @@ class Transaction extends Model
             'payout_completed_at' => 'datetime',
             'refunded_at' => 'datetime',
             'metadata' => 'array',
+            'payment_status' => PaymentStatus::class,
         ];
     }
 
@@ -99,12 +101,12 @@ class Transaction extends Model
 
     public function scopePaid($query)
     {
-        return $query->where('payment_status', 'paid');
+        return $query->where('payment_status', PaymentStatus::Paid);
     }
 
     public function scopePending($query)
     {
-        return $query->where('payment_status', 'pending');
+        return $query->where('payment_status', PaymentStatus::Pending);
     }
 
     /*
@@ -115,16 +117,16 @@ class Transaction extends Model
 
     public function isPaid(): bool
     {
-        return $this->payment_status === 'paid';
+        return $this->payment_status === PaymentStatus::Paid;
     }
 
     public function isPending(): bool
     {
-        return $this->payment_status === 'pending';
+        return $this->payment_status === PaymentStatus::Pending;
     }
 
     public function isRefunded(): bool
     {
-        return $this->payment_status === 'refunded';
+        return $this->payment_status === PaymentStatus::Refunded;
     }
 }

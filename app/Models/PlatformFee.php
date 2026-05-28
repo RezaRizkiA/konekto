@@ -59,7 +59,7 @@ class PlatformFee extends Model
         if ($this->fee_type === 'percentage') {
             return $amount * ($this->fee_value / 100);
         }
-        
+
         return $this->fee_value;
     }
 }

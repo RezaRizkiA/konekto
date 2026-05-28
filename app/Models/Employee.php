@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EmployeeStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,6 +43,7 @@ class Employee extends Model
             'appointment_budget_limit' => 'decimal:2',
             'terminated_at' => 'datetime',
             'joined_at' => 'datetime',
+            'status' => EmployeeStatus::class,
         ];
     }
 
@@ -84,7 +86,7 @@ class Employee extends Model
 
     public function scopeActive($query)
     {
-        return $query->where('status', 'active');
+        return $query->where('status', EmployeeStatus::Active);
     }
 
     /*
@@ -95,7 +97,7 @@ class Employee extends Model
 
     public function isActive(): bool
     {
-        return $this->status === 'active';
+        return $this->status === EmployeeStatus::Active;
     }
 
     public function canMakeAppointment(): bool

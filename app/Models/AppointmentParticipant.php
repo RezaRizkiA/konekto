@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AttendanceStatus;
+use App\Enums\ParticipantRole;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +27,8 @@ class AppointmentParticipant extends Model
         return [
             'joined_at' => 'datetime',
             'left_at' => 'datetime',
+            'role' => ParticipantRole::class,
+            'attendance_status' => AttendanceStatus::class,
         ];
     }
 
@@ -57,11 +61,11 @@ class AppointmentParticipant extends Model
 
     public function isOrganizer(): bool
     {
-        return $this->role === 'organizer';
+        return $this->role === ParticipantRole::Organizer;
     }
 
     public function hasAttended(): bool
     {
-        return $this->attendance_status === 'attended';
+        return $this->attendance_status === AttendanceStatus::Attended;
     }
 }

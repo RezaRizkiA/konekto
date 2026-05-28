@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,7 @@ class Topup extends Model
             'approved_at' => 'datetime',
             'paid_at' => 'datetime',
             'expires_at' => 'datetime',
+            'payment_status' => PaymentStatus::class,
         ];
     }
 
@@ -63,12 +65,12 @@ class Topup extends Model
 
     public function scopePaid($query)
     {
-        return $query->where('payment_status', 'paid');
+        return $query->where('payment_status', PaymentStatus::Paid);
     }
 
     public function scopePending($query)
     {
-        return $query->where('payment_status', 'pending');
+        return $query->where('payment_status', PaymentStatus::Pending);
     }
 
     /*
@@ -79,7 +81,7 @@ class Topup extends Model
 
     public function isPaid(): bool
     {
-        return $this->payment_status === 'paid';
+        return $this->payment_status === PaymentStatus::Paid;
     }
 
     public function isExpired(): bool

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ClientStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,7 @@ class Client extends Model
             'require_internal_approval' => 'boolean',
             'suspended_at' => 'datetime',
             'activated_at' => 'datetime',
+            'status' => ClientStatus::class,
         ];
     }
 
@@ -104,7 +106,7 @@ class Client extends Model
 
     public function scopeActive($query)
     {
-        return $query->where('status', 'active');
+        return $query->where('status', ClientStatus::Active);
     }
 
     /*
@@ -115,6 +117,6 @@ class Client extends Model
 
     public function isActive(): bool
     {
-        return $this->status === 'active';
+        return $this->status === ClientStatus::Active;
     }
 }

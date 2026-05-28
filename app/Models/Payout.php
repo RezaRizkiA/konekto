@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PayoutStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,6 +47,7 @@ class Payout extends Model
             'net_amount' => 'decimal:2',
             'scheduled_at' => 'datetime',
             'processed_at' => 'datetime',
+            'payout_status' => PayoutStatus::class,
         ];
     }
 
@@ -83,12 +85,12 @@ class Payout extends Model
 
     public function scopePending($query)
     {
-        return $query->where('payout_status', 'pending');
+        return $query->where('payout_status', PayoutStatus::Pending);
     }
 
     public function scopeCompleted($query)
     {
-        return $query->where('payout_status', 'completed');
+        return $query->where('payout_status', PayoutStatus::Completed);
     }
 
     /*
@@ -99,11 +101,11 @@ class Payout extends Model
 
     public function isCompleted(): bool
     {
-        return $this->payout_status === 'completed';
+        return $this->payout_status === PayoutStatus::Completed;
     }
 
     public function isPending(): bool
     {
-        return $this->payout_status === 'pending';
+        return $this->payout_status === PayoutStatus::Pending;
     }
 }

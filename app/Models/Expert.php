@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AvailabilityStatus;
+use App\Enums\ExpertStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,14 +19,12 @@ class Expert extends Model
     protected $fillable = [
         'user_id',
         'slug',
-        'current_position',
+        'profession',
         'linkedin_url',
         'portfolio_url',
-        'cv_file',
+        'verification_doc',
         'years_of_experience',
         'bio',
-        'detailed_experience',
-        'hourly_rate',
         'education',
         'certifications',
         'languages',
@@ -34,22 +34,22 @@ class Expert extends Model
         'total_reviews',
         'status',
         'suspension_reason',
-        'timezone',
-        'verified_at',
+        'approved_at',
         'suspended_at',
-        'is_verified',
+        'is_trusted',
     ];
 
     protected function casts(): array
     {
         return [
-            'hourly_rate' => 'decimal:2',
             'rating' => 'decimal:2',
             'certifications' => 'array',
             'languages' => 'array',
-            'is_verified' => 'boolean',
-            'verified_at' => 'datetime',
+            'is_trusted' => 'boolean',
+            'approved_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'status' => ExpertStatus::class,
+            'availability_status' => AvailabilityStatus::class,
         ];
     }
 
@@ -70,7 +70,7 @@ class Expert extends Model
             ->withTimestamps();
     }
 
-    public function availability(): HasMany
+    public function availabilities(): HasMany
     {
         return $this->hasMany(ExpertAvailability::class);
     }
@@ -100,14 +100,9 @@ class Expert extends Model
         return $this->hasMany(Review::class);
     }
 
-    public function categories()
+    public function consultationPackages(): HasMany
     {
-        return $this->belongsToMany(Category::class, 'expert_skills', 'expert_id', 'skill_id')
-            ->join('skills', 'expert_skills.skill_id', '=', 'skills.id')
-            ->join('sub_categories', 'skills.sub_category_id', '=', 'sub_categories.id')
-            ->join('categories', 'sub_categories.category_id', '=', 'categories.id')
-            ->select('categories.*')
-            ->distinct();
+        return $this->hasMany(ConsultationPackage::class);
     }
 
     /*
@@ -118,17 +113,17 @@ class Expert extends Model
 
     public function scopeApproved($query)
     {
-        return $query->where('status', 'approved');
+        return $query->where('status', ExpertStatus::Approved);
     }
 
-    public function scopeVerified($query)
+    public function scopeTrusted($query)
     {
-        return $query->where('is_verified', true);
+        return $query->where('is_trusted', true);
     }
 
     public function scopeAvailable($query)
     {
-        return $query->where('availability_status', 'available');
+        return $query->where('availability_status', AvailabilityStatus::Available);
     }
 
     /*
@@ -139,38 +134,38 @@ class Expert extends Model
 
     public function isApproved(): bool
     {
-        return $this->status === 'approved';
+        return $this->status === ExpertStatus::Approved;
     }
 
     public function isAvailable(): bool
     {
-        return $this->availability_status === 'available';
+        return $this->availability_status === AvailabilityStatus::Available;
     }
 
-    public function primaryBankAccount()
+    public function primaryBankAccount(): ?ExpertBankAccount
     {
         return $this->bankAccounts()->where('is_primary', true)->first();
     }
 
     public function updateRating(): void
     {
-        $this->rating = $this->reviews()->avg('rating');
+        $this->rating = $this->reviews()->avg('rating') ?? 0;
         $this->total_reviews = $this->reviews()->count();
         $this->save();
     }
 
-    public function getCvUrlAttribute(): ?string
+    public function getVerificationDocUrlAttribute(): ?string
     {
-        if (!$this->cv_file) {
+        if (! $this->verification_doc) {
             return null;
         }
 
-        return Storage::disk('public')->url($this->cv_file);
+        return Storage::disk('public')->url($this->verification_doc);
     }
 
-    public function hasCv(): bool
+    public function hasVerificationDoc(): bool
     {
-        return $this->cv_file !== null &&
-            Storage::disk('public')->exists($this->cv_file);
+        return $this->verification_doc !== null &&
+            Storage::disk('public')->exists($this->verification_doc);
     }
 }
