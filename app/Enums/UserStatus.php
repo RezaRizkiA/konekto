@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum UserStatus: string
@@ -11,7 +13,7 @@ enum UserStatus: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Active => 'Aktif',
             self::Inactive => 'Tidak Aktif',
             self::Suspended => 'Ditangguhkan',
@@ -21,10 +23,10 @@ enum UserStatus: string
 
     public function color(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Active => 'green',
             self::Inactive => 'gray',
-            self::Suspended => 'yellow',
+            self::Suspended => 'orange',
             self::Banned => 'red',
         };
     }

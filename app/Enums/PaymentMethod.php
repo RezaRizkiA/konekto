@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum PaymentMethod: string
@@ -12,7 +14,7 @@ enum PaymentMethod: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::CreditCard => 'Kartu Kredit',
             self::BankTransfer => 'Transfer Bank',
             self::EWallet => 'E-Wallet',
@@ -23,7 +25,7 @@ enum PaymentMethod: string
 
     public function icon(): string
     {
-        return match($this) {
+        return match ($this) {
             self::CreditCard => 'credit-card',
             self::BankTransfer => 'building-library',
             self::EWallet => 'device-phone-mobile',

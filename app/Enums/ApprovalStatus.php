@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum ApprovalStatus: string
@@ -11,7 +13,7 @@ enum ApprovalStatus: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::NotRequired => 'Tidak Diperlukan',
             self::Pending => 'Menunggu',
             self::Approved => 'Disetujui',
@@ -21,7 +23,7 @@ enum ApprovalStatus: string
 
     public function color(): string
     {
-        return match($this) {
+        return match ($this) {
             self::NotRequired => 'gray',
             self::Pending => 'yellow',
             self::Approved => 'green',

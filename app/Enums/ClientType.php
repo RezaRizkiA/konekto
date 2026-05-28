@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum ClientType: string
@@ -11,7 +13,7 @@ enum ClientType: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::PT => 'Perseroan Terbatas (PT)',
             self::CV => 'Commanditaire Vennootschap (CV)',
             self::UMK => 'Usaha Mikro Kecil (UMK)',

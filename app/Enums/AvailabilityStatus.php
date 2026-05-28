@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum AvailabilityStatus: string
@@ -10,7 +12,7 @@ enum AvailabilityStatus: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Available => 'Tersedia',
             self::Busy => 'Sibuk',
             self::Offline => 'Offline',
@@ -19,7 +21,7 @@ enum AvailabilityStatus: string
 
     public function color(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Available => 'green',
             self::Busy => 'yellow',
             self::Offline => 'gray',

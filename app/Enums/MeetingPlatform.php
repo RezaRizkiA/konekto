@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum MeetingPlatform: string
@@ -11,7 +13,7 @@ enum MeetingPlatform: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Zoom => 'Zoom',
             self::GoogleMeet => 'Google Meet',
             self::MicrosoftTeams => 'Microsoft Teams',
@@ -21,7 +23,7 @@ enum MeetingPlatform: string
 
     public function icon(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Zoom => 'zoom',
             self::GoogleMeet => 'google-meet',
             self::MicrosoftTeams => 'microsoft-teams',

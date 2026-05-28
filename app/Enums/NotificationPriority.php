@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum NotificationPriority: string
@@ -11,7 +13,7 @@ enum NotificationPriority: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Low => 'Rendah',
             self::Normal => 'Normal',
             self::High => 'Tinggi',
@@ -21,7 +23,7 @@ enum NotificationPriority: string
 
     public function color(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Low => 'gray',
             self::Normal => 'blue',
             self::High => 'yellow',

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum PayoutStatus: string
@@ -11,7 +13,7 @@ enum PayoutStatus: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Pending => 'Menunggu',
             self::Processing => 'Diproses',
             self::Completed => 'Selesai',
@@ -21,7 +23,7 @@ enum PayoutStatus: string
 
     public function color(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Pending => 'yellow',
             self::Processing => 'blue',
             self::Completed => 'green',

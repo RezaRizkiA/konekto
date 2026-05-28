@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum AttendanceStatus: string
@@ -12,7 +14,7 @@ enum AttendanceStatus: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Invited => 'Diundang',
             self::Confirmed => 'Dikonfirmasi',
             self::Declined => 'Menolak',
@@ -23,7 +25,7 @@ enum AttendanceStatus: string
 
     public function color(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Invited => 'blue',
             self::Confirmed => 'green',
             self::Declined => 'red',

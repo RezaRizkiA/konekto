@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 enum VerificationMethod: string
@@ -9,7 +11,7 @@ enum VerificationMethod: string
 
     public function label(): string
     {
-        return match($this) {
+        return match ($this) {
             self::Manual => 'Manual',
             self::Auto => 'Otomatis',
         };
