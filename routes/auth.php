@@ -34,9 +34,9 @@ Route::middleware('guest')->prefix('auth')->group(function () {
         ->middleware('throttle:5,1');
     // Login
     Route::get('login', function () {
-        return redirect()->route('welcome')->with('canLogin', true);
-    });
-    Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login');
+        return redirect()->route('welcome', ['login' => 'true']);
+    })->name('login');
+    Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
 
     // Password reset
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
