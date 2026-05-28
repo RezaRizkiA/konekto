@@ -2,14 +2,19 @@
 import { computed, ref } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { Icon } from "@iconify/vue";
-import type { AvailableSlot, ConsultationPackage, ExpertShow } from "@/types";
+import type {
+  AvailableSlot,
+  ConsultationPackage,
+  ExpertShow,
+  User,
+} from "@/types";
 import axios from "axios";
 import CalendarModal from "@/Components/Layout/App/CalendarModal.vue";
+import LoginModal from "@/Components/Auth/LoginModal.vue";
 
 interface Props {
   expert: ExpertShow;
   packages: ConsultationPackage[];
-  availableSlots: AvailableSlot[];
 }
 
 interface AvailableSlotsResponse {
@@ -23,13 +28,16 @@ interface PageErrors {
   description?: string;
 }
 
+interface AppPageProps extends Record<string, unknown> {
+  auth?: {
+    user: User | null;
+  };
+  errors?: PageErrors;
+}
+
 const props = defineProps<Props>();
 
-const emit = defineEmits<{
-  (event: "open-calendar"): void;
-}>();
-
-const page = usePage();
+const page = usePage<AppPageProps>();
 
 const selectedPackage = ref<ConsultationPackage | null>(null);
 const selectedSlotIndex = ref<number | null>(null);
@@ -38,8 +46,15 @@ const isBooking = ref<boolean>(false);
 const availableSlots = ref<AvailableSlot[]>([]);
 const isLoadingSlots = ref<boolean>(false);
 const showCalendarModal = ref<boolean>(false);
+const isLoginModalOpen = ref<boolean>(false);
 
-const errors = computed<PageErrors>(() => page.props.errors as PageErrors);
+const errors = computed<PageErrors>(() => {
+  return page.props.errors ?? {};
+});
+
+const authUser = computed<User | null>(() => {
+  return page.props.auth?.user ?? null;
+});
 
 const firstAvailableSlot = computed<AvailableSlot | null>(() => {
   return availableSlots.value[0] ?? null;
@@ -130,6 +145,11 @@ const handleSelectCalendarSlot = (slot: AvailableSlot): void => {
 };
 
 const handleConfirmBooking = (): void => {
+  if (authUser.value === null) {
+    isLoginModalOpen.value = true;
+    return;
+  }
+
   if (selectedPackage.value === null || selectedSlot.value === null) {
     return;
   }
@@ -242,18 +262,11 @@ const handleConfirmBooking = (): void => {
                   <Icon
                     icon="solar:calendar-bold-duotone"
                     class="w-4 h-4 shrink-0" />
+
                   <span class="text-[11px]">
-                    Tersedia:
-                    <span
-                      v-if="firstAvailableSlot"
-                      class="text-primary font-semibold">
-                      {{ firstAvailableSlot.day }},
-                      {{ firstAvailableSlot.date }} •
-                      {{ firstAvailableSlot.time.replace(" WIB", "") }}
-                    </span>
-                    <span v-else class="text-outline font-medium">
-                      belum ada slot minggu ini
-                    </span>
+                    Klik
+                    <span class="text-primary font-semibold">See Times</span>
+                    untuk melihat jadwal tersedia
                   </span>
                 </div>
 
@@ -449,7 +462,13 @@ const handleConfirmBooking = (): void => {
             :disabled="selectedSlotIndex === null || isBooking"
             class="w-full py-3.5 rounded-xl bg-on-surface text-surface text-sm font-bold hover:bg-on-surface/90 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
             @click="handleConfirmBooking">
-            {{ isBooking ? "Memproses..." : "Konfirmasi Jadwal" }}
+            {{
+              authUser === null
+                ? "Login untuk Booking"
+                : isBooking
+                  ? "Memproses..."
+                  : "Konfirmasi Jadwal"
+            }}
           </button>
         </div>
       </template>
@@ -461,6 +480,8 @@ const handleConfirmBooking = (): void => {
     :available-slots="availableSlots"
     @close="showCalendarModal = false"
     @select="handleSelectCalendarSlot" />
+
+  <LoginModal :show="isLoginModalOpen" @close="isLoginModalOpen = false" />
 </template>
 
 <style scoped>
