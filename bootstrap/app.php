@@ -1,8 +1,14 @@
 <?php
 
+use App\Http\Middleware\CheckRole;
+use App\Http\Middleware\EnsureExpertIsApproved;
+use App\Http\Middleware\EnsureExpertOnboardingCompleted;
+use App\Http\Middleware\EnsureOnboardingCompleted;
+use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -17,15 +23,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
-            \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            HandleInertiaRequests::class,
+            AddLinkHeadersForPreloadedAssets::class,
         ]);
 
         $middleware->alias([
-            'role' => \App\Http\Middleware\CheckRole::class,
-            'onboarding' => \App\Http\Middleware\EnsureOnboardingCompleted::class,
-            'expert.approved' => \App\Http\Middleware\EnsureExpertIsApproved::class,
-            'expert.onboarding' => \App\Http\Middleware\EnsureExpertOnboardingCompleted::class,
+            'role' => CheckRole::class,
+            'onboarding' => EnsureOnboardingCompleted::class,
+            'expert.approved' => EnsureExpertIsApproved::class,
+            'expert.onboarding' => EnsureExpertOnboardingCompleted::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
