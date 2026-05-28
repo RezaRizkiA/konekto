@@ -16,26 +16,22 @@ Route::middleware('guest')->prefix('auth')->group(function () {
     // Registration type selection
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
-
     // User registration
     Route::get('register/user', [RegisteredUserController::class, 'createUser'])
         ->name('register.user');
     Route::post('register/user', [RegisteredUserController::class, 'storeUser'])
         ->middleware('throttle:5,1');
-
     // Client registration
     Route::get('register/client', [RegisteredUserController::class, 'createClient'])
         ->name('register.client');
     Route::post('register/client', [RegisteredUserController::class, 'storeClient'])
         ->middleware('throttle:5,1');
-
     // Expert registration
     Route::get('register/expert', [ExpertRegisterController::class, 'create'])
         ->name('register.expert');
     Route::post('register/expert', [ExpertRegisterController::class, 'store'])
-        ->name('register.expert')
+        ->name('register.expert.store')
         ->middleware('throttle:5,1');
-
     // Login
     Route::get('login', function () {
         return redirect()->route('welcome')->with('canLogin', true);
@@ -52,7 +48,6 @@ Route::middleware('guest')->prefix('auth')->group(function () {
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
 });
-
 
 Route::middleware('auth')->group(function () {
     Route::get('verify-email', EmailVerificationPromptController::class)
