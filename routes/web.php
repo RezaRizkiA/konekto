@@ -1,36 +1,29 @@
 <?php
 
+use App\Enums\ExpertStatus;
 use App\Http\Controllers\Auth\ExpertRegisterController;
-use App\Http\Controllers\DiscoverController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\User\BookingController;
-use App\Http\Controllers\User\ExpertController;
-use App\Http\Controllers\User\OnboardingController;
-use Illuminate\Foundation\Application;
-use App\Http\Controllers\User\DashboardController as UserDashboard;
-use App\Http\Controllers\Expert\ExpertOnboardingController;
-use App\Http\Controllers\Expert\DashboardController as ExpertDashboard;
+use App\Http\Controllers\Booking\BookingController;
 use App\Http\Controllers\Expert\AvailabilityController as ExpertAvailability;
-use App\Http\Controllers\Expert\ReviewController as ExpertReview;
 use App\Http\Controllers\Expert\BankAccountController as ExpertBankAccount;
+use App\Http\Controllers\Expert\DashboardController as ExpertDashboard;
+use App\Http\Controllers\Expert\ExpertController;
+use App\Http\Controllers\Expert\ExpertOnboardingController;
 use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfile;
+use App\Http\Controllers\Expert\ReviewController as ExpertReview;
+use App\Http\Controllers\Guest\WelcomeController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\User\DashboardController as UserDashboard;
+use App\Http\Controllers\User\OnboardingController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Landing/Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
-})->middleware('guest')->name('welcome');
+Route::get('/', [WelcomeController::class, 'index'])
+    ->name('welcome');
 
-// Public expert listing
-Route::get('/experts', [ExpertController::class, 'index'])->name('experts.index');
-Route::get('/experts/{slug}', [ExpertController::class, 'show'])->name('experts.show');
+Route::get('/api/experts-by-category', [WelcomeController::class, 'expertsByCategory'])
+    ->name('api.experts-by-category');
 
 // Legacy dashboard route - redirects based on role
 Route::get('/dashboard', function () {
@@ -44,10 +37,10 @@ Route::get('/dashboard', function () {
         return redirect()->route('client.dashboard');
     } elseif ($user->hasRole('expert')) {
         $expert = $user->expert;
-        if (!$expert->status === 'pending') {
+        if ($expert->status === ExpertStatus::Pending) {
             return redirect()->route('expert.onboarding.pending');
         }
-        if ($expert->status === 'rejected') {
+        if ($expert->status === ExpertStatus::Rejected) {
             return redirect()->route('expert.onboarding.pending');
         }
 
@@ -57,14 +50,29 @@ Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-Route::middleware('auth', 'verified')->group(function () {
+// Discover experts - accessible by both guests and authenticated users
+Route::get('/experts', [ExpertController::class, 'index'])
+    ->name('experts.index');
 
-    Route::get('/home', [DiscoverController::class, 'index'])->name('home');
-    // Route::get('');
-    
+Route::get('/experts/{expert:slug}', [ExpertController::class, 'show'])
+    ->name('experts.show');
+
+Route::get('/experts/{expert:slug}/available-slots', [BookingController::class, 'availableSlots'])
+    ->name('experts.available-slots');
+
+Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
+    Route::post('/experts/{expert:slug}/bookings', [BookingController::class, 'store'])
+        ->name('experts.bookings.store');
+});
+
+
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::get('/bookings/{appointment}', [BookingController::class, 'show'])
+        ->name('bookings.show');
 });
 
 /*
@@ -85,13 +93,6 @@ Route::middleware(['auth', 'verified', 'role:user', 'onboarding'])->prefix('user
     Route::get('/dashboard', [UserDashboard::class, 'index'])->name('dashboard');
 });
 
-// Expert Profile & Booking (no onboarding middleware - redirect to onboarding handled by frontend)
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
-});
-
-
-
 /*
 |--------------------------------------------------------------------------
 | Client Routes (placeholder)
@@ -99,10 +100,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 | Note: Email verification not required, but show warning in dashboard
 */
 Route::middleware(['auth', 'role:client_owner'])->prefix('client')->name('client.')->group(function () {
-    Route::get('/dashboard', fn() => Inertia::render('Client/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', fn () => Inertia::render('Client/Dashboard'))->name('dashboard');
 });
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -110,25 +109,22 @@ Route::middleware(['auth', 'role:client_owner'])->prefix('client')->name('client
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'role:expert'])->prefix('register')->name('register.')->group(function () {
+Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert')->name('expert.')->group(function () {
     // Expert registration
-    Route::get('/expert/onboarding', [ExpertRegisterController::class, 'edit'])
-        ->name('expert.onboarding');
-    Route::post('/expert/onboarding', [ExpertRegisterController::class, 'update'])
-        ->name('expert.onboarding')
+    Route::get('onboarding', [ExpertRegisterController::class, 'edit'])
+        ->name('onboarding');
+    Route::post('onboarding', [ExpertRegisterController::class, 'update'])
+        ->name('onboarding.save')
         ->middleware('throttle:5,1');
-});
 
-Route::middleware(['auth', 'role:expert'])->group(function () {
-    Route::get('/expert/onboarding/pending', [ExpertOnboardingController::class, 'index'])
-        ->name('expert.onboarding.pending');
-
-    Route::get('/expert/onboarding/rejected', [ExpertRegisterController::class, 'rejected'])
-        ->name('expert.onboarding.rejected');
+    Route::prefix('onboarding')->name('onboarding.')->group(function () {
+        Route::get('pending', [ExpertOnboardingController::class, 'index'])->name('pending');
+        Route::get('rejected', [ExpertOnboardingController::class, 'rejected'])->name('rejected');
+    });
 });
 
 // Expert Onboarding (before dashboard access)
-Route::middleware(['auth', 'verified', 'role:expert', 'expert.approved'])->prefix('expert')->name('expert.')->group(function () {
+Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding'])->prefix('expert')->name('expert.')->group(function () {
 
     Route::get('/dashboard', [ExpertDashboard::class, 'index'])->name('dashboard');
 
@@ -159,4 +155,4 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.approved'])->prefi
 
 // Expert Dashboard (requires completed onboarding + verified)
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
