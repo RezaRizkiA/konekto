@@ -12,9 +12,9 @@ use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfile;
 use App\Http\Controllers\Expert\ReviewController as ExpertReview;
 use App\Http\Controllers\Guest\WelcomeController;
+use App\Http\Controllers\Payment\MidtransPaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\DashboardController as UserDashboard;
-use App\Http\Controllers\User\OnboardingController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -50,7 +50,11 @@ Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-// Discover experts - accessible by both guests and authenticated users
+/*
+|--------------------------------------------------------------------------
+| App Routes
+|--------------------------------------------------------------------------
+*/
 Route::get('/experts', [ExpertController::class, 'index'])
     ->name('experts.index');
 
@@ -60,11 +64,22 @@ Route::get('/experts/{expert:slug}', [ExpertController::class, 'show'])
 Route::get('/experts/{expert:slug}/available-slots', [BookingController::class, 'availableSlots'])
     ->name('experts.available-slots');
 
+Route::post('/payments/midtrans/notification', [MidtransPaymentController::class, 'notification'])
+    ->name('payments.midtrans.notification');
+
 Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
     Route::post('/experts/{expert:slug}/bookings', [BookingController::class, 'store'])
         ->name('experts.bookings.store');
-});
 
+    Route::get('/bookings', [BookingController::class, 'index'])
+        ->name('bookings.index');
+
+    Route::get('/bookings/{appointment}/checkout', [BookingController::class, 'checkout'])
+        ->name('bookings.checkout');
+
+    Route::post('/bookings/{appointment}/cancel', [BookingController::class, 'cancel'])
+        ->name('bookings.cancel');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -73,35 +88,28 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/bookings/{appointment}', [BookingController::class, 'show'])
         ->name('bookings.show');
+
+    Route::post('/bookings/{appointment}/payments/midtrans/snap-token', [MidtransPaymentController::class, 'snapToken'])
+        ->name('bookings.midtrans.snap-token');
+
+    Route::post('/bookings/{appointment}/payments/midtrans/sync-status', [MidtransPaymentController::class, 'syncStatus'])
+        ->name('bookings.midtrans.sync-status');
 });
+
+
 
 /*
 |--------------------------------------------------------------------------
-| User Routes (Regular Users)
+| User Routes
 |--------------------------------------------------------------------------
 */
-// Onboarding (before dashboard access)
-Route::middleware(['auth', 'verified'])->prefix('onboarding')->name('onboarding.')->group(function () {
-    Route::get('/', [OnboardingController::class, 'show'])->name('show');
-    Route::post('/profile', [OnboardingController::class, 'updateProfile'])->name('profile');
-    Route::post('/interests', [OnboardingController::class, 'updateInterests'])->name('interests');
-    Route::post('/complete', [OnboardingController::class, 'complete'])->name('complete');
-});
 
-// User Dashboard (requires completed onboarding, role:user only)
-Route::middleware(['auth', 'verified', 'role:user', 'onboarding'])->prefix('user')->name('user.')->group(function () {
+// User Dashboard (role:user only)
+Route::middleware(['auth', 'verified', 'role:user'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [UserDashboard::class, 'index'])->name('dashboard');
 });
 
-/*
-|--------------------------------------------------------------------------
-| Client Routes (placeholder)
-|--------------------------------------------------------------------------
-| Note: Email verification not required, but show warning in dashboard
-*/
-Route::middleware(['auth', 'role:client_owner'])->prefix('client')->name('client.')->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Client/Dashboard'))->name('dashboard');
-});
+
 
 /*
 |--------------------------------------------------------------------------
@@ -124,7 +132,7 @@ Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert'
 });
 
 // Expert Onboarding (before dashboard access)
-Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding'])->prefix('expert')->name('expert.')->group(function () {
+Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expert.approved'])->prefix('expert')->name('expert.')->group(function () {
 
     Route::get('/dashboard', [ExpertDashboard::class, 'index'])->name('dashboard');
 
@@ -155,4 +163,4 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding'])->pre
 
 // Expert Dashboard (requires completed onboarding + verified)
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';
