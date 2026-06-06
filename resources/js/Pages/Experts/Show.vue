@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
-import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import AppLayout from "@/Layouts/AppLayout.vue";
 import ExpertProfileHeader from "@/Components/Experts/Show/ExpertProfileHeader.vue";
 import ExpertTabs from "@/Components/Experts/Show/ExpertTabs.vue";
 import ExpertProfileTab from "@/Components/Experts/Show/ExpertProfileTab.vue";
@@ -9,12 +9,11 @@ import ExpertExpertiseTab from "@/Components/Experts/Show/ExpertExpertiseTab.vue
 import ExpertReviewsTab from "@/Components/Experts/Show/ExpertReviewsTab.vue";
 import ExpertBookingSidebar from "@/Components/Experts/Show/ExpertBookingSidebar.vue";
 import type {
-  AvailableSlot,
   ExpertShowPageProps,
   ExpertShowTabKey,
 } from "@/types";
 
-defineOptions({ layout: AuthenticatedLayout });
+defineOptions({ layout: AppLayout });
 
 const props = defineProps<ExpertShowPageProps>();
 
@@ -26,8 +25,6 @@ const tabs = [
   { key: "ulasan", label: "Client Reviews" },
 ] as const;
 
-const availableSlots = ref<AvailableSlot[]>([...props.available_slots]);
-
 const isOnline = computed<boolean>(
   () => props.expert.availabilityStatus === "available",
 );
@@ -36,7 +33,7 @@ const isOnline = computed<boolean>(
 <template>
   <Head :title="props.expert.name" />
 
-  <div class="app-container min-h-dvh py-8 md:py-12 lg:py-16">
+  <div class="app-container min-h-dvh pt-8 pb-28 md:pt-12 md:pb-32 lg:py-16">
     <div class="flex flex-col justify-between lg:flex-row gap-12">
       <main class="grow lg:max-w-190">
         <ExpertProfileHeader :expert="props.expert" :is-online="isOnline" />
@@ -59,8 +56,7 @@ const isOnline = computed<boolean>(
       <aside class="w-full lg:w-95 lg:shrink-0">
         <ExpertBookingSidebar
           :expert="props.expert"
-          :packages="props.packages"
-          :available-slots="availableSlots" />
+          :packages="props.packages" />
       </aside>
     </div>
   </div>
