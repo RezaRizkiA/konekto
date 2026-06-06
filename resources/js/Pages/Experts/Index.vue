@@ -488,7 +488,7 @@ onUnmounted(() => {
 
           <div
             v-if="hasExperts"
-            class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            class="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
             <ExpertCardItem
               v-for="expert in visibleExperts"
               :key="expert.id"
