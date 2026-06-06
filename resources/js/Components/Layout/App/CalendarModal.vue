@@ -176,6 +176,10 @@ const handleDayClick = (day: CalendarDay): void => {
 };
 
 const handleSelectSlot = (slot: AvailableSlot): void => {
+  if (!slot.isAvailable) {
+    return;
+  }
+
   selectedSlot.value = slot;
 };
 
@@ -194,7 +198,10 @@ watch(
     document.body.style.overflow = isShown ? "hidden" : "";
 
     if (isShown) {
-      const firstSlot = props.availableSlots[0] ?? null;
+      const firstSlot =
+        props.availableSlots.find(slot => slot.isAvailable) ??
+        props.availableSlots[0] ??
+        null;
 
       selectedDateIso.value = firstSlot?.dateIso ?? null;
       selectedSlot.value = null;
@@ -234,7 +241,7 @@ onUnmounted(() => {
               Pilih Jadwal Konsultasi
             </h3>
             <p class="text-xs text-secondary mt-1">
-              Hanya menampilkan slot yang tersedia sesuai durasi paket.
+              Menampilkan slot tersedia dan jadwal yang sudah terisi.
             </p>
           </div>
 
@@ -325,7 +332,7 @@ onUnmounted(() => {
           <div class="p-6 space-y-6">
             <div class="space-y-4">
               <h4 class="text-base font-bold text-primary">
-                Waktu Tersedia - {{ formattedSelectedDate }}
+                Waktu - {{ formattedSelectedDate }}
               </h4>
 
               <div
@@ -351,15 +358,23 @@ onUnmounted(() => {
                   v-for="slot in slotsBySelectedDate"
                   :key="`${slot.dateIso}-${slot.startTime}`"
                   type="button"
+                  :disabled="!slot.isAvailable"
                   class="py-2.5 rounded-lg border text-sm font-semibold text-center transition-all"
                   :class="
-                    selectedSlot?.dateIso === slot.dateIso &&
+                    !slot.isAvailable
+                      ? 'border-outline-variant bg-surface-container text-outline cursor-not-allowed opacity-70'
+                      : selectedSlot?.dateIso === slot.dateIso &&
                     selectedSlot?.startTime === slot.startTime
                       ? 'border-primary bg-primary text-on-primary font-bold'
                       : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary/50'
                   "
                   @click="handleSelectSlot(slot)">
-                  {{ slot.startTime }} - {{ slot.endTime }}
+                  <span class="block">{{ slot.startTime }} - {{ slot.endTime }}</span>
+                  <span
+                    v-if="slot.isSoldOut"
+                    class="mt-0.5 block text-[10px] font-bold uppercase tracking-wide">
+                    Sold Out
+                  </span>
                 </button>
               </div>
             </div>

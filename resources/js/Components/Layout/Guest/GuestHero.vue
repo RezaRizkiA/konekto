@@ -1,8 +1,17 @@
 <script setup lang="ts">
+import { ref } from "vue";
+import { router } from "@inertiajs/vue3";
 import { Icon } from "@iconify/vue";
 import { useScrollReveal } from "@/Composables/useScrollReveal";
 
 const { reveal } = useScrollReveal();
+const searchQuery = ref<string>("");
+
+const handleSearch = (): void => {
+    const query = searchQuery.value.trim();
+
+    router.visit(route("experts.index", query !== "" ? { search: query } : {}));
+};
 
 // Hero animates immediately on mount (already in viewport)
 reveal(".hero-heading", { immediate: true, y: 30, scale: 0.97, duration: 0.9 });
@@ -51,7 +60,8 @@ reveal(".hero-dashboard", {
                 payments.
             </p>
 
-            <div
+            <form
+                @submit.prevent="handleSearch"
                 class="hero-search mt-2 lg:mt-6 w-full max-w-xs sm:max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl flex items-center p-1 sm:p-1.5 lg:p-2 border border-outline rounded-lg lg:rounded-2xl transition-colors focus-within:border-outline-variant bg-transparent"
             >
                 <Icon
@@ -60,10 +70,12 @@ reveal(".hero-dashboard", {
                 />
                 <input
                     type="text"
+                    v-model="searchQuery"
                     placeholder="Search for experts, skills, or topics..."
                     class="flex-1 bg-transparent border-none outline-none text-on-primary placeholder:text-on-primary/50 placeholder:font-normal font-medium text-[11px] sm:text-xs md:text-sm lg:text-base focus:ring-0 px-2 sm:px-3 lg:px-4 w-full"
                 />
                 <button
+                    type="submit"
                     class="flex items-center gap-1.5 lg:gap-2 bg-background text-on-background px-4 py-2.5 sm:px-5 sm:py-3 lg:px-8 lg:py-4 hover:opacity-90 shrink-0 rounded-md sm:rounded-lg lg:rounded-xl transition-opacity"
                 >
                     <span
@@ -75,7 +87,7 @@ reveal(".hero-dashboard", {
                         class="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-5 lg:h-5"
                     />
                 </button>
-            </div>
+            </form>
         </div>
     </section>
 </template>

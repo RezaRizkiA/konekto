@@ -57,7 +57,7 @@ const loadMore = (): void => {
             <div
                 v-for="expert in visibleExperts"
                 :key="expert.id"
-                class="min-w-[280px] w-[280px] sm:min-w-[300px] sm:w-[300px] shrink-0 snap-start h-full"
+                class="min-w-70 w-70 sm:min-w-75 sm:w-75 shrink-0 snap-start h-full"
             >
                 <ExpertCardItem
                     :expert="expert"

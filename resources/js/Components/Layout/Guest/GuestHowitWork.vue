@@ -88,7 +88,7 @@ watch(activeTab, () => {
 </script>
 
 <template>
-    <section class="bg-surface py-20 relative overflow-hidden flex flex-col justify-center">
+    <section id="how-it-works" class="bg-surface py-20 relative overflow-hidden flex flex-col justify-center">
         <div class="app-container relative z-10">
             <!-- Section Header -->
             <div class="flex flex-col items-center text-center mb-12 lg:mb-16">
