@@ -36,7 +36,7 @@ class ExpertApprovedNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject('🎉 Selamat! Profil Expert Anda Telah Disetujui')
-            ->greeting('Halo, ' . $notifiable->name . '!')
+            ->greeting('Halo, '.$notifiable->name.'!')
             ->line('Kabar baik! Profil expert Anda telah ditinjau dan disetujui oleh tim Konekto.')
             ->line('Sekarang profil Anda sudah aktif dan terlihat di platform. Pengguna dapat mulai mencari dan memesan konsultasi dengan Anda.')
             ->action('Masuk ke Dashboard', route('expert.dashboard'))
