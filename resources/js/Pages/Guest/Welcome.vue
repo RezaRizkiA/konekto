@@ -5,11 +5,11 @@ import GuestHero from "@/Components/Layout/Guest/GuestHero.vue";
 import GuestTrustBar from "@/Components/Layout/Guest/GuestTrustBar.vue";
 import GuestHowitWork from "@/Components/Layout/Guest/GuestHowitWork.vue";
 import GuestConsultants from "@/Components/Layout/Guest/GuestConsultants.vue";
-import GuestLayout from "@/Layouts/GuestLayout.vue";
+import MarketingLayout from "@/Layouts/MarketingLayout.vue";
 import { useTheme } from "@/Composables/useTheme";
 import type { WelcomePageProps } from "@/types";
 
-defineOptions({ layout: GuestLayout });
+defineOptions({ layout: MarketingLayout });
 
 const props = defineProps<WelcomePageProps>();
 
