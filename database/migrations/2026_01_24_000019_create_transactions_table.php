@@ -28,7 +28,7 @@ return new class extends Migration
 
             // Payment
             $table->enum('payment_method', ['credit_card', 'bank_transfer', 'ewallet', 'qris', 'balance'])->nullable();
-            $table->enum('payment_status', ['pending', 'paid', 'failed', 'refunded', 'cancelled'])->default('pending');
+            $table->enum('payment_status', ['pending', 'paid', 'failed', 'refunded', 'cancelled', 'expired'])->default('pending');
             $table->boolean('deducted_from_balance')->default(false);
             $table->string('payment_gateway', 50)->nullable();
             $table->string('payment_gateway_ref', 255)->nullable();

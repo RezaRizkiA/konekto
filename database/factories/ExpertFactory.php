@@ -23,7 +23,7 @@ class ExpertFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory(),
+            'user_id' => User::factory()->onboardingCompleted(),
             'slug' => $this->faker->slug,
 
             'profession' => $this->faker->jobTitle,
@@ -32,6 +32,7 @@ class ExpertFactory extends Factory
             'bio' => null,
             'years_of_experience' => $this->faker->numberBetween(1, 30),
             'verification_doc' => null,
+            'default_session_duration_minutes' => 60,
 
             'availability_status' => AvailabilityStatus::Available,
             'rating' => 0,

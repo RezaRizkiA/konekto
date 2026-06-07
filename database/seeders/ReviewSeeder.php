@@ -68,81 +68,86 @@ class ReviewSeeder extends Seeder
             }
         }
 
-        $reviewCount = 0;
+        $reviewCount = Expert::withoutSyncingToSearch(function () use ($experts, $reviewerUsers, $positiveComments, $mixedComments): int {
+            $reviewCount = 0;
 
-        foreach ($experts as $expert) {
-            $numReviews = min($expert->total_reviews, 10); // Cap at 10 reviews per expert for performance
-            $skillIds = $expert->skills->pluck('id');
+            foreach ($experts as $expert) {
+                $numReviews = min($expert->total_reviews, 10); // Cap at 10 reviews per expert for performance
+                $skillIds = $expert->skills->pluck('id');
 
-            if ($skillIds->isEmpty() || $expert->consultationPackages->isEmpty()) {
-                continue;
-            }
-
-            $usedUserIds = collect(); // Prevent duplicate user reviews per expert
-
-            for ($i = 0; $i < $numReviews; $i++) {
-                // Pick a unique reviewer
-                $availableReviewers = $reviewerUsers->whereNotIn('id', $usedUserIds);
-
-                if ($availableReviewers->isEmpty()) {
-                    break;
+                if ($skillIds->isEmpty() || $expert->consultationPackages->isEmpty()) {
+                    continue;
                 }
 
-                $reviewer = $availableReviewers->random();
-                $usedUserIds->push($reviewer->id);
+                $usedUserIds = collect(); // Prevent duplicate user reviews per expert
 
-                $package = $expert->consultationPackages->where('is_active', true)->random();
+                for ($i = 0; $i < $numReviews; $i++) {
+                    // Pick a unique reviewer
+                    $availableReviewers = $reviewerUsers->whereNotIn('id', $usedUserIds);
 
-                // Create a completed appointment first (reviews need a valid appointment_id)
-                $appointmentDate = Carbon::now()->subDays(rand(7, 180));
-                $startHour = rand(9, 16);
-                $startTime = Carbon::createFromTime($startHour, 0);
-                $endTime = $startTime->copy()->addMinutes($package->duration_minutes);
+                    if ($availableReviewers->isEmpty()) {
+                        break;
+                    }
 
-                $appointment = Appointment::create([
-                    'user_id' => $reviewer->id,
-                    'expert_id' => $expert->id,
-                    'consultation_package_id' => $package->id,
-                    'type' => 'consultation',
-                    'title' => "{$package->name} dengan {$expert->user?->name}",
-                    'description' => 'Sesi konsultasi yang telah selesai.',
-                    'appointment_date' => $appointmentDate->format('Y-m-d'),
-                    'start_time' => $startTime->format('H:i'),
-                    'end_time' => $endTime->format('H:i'),
-                    'duration_minutes' => $package->duration_minutes,
-                    'status' => 'completed',
-                    'price' => $package->price,
-                    'currency' => 'IDR',
-                    'completed_at' => $appointmentDate->copy()->setTime($endTime->hour, $endTime->minute),
-                ]);
+                    $reviewer = $availableReviewers->random();
+                    $usedUserIds->push($reviewer->id);
 
-                // Determine rating — weighted towards the expert's overall rating
-                $baseRating = round($expert->rating);
-                $rating = max(1, min(5, $baseRating + rand(-1, 1)));
+                    $package = $expert->consultationPackages->where('is_active', true)->random();
 
-                // Pick appropriate comment
-                $comment = $rating >= 4
-                    ? $positiveComments[array_rand($positiveComments)]
-                    : $mixedComments[array_rand($mixedComments)];
+                    // Create a completed appointment first (reviews need a valid appointment_id)
+                    $appointmentDate = Carbon::now()->subDays(rand(7, 180));
+                    $startHour = rand(9, 16);
+                    $startTime = Carbon::createFromTime($startHour, 0);
+                    $durationMinutes = (int) ($expert->default_session_duration_minutes ?? 60);
+                    $endTime = $startTime->copy()->addMinutes($durationMinutes);
 
-                Review::create([
-                    'appointment_id' => $appointment->id,
-                    'user_id' => $reviewer->id,
-                    'expert_id' => $expert->id,
-                    'rating' => $rating,
-                    'comment' => $comment,
-                    'is_anonymous' => rand(0, 4) === 0,
-                    'is_published' => true,
-                    'helpful_count' => rand(0, 25),
-                    'created_at' => $appointmentDate->copy()->addDays(rand(1, 7)),
-                ]);
+                    $appointment = Appointment::create([
+                        'user_id' => $reviewer->id,
+                        'expert_id' => $expert->id,
+                        'consultation_package_id' => $package->id,
+                        'type' => 'consultation',
+                        'title' => "{$package->name} dengan {$expert->user?->name}",
+                        'description' => 'Sesi konsultasi yang telah selesai.',
+                        'appointment_date' => $appointmentDate->format('Y-m-d'),
+                        'start_time' => $startTime->format('H:i'),
+                        'end_time' => $endTime->format('H:i'),
+                        'duration_minutes' => $durationMinutes,
+                        'status' => 'completed',
+                        'price' => $package->price,
+                        'currency' => 'IDR',
+                        'completed_at' => $appointmentDate->copy()->setTime($endTime->hour, $endTime->minute),
+                    ]);
 
-                $reviewCount++;
+                    // Determine rating — weighted towards the expert's overall rating
+                    $baseRating = round($expert->rating);
+                    $rating = max(1, min(5, $baseRating + rand(-1, 1)));
+
+                    // Pick appropriate comment
+                    $comment = $rating >= 4
+                        ? $positiveComments[array_rand($positiveComments)]
+                        : $mixedComments[array_rand($mixedComments)];
+
+                    Review::create([
+                        'appointment_id' => $appointment->id,
+                        'user_id' => $reviewer->id,
+                        'expert_id' => $expert->id,
+                        'rating' => $rating,
+                        'comment' => $comment,
+                        'is_anonymous' => rand(0, 4) === 0,
+                        'is_published' => true,
+                        'helpful_count' => rand(0, 25),
+                        'created_at' => $appointmentDate->copy()->addDays(rand(1, 7)),
+                    ]);
+
+                    $reviewCount++;
+                }
+
+                // Recalculate real stats from actual review rows
+                $expert->updateRating();
             }
 
-            // Recalculate real stats from actual review rows
-            $expert->updateRating();
-        }
+            return $reviewCount;
+        });
 
         $this->command->info("Successfully seeded {$reviewCount} reviews across ".$experts->count().' experts!');
     }

@@ -26,6 +26,7 @@ return new class extends Migration
             $table->json('certifications')->nullable();
             $table->json('languages')->nullable();
 
+            $table->unsignedInteger('default_session_duration_minutes')->default(60);
             $table->enum('availability_status', ['available', 'busy', 'offline'])->default('available');
             $table->decimal('rating', 3, 2)->default(0);
             $table->unsignedInteger('total_appointments')->default(0);

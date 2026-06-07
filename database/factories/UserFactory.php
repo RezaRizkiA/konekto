@@ -53,6 +53,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user has completed onboarding.
+     */
+    public function onboardingCompleted(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'onboarding_completed' => true,
+        ]);
+    }
+
+    /**
      * Indicate that the user is inactive.
      */
     public function inactive(): static

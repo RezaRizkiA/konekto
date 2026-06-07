@@ -32,7 +32,7 @@ class ExpertSeeder extends Seeder
 
         // Filter to categories that actually have subcategories with skills
         $validCategories = $categories->filter(function ($cat) {
-            return $cat->subCategories->contains(fn($sub) => $sub->skills->isNotEmpty());
+            return $cat->subCategories->contains(fn ($sub) => $sub->skills->isNotEmpty());
         });
 
         if ($validCategories->count() < 2) {
@@ -40,12 +40,6 @@ class ExpertSeeder extends Seeder
 
             return;
         }
-
-        $this->command->info('Creating 200 experts...');
-
-        $experts = Expert::factory(200)->approved()->create();
-
-        $this->command->info('Attaching skills, availability, and packages to experts...');
 
         // ── Reusable Data Pools ──
         $languagePools = [
@@ -74,7 +68,7 @@ class ExpertSeeder extends Seeder
             'ITIL Foundation',
         ];
 
-        // bio pool 
+        // bio pool
         $bioPool = [
             'Psychological Counseling' => [
                 [
@@ -159,7 +153,6 @@ class ExpertSeeder extends Seeder
                 'name' => 'Basic Review',
                 'subtitle' => 'Untuk masalah ringan / pertanyaan spesifik',
                 'difficulty_level' => PackageDifficultyLevel::Basic,
-                'duration_minutes' => 30,
                 'price' => 500000,
                 'features' => [
                     'Review singkat masalah',
@@ -174,7 +167,6 @@ class ExpertSeeder extends Seeder
                 'name' => 'Standard Strategy',
                 'subtitle' => 'Untuk masalah sedang / butuh analisis',
                 'difficulty_level' => PackageDifficultyLevel::Standard,
-                'duration_minutes' => 60,
                 'price' => 1500000,
                 'features' => [
                     'Analisis kondisi saat ini',
@@ -190,7 +182,6 @@ class ExpertSeeder extends Seeder
                 'name' => 'Advanced Solution',
                 'subtitle' => 'Untuk masalah kompleks / butuh arahan mendalam',
                 'difficulty_level' => PackageDifficultyLevel::Advanced,
-                'duration_minutes' => 120,
                 'price' => 3500000,
                 'features' => [
                     'Audit mendalam',
@@ -203,102 +194,117 @@ class ExpertSeeder extends Seeder
             ],
         ];
 
-        foreach ($experts as $expert) {
-            // Assign 'expert' role to the associated user
-            if ($expert->user) {
-                $expert->user->assignRole('expert');
-            }
+        Expert::withoutSyncingToSearch(function () use (
+            $validCategories,
+            $languagePools,
+            $certificationPools,
+            $bioPool,
+            $professionPool,
+            $packageTemplates,
+        ): void {
+            $this->command->info('Creating 200 experts...');
 
-            // ── Step 1: Pick 2 random categories ──
-            $pickedCategories = $validCategories->random(2);
+            $experts = Expert::factory(200)->approved()->create();
 
-            // ── Step 2: Pick 5 subcategories spread across the 2 categories ──
-            $allSubcategories = $pickedCategories->flatMap(function ($cat) {
-                return $cat->subCategories->filter(fn($sub) => $sub->skills->isNotEmpty());
-            })->shuffle();
+            $this->command->info('Attaching skills, availability, and packages to experts...');
 
-            $subcategoryCount = min(5, $allSubcategories->count());
-            $pickedSubcategories = $allSubcategories->take($subcategoryCount);
+            foreach ($experts as $expert) {
+                // Assign 'expert' role to the associated user
+                if ($expert->user) {
+                    $expert->user->assignRole('expert');
+                }
 
-            // ── Step 3: Pick 6 skills spread across the 5 subcategories ──
-            $skillIds = collect();
+                // ── Step 1: Pick 2 random categories ──
+                $pickedCategories = $validCategories->random(2);
 
-            // First pass: pick 1 skill per subcategory to guarantee coverage
-            foreach ($pickedSubcategories as $sub) {
-                $skillIds->push($sub->skills->random()->id);
-            }
+                // ── Step 2: Pick 5 subcategories spread across the 2 categories ──
+                $allSubcategories = $pickedCategories->flatMap(function ($cat) {
+                    return $cat->subCategories->filter(fn ($sub) => $sub->skills->isNotEmpty());
+                })->shuffle();
 
-            // Second pass: fill remaining slots from all picked subcategories' skills
-            $remainingNeeded = 6 - $skillIds->count();
-            if ($remainingNeeded > 0) {
-                $allSkillPool = $pickedSubcategories
-                    ->flatMap(fn($sub) => $sub->skills->pluck('id'))
-                    ->diff($skillIds)
-                    ->shuffle();
+                $subcategoryCount = min(5, $allSubcategories->count());
+                $pickedSubcategories = $allSubcategories->take($subcategoryCount);
 
-                $skillIds = $skillIds->merge($allSkillPool->take($remainingNeeded));
-            }
+                // ── Step 3: Pick 6 skills spread across the 5 subcategories ──
+                $skillIds = collect();
 
-            $expert->skills()->attach($skillIds->unique()->toArray());
+                // First pass: pick 1 skill per subcategory to guarantee coverage
+                foreach ($pickedSubcategories as $sub) {
+                    $skillIds->push($sub->skills->random()->id);
+                }
 
-            // ── Step 4: Update expert stats and profile ──
-            $totalAppointments = rand(5, 200);
-            $totalReviews = (int) round($totalAppointments * (rand(30, 80) / 100));
+                // Second pass: fill remaining slots from all picked subcategories' skills
+                $remainingNeeded = 6 - $skillIds->count();
+                if ($remainingNeeded > 0) {
+                    $allSkillPool = $pickedSubcategories
+                        ->flatMap(fn ($sub) => $sub->skills->pluck('id'))
+                        ->diff($skillIds)
+                        ->shuffle();
 
-            $primaryCategoryName = $pickedCategories->first()->name;
+                    $skillIds = $skillIds->merge($allSkillPool->take($remainingNeeded));
+                }
 
-            $defaultBioPool = [
-                'Berpengalaman membantu klien memahami masalah utama, menyusun opsi solusi, dan menentukan langkah berikutnya secara lebih jelas dan terarah.',
-                'Membantu klien menyelesaikan tantangan profesional maupun personal melalui pendekatan konsultasi yang praktis, terstruktur, dan mudah diterapkan.',
-            ];
+                $expert->skills()->attach($skillIds->unique()->toArray());
 
-            $profession = $professionPool[$primaryCategoryName]
-                ?? "{$primaryCategoryName} Specialist";
+                // ── Step 4: Update expert stats and profile ──
+                $totalAppointments = rand(5, 200);
+                $totalReviews = (int) round($totalAppointments * (rand(30, 80) / 100));
 
-            $bioParagraphs = collect($bioPool[$primaryCategoryName] ?? $defaultBioPool)->random();
+                $primaryCategoryName = $pickedCategories->first()->name;
 
-            $expert->update([
-                'profession' => $profession,
-                'bio' => implode("\n\n", $bioParagraphs),
-                'rating' => rand(35, 50) / 10,
-                'total_reviews' => $totalReviews,
-                'total_appointments' => $totalAppointments,
-                'languages' => $languagePools[array_rand($languagePools)],
-                'certifications' => collect($certificationPools)
-                    ->random(rand(1, 4))
-                    ->values()
-                    ->toArray(),
-            ]);
+                $defaultBioPool = [
+                    'Berpengalaman membantu klien memahami masalah utama, menyusun opsi solusi, dan menentukan langkah berikutnya secara lebih jelas dan terarah.',
+                    'Membantu klien menyelesaikan tantangan profesional maupun personal melalui pendekatan konsultasi yang praktis, terstruktur, dan mudah diterapkan.',
+                ];
 
-            // ── Step 5: Create availability schedule (weekday working hours) ──
-            // Each expert available on 4-6 random days, with realistic working hours
-            $availableDays = collect(range(0, 6))->shuffle()->take(rand(4, 6));
-            $scheduleVariants = [
-                ['start' => '09:00', 'end' => '17:00'],
-                ['start' => '08:00', 'end' => '16:00'],
-                ['start' => '10:00', 'end' => '18:00'],
-                ['start' => '09:00', 'end' => '15:00'],
-                ['start' => '13:00', 'end' => '21:00'],
-            ];
-            $schedule = $scheduleVariants[array_rand($scheduleVariants)];
+                $profession = $professionPool[$primaryCategoryName]
+                    ?? "{$primaryCategoryName} Specialist";
 
-            foreach ($availableDays as $day) {
-                ExpertAvailability::create([
-                    'expert_id' => $expert->id,
-                    'day_of_week' => $day,
-                    'start_time' => $schedule['start'],
-                    'end_time' => $schedule['end'],
-                    'is_available' => true,
+                $bioParagraphs = collect($bioPool[$primaryCategoryName] ?? $defaultBioPool)->random();
+
+                $expert->update([
+                    'profession' => $profession,
+                    'bio' => implode("\n\n", $bioParagraphs),
+                    'rating' => rand(35, 50) / 10,
+                    'total_reviews' => $totalReviews,
+                    'total_appointments' => $totalAppointments,
+                    'languages' => $languagePools[array_rand($languagePools)],
+                    'certifications' => collect($certificationPools)
+                        ->random(rand(1, 4))
+                        ->values()
+                        ->toArray(),
                 ]);
-            }
 
-            // ── Step 6: Create consultation packages ──
-            foreach ($packageTemplates as $template) {
-                ConsultationPackage::create(array_merge($template, [
-                    'expert_id' => $expert->id,
-                ]));
+                // ── Step 5: Create availability schedule (weekday working hours) ──
+                // Each expert available on 4-6 random days, with realistic working hours
+                $availableDays = collect(range(0, 6))->shuffle()->take(rand(4, 6));
+                $scheduleVariants = [
+                    ['start' => '09:00', 'end' => '17:00'],
+                    ['start' => '08:00', 'end' => '16:00'],
+                    ['start' => '10:00', 'end' => '18:00'],
+                    ['start' => '09:00', 'end' => '15:00'],
+                    ['start' => '13:00', 'end' => '21:00'],
+                ];
+                $schedule = $scheduleVariants[array_rand($scheduleVariants)];
+
+                foreach ($availableDays as $day) {
+                    ExpertAvailability::create([
+                        'expert_id' => $expert->id,
+                        'day_of_week' => $day,
+                        'start_time' => $schedule['start'],
+                        'end_time' => $schedule['end'],
+                        'is_available' => true,
+                    ]);
+                }
+
+                // ── Step 6: Create consultation packages ──
+                foreach ($packageTemplates as $template) {
+                    ConsultationPackage::create(array_merge($template, [
+                        'expert_id' => $expert->id,
+                    ]));
+                }
             }
-        }
+        });
 
         $this->command->info('Successfully seeded 200 experts with availability, packages, and enriched profiles!');
     }

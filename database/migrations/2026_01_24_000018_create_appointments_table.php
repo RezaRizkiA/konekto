@@ -55,9 +55,6 @@ return new class extends Migration
                 'expired',
             ])->default('pending_payment');
 
-            $table->enum('expert_approve_status', ['pending', 'approved', 'rejected'])
-                ->default('pending');
-
             $table->timestamp('expert_responded_at')->nullable();
             $table->text('expert_rejection_reason')->nullable();
 

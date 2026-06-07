@@ -19,7 +19,6 @@ return new class extends Migration
             $table->string('subtitle', 255)->comment('Untuk masalah ringan / pertanyaan spesifik')->nullable();
             $table->text('description')->nullable();
             $table->string('difficulty_level', 50)->default('basic');
-            $table->integer('duration_minutes');
             $table->decimal('price', 12, 2);
             $table->json('features')->nullable();
             $table->boolean('is_popular')->default(false);

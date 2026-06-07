@@ -43,7 +43,7 @@ return new class extends Migration
             $table->dropSoftDeletes();
             $table->dropColumn([
                 'username', 'phone', 'avatar', 'gender', 'address',
-                'calendar_connected', 'timezone', 'status', 'suspended_at',
+                'calendar_connected', 'timezone', 'status', 'inactive_at', 'suspended_at',
                 'suspension_reason', 'banned_at', 'banned_reason', 'last_login_at',
             ]);
         });
