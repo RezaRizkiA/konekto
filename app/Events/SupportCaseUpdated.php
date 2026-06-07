@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Events;
+
+use App\Models\AppointmentSupportCase;
+use App\Support\AppointmentWorkflowPayload;
+use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Broadcasting\PrivateChannel;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Foundation\Events\Dispatchable;
+use Illuminate\Queue\SerializesModels;
+
+final class SupportCaseUpdated implements ShouldBroadcast
+{
+    use Dispatchable, InteractsWithSockets, SerializesModels;
+
+    public function __construct(
+        public readonly AppointmentSupportCase $supportCase,
+        public readonly string $reason = 'updated',
+    ) {}
+
+    public function broadcastOn(): array
+    {
+        $this->supportCase->loadMissing('appointment.expert');
+        $appointment = $this->supportCase->appointment;
+
+        $channels = [
+            new PrivateChannel("appointments.{$appointment->id}"),
+            new PrivateChannel("user.{$appointment->user_id}"),
+        ];
+
+        if ($appointment->expert?->user_id !== null) {
+            $channels[] = new PrivateChannel("user.{$appointment->expert->user_id}");
+        }
+
+        return $channels;
+    }
+
+    public function broadcastAs(): string
+    {
+        return 'support-case.updated';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function broadcastWith(): array
+    {
+        return [
+            'reason' => $this->reason,
+            'supportCase' => AppointmentWorkflowPayload::supportCase($this->supportCase),
+        ];
+    }
+}
