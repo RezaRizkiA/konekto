@@ -1,0 +1,196 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\Category;
+use App\Models\Expert;
+use App\Models\Skill;
+use App\Models\SubCategory;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
+use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+class ExpertRegistrationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Setup test dependencies before each test
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->seed(RolePermissionSeeder::class);
+        Config::set('scout.driver', 'null');
+    }
+
+    #[Test]
+    public function expert_can_register_step1(): void
+    {
+        $response = $this->post('/auth/register/expert', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'SecurePass123!',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('users', [
+            'email' => 'john@example.com',
+            'name' => 'John Doe',
+        ]);
+
+        // Verify expert role assigned
+        $user = User::where('email', 'john@example.com')->first();
+        $this->assertTrue($user->hasRole('expert'));
+    }
+
+    #[Test]
+    public function expert_cannot_register_with_invalid_email(): void
+    {
+        $response = $this->post('/auth/register/expert', [
+            'name' => 'John Doe',
+            'email' => 'invalid-email',
+            'password' => 'SecurePass123!',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('email');
+    }
+
+    #[Test]
+    public function expert_cannot_register_with_existing_email(): void
+    {
+        User::factory()->create(['email' => 'existing@example.com']);
+
+        $response = $this->post('/auth/register/expert', [
+            'name' => 'John Doe',
+            'email' => 'existing@example.com',
+            'password' => 'SecurePass123!',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('email');
+    }
+
+    #[Test]
+    public function honeypot_field_rejects_bots(): void
+    {
+        $response = $this->post('/auth/register/expert', [
+            'name' => 'Bot User',
+            'email' => 'bot@example.com',
+            'password' => 'SecurePass123!',
+            'website' => 'http://spam-site.com', // Honeypot filled!
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors();
+        $response->assertSessionHas('errors');
+    }
+
+    #[Test]
+    public function expert_can_submit_onboarding_step2(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create([
+            'email_verified_at' => now(), // Already verified
+        ]);
+
+        $user->assignRole('expert');
+
+        // Create expert profile (pending)
+        $expert = Expert::factory()->create([
+            'user_id' => $user->id,
+            'status' => 'pending',
+        ]);
+
+        // Create skills
+        $category = Category::factory()->create();
+        $subCategory = SubCategory::factory()->create(['category_id' => $category->id]);
+        $skills = Skill::factory()->count(3)->create(['sub_category_id' => $subCategory->id]);
+
+        $response = $this->actingAs($user)->post('register/expert/onboarding', [
+            'profession' => 'Senior Developer at Google',
+            'linkedin_url' => 'https://linkedin.com/in/johndoe',
+            'bio' => 'I am an experienced developer with 10 years of experience building scalable applications and leading teams.',
+            'years_of_experience' => 10,
+            'skill_ids' => $skills->pluck('id')->toArray(),
+            'terms' => true,
+        ]);
+
+        $response->assertRedirect();
+    }
+
+    #[Test]
+    public function expert_cannot_submit_with_invalid_skill_ids(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->assignRole('expert');
+        Expert::factory()->pending()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->post(route('register.expert.onboarding'), [
+            'profession' => 'Senior Developer',
+            'linkedin_url' => 'https://linkedin.com/in/johndoe',
+            'bio' => 'Experienced developer with 10 years of experience...',
+            'years_of_experience' => 10,
+            'skill_ids' => [999999], // Invalid ID
+            'terms' => true,
+        ]);
+
+        // ✅ FIX: Use Inertia/Web assertions
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('skill_ids.0');
+    }
+
+    #[Test]
+    public function expert_cannot_submit_without_accepting_terms(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->assignRole('expert');
+        Expert::factory()->create(['user_id' => $user->id, 'status' => 'pending']);
+
+        $skills = Skill::factory()->count(3)->create();
+
+        $response = $this->actingAs($user)->post('register/expert/onboarding', [
+            'profession' => 'Senior Developer',
+            'linkedin_url' => 'https://linkedin.com/in/johndoe',
+            'bio' => 'Experienced developer...',
+            'years_of_experience' => 10,
+            'skill_ids' => $skills->pluck('id')->toArray(),
+            'terms' => false, // Not accepted!
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('terms');
+    }
+
+    #[Test]
+    public function expert_cannot_submit_with_invalid_linkedin_url(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->assignRole('expert');
+        Expert::factory()->create(['user_id' => $user->id, 'status' => 'pending']);
+
+        $skills = Skill::factory()->count(3)->create();
+
+        $response = $this->actingAs($user)->post('register/expert/onboarding', [
+            'profession' => 'Senior Developer',
+            'linkedin_url' => 'https://facebook.com/johndoe', // Not LinkedIn!
+            'bio' => 'Experienced developer...',
+            'years_of_experience' => 10,
+            'skill_ids' => $skills->pluck('id')->toArray(),
+            'terms' => true,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('linkedin_url');
+    }
+}

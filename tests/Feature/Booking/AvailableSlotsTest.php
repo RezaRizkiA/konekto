@@ -1,0 +1,436 @@
+<?php
+
+namespace Tests\Feature\Booking;
+
+use App\Actions\Bookings\CreateBookingAction;
+use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentType;
+use App\Models\Appointment;
+use App\Models\ConsultationPackage;
+use App\Models\Expert;
+use App\Models\ExpertAvailability;
+use App\Models\PlatformFee;
+use App\Models\Transaction;
+use App\Models\User;
+use Carbon\Carbon;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
+use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+class AvailableSlotsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->seed(RolePermissionSeeder::class);
+        Config::set('scout.driver', 'null');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
+    #[Test]
+    public function booked_slots_are_returned_as_sold_out_instead_of_hidden(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 09:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create([
+            'slug' => 'product-strategy',
+        ]);
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '10:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'standard',
+            'name' => 'Standard Consultation',
+            'difficulty_level' => 'standard',
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        Appointment::query()->create([
+            'user_id' => User::factory()->create()->id,
+            'expert_id' => $expert->id,
+            'consultation_package_id' => $package->id,
+            'type' => AppointmentType::Consultation,
+            'title' => 'Existing booking',
+            'appointment_date' => '2026-06-01',
+            'start_time' => '10:00',
+            'end_time' => '11:00',
+            'duration_minutes' => 60,
+            'status' => AppointmentStatus::PendingPayment,
+            'payment_expires_at' => now()->addMinutes(15),
+            'price' => 500000,
+            'currency' => 'IDR',
+        ]);
+
+        $response = $this->getJson(route('experts.available-slots', [
+            'expert' => $expert,
+            'consultation_package_id' => $package->id,
+            'days' => 7,
+        ]));
+
+        $response->assertOk();
+
+        $slots = collect($response->json('slots'));
+
+        $this->assertTrue($slots->contains(fn (array $slot): bool => (
+            $slot['dateIso'] === '2026-06-01' &&
+            $slot['startTime'] === '10:00' &&
+            $slot['isAvailable'] === false &&
+            $slot['isSoldOut'] === true
+        )));
+
+        $this->assertTrue($slots->contains(fn (array $slot): bool => (
+            $slot['dateIso'] === '2026-06-01' &&
+            $slot['startTime'] === '11:00' &&
+            $slot['isAvailable'] === true &&
+            $slot['isSoldOut'] === false
+        )));
+    }
+
+    #[Test]
+    public function slot_start_times_use_expert_default_session_duration_for_all_packages(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create([
+            'slug' => 'growth-strategy',
+        ]);
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        $standardPackage = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'standard',
+            'name' => 'Standard Consultation',
+            'difficulty_level' => 'standard',
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        $advancedPackage = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'advanced',
+            'name' => 'Advanced Consultation',
+            'difficulty_level' => 'advanced',
+            'price' => 1000000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        $standardSlots = collect($this->getJson(route('experts.available-slots', [
+            'expert' => $expert,
+            'consultation_package_id' => $standardPackage->id,
+            'days' => 7,
+        ]))->json('slots'))
+            ->where('dateIso', '2026-06-01')
+            ->pluck('startTime')
+            ->all();
+
+        $advancedSlots = collect($this->getJson(route('experts.available-slots', [
+            'expert' => $expert,
+            'consultation_package_id' => $advancedPackage->id,
+            'days' => 7,
+        ]))->json('slots'))
+            ->where('dateIso', '2026-06-01')
+            ->pluck('startTime')
+            ->all();
+
+        $expectedSlots = ['08:00', '09:00', '10:00', '11:00'];
+
+        $this->assertSame($expectedSlots, $standardSlots);
+        $this->assertSame($expectedSlots, $advancedSlots);
+    }
+
+    #[Test]
+    public function booking_duration_is_stored_from_expert_default_session_duration(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create([
+            'slug' => 'career-coach',
+            'default_session_duration_minutes' => 60,
+        ]);
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'advanced',
+            'name' => 'Advanced Consultation',
+            'difficulty_level' => 'advanced',
+            'price' => 1000000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        $appointment = app(CreateBookingAction::class)->handle(
+            user: User::factory()->create(),
+            expert: $expert,
+            data: [
+                'consultation_package_id' => $package->id,
+                'date' => '2026-06-01',
+                'start_time' => '08:00',
+                'description' => 'Career strategy consultation.',
+            ],
+        );
+
+        $this->assertSame(60, $appointment->duration_minutes);
+        $this->assertSame('08:00', Carbon::parse($appointment->start_time)->format('H:i'));
+        $this->assertSame('09:00', Carbon::parse($appointment->end_time)->format('H:i'));
+    }
+
+    #[Test]
+    public function store_creates_pending_transaction_and_redirects_to_checkout(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+
+        PlatformFee::query()->create([
+            'fee_type' => 'fixed',
+            'fee_value' => 25000,
+            'applies_to' => 'all',
+            'is_active' => true,
+            'effective_from' => now()->subDay(),
+        ]);
+
+        $expert = Expert::factory()->approved()->create([
+            'slug' => 'leadership-coach',
+        ]);
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'standard',
+            'name' => 'Standard Consultation',
+            'difficulty_level' => 'standard',
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('experts.bookings.store', $expert), [
+                'consultation_package_id' => $package->id,
+                'date' => '2026-06-01',
+                'start_time' => '08:00',
+                'description' => 'Need a leadership strategy session.',
+            ]);
+
+        $appointment = Appointment::query()->where('user_id', $user->id)->firstOrFail();
+
+        $response->assertRedirect(route('bookings.checkout', $appointment, absolute: false));
+
+        $transaction = Transaction::query()->where('appointment_id', $appointment->id)->firstOrFail();
+
+        $this->assertSame('pending', $transaction->payment_status->value);
+        $this->assertSame(529440.0, (float) $transaction->amount);
+        $this->assertSame(25000.0, (float) $transaction->platform_fee_amount);
+        $this->assertSame(4440.0, (float) $transaction->payment_gateway_fee);
+        $this->assertSame(500000.0, (float) $transaction->expert_earning);
+        $this->assertSame(4000.0, (float) $transaction->metadata['payment_gateway_fee_base']);
+        $this->assertSame(440.0, (float) $transaction->metadata['payment_gateway_fee_vat']);
+        $this->assertSame(11.0, (float) $transaction->metadata['payment_gateway_fee_vat_rate']);
+        $this->assertNotNull($appointment->payment_expires_at);
+        $this->assertNotNull($transaction->expires_at);
+    }
+
+    #[Test]
+    public function percentage_platform_fee_is_stored_on_transaction(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+
+        PlatformFee::query()->create([
+            'fee_type' => 'percentage',
+            'fee_value' => 5,
+            'applies_to' => 'all',
+            'is_active' => true,
+            'effective_from' => now()->subDay(),
+        ]);
+
+        $expert = Expert::factory()->approved()->create();
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'standard',
+            'name' => 'Standard Consultation',
+            'difficulty_level' => 'standard',
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        $appointment = app(CreateBookingAction::class)->handle(
+            user: User::factory()->create(),
+            expert: $expert,
+            data: [
+                'consultation_package_id' => $package->id,
+                'date' => '2026-06-01',
+                'start_time' => '08:00',
+            ],
+        );
+
+        $transaction = Transaction::query()->where('appointment_id', $appointment->id)->firstOrFail();
+
+        $this->assertSame(5.0, (float) $transaction->platform_fee_percentage);
+        $this->assertSame(25000.0, (float) $transaction->platform_fee_amount);
+        $this->assertSame(529440.0, (float) $transaction->amount);
+    }
+
+    #[Test]
+    public function expired_pending_payment_slots_are_available_again(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 09:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create([
+            'slug' => 'finance-coach',
+        ]);
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '10:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'standard',
+            'name' => 'Standard Consultation',
+            'difficulty_level' => 'standard',
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        Appointment::query()->create([
+            'user_id' => User::factory()->create()->id,
+            'expert_id' => $expert->id,
+            'consultation_package_id' => $package->id,
+            'type' => AppointmentType::Consultation,
+            'title' => 'Expired booking',
+            'appointment_date' => '2026-06-01',
+            'start_time' => '10:00',
+            'end_time' => '11:00',
+            'duration_minutes' => 60,
+            'status' => AppointmentStatus::PendingPayment,
+            'payment_expires_at' => now()->subMinute(),
+            'price' => 500000,
+            'currency' => 'IDR',
+        ]);
+
+        $response = $this->getJson(route('experts.available-slots', [
+            'expert' => $expert,
+            'consultation_package_id' => $package->id,
+            'days' => 7,
+        ]));
+
+        $response->assertOk();
+
+        $slots = collect($response->json('slots'));
+
+        $this->assertTrue($slots->contains(fn (array $slot): bool => (
+            $slot['dateIso'] === '2026-06-01' &&
+            $slot['startTime'] === '10:00' &&
+            $slot['isAvailable'] === true &&
+            $slot['isSoldOut'] === false
+        )));
+    }
+
+    #[Test]
+    public function direct_booking_for_unapproved_expert_is_rejected(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->pending()->create([
+            'slug' => 'pending-coach',
+        ]);
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'standard',
+            'name' => 'Standard Consultation',
+            'difficulty_level' => 'standard',
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('experts.bookings.store', $expert), [
+                'consultation_package_id' => $package->id,
+                'date' => '2026-06-01',
+                'start_time' => '08:00',
+            ]);
+
+        $response->assertNotFound();
+        $this->assertDatabaseMissing('appointments', [
+            'expert_id' => $expert->id,
+            'user_id' => $user->id,
+        ]);
+    }
+}
