@@ -2,6 +2,9 @@
 
 namespace App\Actions\Auth;
 
+use App\Enums\ClientStatus;
+use App\Enums\EmployeeStatus;
+use App\Enums\UserStatus;
 use App\Models\Client;
 use App\Models\ClientBalance;
 use App\Models\Employee;
@@ -29,7 +32,7 @@ class RegisterClient
                 'phone' => null,
                 'password' => Hash::make($data['password']),
                 'timezone' => 'Asia/Jakarta',
-                'status' => 'active',
+                'status' => UserStatus::Active,
             ]);
 
             // Assign client_owner role
@@ -39,11 +42,11 @@ class RegisterClient
             $client = Client::create([
                 'user_id' => $user->id,
                 'name' => $data['company_name'],
-                'slug' => Str::slug($data['company_name']) . '-' . Str::random(6),
+                'slug' => Str::slug($data['company_name']).'-'.Str::random(6),
                 'type' => $data['company_type'],
                 'website' => $data['company_website'] ?? null,
                 'about' => $data['company_about'] ?? null,
-                'status' => 'active',
+                'status' => ClientStatus::Active,
                 'require_internal_approval' => false,
                 'activated_at' => now(),
             ]);
@@ -63,7 +66,7 @@ class RegisterClient
                 'client_id' => $client->id,
                 'position' => 'Owner',
                 'is_owner' => true,
-                'status' => 'active',
+                'status' => EmployeeStatus::Active,
                 'can_manage_company' => true,
                 'can_make_appointment' => true,
                 'can_invite_employees' => true,
@@ -73,7 +76,7 @@ class RegisterClient
             ]);
 
             // Attach skills (optional)
-            if (!empty($data['skill_ids'])) {
+            if (! empty($data['skill_ids'])) {
                 $client->skills()->attach($data['skill_ids']);
             }
 
@@ -96,7 +99,7 @@ class RegisterClient
         $counter = 1;
 
         while (User::where('username', $username)->exists()) {
-            $username = $base . $counter;
+            $username = $base.$counter;
             $counter++;
         }
 

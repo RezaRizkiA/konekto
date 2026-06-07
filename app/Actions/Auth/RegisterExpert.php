@@ -2,6 +2,9 @@
 
 namespace App\Actions\Auth;
 
+use App\Enums\AvailabilityStatus;
+use App\Enums\ExpertStatus;
+use App\Enums\UserStatus;
 use App\Models\Expert;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -22,7 +25,7 @@ class RegisterExpert
     public function execute(array $data, ?User $user = null): User
     {
         return DB::transaction(function () use ($data, $user) {
-            if (!$user) {
+            if (! $user) {
                 $user = User::create([
                     'name' => $data['name'],
                     'username' => $this->generateUsername($data['email']),
@@ -30,7 +33,7 @@ class RegisterExpert
                     'phone' => $data['phone'] ?? null,
                     'password' => Hash::make($data['password']),
                     'timezone' => 'Asia/Jakarta',
-                    'status' => 'active',
+                    'status' => UserStatus::Active,
                     'onboarding_completed' => false,
                 ]);
 
@@ -39,20 +42,20 @@ class RegisterExpert
                 // Create expert profile dengan data step 1 (atau null untuk step 2)
                 Expert::create([
                     'user_id' => $user->id,
-                    'slug' => Str::slug($data['name']) . '-' . Str::random(6),
+                    'slug' => Str::slug($data['name']).'-'.Str::random(6),
 
-                    'current_position' => $data['current_position'] ?? null,
+                    'profession' => $data['profession'] ?? null,
                     'linkedin_url' => $data['linkedin_url'] ?? null,
                     'portfolio_url' => $data['portfolio_url'] ?? null,
                     'bio' => $data['bio'] ?? null,
                     'years_of_experience' => $data['years_of_experience'] ?? null,
                     'cv_file' => null,
 
-                    'availability_status' => 'offline',
+                    'availability_status' => AvailabilityStatus::Offline,
                     'rating' => 0,
                     'total_appointments' => 0,
                     'total_reviews' => 0,
-                    'status' => 'pending',
+                    'status' => ExpertStatus::Pending,
                     'is_verified' => false,
                 ]);
 
@@ -79,7 +82,7 @@ class RegisterExpert
                 }
 
                 $expert->update([
-                    'current_position' => $data['current_position'] ?? $expert->current_position,
+                    'profession' => $data['profession'] ?? $expert->profession,
                     'linkedin_url' => $data['linkedin_url'] ?? $expert->linkedin_url,
                     'portfolio_url' => $data['portfolio_url'] ?? $expert->portfolio_url,
                     'bio' => $data['bio'] ?? $expert->bio,
@@ -101,14 +104,12 @@ class RegisterExpert
     /**
      * Store CV file to local storage.
      *
-     * @param  \Illuminate\Http\UploadedFile  $file
-     * @param  int  $userId
-     * @return string  Path to stored file
+     * @return string Path to stored file
      */
     private function storeCvFile(UploadedFile $file, int $userId): string
     {
         // Generate unique filename
-        $filename = 'cv_' . $userId . '_' . time() . '_' . Str::random(10) . '.pdf';
+        $filename = 'cv_'.$userId.'_'.time().'_'.Str::random(10).'.pdf';
 
         // Store in public disk (storage/app/public/experts/cv)
         $path = $file->storeAs(
@@ -133,7 +134,7 @@ class RegisterExpert
         $counter = 1;
 
         while (User::where('username', $username)->exists()) {
-            $username = $base . $counter;
+            $username = $base.$counter;
             $counter++;
         }
 
