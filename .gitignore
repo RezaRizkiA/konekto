@@ -33,3 +33,6 @@ Thumbs.db
 # SQLite database
 /database/*.sqlite
 /rules.md
+/data.ms
+.agents
+.codex
