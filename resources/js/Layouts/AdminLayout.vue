@@ -7,6 +7,7 @@ import DropdownLink from "@/Components/DropdownLink.vue";
 
 const page = usePage();
 const sidebarOpen = ref(false);
+const authUser = computed(() => page.props.auth.user);
 
 const navigation = computed(() => [
     {
@@ -208,7 +209,7 @@ const navigation = computed(() => [
                                         class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-sm font-medium text-gray-600"
                                     >
                                         {{
-                                            page.props.auth.user.name
+                                            authUser?.name
                                                 .charAt(0)
                                                 .toUpperCase()
                                         }}
@@ -219,7 +220,7 @@ const navigation = computed(() => [
                                         <span
                                             class="ml-4 text-sm font-semibold text-gray-900"
                                         >
-                                            {{ page.props.auth.user.name }}
+                                            {{ authUser?.name }}
                                         </span>
                                         <svg
                                             class="ml-2 h-5 w-5 text-gray-400"
