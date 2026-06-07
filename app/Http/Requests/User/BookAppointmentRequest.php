@@ -3,8 +3,10 @@
 namespace App\Http\Requests\User;
 
 use App\Models\Appointment;
+use App\Models\ConsultationPackage;
 use App\Models\Expert;
 use Carbon\Carbon;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -21,13 +23,14 @@ class BookAppointmentRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
             'expert_slug' => ['required', 'string', 'exists:experts,slug'],
-            'date' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:' . now()->addDays(14)->format('Y-m-d')],
+            'package_key' => ['required', 'string', 'in:basic,standard,premium'],
+            'date' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.now()->addDays(14)->format('Y-m-d')],
             'start_time' => ['required', 'date_format:H:i'],
             'description' => ['required', 'string', 'min:20', 'max:1000'],
         ];
@@ -53,14 +56,28 @@ class BookAppointmentRequest extends FormRequest
     private function validateSlotAvailability(Validator $validator): void
     {
         $expert = Expert::where('slug', $this->expert_slug)->first();
-        
-        if (!$expert) {
+
+        if (! $expert) {
             return;
         }
 
+        // Look up the consultation package from the database
+        $package = ConsultationPackage::where('expert_id', $expert->id)
+            ->where('key', $this->package_key)
+            ->where('is_active', true)
+            ->first();
+
+        if ($package === null) {
+            $validator->errors()->add('package_key', 'Paket konsultasi tidak valid.');
+
+            return;
+        }
+
+        $durationMinutes = (int) ($expert->default_session_duration_minutes ?? 60);
+
         $date = Carbon::parse($this->date);
         $startTime = $this->start_time;
-        $endTime = Carbon::parse($startTime)->addHour()->format('H:i');
+        $endTime = Carbon::parse($startTime)->addMinutes($durationMinutes)->format('H:i');
 
         // Check if expert has availability for this day
         $dayAvailability = $expert->availability()
@@ -68,8 +85,9 @@ class BookAppointmentRequest extends FormRequest
             ->where('is_available', true)
             ->first();
 
-        if (!$dayAvailability) {
+        if (! $dayAvailability) {
             $validator->errors()->add('date', 'Expert tidak tersedia pada hari ini.');
+
             return;
         }
 
@@ -79,6 +97,7 @@ class BookAppointmentRequest extends FormRequest
 
         if ($startTime < $availStart || $endTime > $availEnd) {
             $validator->errors()->add('start_time', 'Waktu yang dipilih di luar jam kerja expert.');
+
             return;
         }
 
@@ -89,8 +108,8 @@ class BookAppointmentRequest extends FormRequest
             ->where(function ($query) use ($startTime, $endTime) {
                 $query->where(function ($q) use ($startTime, $endTime) {
                     // Overlapping check
-                    $q->whereRaw("start_time::time < ?::time", [$endTime])
-                      ->whereRaw("end_time::time > ?::time", [$startTime]);
+                    $q->whereRaw('start_time::time < ?::time', [$endTime])
+                        ->whereRaw('end_time::time > ?::time', [$startTime]);
                 });
             })
             ->exists();
