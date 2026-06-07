@@ -5,7 +5,7 @@ import { Link, usePage } from "@inertiajs/vue3";
 const page = usePage();
 
 const needsVerification = computed(
-    () => !page.props.auth.user.email_verified_at,
+    () => page.props.auth.user !== null && !page.props.auth.user.email_verified_at,
 );
 </script>
 
