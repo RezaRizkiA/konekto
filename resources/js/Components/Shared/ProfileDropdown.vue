@@ -1,15 +1,13 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { onClickOutside } from '@vueuse/core';
-import { ref } from 'vue';
-import { Settings, LogOut, LayoutDashboard, ChevronDown } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
+import { Settings, LogOut, LayoutDashboard, ChevronDown, CalendarCheck, ShieldCheck, Users } from 'lucide-vue-next';
+import type { Component } from 'vue';
+import type { User } from '@/types';
 
 interface Props {
-  user: {
-    id: number;
-    name: string;
-    email: string;
-    avatar?: string | null;
-  };
+  user: User;
   isOpen: boolean;
 }
 
@@ -18,7 +16,6 @@ const emit = defineEmits<{
   toggle: [];
   close: [];
   logout: [];
-  dashboard: [];
 }>();
 
 const dropdownRef = ref<HTMLElement | null>(null);
@@ -26,22 +23,61 @@ const dropdownRef = ref<HTMLElement | null>(null);
 onClickOutside(dropdownRef, () => {
   if (props.isOpen) emit('close');
 });
+
+interface MenuItem {
+  label: string;
+  href: string;
+  icon: Component;
+}
+
+const hasRole = (role: string): boolean => props.user.roles.includes(role);
+
+const menuItems = computed<MenuItem[]>(() => {
+  if (hasRole('admin')) {
+    return [
+      { label: 'Admin Dashboard', href: route('admin.dashboard'), icon: LayoutDashboard },
+      { label: 'Expert Verification', href: route('admin.experts.index'), icon: ShieldCheck },
+      { label: 'Users', href: route('admin.users.index'), icon: Users },
+      { label: 'Settings', href: route('admin.settings.index'), icon: Settings },
+    ];
+  }
+
+  if (hasRole('expert')) {
+    return [
+      { label: 'Expert Dashboard', href: route('expert.dashboard'), icon: LayoutDashboard },
+      { label: 'Availability', href: route('expert.availability.index'), icon: CalendarCheck },
+      { label: 'Profile Settings', href: route('expert.profile.edit'), icon: Settings },
+    ];
+  }
+
+  if (hasRole('user')) {
+    return [
+      { label: 'Dashboard', href: route('user.dashboard'), icon: LayoutDashboard },
+      { label: 'Profile Settings', href: route('profile.edit'), icon: Settings },
+    ];
+  }
+
+  return [
+    { label: 'Dashboard', href: route('user.dashboard'), icon: LayoutDashboard },
+    { label: 'Profile Settings', href: route('profile.edit'), icon: Settings },
+  ];
+});
 </script>
 
 <template>
   <div class="relative" ref="dropdownRef">
     <button
+      type="button"
       @click="emit('toggle')"
-      class="flex items-center gap-2 p-1.5 pr-3 rounded-full hover:bg-bg-secondary transition-colors border border-transparent focus:border-border-bg"
-    >
-      <div class="h-8 w-8 rounded-full overflow-hidden border border-border-bg bg-bg-tertiary">
+      class="flex items-center gap-2 rounded-full border border-transparent p-1.5 pr-3 text-on-surface transition-colors hover:bg-surface-container focus:border-outline-variant focus:outline-none">
+      <div class="h-8 w-8 overflow-hidden rounded-full border border-outline-variant bg-surface-container">
         <img v-if="user.avatar" :src="user.avatar" :alt="user.name" class="h-full w-full object-cover" />
-        <div v-else class="h-full w-full bg-brand-blue flex items-center justify-center text-sm font-semibold text-white">
+        <div v-else class="flex h-full w-full items-center justify-center bg-primary text-sm font-bold text-on-primary">
           {{ user.name.charAt(0).toUpperCase() }}
         </div>
       </div>
-      <span class="text-sm font-medium text-text-primary hidden sm:block">{{ user.name }}</span>
-      <ChevronDown class="w-4 h-4 text-text-secondary ml-1" />
+      <span class="hidden text-sm font-semibold text-on-surface sm:block">{{ user.name }}</span>
+      <ChevronDown class="ml-1 h-4 w-4 text-on-surface-variant" />
     </button>
 
     <Transition
@@ -54,35 +90,29 @@ onClickOutside(dropdownRef, () => {
     >
       <div
         v-if="isOpen"
-        class="absolute right-0 mt-2 w-56 bg-bg-primary border border-border-bg shadow-modern-lg rounded-xl z-50 flex flex-col py-2"
-      >
-        <div class="px-4 py-2 border-b border-border-bg mb-1 flex flex-col">
-          <span class="text-sm font-semibold text-text-primary">{{ user.name }}</span>
-          <span class="text-xs text-text-secondary truncate">{{ user.email }}</span>
+        class="absolute right-0 z-50 mt-2 flex w-60 flex-col overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest py-2 shadow-modern-lg">
+        <div class="mb-1 flex flex-col border-b border-outline-variant px-4 py-3">
+          <span class="truncate text-sm font-black text-on-surface">{{ user.name }}</span>
+          <span class="truncate text-xs font-medium text-on-surface-variant">{{ user.email }}</span>
         </div>
-        
-        <button
-          @click="emit('dashboard'); emit('close')"
-          class="px-4 py-2 text-left text-sm font-medium text-text-primary hover:bg-bg-secondary flex items-center gap-3 transition-colors"
-        >
-          <LayoutDashboard class="w-4 h-4 text-text-secondary" />
-          Dashboard
-        </button>
-        <button
+
+        <Link
+          v-for="item in menuItems"
+          :key="item.label"
+          :href="item.href"
           @click="emit('close')"
-          class="px-4 py-2 text-left text-sm font-medium text-text-primary hover:bg-bg-secondary flex items-center gap-3 transition-colors"
-        >
-          <Settings class="w-4 h-4 text-text-secondary" />
-          Settings
-        </button>
-        
-        <div class="h-px bg-border-bg my-1"></div>
-        
+          class="flex items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container hover:text-primary">
+          <component :is="item.icon" class="h-4 w-4 text-on-surface-variant" />
+          {{ item.label }}
+        </Link>
+
+        <div class="my-1 h-px bg-outline-variant"></div>
+
         <button
+          type="button"
           @click="emit('logout'); emit('close')"
-          class="px-4 py-2 text-left text-sm font-medium text-red-500 hover:bg-bg-secondary hover:text-red-600 flex items-center gap-3 transition-colors"
-        >
-          <LogOut class="w-4 h-4" />
+          class="flex items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold text-error transition-colors hover:bg-error-container hover:text-on-error-container">
+          <LogOut class="h-4 w-4" />
           Logout
         </button>
       </div>

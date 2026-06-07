@@ -1,10 +1,28 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { onClickOutside } from '@vueuse/core';
-import { Bell } from 'lucide-vue-next';
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { router, usePage } from "@inertiajs/vue3";
+import { onClickOutside } from "@vueuse/core";
+import axios from "axios";
+import { Bell } from "lucide-vue-next";
+import type { PageProps } from "@/types";
 
 interface Props {
   isOpen: boolean;
+}
+
+interface RealtimeNotification {
+  id: number;
+  type: string;
+  title: string;
+  message: string;
+  actionUrl: string | null;
+  actionText: string | null;
+  data: Record<string, unknown> | null;
+  icon: string | null;
+  priority: string;
+  isRead: boolean;
+  createdAt: string | null;
+  createdAtLabel: string | null;
 }
 
 const props = defineProps<Props>();
@@ -13,62 +31,157 @@ const emit = defineEmits<{
   close: [];
 }>();
 
+const page = usePage<PageProps>();
 const dropdownRef = ref<HTMLElement | null>(null);
+const notifications = ref<RealtimeNotification[]>([]);
+const unreadCount = ref<number>(0);
+const isLoading = ref<boolean>(false);
+
+const userId = computed<number | null>(() => page.props.auth.user?.id ?? null);
+const hasUnread = computed<boolean>(() => unreadCount.value > 0);
 
 onClickOutside(dropdownRef, () => {
-  if (props.isOpen) emit('close');
+  if (props.isOpen) {
+    emit("close");
+  }
 });
 
-const MOCK_NOTIFICATIONS = [
-  { id: 1, title: 'Session Confirmed', message: 'Your session with David Lin is confirmed for tomorrow at 10:00 AM.', time: '2 hours ago', unread: true },
-  { id: 2, title: 'New Message', message: 'Sarah Jenkins sent you a new message regarding your upcoming consultation.', time: '5 hours ago', unread: true },
-  { id: 3, title: 'Payment Successful', message: 'Receipt for your recent session has been generated.', time: '1 day ago', unread: false },
-];
+const fetchNotifications = async (): Promise<void> => {
+  if (!userId.value) {
+    return;
+  }
+
+  isLoading.value = true;
+
+  try {
+    const response = await axios.get<{
+      notifications: RealtimeNotification[];
+      unreadCount: number;
+    }>(route("notifications.index"));
+
+    notifications.value = response.data.notifications;
+    unreadCount.value = response.data.unreadCount;
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const prependNotification = (notification: RealtimeNotification): void => {
+  if (notifications.value.some((item) => item.id === notification.id)) {
+    return;
+  }
+
+  notifications.value = [notification, ...notifications.value].slice(0, 20);
+
+  if (!notification.isRead) {
+    unreadCount.value += 1;
+  }
+};
+
+const markAsRead = async (notification: RealtimeNotification): Promise<void> => {
+  if (!notification.isRead) {
+    await axios.patch(route("notifications.read", { notification: notification.id }));
+    notification.isRead = true;
+    unreadCount.value = Math.max(unreadCount.value - 1, 0);
+  }
+
+  if (notification.actionUrl) {
+    router.visit(notification.actionUrl);
+  }
+};
+
+const markAllRead = async (): Promise<void> => {
+  await axios.patch(route("notifications.read-all"));
+  notifications.value = notifications.value.map((notification) => ({
+    ...notification,
+    isRead: true,
+  }));
+  unreadCount.value = 0;
+};
+
+onMounted(() => {
+  void fetchNotifications();
+
+  if (!userId.value || !window.Echo) {
+    return;
+  }
+
+  window.Echo
+    .private(`user.${userId.value}`)
+    .listen(".notification.created", (payload: { notification?: RealtimeNotification }) => {
+      if (payload.notification) {
+        prependNotification(payload.notification);
+      }
+    });
+});
+
+onUnmounted(() => {
+  if (userId.value) {
+    window.Echo?.leave(`user.${userId.value}`);
+  }
+});
 </script>
 
 <template>
-  <div class="relative" ref="dropdownRef">
+  <div
+    ref="dropdownRef"
+    class="relative">
     <button
-      @click="emit('toggle')"
-      class="relative flex items-center justify-center w-10 h-10 rounded-full hover:bg-bg-secondary transition-colors text-text-secondary hover:text-text-primary"
-    >
-      <Bell class="w-5 h-5" />
-      <span v-if="MOCK_NOTIFICATIONS.some(n => n.unread)" class="absolute top-2 right-2 w-2 h-2 bg-brand-orange border-2 border-bg-primary rounded-full"></span>
+      class="relative flex h-10 w-10 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-bg-secondary hover:text-text-primary"
+      @click="emit('toggle')">
+      <Bell class="h-5 w-5" />
+      <span
+        v-if="hasUnread"
+        class="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-bg-primary bg-brand-orange"></span>
     </button>
 
     <Transition
       enter-active-class="transition duration-200 ease-out"
-      enter-from-class="opacity-0 scale-95 -translate-y-2"
-      enter-to-class="opacity-100 scale-100 translate-y-0"
+      enter-from-class="-translate-y-2 scale-95 opacity-0"
+      enter-to-class="translate-y-0 scale-100 opacity-100"
       leave-active-class="transition duration-150 ease-in"
-      leave-from-class="opacity-100 scale-100 translate-y-0"
-      leave-to-class="opacity-0 scale-95 -translate-y-2"
-    >
+      leave-from-class="translate-y-0 scale-100 opacity-100"
+      leave-to-class="-translate-y-2 scale-95 opacity-0">
       <div
         v-if="isOpen"
-        class="absolute right-0 mt-2 w-80 bg-bg-primary border border-border-bg shadow-modern-lg rounded-xl z-50 flex flex-col overflow-hidden"
-      >
-        <div class="px-4 py-3 border-b border-border-bg flex justify-between items-center bg-bg-secondary/50">
-          <span class="font-semibold text-sm text-text-primary">Notifications</span>
-          <button class="text-xs font-medium text-brand-blue hover:text-primary-dark transition-colors">Mark all read</button>
+        class="absolute right-0 z-50 mt-2 flex w-80 flex-col overflow-hidden rounded-xl border border-border-bg bg-bg-primary shadow-modern-lg">
+        <div class="flex items-center justify-between border-b border-border-bg bg-bg-secondary/50 px-4 py-3">
+          <span class="text-sm font-semibold text-text-primary">Notifications</span>
+          <button
+            type="button"
+            class="text-xs font-medium text-brand-blue transition-colors hover:text-primary-dark"
+            @click="markAllRead">
+            Mark all read
+          </button>
         </div>
+
         <div class="max-h-80 overflow-y-auto">
-          <div
-            v-for="notification in MOCK_NOTIFICATIONS"
+          <p
+            v-if="isLoading && notifications.length === 0"
+            class="px-4 py-8 text-center text-sm font-semibold text-text-secondary">
+            Loading notifications...
+          </p>
+          <p
+            v-else-if="notifications.length === 0"
+            class="px-4 py-8 text-center text-sm font-semibold text-text-secondary">
+            No notifications yet.
+          </p>
+          <button
+            v-for="notification in notifications"
             :key="notification.id"
-            class="p-4 border-b border-border-bg hover:bg-bg-secondary transition-colors cursor-pointer relative"
-          >
-            <div v-if="notification.unread" class="absolute left-0 top-0 bottom-0 w-1 bg-brand-blue"></div>
-            <div class="flex justify-between items-start mb-1">
+            type="button"
+            class="relative w-full border-b border-border-bg p-4 text-left transition-colors hover:bg-bg-secondary"
+            @click="markAsRead(notification)">
+            <div
+              v-if="!notification.isRead"
+              class="absolute bottom-0 left-0 top-0 w-1 bg-brand-blue"></div>
+            <div class="mb-1 flex items-start justify-between gap-3">
               <h4 class="text-sm font-semibold text-text-primary">{{ notification.title }}</h4>
-              <span class="text-[10px] font-medium text-text-tertiary">{{ notification.time }}</span>
+              <span class="shrink-0 text-[10px] font-medium text-text-tertiary">{{ notification.createdAtLabel }}</span>
             </div>
-            <p class="text-xs text-text-secondary line-clamp-2 leading-relaxed">{{ notification.message }}</p>
-          </div>
+            <p class="line-clamp-2 text-xs leading-relaxed text-text-secondary">{{ notification.message }}</p>
+          </button>
         </div>
-        <button class="px-4 py-3 text-center text-sm font-medium text-text-primary hover:bg-bg-secondary transition-colors">
-          View All
-        </button>
       </div>
     </Transition>
   </div>
