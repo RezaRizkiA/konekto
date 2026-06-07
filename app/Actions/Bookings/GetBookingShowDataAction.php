@@ -21,6 +21,9 @@ final class GetBookingShowDataAction
             'consultationPackage',
             'skill:id,name',
             'transaction',
+            'latestSupportCase',
+            'refundRequests' => fn ($query) => $query->latest()->limit(5),
+            'rescheduleRequests' => fn ($query) => $query->latest()->limit(5),
         ]);
 
         abort_unless(

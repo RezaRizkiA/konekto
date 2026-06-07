@@ -18,6 +18,7 @@ final readonly class ProcessSessionLifecycleAction
 {
     public function __construct(
         private NotificationService $notifications,
+        private CreateAppointmentSupportCaseAction $supportCases,
     ) {}
 
     /**
@@ -126,6 +127,11 @@ final readonly class ProcessSessionLifecycleAction
                 message: 'Expert belum mengonfirmasi sampai H-1. Chat expert atau hubungi support jika perlu.',
                 priority: 'high',
             );
+            $this->supportCases->handle(
+                appointment: $appointment,
+                type: 'expert_no_response',
+                description: 'Booking paid belum dikonfirmasi expert sampai H-1.',
+            );
             broadcast(new AppointmentReminderTriggered($appointment, 'expert_h1'));
             $stats['expert_h1_notified']++;
         }
@@ -142,6 +148,11 @@ final readonly class ProcessSessionLifecycleAction
                 title: 'Booking butuh eskalasi support',
                 message: 'Waktu sesi sudah tiba tanpa konfirmasi expert. Tim support perlu menindaklanjuti.',
                 priority: 'urgent',
+            );
+            $this->supportCases->handle(
+                appointment: $appointment,
+                type: 'expert_no_response',
+                description: 'Waktu sesi sudah tiba tanpa konfirmasi expert.',
             );
             broadcast(new AppointmentEscalated($appointment));
             $stats['support_escalated']++;
@@ -191,9 +202,27 @@ final readonly class ProcessSessionLifecycleAction
             $appointment->post_session_checked_at === null
             && $sessionWindow->serverNow->greaterThan($sessionWindow->endsAt)
         ) {
-            $appointment->forceFill(['post_session_checked_at' => now()])->save();
+            $appointment->forceFill([
+                'status' => AppointmentStatus::Completed,
+                'completed_at' => now(),
+                'post_session_checked_at' => now(),
+            ])->save();
 
-            broadcast(new AppointmentUpdated($appointment, 'post_session_checked'));
+            $this->notifyUser(
+                appointment: $appointment,
+                type: 'appointment_completed',
+                title: 'Sesi selesai',
+                message: 'Terima kasih sudah mengikuti sesi. Anda dapat membuka detail booking untuk review dan follow-up.',
+                priority: 'normal',
+            );
+            $this->notifyExpert(
+                appointment: $appointment,
+                type: 'appointment_completed',
+                title: 'Sesi selesai',
+                message: 'Sesi konsultasi telah selesai dan masuk post-session.',
+                priority: 'normal',
+            );
+            broadcast(new AppointmentUpdated($appointment, 'completed'));
             $stats['post_session_checked']++;
         }
     }
