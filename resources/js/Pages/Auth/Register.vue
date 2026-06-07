@@ -1,266 +1,362 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { Head, Link, router } from "@inertiajs/vue3";
-import { User, Building2, Medal, ArrowLeft, ArrowRight } from "lucide-vue-next";
+import { Head, Link, useForm } from "@inertiajs/vue3";
+import PasswordStrengthIndicator from "@/Components/PasswordStrengthIndicator.vue";
+import LoginModal from "@/Components/Auth/LoginModal.vue";
+import {
+  AlertCircle,
+  ArrowRight,
+  BadgeCheck,
+  Eye,
+  EyeOff,
+  Loader2,
+  Mail,
+  MessageSquareText,
+  Podcast,
+  ShieldCheck,
+  User,
+} from "lucide-vue-next";
 
-interface RoleOption {
-  id: string;
-  number: string;
-  title: string;
-  subtitle: string;
-  description: string;
-  href: string;
-  icon: any;
-}
+const showPassword = ref(false);
+const isLoginModalOpen = ref(false);
 
-const roles: RoleOption[] = [
+const form = useForm({
+  name: "",
+  email: "",
+  password: "",
+  redirect_to: "",
+  website: "",
+});
+
+const getRedirectTo = (): string => {
+  const params = new URLSearchParams(window.location.search);
+  const redirectTo = params.get("redirect_to");
+
+  if (
+    redirectTo !== null &&
+    redirectTo.startsWith("/") &&
+    !redirectTo.startsWith("//")
+  ) {
+    return redirectTo;
+  }
+
+  return "/experts";
+};
+
+const submit = (): void => {
+  form.redirect_to = getRedirectTo();
+
+  form.post(route("register.store"), {
+    onFinish: () => {
+      form.reset("password");
+    },
+  });
+};
+
+const features = [
   {
-    id: "user",
-    number: "01",
-    title: "Individual",
-    subtitle: "Find an Expert",
-    description: "For personal growth, learning, and 1:1 mentorship.",
-    href: route("register.user"),
-    icon: User,
+    title: "Curated experts",
+    description:
+      "Discover verified advisors across strategy, growth, and operations.",
+    icon: BadgeCheck,
   },
   {
-    id: "client",
-    number: "02",
-    title: "Enterprise",
-    subtitle: "Business Solutions",
-    description: "Scale your team with on-demand industry consultants.",
-    href: route("register.client"),
-    icon: Building2,
+    title: "Protected sessions",
+    description: "Book, pay, and meet with confidence through Konekto.",
+    icon: ShieldCheck,
   },
   {
-    id: "expert",
-    number: "03",
-    title: "Partner",
-    subtitle: "Join as Expert",
-    description: "Monetize your expertise and build your professional brand.",
-    href: route("register.expert"),
-    icon: Medal,
+    title: "Direct collaboration",
+    description:
+      "Move from discovery to clear next steps with focused communication.",
+    icon: MessageSquareText,
   },
 ];
-
-const selectedRole = ref<string | null>(null);
-const isSubmitting = ref(false);
-
-const handleContinue = () => {
-  const role = roles.find(r => r.id === selectedRole.value);
-  if (!role) return;
-
-  isSubmitting.value = true;
-  router.visit(role.href);
-};
 </script>
 
 <template>
-  <Head title="Get Started" />
+  <Head title="Sign Up - Individual" />
 
-  <div
-    class="min-h-screen w-full flex flex-col lg:flex-row overflow-hidden font-sans text-black">
-    <!-- Left Section -->
-    <div
-      class="relative w-full lg:w-1/2 bg-white bg-grid-pattern border-r border-gray-200 flex flex-col justify-between p-8 lg:p-12">
-      <div class="flex justify-between items-start">
-        <Link
-          href="/"
-          class="group flex items-center gap-3 text-black transition-colors hover:text-primary">
-          <div
-            class="flex h-10 w-10 items-center justify-center border border-gray-200 transition-all group-hover:border-black group-hover:bg-primary`">
-            <ArrowLeft class="h-4 w-4" />
-          </div>
-          <span class="text-xs font-bold uppercase tracking-widest">BACK</span>
-        </Link>
-      </div>
-
-      <div class="my-12! lg:my-0">
-        <div class="flex items-center gap-4 mb-8">
-          <span class="h-0.5 w-8 bg-primary"></span>
-          <span class="text-xs font-bold uppercase tracking-widest text-primary"
-            >Onboarding Sequence</span
-          >
-        </div>
-
-        <h1
-          class="text-7xl font-black leading-[0.85] tracking-tighter text-black sm:text-7xl xl:text-9xl">
-          NICE<br />
-          TO<br />
-          <span
-            class="bg-linear-to-r from-primary to-blue-400 bg-clip-text text-transparent"
-            >MEET</span
-          ><br />
-          YOU.
-        </h1>
-      </div>
-
-      <div class="space-y-8">
-        <p class="max-w-md font-medium leading-relaxed text-gray-500">
-          Crafting seamless digital experiences starts here. Select your role to
-          access the ecosystem tailored to your needs.
-        </p>
-
-        <div class="pt-8 border-t border-gray-200 flex gap-12">
-          <div class="text-xs text-gray-500">
-            <div class="font-bold uppercase tracking-wider mb-1">Based in</div>
-            <div class="font-mono">IDN / JKT</div>
-          </div>
-          <div class="text-xs text-gray-500">
-            <div class="font-bold uppercase tracking-wider mb-1">
-              Coordinates
-            </div>
-            <div class="font-mono">-6.2088° S, 106.8456° E</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Right Section: Role Selection -->
-    <div class="w-full lg:w-1/2 bg-white p-8 lg:p-12 flex flex-col">
-      <div class="w-full flex justify-end mb-12">
+  <main
+    class="min-h-screen bg-surface-container-lowest text-on-surface font-jakarta selection:bg-primary selection:text-on-primary lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(420px,0.85fr)]">
+    <section
+      class="relative hidden lg:flex min-h-screen flex-col justify-between overflow-hidden bg-primary px-6 py-8 text-on-primary sm:px-10 lg:min-h-screen lg:px-16 lg:py-14">
+      <div
+        class="absolute inset-0 pointer-events-none opacity-[0.08]"
+        aria-hidden="true">
         <div
-          class="flex items-center gap-2 text-[10px] font-mono tracking-widest text-gray-400">
-          <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
-          SYSTEM ONLINE // V2.4.0
+          class="absolute -right-24 top-24 h-72 w-72 rounded-full border border-white/40"></div>
+        <div
+          class="absolute bottom-24 left-10 h-36 w-36 rounded-full border border-white/30"></div>
+        <div class="absolute bottom-0 right-0 h-px w-full bg-white/20"></div>
+      </div>
+
+      <Link href="/" class="relative z-10 flex w-fit items-center gap-3">
+        <span
+          class="flex h-10 w-10 items-center justify-center rounded-lg bg-tertiary text-on-tertiary shadow-modern-md">
+          <Podcast class="h-5 w-5" />
+        </span>
+        <span class="text-2xl font-black tracking-tight uppercase"
+          >Konekto</span
+        >
+      </Link>
+
+      <div class="relative z-10 my-12 max-w-3xl lg:my-0">
+        <p
+          class="mb-5 text-sm font-bold uppercase tracking-[0.24em] text-on-primary/60">
+          Personal Advisory Access
+        </p>
+        <h1
+          class="max-w-4xl text-4xl font-black leading-tight tracking-normal text-white sm:text-5xl lg:text-6xl">
+          Book trusted experts when you need clarity.
+        </h1>
+
+        <div class="mt-10 grid gap-5 sm:max-w-xl">
+          <div
+            v-for="feature in features"
+            :key="feature.title"
+            class="flex items-center gap-4">
+            <span
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-tertiary text-on-tertiary shadow-modern-sm">
+              <component :is="feature.icon" class="h-6 w-6" />
+            </span>
+            <span>
+              <span class="block text-base font-bold text-white">
+                {{ feature.title }}
+              </span>
+              <span class="block text-sm text-on-primary/70">
+                {{ feature.description }}
+              </span>
+            </span>
+          </div>
         </div>
       </div>
 
       <div
-        class="max-w-lg mx-auto w-full flex-1 flex flex-col justify-center space-y-4">
-        <div class="md space-y-6">
+        class="relative z-10 max-w-3xl rounded-lg border border-white/10 bg-white/4 p-6 backdrop-blur-sm">
+        <p class="text-base italic leading-relaxed text-white sm:text-lg">
+          "Konekto helps us find sharp outside perspective exactly when a
+          project needs it. The process feels focused, fast, and professional."
+        </p>
+        <div class="mt-5 flex items-center gap-3">
           <div
-            v-for="role in roles"
-            :key="role.id"
-            @click="selectedRole = role.id"
-            class="group relative cursor-pointer transition-all duration-300 ease-out"
-            :class="
-              selectedRole === role.id ? 'translate-x-2' : 'hover:translate-x-1'
-            ">
-            <!-- Card Body -->
-            <div
-              class="relative z-10 flex border-2 transition-all duration-300"
-              :class="
-                selectedRole === role.id
-                  ? 'border-black bg-black text-white shadow-xl'
-                  : 'border-gray-200 bg-white hover:border-black hover:shadow-neo-sm hover:shadow-black'
-              ">
-              <!-- Number Indicator -->
-              <div
-                class="flex w-14 items-center justify-center border-r font-mono text-lg font-bold"
-                :class="
-                  selectedRole === role.id
-                    ? 'border-gray-700 text-gray-500'
-                    : 'border-gray-100 text-gray-300'
-                ">
-                {{ role.number }}
-              </div>
-
-              <!-- Content -->
-              <div class="flex-1 p-5">
-                <div class="mb-1 flex items-start justify-between">
-                  <h3 class="text-lg font-bold uppercase tracking-tight">
-                    {{ role.title }}
-                  </h3>
-                  <!-- Icon -->
-                  <div
-                    class="transition-colors duration-300"
-                    :class="
-                      selectedRole === role.id
-                        ? 'text-primary'
-                        : 'text-gray-300 '
-                    ">
-                    <component :is="role.icon" class="h-6 w-6" />
-                  </div>
-                </div>
-
-                <div class="mb-2">
-                  <span
-                    class="rounded-sm px-2 py-0.5 text-xs font-bold uppercase tracking-wider"
-                    :class="
-                      selectedRole === role.id
-                        ? 'bg-primary text-white'
-                        : 'bg-gray-100 text-gray-500'
-                    ">
-                    {{ role.subtitle }}
-                  </span>
-                </div>
-
-                <p
-                  class="text-sm leading-relaxed"
-                  :class="
-                    selectedRole === role.id ? 'text-gray-400' : 'text-gray-500'
-                  ">
-                  {{ role.description }}
-                </p>
-              </div>
-
-              <!-- Selection Corner Marker -->
-              <div
-                v-if="selectedRole === role.id"
-                class="absolute right-0 top-0">
-                <div
-                  class="h-0 w-0 border-r-20px border-t-20px border-r-primary border-t-transparent"></div>
-              </div>
-            </div>
-
-            <!-- Shadow Element for Depth -->
-            <div
-              class="absolute inset-0 border-2 border-black bg-transparent transition-all duration-300"
-              :class="
-                selectedRole === role.id
-                  ? 'translate-x-2 translate-y-2 opacity-20'
-                  : 'translate-x-0 translate-y-0 opacity-0'
-              "></div>
+            class="flex h-11 w-11 items-center justify-center rounded-full bg-tertiary text-sm font-black text-on-tertiary">
+            AC
           </div>
-
-          <!-- Continue Button -->
-          <div class="pt-8">
-            <button
-              @click="handleContinue"
-              :disabled="!selectedRole || isSubmitting"
-              class="relative flex h-16 w-full items-center justify-between overflow-hidden px-8 transition-all duration-300"
-              :class="
-                selectedRole
-                  ? 'cursor-pointer bg-primary shadow-lg hover:shadow-primary/30'
-                  : 'cursor-not-allowed bg-gray-100 text-gray-300'
-              ">
-              <span
-                class="z-10 text-lg font-bold uppercase tracking-widest text-white">
-                {{ isSubmitting ? "Processing..." : "Continue" }}
-              </span>
-
-              <!-- Arrow Animation -->
-              <div
-                class="z-10 transition-transform duration-300"
-                :class="
-                  selectedRole ? 'translate-x-0' : '-translate-x-4 opacity-0'
-                ">
-                <ArrowRight class="h-6 w-6 text-white" />
-              </div>
-
-              <!-- Background Hover Effect -->
-              <div
-                v-if="selectedRole"
-                class="absolute inset-0 translate-y-full bg-white/10 transition-transform duration-300 hover:translate-y-0"></div>
-            </button>
-
-            <p class="mt-4 text-center text-[10px] text-gray-400">
-              BY CONTINUING, YOU AGREE TO OUR TERMS OF SERVICE AND PRIVACY
-              POLICY.
+          <div>
+            <p class="font-bold text-white">Alyssa Chen</p>
+            <p class="text-sm text-on-primary/60">
+              Operations Lead, SaaS Growth Team
             </p>
-
-            <div class="flex justify-center mt-2">
-              <Link
-                href="/"
-                :data="{ login: true }"
-                class="text-xs font-bold text-gray-500 hover:text-black uppercase tracking-wider">
-                Already have an account? Log In
-              </Link>
-            </div>
+          </div>
+        </div>
+        <div
+          class="mt-5 flex flex-col gap-3 border-t border-white/10 pt-5 text-sm text-on-primary/70 sm:flex-row sm:items-center sm:justify-between">
+          <span>Trusted by teams booking focused advisory sessions.</span>
+          <div class="flex gap-2" aria-hidden="true">
+            <span class="h-2.5 w-14 rounded-full bg-white/15"></span>
+            <span class="h-2.5 w-10 rounded-full bg-tertiary/70"></span>
+            <span class="h-2.5 w-12 rounded-full bg-white/15"></span>
           </div>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
+
+    <section
+      class="flex min-h-screen items-center justify-center bg-surface-container-lowest px-6 py-10 sm:px-10 lg:px-16">
+      <div class="w-full max-w-md">
+        <header class="mb-8">
+          <h2
+            class="text-3xl font-black tracking-normal text-primary sm:text-4xl">
+            Create Your Account
+          </h2>
+          <p class="mt-3 text-base leading-relaxed text-on-surface-variant">
+            Start building your personal network of expert advisors.
+          </p>
+        </header>
+
+        <div class="grid gap-3">
+          <a
+            href="/auth/google"
+            class="flex h-14 items-center justify-center gap-3 rounded-lg border border-outline-variant bg-white px-5 text-sm font-bold tracking-wide text-on-surface-variant transition-all hover:border-primary/40 hover:bg-surface-container-low">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                fill="#4285F4" />
+              <path
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                fill="#34A853" />
+              <path
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                fill="#FBBC05" />
+              <path
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                fill="#EA4335" />
+            </svg>
+            Google
+          </a>
+        </div>
+
+        <div class="my-8 flex items-center gap-4">
+          <div class="h-px flex-1 bg-outline-variant"></div>
+          <span
+            class="text-xs font-bold uppercase tracking-[0.22em] text-on-surface-variant">
+            Or continue with email
+          </span>
+          <div class="h-px flex-1 bg-outline-variant"></div>
+        </div>
+
+        <form @submit.prevent="submit" class="space-y-5">
+          <div class="space-y-2">
+            <label
+              class="text-sm font-semibold text-on-surface-variant"
+              for="name">
+              Full Name
+            </label>
+            <div class="relative">
+              <input
+                id="name"
+                v-model="form.name"
+                type="text"
+                required
+                class="h-14 w-full rounded-lg border bg-white px-4 pr-12 text-base font-medium text-on-surface placeholder:text-on-surface-variant/70 transition-all focus:outline-none focus:ring-2"
+                :class="
+                  form.errors.name
+                    ? 'border-error focus:border-error focus:ring-error/10'
+                    : 'border-outline-variant focus:border-tertiary focus:ring-tertiary/15'
+                "
+                placeholder="Johnathan Miller" />
+              <User
+                class="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-on-surface-variant" />
+            </div>
+            <p
+              v-if="form.errors.name"
+              class="flex items-center gap-1.5 text-xs font-semibold text-error">
+              <AlertCircle class="h-3.5 w-3.5" />
+              {{ form.errors.name }}
+            </p>
+          </div>
+
+          <div class="space-y-2">
+            <label
+              class="text-sm font-semibold text-on-surface-variant"
+              for="email">
+              Email Address
+            </label>
+            <div class="relative">
+              <input
+                id="email"
+                v-model="form.email"
+                type="email"
+                required
+                class="h-14 w-full rounded-lg border bg-white px-4 pr-12 text-base font-medium text-on-surface placeholder:text-on-surface-variant/70 transition-all focus:outline-none focus:ring-2"
+                :class="
+                  form.errors.email
+                    ? 'border-error focus:border-error focus:ring-error/10'
+                    : 'border-outline-variant focus:border-tertiary focus:ring-tertiary/15'
+                "
+                placeholder="name@company.com" />
+              <Mail
+                class="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-on-surface-variant" />
+            </div>
+            <p
+              v-if="form.errors.email"
+              class="flex items-center gap-1.5 text-xs font-semibold text-error">
+              <AlertCircle class="h-3.5 w-3.5" />
+              {{ form.errors.email }}
+            </p>
+          </div>
+
+          <div class="space-y-2">
+            <label
+              class="text-sm font-semibold text-on-surface-variant"
+              for="password">
+              Password
+            </label>
+            <div class="relative">
+              <input
+                id="password"
+                v-model="form.password"
+                :type="showPassword ? 'text' : 'password'"
+                required
+                class="h-14 w-full rounded-lg border bg-white px-4 pr-12 text-base font-medium text-on-surface placeholder:text-on-surface-variant/70 transition-all focus:outline-none focus:ring-2"
+                :class="
+                  form.errors.password
+                    ? 'border-error focus:border-error focus:ring-error/10'
+                    : 'border-outline-variant focus:border-tertiary focus:ring-tertiary/15'
+                "
+                placeholder="Create a strong password" />
+              <button
+                type="button"
+                class="absolute right-4 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                @click="showPassword = !showPassword">
+                <EyeOff v-if="showPassword" class="h-5 w-5" />
+                <Eye v-else class="h-5 w-5" />
+              </button>
+            </div>
+            <p
+              v-if="form.errors.password"
+              class="flex items-center gap-1.5 text-xs font-semibold text-error">
+              <AlertCircle class="h-3.5 w-3.5" />
+              {{ form.errors.password }}
+            </p>
+            <PasswordStrengthIndicator :password="form.password" class="pt-1" />
+          </div>
+
+          <div class="hidden" aria-hidden="true">
+            <label for="website">Website</label>
+            <input
+              id="website"
+              v-model="form.website"
+              type="text"
+              name="website"
+              tabindex="-1"
+              autocomplete="off" />
+          </div>
+
+          <button
+            type="submit"
+            :disabled="form.processing"
+            class="flex h-14 w-full items-center justify-center gap-3 rounded-lg bg-primary px-6 text-sm font-black text-on-primary shadow-modern-md transition-all hover:bg-primary/90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
+            <Loader2 v-if="form.processing" class="h-5 w-5 animate-spin" />
+            <span>
+              {{ form.processing ? "Processing..." : "Create Account" }}
+            </span>
+            <ArrowRight v-if="!form.processing" class="h-5 w-5" />
+          </button>
+
+          <p
+            class="text-center text-xs leading-relaxed text-on-surface-variant">
+            By creating an account, you agree to our
+            <Link
+              href="/terms"
+              class="font-semibold text-tertiary hover:underline">
+              Terms
+            </Link>
+            and
+            <Link
+              href="/privacy"
+              class="font-semibold text-tertiary hover:underline">
+              Privacy Policy </Link
+            >.
+          </p>
+        </form>
+
+        <footer class="mt-8 text-center">
+          <p class="text-base text-on-surface-variant">
+            Already have an account?
+            <button
+              type="button"
+              class="font-black text-primary underline underline-offset-4 transition-colors hover:text-tertiary"
+              @click="isLoginModalOpen = true">
+              Sign in
+            </button>
+          </p>
+        </footer>
+      </div>
+    </section>
+
+    <LoginModal :show="isLoginModalOpen" @close="isLoginModalOpen = false" />
+  </main>
 </template>

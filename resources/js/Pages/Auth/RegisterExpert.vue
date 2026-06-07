@@ -11,8 +11,6 @@ import {
   Mail,
   Eye,
   EyeOff,
-  ArrowLeft,
-  ChevronDown,
   ArrowRight,
   Loader2,
   AlertCircle,
@@ -24,6 +22,9 @@ import {
   Plus,
   X,
 } from "lucide-vue-next";
+import { useFormErrorHandler } from "@/Composables/useFormErrorHandler";
+
+const { validate } = useValidator();
 
 interface Skill {
   id: number;
@@ -67,13 +68,12 @@ const form = useForm({
   password: "",
 
   // Phase 2: Kredibilitas & Profesional
-  current_position: "",
+  profession: "",
   linkedin_url: "",
   portfolio_url: "",
   cv_file: null as File | null,
   years_of_experience: "",
   bio: "",
-  detailed_experience: "",
   skill_ids: [] as number[],
   terms: false,
 
@@ -84,6 +84,9 @@ const form = useForm({
 // ==========================================
 // METHODS
 // ==========================================
+
+const { clearErrorOnBlur, getError } = useFormErrorHandler(form);
+
 const getSkillName = (skillId: number) => {
   for (const category of props.categories) {
     for (const sub of category.sub_categories) {
@@ -101,56 +104,47 @@ const removeSkill = (skillId: number) => {
   }
 };
 
-const nextStep = () => {
+const createAccount = () => {
   form.clearErrors();
 
-  const step1Data = {
+  const isValid = validate(form, step1Schema, {
     name: form.name,
     email: form.email,
     password: form.password,
-    website: form.website, // Honeypot
-  };
+    website: form.website,
+  });
 
-  const result = step1Schema.safeParse(step1Data);
-
-  if (!result.success) {
-    const formattedErrors: Record<string, string> = {};
-    result.error.issues.forEach(issue => {
-      const key = issue.path[0] as string;
-      if (!formattedErrors[key]) formattedErrors[key] = issue.message;
-    });
-
-    form.setError(formattedErrors);
-    return;
-  }
-  form.post(route("register.expert"));
+  if (!isValid) return;
+  form.post(route("register.expert.store"));
 };
 
-// Handle CV File Upload
 const handleCvUpload = (event: Event) => {
   const target = event.target as HTMLInputElement;
   const file = target.files?.[0];
 
-  if (!file) return;
+  if (!file) {
+    form.cv_file = null;
+    form.clearErrors("cv_file");
+    return;
+  }
 
-  // Validate file type
   if (file.type !== "application/pdf") {
     form.setError("cv_file", "File harus berupa PDF");
     return;
   }
 
-  // Validate file size (max 5MB)
   if (file.size > 5 * 1024 * 1024) {
     form.setError("cv_file", "Ukuran file maksimal 5MB");
     return;
   }
 
-  // Clear error and set file
   form.clearErrors("cv_file");
   form.cv_file = file;
+
+  target.value = "";
 };
 
-// ✅ Remove CV
+// Remove CV
 const removeCv = () => {
   form.cv_file = null;
   form.clearErrors("cv_file");
@@ -160,7 +154,7 @@ const removeCv = () => {
   if (input) input.value = "";
 };
 
-// ✅ Format file size
+// Format file size
 const formatFileSize = (bytes: number): string => {
   if (bytes === 0) return "0 Bytes";
   const k = 1024;
@@ -169,43 +163,33 @@ const formatFileSize = (bytes: number): string => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
 };
 
-// const prevStep = () => {
-//   if (step.value > 1) {
-//     step.value--;
-//     window.scrollTo({ top: 0, behavior: "smooth" });
-//   }
-// };
-
 const submit = () => {
   form.clearErrors();
 
-  const step2Data = {
-    current_position: form.current_position,
+  const isValid = validate(form, step2Schema, {
+    profession: form.profession,
     linkedin_url: form.linkedin_url,
     portfolio_url: form.portfolio_url,
     years_of_experience: form.years_of_experience,
     bio: form.bio,
-    detailed_experience: form.detailed_experience,
     skill_ids: form.skill_ids,
     terms: form.terms,
     cv_file: form.cv_file,
-  };
+  });
 
-  const result = step2Schema.safeParse(step2Data);
-
-  if (!result.success) {
-    const formattedErrors: Record<string, string> = {};
-    result.error.issues.forEach(issue => {
-      const key = issue.path[0] as string;
-      if (!formattedErrors[key]) formattedErrors[key] = issue.message;
-    });
-
-    form.setError(formattedErrors);
+  if (!form.cv_file) {
+    form.setError("cv_file", "File CV harus diupload");
     return;
   }
 
-  // Jika sukses, tembak ke backend
-  form.post(route("register.expert.onboarding"), {
+  if (!form.terms) {
+    form.setError("terms", "Anda harus menyetujui Syarat & Ketentuan");
+    return;
+  }
+  
+  if (!isValid) return;
+
+  form.post(route("expert.onboarding.save"), {
     forceFormData: true,
     onSuccess: () => {},
   });
@@ -245,29 +229,13 @@ const submit = () => {
             Konekto.
           </h1>
         </Link>
-
-        <!-- <div class="flex items-center gap-4">
-        <button
-          v-if="step === 2"
-          @click="prevStep"
-          type="button"
-          class="font-bold text-sm uppercase tracking-wide flex items-center gap-2 hover:text-primary transition-colors">
-          <ArrowLeft class="w-4 h-4" />
-          <span class="hidden sm:inline">Back to Step 1</span>
-        </button>
-        <div
-          v-else
-          class="text-xs font-mono font-bold uppercase tracking-widest text-gray-500">
-          Registering as:
-          <span class="text-black bg-yellow-300 px-1 border border-black"
-            >Partner Access</span
-          >
-        </div>
-      </div> -->
       </header>
 
       <main
-        class="flex-1 w-full max-w-4xl mx-auto px-4 py-12 md:py-16 relative z-10">
+        :class="[
+          'flex-1 w-full mx-auto px-4 py-12 md:py-16 relative z-10 transition-all duration-500',
+          currentStep === 2 ? 'max-w-6xl' : 'max-w-4xl',
+        ]">
         <div
           class="bg-white border-2 border-black shadow-[8px_8px_0px_0px_#000000] p-8 md:p-12 relative">
           <div class="mb-10 text-center">
@@ -351,6 +319,7 @@ const submit = () => {
                       type="text"
                       id="name"
                       v-model="form.name"
+                      @blur="clearErrorOnBlur('name')"
                       class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
                       :class="{
                         'border-red-500 ring-2 ring-red-200': form.errors.name,
@@ -361,11 +330,7 @@ const submit = () => {
                       <User class="h-5 w-5 text-black" />
                     </div>
                   </div>
-                  <p
-                    v-if="form.errors.name"
-                    class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
-                    <AlertCircle class="h-3 w-3" /> {{ form.errors.name }}
-                  </p>
+                  <InputError :message="getError('name')" />
                 </div>
 
                 <div class="space-y-2">
@@ -379,6 +344,7 @@ const submit = () => {
                       type="email"
                       id="email"
                       v-model="form.email"
+                      @blur="clearErrorOnBlur('email')"
                       class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
                       :class="{
                         'border-red-500 ring-2 ring-red-200': form.errors.email,
@@ -389,11 +355,7 @@ const submit = () => {
                       <Mail class="h-5 w-5 text-black" />
                     </div>
                   </div>
-                  <p
-                    v-if="form.errors.email"
-                    class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
-                    <AlertCircle class="h-3 w-3" /> {{ form.errors.email }}
-                  </p>
+                  <InputError :message="getError('email')" />
                 </div>
               </div>
 
@@ -408,6 +370,7 @@ const submit = () => {
                     :type="showPassword ? 'text' : 'password'"
                     id="password"
                     v-model="form.password"
+                    @blur="clearErrorOnBlur('password')"
                     class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
                     :class="{
                       'border-red-500 ring-2 ring-red-200':
@@ -422,11 +385,7 @@ const submit = () => {
                     <Eye v-else class="h-5 w-5" />
                   </button>
                 </div>
-                <p
-                  v-if="form.errors.password"
-                  class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
-                  <AlertCircle class="h-3 w-3" /> {{ form.errors.password }}
-                </p>
+                <InputError :message="getError('password')" />
                 <p class="text-[10px] font-mono text-gray-500 mt-2 uppercase">
                   MUST BE AT LEAST 8 CHARACTERS WITH SYMBOLS.
                 </p>
@@ -435,7 +394,7 @@ const submit = () => {
               <div class="pt-6">
                 <button
                   type="button"
-                  @click="nextStep"
+                  @click="createAccount"
                   class="w-full bg-primary border-2 border-black p-5 text-white font-black uppercase tracking-widest shadow-[6px_6px_0px_0px_#000000] hover:shadow-[8px_8px_0px_0px_#000000] hover:-translate-y-1 transition-all active:translate-y-0 active:shadow-none group">
                   <span class="flex items-center justify-center gap-3">
                     Next: Professional Profile
@@ -496,24 +455,23 @@ const submit = () => {
               v-show="currentStep === 2"
               class="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
               <div class="space-y-6">
-                <!-- Row 1: Current Position + Years of Experience -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <!-- Current Position -->
                   <div class="space-y-2 md:col-span-2">
                     <label
                       class="font-mono text-xs font-bold uppercase tracking-widest text-black"
-                      for="current_position">
+                      for="profession">
                       Headline / Current Role
                     </label>
                     <div class="relative group">
                       <input
                         type="text"
-                        id="current_position"
-                        v-model="form.current_position"
+                        id="profession"
+                        v-model="form.profession"
+                        @blur="clearErrorOnBlur('profession')"
                         class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
                         :class="{
                           'border-red-500 ring-2 ring-red-200':
-                            form.errors.current_position,
+                            form.errors.profession,
                         }"
                         placeholder="E.g. Senior Product Manager at TechCorp" />
                       <div
@@ -521,12 +479,7 @@ const submit = () => {
                         <Briefcase class="h-5 w-5 text-black" />
                       </div>
                     </div>
-                    <p
-                      v-if="form.errors.current_position"
-                      class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
-                      <AlertCircle class="h-3 w-3" />
-                      {{ form.errors.current_position }}
-                    </p>
+                    <InputError :message="getError('profession')" />
                   </div>
 
                   <!-- Years of Experience -->
@@ -541,6 +494,7 @@ const submit = () => {
                         type="number"
                         id="years_of_experience"
                         v-model="form.years_of_experience"
+                        @blur="clearErrorOnBlur('years_of_experience')"
                         class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
                         :class="{
                           'border-red-500 ring-2 ring-red-200':
@@ -554,18 +508,12 @@ const submit = () => {
                         <Clock class="h-5 w-5 text-black" />
                       </div>
                     </div>
-                    <p
-                      v-if="form.errors.years_of_experience"
-                      class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
-                      <AlertCircle class="h-3 w-3" />
-                      {{ form.errors.years_of_experience }}
-                    </p>
+                    <InputError :message="getError('years_of_experience')" />
                   </div>
                 </div>
 
                 <!-- Row 2: LinkedIn + Portfolio -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <!-- LinkedIn URL -->
                   <div class="space-y-2">
                     <label
                       class="font-mono text-xs font-bold uppercase tracking-widest text-black"
@@ -577,6 +525,7 @@ const submit = () => {
                         type="url"
                         id="linkedin_url"
                         v-model="form.linkedin_url"
+                        @blur="clearErrorOnBlur('linkedin_url')"
                         class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
                         :class="{
                           'border-red-500 ring-2 ring-red-200':
@@ -588,12 +537,7 @@ const submit = () => {
                         <Linkedin class="h-5 w-5 text-black" />
                       </div>
                     </div>
-                    <p
-                      v-if="form.errors.linkedin_url"
-                      class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
-                      <AlertCircle class="h-3 w-3" />
-                      {{ form.errors.linkedin_url }}
-                    </p>
+                    <InputError :message="getError('linkedin_url')" />
                   </div>
 
                   <!-- Portfolio URL -->
@@ -609,6 +553,7 @@ const submit = () => {
                         type="url"
                         id="portfolio_url"
                         v-model="form.portfolio_url"
+                        @blur="clearErrorOnBlur('portfolio_url')"
                         class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all"
                         :class="{
                           'border-red-500 ring-2 ring-red-200':
@@ -620,12 +565,7 @@ const submit = () => {
                         <LinkIcon class="h-5 w-5 text-black" />
                       </div>
                     </div>
-                    <p
-                      v-if="form.errors.portfolio_url"
-                      class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
-                      <AlertCircle class="h-3 w-3" />
-                      {{ form.errors.portfolio_url }}
-                    </p>
+                    <InputError :message="getError('portfolio_url')" />
                   </div>
                 </div>
 
@@ -639,17 +579,14 @@ const submit = () => {
                   <textarea
                     id="bio"
                     v-model="form.bio"
+                    @blur="clearErrorOnBlur('bio')"
                     rows="3"
                     class="block w-full border-2 border-black bg-white p-4 text-sm font-bold placeholder:font-normal placeholder:text-gray-400 focus:outline-none focus:shadow-[4px_4px_0px_0px_#135bec] transition-all resize-none"
                     :class="{
                       'border-red-500 ring-2 ring-red-200': form.errors.bio,
                     }"
                     placeholder="I help companies scale their product strategy and build high-performing teams..."></textarea>
-                  <p
-                    v-if="form.errors.bio"
-                    class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
-                    <AlertCircle class="h-3 w-3" /> {{ form.errors.bio }}
-                  </p>
+                  <InputError :message="getError('bio')" />
                   <p
                     class="text-[10px] font-mono text-gray-500 mt-1 uppercase text-right">
                     MINIMUM 50 CHARACTERS
@@ -730,12 +667,7 @@ const submit = () => {
                       </div>
                     </div>
                   </div>
-                  <p
-                    v-if="form.errors.cv_file"
-                    class="text-xs text-red-500 font-bold flex items-center gap-1 mt-1">
-                    <AlertCircle class="h-3 w-3" />
-                    {{ form.errors.cv_file }}
-                  </p>
+                  <InputError :message="getError('cv_file')" />
                 </div>
               </div>
 
@@ -785,7 +717,7 @@ const submit = () => {
                   @click="isSkillModalOpen = true"
                   class="w-full border-2 border-black border-dashed p-4 font-bold uppercase tracking-widest hover:bg-primary hover:text-white hover:border-solid hover:border-primary transition-all flex items-center justify-center gap-2 mt-2">
                   <Plus class="w-5 h-5" />
-                  Select Skills ({{ form.skill_ids.length }} / 10)
+                  Select Expertises ({{ form.skill_ids.length }} / 10)
                 </button>
               </div>
 
