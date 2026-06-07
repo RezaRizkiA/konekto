@@ -20,6 +20,7 @@ final class GetBookingShowDataAction
             'expert.user:id,name,email,avatar',
             'consultationPackage',
             'skill:id,name',
+            'transaction',
         ]);
 
         abort_unless(
@@ -29,14 +30,6 @@ final class GetBookingShowDataAction
         );
 
         return [
-            'auth' => [
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'avatar' => $user->avatar,
-                ],
-            ],
             'booking' => BookingShowResource::make($appointment)->resolve(),
         ];
     }

@@ -6,16 +6,27 @@ namespace App\Actions\Bookings;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
+use App\Enums\ExpertStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Appointment;
 use App\Models\ConsultationPackage;
 use App\Models\Expert;
+use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Payments\PlatformFeeCalculator;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-final class CreateBookingAction
+final readonly class CreateBookingAction
 {
+    private const PAYMENT_GATEWAY_FEE_BASE = 4000.0;
+    private const PAYMENT_GATEWAY_FEE_VAT_RATE = 11.0;
+
+    public function __construct(
+        private PlatformFeeCalculator $platformFeeCalculator,
+    ) {}
+
     /**
      * @param array{
      *     consultation_package_id:int,
@@ -26,40 +37,76 @@ final class CreateBookingAction
      */
     public function handle(User $user, Expert $expert, array $data): Appointment
     {
-        $expert->loadMissing(['user:id,name', 'skills:id']);
+        return DB::transaction(function () use ($user, $expert, $data): Appointment {
+            $lockedExpert = Expert::query()
+                ->whereKey($expert->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $package = ConsultationPackage::query()
-            ->where('id', $data['consultation_package_id'])
-            ->where('expert_id', $expert->id)
-            ->where('is_active', true)
-            ->firstOrFail();
+            abort_unless($lockedExpert->status === ExpertStatus::Approved, 404);
 
-        $appointmentDate = Carbon::createFromFormat('Y-m-d', $data['date'])->startOfDay();
-        $startTime = Carbon::createFromFormat('H:i', $data['start_time']);
-        $endTime = $startTime->copy()->addMinutes((int) $package->duration_minutes);
+            $lockedExpert->loadMissing(['user:id,name', 'skills:id']);
 
-        $this->ensureWithinAvailability($expert, $appointmentDate, $startTime, $endTime);
-        $this->ensureNoScheduleConflict($expert, $appointmentDate, $startTime, $endTime);
+            $package = ConsultationPackage::query()
+                ->where('id', $data['consultation_package_id'])
+                ->where('expert_id', $lockedExpert->id)
+                ->where('is_active', true)
+                ->firstOrFail();
 
-        return DB::transaction(function () use ($user, $expert, $package, $appointmentDate, $startTime, $endTime, $data): Appointment {
-            return Appointment::create([
+            $appointmentDate = Carbon::createFromFormat('Y-m-d', $data['date'])->startOfDay();
+            $startTime = Carbon::createFromFormat('H:i', $data['start_time']);
+            $durationMinutes = (int) ($lockedExpert->default_session_duration_minutes ?? 60);
+            $endTime = $startTime->copy()->addMinutes($durationMinutes);
+            $paymentExpiresAt = now()->addMinutes((int) config('services.midtrans.payment_expiry_minutes', 15));
+
+            $this->ensureWithinAvailability($lockedExpert, $appointmentDate, $startTime, $endTime);
+            $this->ensureNoScheduleConflict($lockedExpert, $appointmentDate, $startTime, $endTime);
+
+            $appointment = Appointment::create([
                 'user_id' => $user->id,
-                'expert_id' => $expert->id,
-                'skill_id' => $expert->skills->first()?->id,
+                'expert_id' => $lockedExpert->id,
+                'skill_id' => $lockedExpert->skills->first()?->id,
                 'consultation_package_id' => $package->id,
                 'type' => AppointmentType::Consultation,
-                'title' => "{$package->name} dengan {$expert->user?->name}",
+                'title' => "{$package->name} dengan {$lockedExpert->user?->name}",
                 'description' => $data['description'] ?? null,
                 'appointment_date' => $appointmentDate->toDateString(),
                 'start_time' => $startTime->format('H:i'),
                 'end_time' => $endTime->format('H:i'),
-                'duration_minutes' => $package->duration_minutes,
+                'duration_minutes' => $durationMinutes,
                 'status' => AppointmentStatus::PendingPayment,
-                'expert_approve_status' => 'pending',
+                'payment_expires_at' => $paymentExpiresAt,
                 'notes' => "Paket: {$package->name}",
                 'price' => $package->price,
                 'currency' => 'IDR',
             ]);
+
+            $price = (float) $package->price;
+            $platformFeeBreakdown = $this->platformFeeCalculator->breakdown($price);
+            $platformFee = $platformFeeBreakdown['amount'];
+            $paymentGatewayFeeVat = self::PAYMENT_GATEWAY_FEE_BASE * (self::PAYMENT_GATEWAY_FEE_VAT_RATE / 100);
+            $paymentGatewayFee = self::PAYMENT_GATEWAY_FEE_BASE + $paymentGatewayFeeVat;
+
+            Transaction::create([
+                'appointment_id' => $appointment->id,
+                'user_id' => $user->id,
+                'expert_id' => $lockedExpert->id,
+                'amount' => $price + $platformFee + $paymentGatewayFee,
+                'platform_fee_percentage' => $platformFeeBreakdown['percentage'],
+                'platform_fee_amount' => $platformFee,
+                'payment_gateway_fee' => $paymentGatewayFee,
+                'expert_earning' => $price,
+                'currency' => 'IDR',
+                'payment_status' => PaymentStatus::Pending,
+                'expires_at' => $paymentExpiresAt,
+                'metadata' => [
+                    'payment_gateway_fee_base' => self::PAYMENT_GATEWAY_FEE_BASE,
+                    'payment_gateway_fee_vat' => $paymentGatewayFeeVat,
+                    'payment_gateway_fee_vat_rate' => self::PAYMENT_GATEWAY_FEE_VAT_RATE,
+                ],
+            ]);
+
+            return $appointment;
         }, 3);
     }
 
@@ -88,12 +135,19 @@ final class CreateBookingAction
         $hasConflict = Appointment::query()
             ->where('expert_id', $expert->id)
             ->whereDate('appointment_date', $date->toDateString())
-            ->whereIn('status', [
-                AppointmentStatus::PendingPayment,
-                AppointmentStatus::PendingExpert,
-                AppointmentStatus::Confirmed,
-                AppointmentStatus::InProgress,
-            ])
+            ->where(function ($query): void {
+                $query
+                    ->whereIn('status', [
+                        AppointmentStatus::PendingExpert,
+                        AppointmentStatus::Confirmed,
+                        AppointmentStatus::InProgress,
+                    ])
+                    ->orWhere(function ($query): void {
+                        $query
+                            ->where('status', AppointmentStatus::PendingPayment)
+                            ->where('payment_expires_at', '>', now());
+                    });
+            })
             ->where(function ($query) use ($startTime, $endTime): void {
                 $query
                     ->where('start_time', '<', $endTime->format('H:i'))
