@@ -38,16 +38,16 @@ class AvailabilityController extends Controller
         // Build availability array for all days
         $availability = collect(self::DAYS)->map(function ($dayName, $dayOfWeek) use ($existingAvailability) {
             $existing = $existingAvailability->get($dayOfWeek);
-            
+
             return [
                 'day_of_week' => $dayOfWeek,
                 'day_name' => $dayName,
                 'is_available' => $existing?->is_available ?? false,
-                'start_time' => $existing?->start_time 
-                    ? Carbon::parse($existing->start_time)->format('H:i') 
+                'start_time' => $existing?->start_time
+                    ? Carbon::parse($existing->start_time)->format('H:i')
                     : '09:00',
-                'end_time' => $existing?->end_time 
-                    ? Carbon::parse($existing->end_time)->format('H:i') 
+                'end_time' => $existing?->end_time
+                    ? Carbon::parse($existing->end_time)->format('H:i')
                     : '17:00',
             ];
         })->values()->toArray();

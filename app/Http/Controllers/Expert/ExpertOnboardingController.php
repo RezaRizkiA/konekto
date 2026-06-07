@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Expert;
 
+use App\Enums\ExpertStatus;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,28 +17,20 @@ class ExpertOnboardingController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->expert) {
+        if (! $user->expert) {
             return redirect()->route('login');
         }
 
-        if ($user->expert->status === 'active') {
+        if ($user->expert->status === ExpertStatus::Active) {
             return redirect()->route('expert.dashboard');
         }
 
         return Inertia::render('Expert/Onboarding/PendingVerification', [
-            'auth' => [
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'email_verified_at' => $user->email_verified_at,
-                ],
-            ],
             'expert' => [
                 'id' => $user->expert->id,
                 'status' => $user->expert->status,
                 'is_verified' => $user->expert->is_verified,
-                'current_position' => $user->expert->current_position,
+                'profession' => $user->expert->profession,
                 'bio' => $user->expert->bio,
             ],
         ]);

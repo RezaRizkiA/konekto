@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers\Expert;
 
+use App\Enums\AppointmentStatus;
+use App\Enums\PaymentStatus;
+use App\Enums\PayoutStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Transaction;
+use App\Support\AppointmentSessionWindow;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -60,22 +64,22 @@ class DashboardController extends Controller
 
         // Get month earnings from transactions (net earnings after platform fee)
         $monthEarnings = Transaction::where('expert_id', $expert->id)
-            ->where('payment_status', 'paid')
+            ->where('payment_status', PaymentStatus::Paid)
             ->whereBetween('paid_at', [$startOfMonth, $endOfMonth])
             ->sum('expert_earning');
 
         return [
             'pending_requests' => Appointment::where('expert_id', $expert->id)
-                ->where('status', 'pending_expert')
+                ->where('status', AppointmentStatus::PendingExpert)
                 ->count(),
 
             'today_appointments' => Appointment::where('expert_id', $expert->id)
                 ->whereDate('appointment_date', $now->toDateString())
-                ->whereIn('status', ['confirmed', 'in_progress'])
+                ->whereIn('status', [AppointmentStatus::Confirmed, AppointmentStatus::InProgress])
                 ->count(),
 
             'month_completed' => Appointment::where('expert_id', $expert->id)
-                ->where('status', 'completed')
+                ->where('status', AppointmentStatus::Completed)
                 ->whereBetween('appointment_date', [$startOfMonth, $endOfMonth])
                 ->count(),
 
@@ -91,25 +95,33 @@ class DashboardController extends Controller
     private function getPendingAppointments($expert): array
     {
         return Appointment::where('expert_id', $expert->id)
-            ->where('status', 'pending_expert')
-            ->with(['user:id,name,avatar', 'skill:id,name'])
+            ->where('status', AppointmentStatus::PendingExpert)
+            ->whereHas('transaction', fn ($query) => $query->where('payment_status', PaymentStatus::Paid))
+            ->with(['user:id,name,avatar', 'skill:id,name', 'transaction'])
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get()
-            ->map(fn($apt) => [
-                'id' => $apt->id,
-                'user_name' => $apt->user->name,
-                'user_avatar' => $apt->user->avatar 
-                    ? "/storage/{$apt->user->avatar}" 
-                    : null,
-                'skill' => $apt->skill?->name ?? 'Konsultasi Umum',
-                'title' => $apt->title,
-                'appointment_date' => Carbon::parse($apt->appointment_date)->format('d M Y'),
-                'start_time' => Carbon::parse($apt->start_time)->format('H:i'),
-                'end_time' => Carbon::parse($apt->end_time)->format('H:i'),
-                'price' => $apt->price,
-                'created_at' => $apt->created_at->diffForHumans(),
-            ])
+            ->map(function ($apt): array {
+                $sessionWindow = AppointmentSessionWindow::for($apt);
+
+                return [
+                    'id' => $apt->id,
+                    'user_name' => $apt->user->name,
+                    'user_avatar' => $apt->user->avatar
+                        ? "/storage/{$apt->user->avatar}"
+                        : null,
+                    'skill' => $apt->skill?->name ?? 'Konsultasi Umum',
+                    'title' => $apt->title,
+                    'appointment_date' => Carbon::parse($apt->appointment_date)->format('d M Y'),
+                    'start_time' => Carbon::parse($apt->start_time)->format('H:i'),
+                    'end_time' => Carbon::parse($apt->end_time)->format('H:i'),
+                    'price' => $apt->price,
+                    'created_at' => $apt->created_at->diffForHumans(),
+                    'expert_response_state' => $sessionWindow->expertResponseState($apt->status),
+                    'detail_url' => route('bookings.show', ['appointment' => $apt->id], false),
+                    'chat_url' => route('bookings.show', ['appointment' => $apt->id], false).'#appointment-chat',
+                ];
+            })
             ->toArray();
     }
 
@@ -119,18 +131,18 @@ class DashboardController extends Controller
     private function getUpcomingAppointments($expert): array
     {
         return Appointment::where('expert_id', $expert->id)
-            ->whereIn('status', ['confirmed', 'in_progress'])
+            ->whereIn('status', [AppointmentStatus::Confirmed, AppointmentStatus::InProgress])
             ->where('appointment_date', '>=', Carbon::now()->toDateString())
             ->with(['user:id,name,avatar', 'skill:id,name'])
             ->orderBy('appointment_date')
             ->orderBy('start_time')
             ->limit(5)
             ->get()
-            ->map(fn($apt) => [
+            ->map(fn ($apt) => [
                 'id' => $apt->id,
                 'user_name' => $apt->user->name,
-                'user_avatar' => $apt->user->avatar 
-                    ? "/storage/{$apt->user->avatar}" 
+                'user_avatar' => $apt->user->avatar
+                    ? "/storage/{$apt->user->avatar}"
                     : null,
                 'skill' => $apt->skill?->name ?? 'Konsultasi Umum',
                 'title' => $apt->title,
@@ -139,6 +151,8 @@ class DashboardController extends Controller
                 'end_time' => Carbon::parse($apt->end_time)->format('H:i'),
                 'status' => $apt->status,
                 'meeting_link' => $apt->meeting_link,
+                'detail_url' => route('bookings.show', ['appointment' => $apt->id], false),
+                'chat_url' => route('bookings.show', ['appointment' => $apt->id], false).'#appointment-chat',
             ])
             ->toArray();
     }
@@ -149,39 +163,39 @@ class DashboardController extends Controller
     private function getEarningsSummary($expert): array
     {
         $now = Carbon::now();
-        
+
         // Total earnings (all time, paid transactions)
         $totalEarnings = Transaction::where('expert_id', $expert->id)
-            ->where('payment_status', 'paid')
+            ->where('payment_status', PaymentStatus::Paid)
             ->sum('expert_earning');
 
         // Pending balance (paid but not yet paid out)
         $pendingBalance = Transaction::where('expert_id', $expert->id)
-            ->where('payment_status', 'paid')
-            ->where('payout_status', 'pending')
+            ->where('payment_status', PaymentStatus::Paid)
+            ->where('payout_status', PayoutStatus::Pending)
             ->sum('expert_earning');
 
         // Last 7 days
         $last7Days = Transaction::where('expert_id', $expert->id)
-            ->where('payment_status', 'paid')
+            ->where('payment_status', PaymentStatus::Paid)
             ->where('paid_at', '>=', $now->copy()->subDays(7))
             ->sum('expert_earning');
 
         // This month
         $thisMonth = Transaction::where('expert_id', $expert->id)
-            ->where('payment_status', 'paid')
+            ->where('payment_status', PaymentStatus::Paid)
             ->whereBetween('paid_at', [
                 $now->copy()->startOfMonth(),
-                $now->copy()->endOfMonth()
+                $now->copy()->endOfMonth(),
             ])
             ->sum('expert_earning');
 
         // Last month
         $lastMonth = Transaction::where('expert_id', $expert->id)
-            ->where('payment_status', 'paid')
+            ->where('payment_status', PaymentStatus::Paid)
             ->whereBetween('paid_at', [
                 $now->copy()->subMonth()->startOfMonth(),
-                $now->copy()->subMonth()->endOfMonth()
+                $now->copy()->subMonth()->endOfMonth(),
             ])
             ->sum('expert_earning');
 

@@ -22,11 +22,11 @@ class ReviewController extends Controller
             ->with(['user:id,name,avatar', 'appointment:id,title,skill_id', 'appointment.skill:id,name'])
             ->orderBy('created_at', 'desc')
             ->paginate(10)
-            ->through(fn($review) => [
+            ->through(fn ($review) => [
                 'id' => $review->id,
                 'user_name' => $review->user->name,
-                'user_avatar' => $review->user->avatar 
-                    ? "/storage/{$review->user->avatar}" 
+                'user_avatar' => $review->user->avatar
+                    ? "/storage/{$review->user->avatar}"
                     : null,
                 'rating' => $review->rating,
                 'comment' => $review->comment,
@@ -55,7 +55,7 @@ class ReviewController extends Controller
     private function getRatingDistribution(int $expertId): array
     {
         $total = Review::where('expert_id', $expertId)->count();
-        
+
         if ($total === 0) {
             return array_fill(1, 5, ['count' => 0, 'percentage' => 0]);
         }

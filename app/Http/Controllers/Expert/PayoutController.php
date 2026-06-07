@@ -22,7 +22,7 @@ class PayoutController extends Controller
             ->with(['bankAccount:id,bank_name,account_number,account_holder_name'])
             ->orderBy('created_at', 'desc')
             ->paginate(10)
-            ->through(fn($payout) => [
+            ->through(fn ($payout) => [
                 'id' => $payout->id,
                 'bank_name' => $payout->bankAccount?->bank_name,
                 'account_masked' => $payout->bankAccount?->masked_account_number,
@@ -31,7 +31,7 @@ class PayoutController extends Controller
                 'net_amount' => $payout->net_amount,
                 'total_transactions' => $payout->total_transactions,
                 'status' => $payout->payout_status,
-                'processed_at' => $payout->processed_at 
+                'processed_at' => $payout->processed_at
                     ? Carbon::parse($payout->processed_at)->format('d M Y H:i')
                     : null,
                 'created_at' => Carbon::parse($payout->created_at)->format('d M Y'),

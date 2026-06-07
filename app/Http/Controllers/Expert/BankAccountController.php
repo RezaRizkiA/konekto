@@ -22,7 +22,7 @@ class BankAccountController extends Controller
             ->orderBy('is_primary', 'desc')
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(fn($account) => [
+            ->map(fn ($account) => [
                 'id' => $account->id,
                 'bank_name' => $account->bank_name,
                 'account_number_masked' => $account->masked_account_number,
@@ -54,7 +54,7 @@ class BankAccountController extends Controller
         ]);
 
         // Check if this is the first account
-        $isFirst = !ExpertBankAccount::where('expert_id', $expert->id)->exists();
+        $isFirst = ! ExpertBankAccount::where('expert_id', $expert->id)->exists();
 
         ExpertBankAccount::create([
             'expert_id' => $expert->id,
