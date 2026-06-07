@@ -11,21 +11,44 @@ export interface ExpertCard {
   image: string | null;
   isTopRated: boolean;
   isTrusted: boolean;
-  bio: string | null;
 }
 
 export interface ExpertGroup {
   category: string;
+  categorySlug: string;
   experts: ExpertCard[];
 }
 
-export type CategoriesData = Record<string, Record<string, string[]> | null>;
+export interface SkillFilterOption {
+  label: string;
+  slug: string;
+}
+
+export interface SubcategoryFilterOption {
+  label: string;
+  slug: string;
+  skills: SkillFilterOption[];
+}
+
+export interface CategoryFilterOption {
+  label: string;
+  slug: string;
+  subcategories: SubcategoryFilterOption[] | null;
+}
+
+export interface CategoriesData {
+  categories: CategoryFilterOption[];
+}
 
 export interface ExpertIndexFilters {
   category: string | null;
   subcategory: string | null;
   skills: string[];
   sort: string;
+  search: string | null;
+  min_rating: number | null;
+  price: string | null;
+  available: string | null;
 }
 
 export interface ExpertIndexPageProps {
@@ -39,6 +62,10 @@ export interface ExpertIndexQuery extends Record<string, FormDataConvertible> {
   subcategory?: string;
   skills?: string;
   sort?: string;
+  search?: string;
+  min_rating?: number;
+  price?: string;
+  available?: string;
 }
 
 export interface ExpertReview {
@@ -61,6 +88,8 @@ export interface ExpertShow {
   totalReviews: number;
   totalAppointments: number;
   yearsOfExperience: number;
+  defaultSessionDuration: string;
+  defaultSessionDurationMinutes: number;
   linkedinUrl: string | null;
   portfolioUrl: string | null;
   isTrusted: boolean;
@@ -81,8 +110,6 @@ export interface ConsultationPackage {
   description: string | null;
   difficultyLevel: string | null;
   difficultyLabel: string | null;
-  duration: string;
-  durationMinutes: number;
   price: number;
   formattedPrice: string;
   features: string[];
@@ -98,6 +125,8 @@ export interface AvailableSlot {
   startTime: string;
   endTime: string;
   durationMinutes: number;
+  isAvailable: boolean;
+  isSoldOut: boolean;
 }
 
 export type CalendarSelectedSlot = AvailableSlot;

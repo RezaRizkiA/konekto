@@ -1,11 +1,14 @@
+import type { Config } from "ziggy-js";
+import type { User } from "./user";
+
 export type { User } from "./user";
 
 export type {
-  GuestLayoutPageProps,
-  AuthenticatedLayoutPageProps,
+  MarketingLayoutPageProps,
+  AppLayoutPageProps,
 } from "./layout";
 
-export type { GuestNavigation, NavigationItem } from "./navigation";
+export type { CategoryNavItem, GuestNavigation, NavigationItem } from "./navigation";
 
 export type {
   GuestCategoryItem,
@@ -17,6 +20,7 @@ export type {
   AvailableSlot,
   CalendarSelectedSlot,
   CategoriesData,
+  CategoryFilterOption,
   ConsultationPackage,
   ExpertCard,
   ExpertGroup,
@@ -27,4 +31,33 @@ export type {
   ExpertShow,
   ExpertShowPageProps,
   ExpertShowTabKey,
+  SkillFilterOption,
+  SubcategoryFilterOption,
 } from "./expert";
+
+export type {
+  BookingIndexFilters,
+  BookingExpert,
+  BookingListItem,
+  BookingPagination,
+  BookingShow,
+  BookingStatusTab,
+  BookingTransaction,
+  MidtransSnapCallbacks,
+  MidtransSnapResponse,
+} from "./booking";
+
+export type PageProps<
+  T extends Record<string, unknown> = Record<string, unknown>,
+> = T & {
+  auth: {
+    user: User | null;
+  };
+  ziggy: Config & {
+    location: string;
+  };
+  flash?: {
+    success?: string;
+    error?: string;
+  };
+};

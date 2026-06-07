@@ -10,3 +10,8 @@ export interface GuestNavigation {
   partners: NavigationItem[];
   resources: NavigationItem[];
 }
+
+export interface CategoryNavItem {
+  label: string;
+  slug: string;
+}

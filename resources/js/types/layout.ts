@@ -1,12 +1,18 @@
 import type { User } from "./user";
+import type { Config } from "ziggy-js";
 
-export type GuestLayoutPageProps = Record<string, unknown> & {
+type SharedPageState = {
+  auth: {
+    user: User | null;
+  };
+  ziggy: Config & {
+    location: string;
+  };
+};
+
+export type MarketingLayoutPageProps = Record<string, unknown> & SharedPageState & {
   canLogin?: boolean;
   canRegister?: boolean;
 };
 
-export type AuthenticatedLayoutPageProps = Record<string, unknown> & {
-  auth: {
-    user: User | null;
-  };
-};
+export type AppLayoutPageProps = Record<string, unknown> & SharedPageState;
