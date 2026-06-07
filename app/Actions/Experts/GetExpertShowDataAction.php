@@ -8,7 +8,6 @@ use App\Enums\ExpertStatus;
 use App\Http\Resources\Expert\ConsultationPackageResource;
 use App\Http\Resources\Expert\ExpertShowResource;
 use App\Models\Expert;
-use Illuminate\Support\Facades\Auth;
 
 final readonly class GetExpertShowDataAction
 {
@@ -31,17 +30,7 @@ final readonly class GetExpertShowDataAction
             'availabilities' => fn ($query) => $query->where('is_available', true),
         ]);
 
-        $user = Auth::user();
-
         return [
-            'auth' => [
-                'user' => $user ? [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'avatar' => $user->avatar,
-                ] : null,
-            ],
             'expert' => ExpertShowResource::make($expert)->resolve(),
             'packages' => ConsultationPackageResource::collection($expert->consultationPackages)->resolve(),
             'available_slots' => $this->generateExpertAvailableSlots->handle($expert),

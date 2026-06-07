@@ -4,19 +4,28 @@ declare(strict_types=1);
 
 namespace App\Actions\Experts;
 
+use App\Actions\Bookings\ExpirePendingPaymentAppointmentsAction;
+use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Expert;
 use Carbon\Carbon;
 
-final class GenerateExpertAvailableSlotsAction
+final readonly class GenerateExpertAvailableSlotsAction
 {
+    public function __construct(
+        private ExpirePendingPaymentAppointmentsAction $expirePendingPayments,
+    ) {}
+
     /**
      * @return array<int, array<string, string>>
      */
     public function handle(Expert $expert, int $days = 7): array
     {
+        $this->expirePendingPayments->handle($expert);
+
         $slots = [];
         $now = Carbon::now();
+        $durationMinutes = (int) ($expert->default_session_duration_minutes ?? 60);
 
         $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
         $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -29,7 +38,19 @@ final class GenerateExpertAvailableSlotsAction
                 $now->toDateString(),
                 $now->copy()->addDays($days)->toDateString(),
             ])
-            ->whereIn('status', ['pending_payment', 'pending_expert', 'confirmed', 'in_progress'])
+            ->where(function ($query) use ($now): void {
+                $query
+                    ->whereIn('status', [
+                        AppointmentStatus::PendingExpert,
+                        AppointmentStatus::Confirmed,
+                        AppointmentStatus::InProgress,
+                    ])
+                    ->orWhere(function ($query) use ($now): void {
+                        $query
+                            ->where('status', AppointmentStatus::PendingPayment)
+                            ->where('payment_expires_at', '>', $now);
+                    });
+            })
             ->get(['appointment_date', 'start_time', 'end_time']);
 
         for ($dayOffset = 1; $dayOffset <= $days; $dayOffset++) {
@@ -44,8 +65,8 @@ final class GenerateExpertAvailableSlotsAction
                 $start = Carbon::parse($availability->start_time);
                 $end = Carbon::parse($availability->end_time);
 
-                while ($start->copy()->addHour()->lte($end)) {
-                    $slotEnd = $start->copy()->addHour();
+                while ($start->copy()->addMinutes($durationMinutes)->lte($end)) {
+                    $slotEnd = $start->copy()->addMinutes($durationMinutes);
 
                     $slotStartLabel = $start->format('H:i');
                     $slotEndLabel = $slotEnd->format('H:i');
@@ -61,21 +82,23 @@ final class GenerateExpertAvailableSlotsAction
                         return $slotStartLabel < $bookingEnd && $slotEndLabel > $bookingStart;
                     });
 
-                    if (! $isBooked) {
-                        $dayLabel = $dayNames[$date->dayOfWeek];
-                        $dateLabel = $date->day.' '.$monthNames[$date->month - 1];
+                    $dayLabel = $dayNames[$date->dayOfWeek];
+                    $dateLabel = $date->day.' '.$monthNames[$date->month - 1];
 
-                        $slots[] = [
-                            'day' => $dayLabel,
-                            'date' => $dateLabel,
-                            'time' => $slotStartLabel.' WIB',
-                            'full' => "{$dayLabel}, {$dateLabel} {$slotStartLabel} WIB",
-                            'dateIso' => $date->format('Y-m-d'),
-                            'startTime' => $slotStartLabel,
-                        ];
-                    }
+                    $slots[] = [
+                        'day' => $dayLabel,
+                        'date' => $dateLabel,
+                        'time' => $slotStartLabel.' WIB',
+                        'full' => "{$dayLabel}, {$dateLabel} {$slotStartLabel} WIB",
+                        'dateIso' => $date->format('Y-m-d'),
+                        'startTime' => $slotStartLabel,
+                        'endTime' => $slotEndLabel,
+                        'durationMinutes' => $durationMinutes,
+                        'isAvailable' => ! $isBooked,
+                        'isSoldOut' => $isBooked,
+                    ];
 
-                    $start->addHour();
+                    $start->addMinutes($durationMinutes);
                 }
             }
         }
