@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { router, usePage } from "@inertiajs/vue3";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { router, useForm, usePage } from "@inertiajs/vue3";
 import { Icon } from "@iconify/vue";
 import type {
   AvailableSlot,
   ConsultationPackage,
   ExpertShow,
+  PageProps,
   User,
 } from "@/types";
 import axios from "axios";
 import CalendarModal from "@/Components/Layout/App/CalendarModal.vue";
 import LoginModal from "@/Components/Auth/LoginModal.vue";
+import ExpertBookingPanel from "@/Components/Experts/Show/ExpertBookingPanel.vue";
 
 interface Props {
   expert: ExpertShow;
@@ -28,12 +30,9 @@ interface PageErrors {
   description?: string;
 }
 
-interface AppPageProps extends Record<string, unknown> {
-  auth?: {
-    user: User | null;
-  };
+type AppPageProps = PageProps<{
   errors?: PageErrors;
-}
+}>;
 
 const props = defineProps<Props>();
 
@@ -47,6 +46,11 @@ const availableSlots = ref<AvailableSlot[]>([]);
 const isLoadingSlots = ref<boolean>(false);
 const showCalendarModal = ref<boolean>(false);
 const isLoginModalOpen = ref<boolean>(false);
+const isMobileBookingOpen = ref<boolean>(false);
+const verificationLinkSent = ref<boolean>(false);
+const verificationForm = useForm({});
+
+const mobileTitleId = "expert-booking-mobile-modal-title";
 
 const errors = computed<PageErrors>(() => {
   return page.props.errors ?? {};
@@ -56,8 +60,8 @@ const authUser = computed<User | null>(() => {
   return page.props.auth?.user ?? null;
 });
 
-const firstAvailableSlot = computed<AvailableSlot | null>(() => {
-  return availableSlots.value[0] ?? null;
+const requiresEmailVerification = computed<boolean>(() => {
+  return authUser.value !== null && authUser.value.email_verified_at === null;
 });
 
 const selectedSlot = computed<AvailableSlot | null>(() => {
@@ -87,6 +91,24 @@ const selectedScheduleSummary = computed(() => {
     price: selectedPackage.value.formattedPrice,
   };
 });
+
+const mobileTriggerLabel = computed<string>(() => {
+  return selectedPackage.value === null ? "Pilih Layanan" : "Lanjut Booking";
+});
+
+const mobileTriggerMeta = computed<string>(() => {
+  return selectedPackage.value?.formattedPrice ?? `${props.packages.length} paket tersedia`;
+});
+
+const closeMobileBooking = (): void => {
+  isMobileBookingOpen.value = false;
+};
+
+const handleKeydown = (event: KeyboardEvent): void => {
+  if (event.key === "Escape" && isMobileBookingOpen.value) {
+    closeMobileBooking();
+  }
+};
 
 const fetchAvailableSlots = async (pkg: ConsultationPackage): Promise<void> => {
   isLoadingSlots.value = true;
@@ -128,6 +150,10 @@ const clearPackage = (): void => {
 };
 
 const handleSelectCalendarSlot = (slot: AvailableSlot): void => {
+  if (!slot.isAvailable) {
+    return;
+  }
+
   const existingIndex = availableSlots.value.findIndex(availableSlot => {
     return (
       availableSlot.dateIso === slot.dateIso &&
@@ -144,13 +170,34 @@ const handleSelectCalendarSlot = (slot: AvailableSlot): void => {
   selectedSlotIndex.value = availableSlots.value.length - 1;
 };
 
+const resendVerificationEmail = (): void => {
+  verificationForm.post(route("verification.send"), {
+    preserveScroll: true,
+    onSuccess: () => {
+      verificationLinkSent.value = true;
+    },
+  });
+};
+
+const openVerificationPage = (): void => {
+  router.visit(route("verification.notice"));
+};
+
 const handleConfirmBooking = (): void => {
   if (authUser.value === null) {
     isLoginModalOpen.value = true;
     return;
   }
 
-  if (selectedPackage.value === null || selectedSlot.value === null) {
+  if (requiresEmailVerification.value) {
+    return;
+  }
+
+  if (
+    selectedPackage.value === null ||
+    selectedSlot.value === null ||
+    !selectedSlot.value.isAvailable
+  ) {
     return;
   }
 
@@ -178,302 +225,164 @@ const handleConfirmBooking = (): void => {
     },
   );
 };
+
+watch(
+  () => isMobileBookingOpen.value,
+  (isOpen) => {
+    if (typeof document === "undefined") {
+      return;
+    }
+
+    document.body.style.overflow = isOpen ? "hidden" : "";
+  },
+);
+
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", handleKeydown);
+}
+
+onBeforeUnmount(() => {
+  if (typeof window !== "undefined") {
+    window.removeEventListener("keydown", handleKeydown);
+  }
+
+  if (typeof document !== "undefined") {
+    document.body.style.overflow = "";
+  }
+});
 </script>
 
 <template>
-  <div class="sticky top-24">
-    <div
-      class="max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-sm scrollbar-thin">
-      <template v-if="selectedPackage === null">
-        <div class="p-6 space-y-4">
-          <div>
-            <h3 class="text-lg font-bold text-primary">
-              Pilih Paket Konsultasi
-            </h3>
-            <p class="text-xs text-secondary mt-1">
-              Pilih layanan berdasarkan tingkat kebutuhan dan kompleksitas
-              masalah.
-            </p>
-          </div>
-
-          <div class="space-y-4">
-            <article
-              v-for="pkg in props.packages"
-              :key="pkg.id"
-              class="p-4 rounded-xl border bg-surface-container-lowest transition-colors group relative"
-              :class="
-                pkg.popular
-                  ? 'border-2 border-primary'
-                  : 'border-outline-variant hover:border-primary'
-              ">
-              <div
-                v-if="pkg.popular"
-                class="absolute -top-3 left-4 bg-primary text-on-primary px-3 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase">
-                Populer
-              </div>
-
-              <div :class="pkg.popular ? 'mb-3 mt-1' : 'mb-3'">
-                <h4
-                  class="font-label-md font-bold text-primary group-hover:text-primary transition-colors">
-                  {{ pkg.name }}
-                </h4>
-
-                <p
-                  v-if="pkg.subtitle"
-                  class="text-[11px] text-secondary mt-0.5">
-                  {{ pkg.subtitle }}
-                </p>
-              </div>
-
-              <ul class="text-[12px] text-on-surface-variant space-y-1.5 mb-4">
-                <li
-                  v-for="feature in pkg.features"
-                  :key="feature"
-                  class="flex items-center gap-2">
-                  <Icon
-                    icon="solar:check-read-linear"
-                    class="w-4 h-4 text-primary shrink-0" />
-                  <span>{{ feature }}</span>
-                </li>
-              </ul>
-
-              <div class="py-3 border-t border-outline-variant/30">
-                <div class="flex justify-between items-center gap-3 mb-3">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <Icon
-                      icon="solar:wallet-money-bold-duotone"
-                      class="w-4.5 h-4.5 text-primary shrink-0" />
-                    <span class="text-primary font-bold text-label-md truncate">
-                      {{ pkg.formattedPrice }}
-                    </span>
-                  </div>
-
-                  <div class="flex items-center gap-1 text-secondary shrink-0">
-                    <Icon
-                      icon="solar:clock-circle-bold-duotone"
-                      class="w-4 h-4" />
-                    <span class="text-[11px] font-medium">
-                      {{ pkg.duration }}
-                    </span>
-                  </div>
-                </div>
-
-                <div class="flex items-center gap-1.5 text-secondary mb-4">
-                  <Icon
-                    icon="solar:calendar-bold-duotone"
-                    class="w-4 h-4 shrink-0" />
-
-                  <span class="text-[11px]">
-                    Klik
-                    <span class="text-primary font-semibold">See Times</span>
-                    untuk melihat jadwal tersedia
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  class="w-full py-2.5 rounded-lg bg-primary text-on-primary font-label-md hover:opacity-90 active:scale-95 transition-all"
-                  @click.stop="selectPackage(pkg)">
-                  See Times
-                </button>
-              </div>
-            </article>
-          </div>
-
-          <p
-            v-if="errors.consultation_package_id"
-            class="text-xs font-semibold text-red-500 flex items-center gap-1">
-            <Icon icon="solar:info-circle-bold" class="w-4 h-4 shrink-0" />
-            {{ errors.consultation_package_id }}
-          </p>
-        </div>
-      </template>
-
-      <template v-else>
-        <div class="p-6 space-y-6">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary hover:text-primary transition-colors group"
-            @click="clearPackage">
-            <Icon
-              icon="solar:arrow-left-linear"
-              class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-            Kembali ke paket
-          </button>
-
-          <div
-            class="p-4 rounded-xl border border-outline-variant bg-surface-container-low">
-            <p
-              class="text-[10px] font-bold text-secondary uppercase tracking-widest mb-1">
-              Paket Terpilih
-            </p>
-
-            <h4 class="text-base font-bold text-primary">
-              {{ selectedPackage.name }}
-            </h4>
-
-            <p
-              v-if="selectedPackage.subtitle"
-              class="text-xs text-on-surface-variant mt-1">
-              {{ selectedPackage.subtitle }}
-            </p>
-
-            <div class="flex items-center gap-3 mt-2">
-              <span class="text-sm font-bold text-primary">
-                {{ selectedPackage.formattedPrice }}
-              </span>
-
-              <span class="flex items-center gap-1 text-xs text-secondary">
-                <Icon
-                  icon="solar:clock-circle-bold-duotone"
-                  class="w-3.5 h-3.5" />
-                {{ selectedPackage.duration }}
-              </span>
-            </div>
-          </div>
-
-          <div class="space-y-3">
-            <h4 class="text-base font-bold text-primary">
-              Waktu & Tanggal yang tersedia
-            </h4>
-
-            <div
-              v-if="isLoadingSlots"
-              class="flex flex-col items-center justify-center py-6 text-center bg-surface-container rounded-xl border border-outline-variant">
-              <Icon
-                icon="solar:refresh-circle-bold-duotone"
-                class="w-8 h-8 text-outline mb-2 animate-spin" />
-              <p class="text-sm font-medium text-on-surface-variant">
-                Memuat jadwal tersedia...
-              </p>
-            </div>
-
-            <div
-              v-else-if="availableSlots.length === 0"
-              class="flex flex-col items-center justify-center py-6 text-center bg-surface-container rounded-xl border border-outline-variant">
-              <Icon
-                icon="solar:calendar-minimalistic-bold-duotone"
-                class="w-8 h-8 text-outline mb-2" />
-              <p class="text-sm font-medium text-on-surface-variant">
-                Tidak ada slot tersedia
-              </p>
-              <p class="text-xs text-outline mt-0.5">
-                Coba pilih paket lain atau cek kalender lengkap
-              </p>
-            </div>
-
-            <div v-else class="grid grid-cols-2 gap-2.5">
-              <button
-                v-for="(slot, index) in visibleSlots"
-                :key="`${slot.dateIso}-${slot.startTime}-${slot.endTime}`"
-                type="button"
-                class="flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all"
-                :class="
-                  selectedSlotIndex === index
-                    ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                    : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'
-                "
-                @click="selectedSlotIndex = index">
-                <span class="text-xs font-semibold text-on-surface">
-                  {{ slot.day }}, {{ slot.date }}
-                </span>
-                <span class="text-sm font-bold text-primary mt-0.5">
-                  {{ slot.startTime }} WIB
-                </span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              class="text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
-              @click="showCalendarModal = true">
-              Lihat kalender lengkap
-            </button>
-
-            <p v-if="hiddenSlotCount > 0" class="text-[11px] text-secondary">
-              +{{ hiddenSlotCount }} slot lainnya tersedia di kalender lengkap.
-            </p>
-
-            <p
-              v-if="errors.start_time"
-              class="text-xs font-semibold text-red-500 mt-1.5 flex items-center gap-1">
-              <Icon icon="solar:info-circle-bold" class="w-4 h-4 shrink-0" />
-              {{ errors.start_time }}
-            </p>
-
-            <p
-              v-if="errors.date"
-              class="text-xs font-semibold text-red-500 mt-1.5 flex items-center gap-1">
-              <Icon icon="solar:info-circle-bold" class="w-4 h-4 shrink-0" />
-              {{ errors.date }}
-            </p>
-          </div>
-
-          <div class="space-y-2">
-            <h4 class="text-base font-bold text-primary">Note Booking</h4>
-
-            <textarea
-              v-model="bookingNote"
-              rows="4"
-              placeholder="Ceritakan singkat kebutuhan konsultasi Anda..."
-              class="w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-3.5 text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-all resize-none" />
-
-            <p
-              v-if="errors.description"
-              class="text-xs font-semibold text-red-500 mt-1 flex items-center gap-1">
-              <Icon icon="solar:info-circle-bold" class="w-4 h-4 shrink-0" />
-              {{ errors.description }}
-            </p>
-          </div>
-
-          <div
-            v-if="selectedScheduleSummary"
-            class="py-4 border-t border-b border-outline-variant/30 mb-4">
-            <div class="flex justify-between items-center mb-1">
-              <span
-                class="text-[10px] text-secondary font-bold uppercase tracking-wider">
-                Ringkasan Jadwal
-              </span>
-            </div>
-
-            <div class="flex justify-between items-end gap-4">
-              <div class="space-y-0.5">
-                <p class="text-xs font-bold text-primary">
-                  {{ selectedScheduleSummary.date }}
-                </p>
-                <p class="text-[12px] text-secondary">
-                  {{ selectedScheduleSummary.time }}
-                </p>
-              </div>
-
-              <div class="text-right shrink-0">
-                <p class="text-[10px] text-secondary font-medium">
-                  Total Biaya
-                </p>
-                <p class="text-lg font-bold text-primary">
-                  {{ selectedScheduleSummary.price }}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            :disabled="selectedSlotIndex === null || isBooking"
-            class="w-full py-3.5 rounded-xl bg-on-surface text-surface text-sm font-bold hover:bg-on-surface/90 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-            @click="handleConfirmBooking">
-            {{
-              authUser === null
-                ? "Login untuk Booking"
-                : isBooking
-                  ? "Memproses..."
-                  : "Konfirmasi Jadwal"
-            }}
-          </button>
-        </div>
-      </template>
-    </div>
+  <div class="hidden lg:block lg:sticky lg:top-24">
+    <ExpertBookingPanel
+      :expert="props.expert"
+      :packages="props.packages"
+      :selected-package="selectedPackage"
+      :selected-slot-index="selectedSlotIndex"
+      :selected-slot="selectedSlot"
+      :booking-note="bookingNote"
+      :is-booking="isBooking"
+      :available-slots="availableSlots"
+      :is-loading-slots="isLoadingSlots"
+      :visible-slots="visibleSlots"
+      :hidden-slot-count="hiddenSlotCount"
+      :selected-schedule-summary="selectedScheduleSummary"
+      :errors="errors"
+      :is-authenticated="authUser !== null"
+      :requires-email-verification="requiresEmailVerification"
+      :verification-link-sent="verificationLinkSent"
+      :verification-processing="verificationForm.processing"
+      mode="desktop"
+      @select-package="selectPackage"
+      @clear-package="clearPackage"
+      @select-slot-index="selectedSlotIndex = $event"
+      @open-calendar="showCalendarModal = true"
+      @update:booking-note="bookingNote = $event"
+      @resend-verification="resendVerificationEmail"
+      @open-verification-page="openVerificationPage"
+      @confirm-booking="handleConfirmBooking" />
   </div>
+
+  <button
+    type="button"
+    class="fixed inset-x-0 bottom-0 z-40 inline-flex min-h-20 items-center justify-center gap-3 rounded-t-4xl border-t border-outline-variant bg-surface-container-lowest px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm font-black text-on-surface shadow-modern-lg transition-colors hover:text-primary lg:hidden"
+    @click="isMobileBookingOpen = true">
+    <Icon icon="solar:calendar-bold-duotone" class="h-5 w-5" />
+    <span class="flex min-w-0 flex-col items-start leading-tight">
+      <span>{{ mobileTriggerLabel }}</span>
+      <span class="max-w-56 truncate text-xs font-medium text-on-surface-variant">
+        {{ mobileTriggerMeta }}
+      </span>
+    </span>
+  </button>
+
+  <Teleport to="body">
+    <Transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0">
+      <div
+        v-if="isMobileBookingOpen"
+        class="fixed inset-0 z-100 bg-scrim/45 backdrop-blur-sm lg:hidden"
+        role="presentation"
+        @click.self="closeMobileBooking">
+        <Transition
+          appear
+          enter-active-class="transition duration-250 ease-out"
+          enter-from-class="translate-y-6 opacity-0"
+          enter-to-class="translate-y-0 opacity-100"
+          leave-active-class="transition duration-150 ease-in"
+          leave-from-class="translate-y-0 opacity-100"
+          leave-to-class="translate-y-6 opacity-0">
+          <section
+            class="flex h-[100dvh] w-full flex-col overflow-hidden bg-surface-container-lowest text-on-surface shadow-modern-lg"
+            role="dialog"
+            aria-modal="true"
+            :aria-labelledby="mobileTitleId">
+            <header class="flex shrink-0 items-start justify-between gap-4 border-b border-outline-variant px-5 py-4">
+              <div class="flex min-w-0 items-start gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary">
+                  <Icon icon="solar:calendar-bold-duotone" class="h-5 w-5" />
+                </div>
+
+                <div class="min-w-0">
+                  <h2
+                    :id="mobileTitleId"
+                    class="text-lg font-black tracking-normal text-on-surface">
+                    Pilih Layanan
+                  </h2>
+                  <p class="mt-1 text-sm leading-5 text-on-surface-variant">
+                    Pilih paket, jadwal, dan konfirmasi booking konsultasi.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary"
+                aria-label="Close booking panel"
+                @click="closeMobileBooking">
+                <Icon icon="lucide:x" class="h-5 w-5" />
+              </button>
+            </header>
+
+            <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 scrollbar-thin">
+              <ExpertBookingPanel
+                :expert="props.expert"
+                :packages="props.packages"
+                :selected-package="selectedPackage"
+                :selected-slot-index="selectedSlotIndex"
+                :selected-slot="selectedSlot"
+                :booking-note="bookingNote"
+                :is-booking="isBooking"
+                :available-slots="availableSlots"
+                :is-loading-slots="isLoadingSlots"
+                :visible-slots="visibleSlots"
+                :hidden-slot-count="hiddenSlotCount"
+                :selected-schedule-summary="selectedScheduleSummary"
+                :errors="errors"
+                :is-authenticated="authUser !== null"
+                :requires-email-verification="requiresEmailVerification"
+                :verification-link-sent="verificationLinkSent"
+                :verification-processing="verificationForm.processing"
+                mode="modal"
+                @select-package="selectPackage"
+                @clear-package="clearPackage"
+                @select-slot-index="selectedSlotIndex = $event"
+                @open-calendar="showCalendarModal = true"
+                @update:booking-note="bookingNote = $event"
+                @resend-verification="resendVerificationEmail"
+                @open-verification-page="openVerificationPage"
+                @confirm-booking="handleConfirmBooking" />
+            </div>
+          </section>
+        </Transition>
+      </div>
+    </Transition>
+  </Teleport>
 
   <CalendarModal
     :show="showCalendarModal"
@@ -483,22 +392,3 @@ const handleConfirmBooking = (): void => {
 
   <LoginModal :show="isLoginModalOpen" @close="isLoginModalOpen = false" />
 </template>
-
-<style scoped>
-.scrollbar-thin {
-  scrollbar-width: thin;
-}
-
-.scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: var(--color-outline-variant);
-  border-radius: 9999px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: transparent;
-}
-</style>
