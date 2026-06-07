@@ -18,7 +18,6 @@ class ConsultationPackage extends Model
         'subtitle',
         'description',
         'difficulty_level',
-        'duration_minutes',
         'price',
         'features',
         'is_popular',
@@ -31,7 +30,6 @@ class ConsultationPackage extends Model
         return [
             'difficulty_level' => PackageDifficultyLevel::class,
             'features' => 'array',
-            'duration_minutes' => 'integer',
             'price' => 'decimal:2',
             'is_popular' => 'boolean',
             'is_active' => 'boolean',
@@ -82,19 +80,6 @@ class ConsultationPackage extends Model
     | Helpers
     |--------------------------------------------------------------------------
     */
-
-    public function getDurationLabelAttribute(): string
-    {
-        if ($this->duration_minutes < 60) {
-            return "{$this->duration_minutes} Menit";
-        }
-
-        $hours = $this->duration_minutes / 60;
-
-        return ($hours == (int) $hours)
-            ? ((int) $hours).' Jam'
-            : number_format($hours, 1).' Jam';
-    }
 
     public function getFormattedPriceAttribute(): string
     {

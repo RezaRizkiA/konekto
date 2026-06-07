@@ -6,11 +6,11 @@ namespace App\Models;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
-use App\Enums\ApprovalStatus;
 use App\Enums\MeetingPlatform;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Appointment extends Model
@@ -30,7 +30,14 @@ class Appointment extends Model
         'end_time',
         'duration_minutes',
         'status',
-        'expert_approve_status',
+        'payment_expires_at',
+        'expert_payment_notified_at',
+        'expert_h24_notified_at',
+        'expert_h1_notified_at',
+        'user_h15_notified_at',
+        'meeting_opened_notified_at',
+        'support_escalated_at',
+        'post_session_checked_at',
         'expert_responded_at',
         'expert_rejection_reason',
         'notes',
@@ -53,9 +60,16 @@ class Appointment extends Model
             'expert_responded_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'completed_at' => 'datetime',
+            'payment_expires_at' => 'datetime',
+            'expert_payment_notified_at' => 'datetime',
+            'expert_h24_notified_at' => 'datetime',
+            'expert_h1_notified_at' => 'datetime',
+            'user_h15_notified_at' => 'datetime',
+            'meeting_opened_notified_at' => 'datetime',
+            'support_escalated_at' => 'datetime',
+            'post_session_checked_at' => 'datetime',
             'status' => AppointmentStatus::class,
             'type' => AppointmentType::class,
-            'expert_approve_status' => ApprovalStatus::class,
             'meeting_platform' => MeetingPlatform::class,
         ];
     }
@@ -93,12 +107,42 @@ class Appointment extends Model
 
     public function transaction(): HasOne
     {
-        return $this->hasOne(Transaction::class);
+        return $this->hasOne(Transaction::class)->latestOfMany();
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(AppointmentMessage::class);
     }
 
     public function review(): HasOne
     {
         return $this->hasOne(Review::class);
+    }
+
+    public function supportCases(): HasMany
+    {
+        return $this->hasMany(AppointmentSupportCase::class);
+    }
+
+    public function latestSupportCase(): HasOne
+    {
+        return $this->hasOne(AppointmentSupportCase::class)->latestOfMany();
+    }
+
+    public function refundRequests(): HasMany
+    {
+        return $this->hasMany(AppointmentRefundRequest::class);
+    }
+
+    public function rescheduleRequests(): HasMany
+    {
+        return $this->hasMany(AppointmentRescheduleRequest::class);
     }
 
     /*

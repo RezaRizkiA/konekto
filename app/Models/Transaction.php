@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +29,7 @@ class Transaction extends Model
         'payment_gateway',
         'payment_gateway_ref',
         'paid_at',
+        'expires_at',
         'payment_url',
         'payout_status',
         'payout_id',
@@ -54,10 +56,12 @@ class Transaction extends Model
             'refund_amount' => 'decimal:2',
             'deducted_from_balance' => 'boolean',
             'paid_at' => 'datetime',
+            'expires_at' => 'datetime',
             'payout_scheduled_at' => 'datetime',
             'payout_completed_at' => 'datetime',
             'refunded_at' => 'datetime',
             'metadata' => 'array',
+            'payment_method' => PaymentMethod::class,
             'payment_status' => PaymentStatus::class,
         ];
     }
