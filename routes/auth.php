@@ -13,29 +13,27 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->prefix('auth')->group(function () {
-    // Registration type selection
+    // User registration
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
-    // User registration
-    Route::get('register/user', [RegisteredUserController::class, 'createUser'])
-        ->name('register.user');
-    Route::post('register/user', [RegisteredUserController::class, 'storeUser'])
+
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->name('register.store')
         ->middleware('throttle:5,1');
-    // Client registration
-    Route::get('register/client', [RegisteredUserController::class, 'createClient'])
-        ->name('register.client');
-    Route::post('register/client', [RegisteredUserController::class, 'storeClient'])
-        ->middleware('throttle:5,1');
+
     // Expert registration
     Route::get('register/expert', [ExpertRegisterController::class, 'create'])
         ->name('register.expert');
+
     Route::post('register/expert', [ExpertRegisterController::class, 'store'])
         ->name('register.expert.store')
         ->middleware('throttle:5,1');
+
     // Login
     Route::get('login', function () {
         return redirect()->route('welcome', ['login' => 'true']);
     })->name('login');
+
     Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
 
     // Password reset

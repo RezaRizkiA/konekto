@@ -2,7 +2,10 @@
 
 use App\Enums\ExpertStatus;
 use App\Http\Controllers\Auth\ExpertRegisterController;
+use App\Http\Controllers\Booking\AppointmentMessageController;
+use App\Http\Controllers\Booking\AppointmentWorkflowController as BookingAppointmentWorkflow;
 use App\Http\Controllers\Booking\BookingController;
+use App\Http\Controllers\Expert\AppointmentWorkflowController as ExpertAppointmentWorkflow;
 use App\Http\Controllers\Expert\AvailabilityController as ExpertAvailability;
 use App\Http\Controllers\Expert\BankAccountController as ExpertBankAccount;
 use App\Http\Controllers\Expert\DashboardController as ExpertDashboard;
@@ -12,6 +15,7 @@ use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfile;
 use App\Http\Controllers\Expert\ReviewController as ExpertReview;
 use App\Http\Controllers\Guest\WelcomeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Payment\MidtransPaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\DashboardController as UserDashboard;
@@ -89,14 +93,36 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/bookings/{appointment}', [BookingController::class, 'show'])
         ->name('bookings.show');
 
+    Route::get('/bookings/{appointment}/messages', [AppointmentMessageController::class, 'index'])
+        ->name('bookings.messages.index');
+
+    Route::post('/bookings/{appointment}/messages', [AppointmentMessageController::class, 'store'])
+        ->name('bookings.messages.store');
+
+    Route::post('/bookings/{appointment}/support-cases', [BookingAppointmentWorkflow::class, 'support'])
+        ->name('bookings.support-cases.store');
+
+    Route::post('/bookings/{appointment}/reschedule-requests', [BookingAppointmentWorkflow::class, 'reschedule'])
+        ->name('bookings.reschedule-requests.store');
+
+    Route::post('/bookings/{appointment}/refund-requests', [BookingAppointmentWorkflow::class, 'refund'])
+        ->name('bookings.refund-requests.store');
+
     Route::post('/bookings/{appointment}/payments/midtrans/snap-token', [MidtransPaymentController::class, 'snapToken'])
         ->name('bookings.midtrans.snap-token');
 
     Route::post('/bookings/{appointment}/payments/midtrans/sync-status', [MidtransPaymentController::class, 'syncStatus'])
         ->name('bookings.midtrans.sync-status');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->name('notifications.read');
+
+    Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
 });
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -108,8 +134,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'verified', 'role:user'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [UserDashboard::class, 'index'])->name('dashboard');
 });
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -135,6 +159,12 @@ Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert'
 Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expert.approved'])->prefix('expert')->name('expert.')->group(function () {
 
     Route::get('/dashboard', [ExpertDashboard::class, 'index'])->name('dashboard');
+
+    Route::post('/appointments/{appointment}/approve', [ExpertAppointmentWorkflow::class, 'approve'])
+        ->name('appointments.approve');
+
+    Route::post('/appointments/{appointment}/reject', [ExpertAppointmentWorkflow::class, 'reject'])
+        ->name('appointments.reject');
 
     // Availability Management
     Route::get('/availability', [ExpertAvailability::class, 'index'])->name('availability.index');
@@ -163,4 +193,4 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
 
 // Expert Dashboard (requires completed onboarding + verified)
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
