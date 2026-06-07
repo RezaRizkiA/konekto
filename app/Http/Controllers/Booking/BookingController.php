@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Booking;
 
+use App\Actions\Bookings\CancelBookingAction;
 use App\Actions\Bookings\CreateBookingAction;
+use App\Actions\Bookings\ExpirePendingPaymentAppointmentsAction;
 use App\Actions\Bookings\GetAvailableSlotsAction;
+use App\Actions\Bookings\GetBookingIndexDataAction;
 use App\Actions\Bookings\GetBookingShowDataAction;
+use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\GetAvailableSlotsRequest;
 use App\Http\Requests\Booking\StoreBookingRequest;
@@ -14,11 +18,25 @@ use App\Models\Appointment;
 use App\Models\Expert;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class BookingController extends Controller
 {
+    public function index(Request $request, GetBookingIndexDataAction $action): Response
+    {
+        return Inertia::render('Bookings/Index', $action->handle(
+            user: $request->user(),
+            filters: [
+                'status' => $request->query('status'),
+                'search' => $request->query('search'),
+                'page' => $request->query('page'),
+            ],
+        ));
+    }
+
     public function availableSlots(
         GetAvailableSlotsRequest $request,
         Expert $expert,
@@ -44,12 +62,65 @@ final class BookingController extends Controller
         );
 
         return redirect()
-            ->route('bookings.show', ['appointment' => $appointment->id])
+            ->route('bookings.checkout', ['appointment' => $appointment->id])
             ->with('success', 'Pemesanan jadwal berhasil dibuat.');
     }
 
-    public function show(Appointment $appointment, GetBookingShowDataAction $action): Response
+    public function checkout(
+        Appointment $appointment,
+        GetBookingShowDataAction $action,
+        ExpirePendingPaymentAppointmentsAction $expirePendingPayments,
+    ): Response|RedirectResponse
     {
+        Gate::authorize('view', $appointment);
+
+        abort_unless($appointment->user_id === request()->user()?->id, 403);
+
+        $expirePendingPayments->expireAppointmentIfPastDue($appointment);
+        $appointment->refresh();
+
+        if ($appointment->status !== AppointmentStatus::PendingPayment) {
+            return redirect()
+                ->route('bookings.show', ['appointment' => $appointment->id])
+                ->with('warning', 'Batas pembayaran pesanan ini sudah berakhir.');
+        }
+
+        return Inertia::render('Bookings/Checkout', array_merge($action->handle(
+            user: request()->user(),
+            appointment: $appointment,
+        ), [
+            'midtransClientKey' => config('services.midtrans.client_key'),
+            'midtransSnapScriptUrl' => config('services.midtrans.snap_script_url'),
+        ]));
+    }
+
+    public function cancel(Appointment $appointment, CancelBookingAction $action): RedirectResponse
+    {
+        Gate::authorize('view', $appointment);
+
+        abort_unless($appointment->user_id === request()->user()?->id, 403);
+
+        $action->handle(
+            appointment: $appointment,
+            user: request()->user(),
+        );
+
+        return redirect()
+            ->route('bookings.show', ['appointment' => $appointment->id])
+            ->with('success', 'Pesanan berhasil dibatalkan.');
+    }
+
+    public function show(
+        Appointment $appointment,
+        GetBookingShowDataAction $action,
+        ExpirePendingPaymentAppointmentsAction $expirePendingPayments,
+    ): Response
+    {
+        Gate::authorize('view', $appointment);
+
+        $expirePendingPayments->expireAppointmentIfPastDue($appointment);
+        $appointment->refresh();
+
         return Inertia::render('Bookings/Show', $action->handle(
             user: request()->user(),
             appointment: $appointment,
