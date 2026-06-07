@@ -4,6 +4,7 @@ namespace App\Http\Requests\Auth;
 
 use App\Enums\ClientType;
 use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -22,14 +23,14 @@ class RegisterClientRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
             // User fields
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Password::defaults()],
 
             // Client/Company fields
@@ -70,7 +71,7 @@ class RegisterClientRequest extends FormRequest
     protected function passedValidation(): void
     {
         // If honeypot is filled, it's a bot - throw validation exception
-        if (!empty($this->website)) {
+        if (! empty($this->website)) {
             throw ValidationException::withMessages([
                 'email' => 'Terjadi kesalahan. Silakan coba lagi.',
             ]);

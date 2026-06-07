@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,7 @@ class RegisterExpertRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -28,15 +29,15 @@ class RegisterExpertRequest extends FormRequest
         if ($isStep1) {
             return [
                 'name' => ['required', 'string', 'max:255'],
-                'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+                'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
                 'password' => ['required', Password::defaults()],
                 // Honeypot - must be empty (bots fill this)
                 'website' => ['nullable', 'max:0'],
             ];
         }
-        
+
         return [
-            'current_position' => ['required', 'string', 'min:5', 'max:100'],
+            'profession' => ['required', 'string', 'min:5', 'max:100'],
             'linkedin_url' => ['required', 'url', 'regex:/linkedin\.com/i'],
             'portfolio_url' => ['nullable', 'url'],
             'bio' => ['required', 'string', 'min:50', 'max:2000'],
@@ -59,7 +60,7 @@ class RegisterExpertRequest extends FormRequest
             'name' => strip_tags($this->name),
             'email' => strtolower(trim($this->email)),
             'bio' => strip_tags($this->bio),
-            'current_position' => strip_tags($this->current_position),
+            'profession' => strip_tags($this->profession),
             'detailed_experience' => strip_tags($this->detailed_experience),
         ]);
     }
@@ -71,7 +72,7 @@ class RegisterExpertRequest extends FormRequest
     protected function passedValidation(): void
     {
         // If honeypot is filled, it's a bot - throw validation exception
-        if (!empty($this->website)) {
+        if (! empty($this->website)) {
             throw ValidationException::withMessages([
                 'email' => 'Terjadi kesalahan. Silakan coba lagi.',
             ]);
