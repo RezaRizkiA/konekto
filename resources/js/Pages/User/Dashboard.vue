@@ -1,262 +1,273 @@
 <script setup lang="ts">
-import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
-import ExpertCard from "@/Components/ExpertCard.vue";
-import CategoryCard from "@/Components/CategoryCard.vue";
-import { Head, router } from "@inertiajs/vue3";
-import { ref, watch } from "vue";
-import { useDebounceFn } from "@vueuse/core";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { Head, router, usePage } from "@inertiajs/vue3";
+import {
+  Calendar,
+  Grid2X2,
+  LifeBuoy,
+  Search,
+  Settings,
+  UserCircle,
+  Plus,
+} from "lucide-vue-next";
+import DashboardActivityTimeline from "@/Components/Dashboard/DashboardActivityTimeline.vue";
+import DashboardBookingList from "@/Components/Dashboard/DashboardBookingList.vue";
+import DashboardEmptyPanel from "@/Components/Dashboard/DashboardEmptyPanel.vue";
+import DashboardSectionHeader from "@/Components/Dashboard/DashboardSectionHeader.vue";
+import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
+import DashboardUpcomingSessionCard from "@/Components/Dashboard/DashboardUpcomingSessionCard.vue";
+import type { BookingListItem, PageProps, User } from "@/types";
+import type {
+  DashboardNavItem,
+  DashboardPrimaryAction,
+} from "@/Components/Dashboard/DashboardSidebar.vue";
 
-interface Category {
-    id: number;
-    name: string;
-    icon: string | null;
-}
-
-interface Expert {
-    id: number;
-    slug: string;
-    name: string;
-    avatar: string | null;
-    bio: string;
-    hourly_rate: number;
-    rating: number;
-    total_reviews: number;
-    years_of_experience: number;
-    is_available: boolean;
-    is_verified: boolean;
-    skills: string[];
-}
-
-interface FeaturedExpert {
-    id: number;
-    slug: string;
-    name: string;
-    avatar: string | null;
-    rating: number;
-    hourly_rate: number;
+interface DashboardUpcomingSession {
+  id: number;
+  code: string;
+  expertName: string;
+  expertAvatar: string | null;
+  sessionTitle: string;
+  dateLabel: string | null;
+  timeRange: string;
+  timezoneLabel: string;
+  meetingLabel: string;
+  meetingLink: string | null;
+  status: string | null;
+  statusLabel: string | null;
+  paymentStatus: string | null;
+  paymentStatusLabel: string | null;
+  startsAt: string;
+  endsAt: string;
+  serverNow: string;
+  canViewBooking: boolean;
+  canJoinMeeting: boolean;
+  joinAvailableAt: string;
+  showCountdown: boolean;
+  countdownTarget: string | null;
+  urgencyState: string;
+  expertResponseState: string;
+  primaryAction: "view_booking" | "join_meeting" | "disabled";
 }
 
 const props = defineProps<{
-    categories: Category[];
-    experts: Expert[];
-    featuredExperts: FeaturedExpert[];
-    search: string | null;
-    hasInterests: boolean;
+  upcomingSession: DashboardUpcomingSession | null;
+  recentBookings: BookingListItem[];
 }>();
 
-const searchQuery = ref(props.search || "");
-const activeCategory = ref<number | null>(null);
+const page = usePage<PageProps>();
+const localUpcomingSession = ref<DashboardUpcomingSession | null>(props.upcomingSession);
 
-const debouncedSearch = useDebounceFn(() => {
-    router.get(
-        route("user.dashboard"),
-        { search: searchQuery.value || undefined },
-        { preserveState: true, preserveScroll: true },
-    );
-}, 300);
+const user = computed<User | null>(() => page.props.auth.user);
 
-watch(searchQuery, () => {
-    debouncedSearch();
+const navItems = computed<DashboardNavItem[]>(() => [
+  {
+    label: "Overview",
+    href: route("user.dashboard"),
+    icon: Grid2X2,
+    active: route().current("user.dashboard"),
+  },
+  {
+    label: "My Bookings",
+    href: route("bookings.index"),
+    icon: Calendar,
+    active: route().current("bookings.*"),
+  },
+  {
+    label: "Profile",
+    href: route("profile.edit"),
+    icon: UserCircle,
+  },
+  {
+    label: "Settings",
+    href: route("profile.edit"),
+    icon: Settings,
+  },
+]);
+
+const primaryAction = computed<DashboardPrimaryAction>(() => ({
+  label: "New Consultation",
+  href: route("experts.index"),
+  icon: Plus,
+}));
+
+const greetingName = computed<string>(() => user.value?.name ?? "User");
+
+const logout = (): void => {
+  router.post(route("logout"));
+};
+
+const appointmentChannelName = computed<string | null>(() => {
+  if (!localUpcomingSession.value) {
+    return null;
+  }
+
+  return `appointments.${localUpcomingSession.value.id}`;
 });
 
-const filterByCategory = (categoryId: number) => {
-    activeCategory.value =
-        activeCategory.value === categoryId ? null : categoryId;
-    // TODO: Implement category filtering
+const reloadDashboardSession = (): void => {
+  router.reload({
+    only: ["upcomingSession", "recentBookings"],
+  });
 };
 
-const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(price);
+const handleAppointmentPayload = (payload: { appointment?: DashboardUpcomingSession }): void => {
+  if (!payload.appointment) {
+    return;
+  }
+
+  if (localUpcomingSession.value?.id === payload.appointment.id) {
+    localUpcomingSession.value = payload.appointment;
+    return;
+  }
+
+  reloadDashboardSession();
 };
+
+let subscribedAppointmentChannel: string | null = null;
+
+const subscribeAppointmentChannel = (channelName: string | null): void => {
+  const echo = window.Echo;
+
+  if (!echo) {
+    return;
+  }
+
+  if (subscribedAppointmentChannel) {
+    echo.leave(subscribedAppointmentChannel);
+    subscribedAppointmentChannel = null;
+  }
+
+  if (!channelName) {
+    return;
+  }
+
+  subscribedAppointmentChannel = channelName;
+  echo
+    .private(channelName)
+    .listen(".appointment.updated", handleAppointmentPayload)
+    .listen(".appointment.reminder.triggered", handleAppointmentPayload)
+    .listen(".appointment.escalated", handleAppointmentPayload);
+};
+
+watch(
+  () => props.upcomingSession,
+  (session) => {
+    localUpcomingSession.value = session;
+  },
+);
+
+watch(appointmentChannelName, (channelName) => {
+  subscribeAppointmentChannel(channelName);
+});
+
+onMounted(() => {
+  const echo = window.Echo;
+
+  if (!echo || !user.value) {
+    return;
+  }
+
+  echo
+    .private(`user.${user.value.id}`)
+    .listen(".appointment.updated", handleAppointmentPayload)
+    .listen(".appointment.reminder.triggered", handleAppointmentPayload)
+    .listen(".appointment.escalated", handleAppointmentPayload);
+
+  subscribeAppointmentChannel(appointmentChannelName.value);
+});
+
+onUnmounted(() => {
+  const echo = window.Echo;
+
+  if (!echo) {
+    return;
+  }
+
+  if (user.value) {
+    echo.leave(`user.${user.value.id}`);
+  }
+
+  if (subscribedAppointmentChannel) {
+    echo.leave(subscribedAppointmentChannel);
+  }
+});
 </script>
 
 <template>
-    <Head title="Temukan Expert" />
+  <Head title="User Dashboard" />
 
-    <AuthenticatedLayout>
-        <template #header>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                Temukan Expert
-            </h2>
-        </template>
+  <DashboardShell
+    v-if="user"
+    brand-name="Konekto"
+    portal-label="Client Portal"
+    :nav-items="navItems"
+    :primary-action="primaryAction"
+    :user="user"
+    @logout="logout">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(300px,3fr)]">
+      <div class="min-w-0">
+        <section>
+          <h1 class="text-3xl font-semibold tracking-normal text-primary md:text-4xl">
+            Welcome back, {{ greetingName }}
+          </h1>
+          <p class="mt-2 text-base leading-7 text-on-surface md:text-lg">
+            Here is a snapshot of your consulting sessions and bookings.
+          </p>
+        </section>
 
-        <div class="py-6">
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <!-- Search Bar -->
-                <div class="mb-6">
-                    <div class="relative">
-                        <div
-                            class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-                        >
-                            <svg
-                                class="h-5 w-5 text-gray-400"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke-width="1.5"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
-                                />
-                            </svg>
-                        </div>
-                        <input
-                            type="text"
-                            v-model="searchQuery"
-                            placeholder="Cari expert atau spesialisasi..."
-                            class="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
-                        />
-                    </div>
-                </div>
+        <section class="mt-16">
+          <p class="mb-4 text-sm font-semibold uppercase tracking-wider text-on-surface">
+            Upcoming Session
+          </p>
+          <DashboardUpcomingSessionCard
+            v-if="localUpcomingSession"
+            :session="localUpcomingSession" />
+          <DashboardEmptyPanel
+            v-else
+            title="There are no upcoming sessions yet"
+            message="Start your consulting journey by completing your first session with your chosen expert."
+            :icon="Calendar"
+            :action="{
+              label: 'Expert search',
+              href: route('experts.index'),
+              icon: Search,
+            }" />
+        </section>
 
-                <!-- Featured Experts (Horizontal Scroll) -->
-                <div v-if="featuredExperts.length > 0 && !search" class="mb-8">
-                    <h3
-                        class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2"
-                    >
-                        <span class="text-xl">⭐</span> Expert Pilihan
-                    </h3>
-                    <div class="flex gap-4 overflow-x-auto pb-4 -mx-4 px-4">
-                        <a
-                            v-for="expert in featuredExperts"
-                            :key="expert.id"
-                            :href="`/experts/${expert.slug}`"
-                            class="flex-shrink-0 w-48 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl p-4 text-white shadow-lg hover:shadow-xl transition-all"
-                        >
-                            <div
-                                class="w-12 h-12 rounded-full bg-white/20 overflow-hidden mb-3"
-                            >
-                                <img
-                                    v-if="expert.avatar"
-                                    :src="expert.avatar"
-                                    :alt="expert.name"
-                                    class="w-full h-full object-cover"
-                                />
-                                <div
-                                    v-else
-                                    class="w-full h-full flex items-center justify-center text-lg font-bold"
-                                >
-                                    {{ expert.name.charAt(0).toUpperCase() }}
-                                </div>
-                            </div>
-                            <h4 class="font-semibold truncate">
-                                {{ expert.name }}
-                            </h4>
-                            <div class="flex items-center gap-1 text-sm mt-1">
-                                <svg
-                                    class="w-4 h-4 text-yellow-300"
-                                    fill="currentColor"
-                                    viewBox="0 0 20 20"
-                                >
-                                    <path
-                                        d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"
-                                    />
-                                </svg>
-                                <span>{{ expert.rating.toFixed(1) }}</span>
-                            </div>
-                            <p class="text-sm text-white/80 mt-2">
-                                {{ formatPrice(expert.hourly_rate) }}/jam
-                            </p>
-                        </a>
-                    </div>
-                </div>
+        <section id="my-bookings" class="mt-10">
+          <DashboardSectionHeader
+            title="Recent Bookings"
+            action-label="View All Bookings"
+            :action-href="route('bookings.index')" />
 
-                <!-- Popular Categories (Horizontal Scroll) -->
-                <div class="mb-8">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
-                        Kategori Terpopuler
-                    </h3>
-                    <div class="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4">
-                        <CategoryCard
-                            v-for="category in categories"
-                            :key="category.id"
-                            :id="category.id"
-                            :name="category.name"
-                            :icon="category.icon"
-                            :is-active="activeCategory === category.id"
-                            @click="filterByCategory"
-                        />
-                    </div>
-                </div>
+          <div class="mt-4">
+            <DashboardBookingList :bookings="props.recentBookings" />
+          </div>
+        </section>
+      </div>
 
-                <!-- Expert Grid -->
-                <div>
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-lg font-semibold text-gray-900">
-                            {{
-                                search
-                                    ? `Hasil Pencarian "${search}"`
-                                    : hasInterests
-                                      ? "Rekomendasi untuk Anda"
-                                      : "Semua Expert"
-                            }}
-                        </h3>
-                        <span class="text-sm text-gray-500"
-                            >{{ experts.length }} expert</span
-                        >
-                    </div>
+      <!-- <div class="min-w-0 space-y-6">
+        <section>
+          <p class="mb-5 text-sm font-semibold uppercase tracking-wider text-on-surface">
+            Recent Activities
+          </p>
+          <DashboardActivityTimeline />
+        </section>
 
-                    <!-- Expert Cards Grid -->
-                    <div
-                        v-if="experts.length > 0"
-                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-                    >
-                        <ExpertCard
-                            v-for="expert in experts"
-                            :key="expert.id"
-                            :id="expert.id"
-                            :slug="expert.slug"
-                            :name="expert.name"
-                            :avatar="expert.avatar"
-                            :bio="expert.bio"
-                            :hourly-rate="expert.hourly_rate"
-                            :rating="expert.rating"
-                            :total-reviews="expert.total_reviews"
-                            :years-of-experience="expert.years_of_experience"
-                            :is-available="expert.is_available"
-                            :is-verified="expert.is_verified"
-                            :skills="expert.skills"
-                        />
-                    </div>
-
-                    <!-- Empty State -->
-                    <div v-else class="text-center py-12 bg-gray-50 rounded-xl">
-                        <div
-                            class="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center"
-                        >
-                            <span class="text-3xl">🔍</span>
-                        </div>
-                        <h4 class="text-lg font-semibold text-gray-700 mb-2">
-                            {{
-                                search
-                                    ? "Tidak Ada Hasil"
-                                    : "Belum Ada Expert Tersedia"
-                            }}
-                        </h4>
-                        <p class="text-gray-500 text-sm max-w-md mx-auto mb-4">
-                            {{
-                                search
-                                    ? `Tidak menemukan expert dengan kata kunci "${search}". Coba kata kunci lain atau telusuri kategori.`
-                                    : "Expert akan segera tersedia. Silakan kembali lagi nanti."
-                            }}
-                        </p>
-                        <button
-                            v-if="search"
-                            @click="searchQuery = ''"
-                            class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors"
-                        >
-                            Lihat Semua Expert
-                        </button>
-                    </div>
-                </div>
+        <aside class="relative overflow-hidden rounded-lg bg-primary p-6 text-on-primary shadow-modern-sm">
+          <div class="relative z-10">
+            <div class="mb-8 flex h-10 w-10 items-center justify-center rounded-lg bg-on-primary/10">
+              <LifeBuoy class="h-5 w-5" />
             </div>
-        </div>
-    </AuthenticatedLayout>
+            <h2 class="text-lg font-black tracking-normal">Butuh Bantuan?</h2>
+            <p class="mt-4 text-sm leading-6 text-on-primary/80">
+              Hubungi tim support kami jika Anda mengalami kendala pada sesi konsultasi Anda.
+            </p>
+          </div>
+          <LifeBuoy class="pointer-events-none absolute -bottom-5 -right-5 h-24 w-24 text-on-primary/10" />
+        </aside>
+      </div> -->
+    </div>
+  </DashboardShell>
 </template>

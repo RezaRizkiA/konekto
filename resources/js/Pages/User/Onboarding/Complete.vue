@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import GuestLayout from "@/Layouts/GuestLayout.vue";
+import GuestCardLayout from "@/Layouts/GuestCardLayout.vue";
 import PrimaryButton from "@/Components/PrimaryButton.vue";
 import { Head, useForm } from "@inertiajs/vue3";
 
@@ -11,7 +11,7 @@ const submit = () => {
 </script>
 
 <template>
-    <GuestLayout>
+    <GuestCardLayout>
         <Head title="Siap Memulai! - Step 3" />
 
         <!-- Progress Bar -->
@@ -111,5 +111,5 @@ const submit = () => {
                 </PrimaryButton>
             </form>
         </div>
-    </GuestLayout>
+    </GuestCardLayout>
 </template>

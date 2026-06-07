@@ -222,7 +222,7 @@ const formatCurrency = (amount: number) => {
                 <div class="w-full lg:w-[65%] space-y-12">
                     <!-- Header Profile -->
                     <div class="flex flex-col sm:flex-row gap-8 items-start">
-                        <div class="relative flex-shrink-0">
+                        <div class="relative shrink-0">
                             <img
                                 :src="
                                     expert.avatar ||

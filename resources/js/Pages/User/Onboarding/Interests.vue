@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import GuestLayout from "@/Layouts/GuestLayout.vue";
+import GuestCardLayout from "@/Layouts/GuestCardLayout.vue";
 import InputError from "@/Components/InputError.vue";
 import PrimaryButton from "@/Components/PrimaryButton.vue";
 import { Head, useForm, Link } from "@inertiajs/vue3";
@@ -52,7 +52,7 @@ const getCategoryIcon = (category: Category) => {
 </script>
 
 <template>
-    <GuestLayout>
+    <GuestCardLayout>
         <Head title="Minat Anda - Step 2" />
 
         <!-- Progress Bar -->
@@ -139,5 +139,5 @@ const getCategoryIcon = (category: Category) => {
                 </PrimaryButton>
             </div>
         </form>
-    </GuestLayout>
+    </GuestCardLayout>
 </template>

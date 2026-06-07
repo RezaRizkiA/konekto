@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import GuestLayout from "@/Layouts/GuestLayout.vue";
+import GuestCardLayout from "@/Layouts/GuestCardLayout.vue";
 import InputError from "@/Components/InputError.vue";
 import InputLabel from "@/Components/InputLabel.vue";
 import PrimaryButton from "@/Components/PrimaryButton.vue";
@@ -66,7 +66,7 @@ const submit = () => {
 </script>
 
 <template>
-    <GuestLayout>
+    <GuestCardLayout>
         <Head title="Lengkapi Profil - Step 1" />
 
         <!-- Progress Bar -->
@@ -185,5 +185,5 @@ const submit = () => {
                 </PrimaryButton>
             </div>
         </form>
-    </GuestLayout>
+    </GuestCardLayout>
 </template>
