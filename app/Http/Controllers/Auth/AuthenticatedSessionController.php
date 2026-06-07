@@ -2,27 +2,32 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\ResolveAuthRedirectPathAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class AuthenticatedSessionController extends Controller
 {
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
-    {
+    public function store(
+        LoginRequest $request,
+        ResolveAuthRedirectPathAction $resolveAuthRedirectPath,
+    ): RedirectResponse {
         $request->authenticate();
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home', absolute: false));
+        $redirectTo = $resolveAuthRedirectPath->handle(
+            redirectTo: $request->input('redirect_to'),
+            fallback: route('experts.index'),
+        );
+
+        return redirect()->intended($redirectTo);
     }
 
     /**

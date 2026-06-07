@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\Auth\RegisterClient;
-use App\Actions\Auth\RegisterUser;
+use App\Actions\Auth\RegisterUserAction;
+use App\Actions\Auth\ResolveAuthRedirectPathAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\RegisterClientRequest;
 use App\Http\Requests\Auth\RegisterUserRequest;
-use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -24,64 +22,27 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Display the user registration form.
-     */
-    public function createUser(): Response
-    {
-        return Inertia::render('Auth/RegisterUser');
-    }
-
-    /**
-     * Display the client registration form.
-     */
-    public function createClient(): Response
-    {
-        $categories = Category::with('subCategories.skills')
-            ->active()
-            ->ordered()
-            ->get();
-
-        return Inertia::render('Auth/RegisterClient', [
-            'categories' => $categories,
-        ]);
-    }
-
-    /**
-     * Display the expert registration form.
-     */
-    public function createExpert(): Response
-    {
-        $categories = Category::with('subCategories.skills')
-            ->active()
-            ->ordered()
-            ->get();
-
-        return Inertia::render('Auth/RegisterExpert', [
-            'categories' => $categories,
-        ]);
-    }
-
-    /**
      * Handle user registration.
      */
-    public function storeUser(RegisterUserRequest $request, RegisterUser $action): RedirectResponse
-    {
-        $user = $action->execute($request->validated());
+    public function store(
+        RegisterUserRequest $request,
+        RegisterUserAction $registerUserAction,
+        ResolveAuthRedirectPathAction $resolveAuthRedirectPathAction,
+    ): RedirectResponse {
+        $data = $request->validated();
+
+        $user = $registerUserAction->handle($data);
 
         Auth::login($user);
+        $request->session()->regenerate();
 
-        return redirect()->route('dashboard');
-    }
+        $redirectTo = $resolveAuthRedirectPathAction->handle(
+            redirectTo: $data['redirect_to'] ?? null,
+            fallback: route('experts.index'),
+        );
 
-    /**
-     * Handle client registration.
-     */
-    public function storeClient(RegisterClientRequest $request, RegisterClient $action): RedirectResponse
-    {
-        $user = $action->execute($request->validated());
+        $request->session()->put('url.intended', $redirectTo);
 
-        Auth::login($user);
-
-        return redirect()->route('client.dashboard');
+        return redirect()->route('verification.notice');
     }
 }

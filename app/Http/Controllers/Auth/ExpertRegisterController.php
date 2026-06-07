@@ -6,6 +6,7 @@ use App\Actions\Auth\RegisterExpert;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterExpertRequest;
 use App\Models\Category;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
@@ -32,7 +33,8 @@ class ExpertRegisterController extends Controller
 
     /**
      * Store a newly created resource in storage.
-     * @var \App\Models\User $user
+     *
+     * @var User
      */
     public function store(RegisterExpertRequest $request, RegisterExpert $action)
     {
@@ -40,6 +42,7 @@ class ExpertRegisterController extends Controller
         $user = $action->execute($validated);
         Auth::login($user);
         $user->sendEmailVerificationNotification();
+
         return redirect()->route('expert.onboarding');
     }
 
@@ -57,7 +60,7 @@ class ExpertRegisterController extends Controller
     public function edit()
     {
         $user = Auth::user();
-        if ($user->onboarding_completed){
+        if ($user->onboarding_completed) {
             return redirect()->route('expert.onboarding.pending');
         }
 
@@ -75,6 +78,7 @@ class ExpertRegisterController extends Controller
         $user = Auth::user();
         $validated = $request->validated();
         $action->execute($validated, $user);
+
         return redirect()->route('expert.onboarding.pending');
     }
 
