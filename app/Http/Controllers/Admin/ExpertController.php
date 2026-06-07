@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ExpertStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Expert;
 use App\Notifications\ExpertApprovedNotification;
@@ -40,8 +41,8 @@ class ExpertController extends Controller
                 'slug' => $expert->slug,
                 'name' => $expert->user->name,
                 'email' => $expert->user->email,
-                'avatar' => $expert->user->avatar 
-                    ? "/storage/{$expert->user->avatar}" 
+                'avatar' => $expert->user->avatar
+                    ? "/storage/{$expert->user->avatar}"
                     : null,
                 'hourly_rate' => $expert->hourly_rate,
                 'status' => $expert->status,
@@ -61,9 +62,9 @@ class ExpertController extends Controller
             ],
             'stats' => [
                 'total' => Expert::count(),
-                'pending' => Expert::where('status', 'pending')->count(),
-                'active' => Expert::where('status', 'active')->count(),
-                'suspended' => Expert::where('status', 'suspended')->count(),
+                'pending' => Expert::where('status', ExpertStatus::Pending)->count(),
+                'active' => Expert::where('status', ExpertStatus::Active)->count(),
+                'suspended' => Expert::where('status', ExpertStatus::Suspended)->count(),
             ],
         ]);
     }
@@ -77,7 +78,7 @@ class ExpertController extends Controller
             'user:id,name,email,avatar,phone,email_verified_at',
             'skills:id,name',
             'availability',
-            'reviews' => fn($q) => $q->with('user:id,name')->latest()->limit(5),
+            'reviews' => fn ($q) => $q->with('user:id,name')->latest()->limit(5),
         ]);
 
         return Inertia::render('Admin/Experts/Show', [
@@ -87,11 +88,11 @@ class ExpertController extends Controller
                 'user' => [
                     'name' => $expert->user->name,
                     'email' => $expert->user->email,
-                    'avatar' => $expert->user->avatar 
-                        ? "/storage/{$expert->user->avatar}" 
+                    'avatar' => $expert->user->avatar
+                        ? "/storage/{$expert->user->avatar}"
                         : null,
                     'phone' => $expert->user->phone,
-                    'email_verified' => !is_null($expert->user->email_verified_at),
+                    'email_verified' => ! is_null($expert->user->email_verified_at),
                 ],
                 'bio' => $expert->bio,
                 'hourly_rate' => $expert->hourly_rate,
@@ -106,7 +107,7 @@ class ExpertController extends Controller
                 'total_reviews' => $expert->total_reviews,
                 'total_appointments' => $expert->total_appointments,
                 'skills' => $expert->skills->pluck('name'),
-                'availability' => $expert->availability->map(fn($a) => [
+                'availability' => $expert->availability->map(fn ($a) => [
                     'day' => $a->getDayName(),
                     'start' => $a->start_time?->format('H:i'),
                     'end' => $a->end_time?->format('H:i'),
@@ -114,7 +115,7 @@ class ExpertController extends Controller
                 ]),
                 'created_at' => $expert->created_at->format('d M Y'),
             ],
-            'recent_reviews' => $expert->reviews->map(fn($r) => [
+            'recent_reviews' => $expert->reviews->map(fn ($r) => [
                 'rating' => $r->rating,
                 'comment' => $r->comment,
                 'user_name' => $r->is_anonymous ? 'Anonim' : $r->user->name,
@@ -128,12 +129,12 @@ class ExpertController extends Controller
      */
     public function approve(Expert $expert): RedirectResponse
     {
-        if ($expert->status !== 'pending') {
+        if ($expert->status !== ExpertStatus::Pending) {
             return back()->withErrors(['status' => 'Expert sudah tidak dalam status pending.']);
         }
 
         $expert->update([
-            'status' => 'active',
+            'status' => ExpertStatus::Active,
             'is_verified' => true,
             'verified_at' => now(),
         ]);
@@ -153,12 +154,12 @@ class ExpertController extends Controller
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
-        if ($expert->status !== 'pending') {
+        if ($expert->status !== ExpertStatus::Pending) {
             return back()->withErrors(['status' => 'Expert sudah tidak dalam status pending.']);
         }
 
         $expert->update([
-            'status' => 'inactive',
+            'status' => ExpertStatus::Inactive,
             'suspension_reason' => $request->reason,
         ]);
 
@@ -177,7 +178,7 @@ class ExpertController extends Controller
         ]);
 
         $expert->update([
-            'status' => 'suspended',
+            'status' => ExpertStatus::Suspended,
             'suspension_reason' => $request->reason,
             'suspended_at' => now(),
         ]);
@@ -191,7 +192,7 @@ class ExpertController extends Controller
     public function reactivate(Expert $expert): RedirectResponse
     {
         $expert->update([
-            'status' => 'active',
+            'status' => ExpertStatus::Active,
             'suspension_reason' => null,
             'suspended_at' => null,
         ]);
