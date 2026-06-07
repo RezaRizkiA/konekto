@@ -48,10 +48,10 @@ class UpdateAvailabilityRequest extends FormRequest
         // Filter only days that are marked as available
         if ($this->has('availability')) {
             $filtered = collect($this->availability)
-                ->filter(fn($slot) => isset($slot['is_available']) && $slot['is_available'])
+                ->filter(fn ($slot) => isset($slot['is_available']) && $slot['is_available'])
                 ->values()
                 ->toArray();
-            
+
             // Ensure at least one day is selected
             if (empty($filtered)) {
                 return;
