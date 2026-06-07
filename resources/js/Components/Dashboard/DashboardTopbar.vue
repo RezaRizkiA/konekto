@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { Bell, Mail, Menu } from "lucide-vue-next";
+import { ref } from "vue";
+import { Mail, Menu } from "lucide-vue-next";
+import NotificationDropdown from "@/Components/Shared/NotificationDropdown.vue";
 import type { User } from "@/types";
 
 interface Props {
@@ -11,6 +13,8 @@ defineProps<Props>();
 const emit = defineEmits<{
   "toggle-sidebar": [];
 }>();
+
+const isNotificationOpen = ref<boolean>(false);
 </script>
 
 <template>
@@ -24,13 +28,10 @@ const emit = defineEmits<{
     </button>
 
     <div class="flex items-center gap-3 md:gap-5">
-      <button
-        type="button"
-        class="relative flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary"
-        aria-label="Notifikasi">
-        <Bell class="h-5 w-5" />
-        <span class="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-error ring-2 ring-surface-container-lowest"></span>
-      </button>
+      <NotificationDropdown
+        :is-open="isNotificationOpen"
+        @toggle="isNotificationOpen = !isNotificationOpen"
+        @close="isNotificationOpen = false" />
 
       <button
         type="button"

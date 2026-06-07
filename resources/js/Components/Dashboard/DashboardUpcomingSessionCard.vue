@@ -1,6 +1,18 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { Clock, Info, Video, Eye, ArrowRight } from "lucide-vue-next";
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Headphones,
+  Info,
+  MessageCircle,
+  ShieldCheck,
+  Video,
+} from "lucide-vue-next";
 import DashboardStatusBadge from "@/Components/Dashboard/DashboardStatusBadge.vue";
 
 interface DashboardUpcomingSession {
@@ -18,15 +30,42 @@ interface DashboardUpcomingSession {
   statusLabel: string | null;
   paymentStatus: string | null;
   paymentStatusLabel: string | null;
+  startsAt: string;
+  endsAt: string;
+  serverNow: string;
+  canViewBooking: boolean;
+  canJoinMeeting: boolean;
+  joinAvailableAt: string;
+  showCountdown: boolean;
+  countdownTarget: string | null;
+  urgencyState: string;
+  expertResponseState: string;
+  primaryAction: "view_booking" | "join_meeting" | "disabled";
 }
 
 interface Props {
   session: DashboardUpcomingSession;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
-const bookingTone = (status: string | null): "success" | "warning" | "info" | "neutral" => {
+const now = ref<number>(Date.now());
+let ticker: ReturnType<typeof window.setInterval> | null = null;
+
+const isPendingExpert = computed<boolean>(() => props.session.status === "pending_expert");
+const canJoin = computed<boolean>(() => props.session.canJoinMeeting && Boolean(props.session.meetingLink));
+const bookingHref = computed<string>(() => route("bookings.show", { appointment: props.session.id }));
+const chatHref = computed<string>(() => `${bookingHref.value}#appointment-chat`);
+const supportHref = computed<string>(() => `${bookingHref.value}#help-center`);
+
+const bookingTone = (
+  status: string | null,
+  expertResponseState: string,
+): "success" | "warning" | "danger" | "info" | "neutral" => {
+  if (["urgent_h1", "overdue"].includes(expertResponseState)) {
+    return "danger";
+  }
+
   if (status === "pending_expert") {
     return "warning";
   }
@@ -38,13 +77,126 @@ const bookingTone = (status: string | null): "success" | "warning" | "info" | "n
   return "neutral";
 };
 
-const helperText = (status: string | null): string => {
-  if (status === "pending_expert") {
-    return "Waiting for the expert to confirm your booking request. You'll receive a notification once confirmed.";
+const joinAvailableLabel = computed<string>(() => {
+  const timestamp = Date.parse(props.session.joinAvailableAt);
+
+  if (Number.isNaN(timestamp)) {
+    return "Bisa join H-5 menit";
   }
 
-  return "Your consultation schedule is ready. Please check your booking details before the session starts.";
-};
+  return `Bisa join ${new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(timestamp))} WIB`;
+});
+
+const countdownMs = computed<number>(() => {
+  if (!props.session.showCountdown || !props.session.countdownTarget) {
+    return 0;
+  }
+
+  const target = Date.parse(props.session.countdownTarget);
+
+  if (Number.isNaN(target)) {
+    return 0;
+  }
+
+  return Math.max(target - now.value, 0);
+});
+
+const countdownLabel = computed<string>(() => {
+  const totalSeconds = Math.ceil(countdownMs.value / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+});
+
+const statusHeadline = computed<string>(() => {
+  if (props.session.expertResponseState === "overdue") {
+    return "Butuh eskalasi support";
+  }
+
+  if (props.session.expertResponseState === "urgent_h1") {
+    return "Konfirmasi expert belum masuk";
+  }
+
+  if (props.session.expertResponseState === "warning_h24") {
+    return "Menunggu konfirmasi expert";
+  }
+
+  if (isPendingExpert.value) {
+    return "Menunggu Konfirmasi Expert";
+  }
+
+  if (props.session.showCountdown) {
+    return "Sesi segera dimulai";
+  }
+
+  return props.session.statusLabel ?? "Sesi Mendatang";
+});
+
+const helperText = computed<string>(() => {
+  if (props.session.expertResponseState === "overdue") {
+    return "Waktu sesi sudah tiba tanpa konfirmasi expert. Hubungi support agar jadwal, refund, atau reschedule bisa segera ditangani.";
+  }
+
+  if (props.session.expertResponseState === "urgent_h1") {
+    return "Expert belum mengonfirmasi sampai H-1 jam. Chat expert atau hubungi support untuk eskalasi.";
+  }
+
+  if (props.session.expertResponseState === "warning_h24") {
+    return "Pembayaran berhasil. Kami sedang menunggu expert mengonfirmasi sebelum sesi dimulai.";
+  }
+
+  if (isPendingExpert.value) {
+    return "Pembayaran berhasil. Expert akan menerima notifikasi dan perlu mengonfirmasi booking Anda.";
+  }
+
+  if (props.session.showCountdown) {
+    return "Siapkan brief dan dokumen pendukung. Tombol join aktif saat sesi masuk window H-5 menit.";
+  }
+
+  return "Jadwal konsultasi sudah terkonfirmasi. Detail booking menyimpan persiapan dan link meeting.";
+});
+
+const indicatorClass = computed<string>(() => {
+  if (["urgent_h1", "overdue"].includes(props.session.expertResponseState)) {
+    return "bg-error";
+  }
+
+  if (isPendingExpert.value || props.session.expertResponseState === "warning_h24") {
+    return "bg-warning";
+  }
+
+  return "bg-success";
+});
+
+const statusTextClass = computed<string>(() => {
+  if (["urgent_h1", "overdue"].includes(props.session.expertResponseState)) {
+    return "text-error";
+  }
+
+  if (isPendingExpert.value || props.session.expertResponseState === "warning_h24") {
+    return "text-warning";
+  }
+
+  return "text-success";
+});
+
+onMounted(() => {
+  ticker = window.setInterval(() => {
+    now.value = Date.now();
+  }, 1000);
+});
+
+onUnmounted(() => {
+  if (ticker) {
+    window.clearInterval(ticker);
+  }
+});
 </script>
 
 <template>
@@ -55,11 +207,11 @@ const helperText = (status: string | null): string => {
 
     <div class="relative">
       <div class="mb-7 flex min-w-0 items-center gap-3">
-        <span class="h-2.5 w-2.5 rounded-full bg-warning"></span>
+        <span :class="['h-2.5 w-2.5 rounded-full', indicatorClass]"></span>
         <p
-          class="truncate text-sm font-black uppercase tracking-widest text-warning"
-          :title="session.status === 'pending_expert' ? 'Waiting Confirmation Expert' : session.statusLabel ?? ''">
-          {{ session.status === "pending_expert" ? "Waiting Confirmation Expert" : session.statusLabel }}
+          :class="['truncate text-sm font-semibold uppercase tracking-widest', statusTextClass]"
+          :title="statusHeadline">
+          {{ statusHeadline }}
         </p>
       </div>
 
@@ -108,41 +260,101 @@ const helperText = (status: string | null): string => {
         </div>
       </div>
 
+      <div
+        v-if="session.showCountdown"
+        class="mt-7 grid gap-3 rounded-lg border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+        <div class="flex min-w-0 items-center gap-3">
+          <Clock class="h-5 w-5 shrink-0 text-primary" />
+          <div class="min-w-0">
+            <p class="text-xs font-black uppercase tracking-widest text-on-surface-variant">Countdown</p>
+            <p class="mt-1 truncate text-sm font-semibold text-on-surface">Sesi akan dimulai sebentar lagi</p>
+          </div>
+        </div>
+        <p class="text-3xl font-black tabular-nums text-primary">{{ countdownLabel }}</p>
+      </div>
+
       <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Link
-          :href="route('bookings.show', { appointment: session.id })"
+        <a
+          v-if="canJoin"
+          :href="session.meetingLink ?? '#'"
+          target="_blank"
+          rel="noopener noreferrer"
           class="inline-flex items-center justify-center gap-3 rounded-lg bg-primary px-8 py-3 text-sm font-black text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary">
+          Join Meeting
+          <Video class="h-5 w-5" />
+        </a>
+
+        <button
+          v-else-if="session.status === 'confirmed' || session.status === 'in_progress'"
+          type="button"
+          disabled
+          class="inline-flex cursor-not-allowed items-center justify-center gap-3 rounded-lg bg-primary/45 px-8 py-3 text-sm font-black text-on-primary shadow-modern-sm">
+          {{ joinAvailableLabel }}
+          <Video class="h-5 w-5" />
+        </button>
+
+        <Link
+          :href="bookingHref"
+          :class="[
+            'inline-flex items-center justify-center gap-3 rounded-lg px-8 py-3 text-sm font-black shadow-modern-sm transition-colors',
+            canJoin ? 'border border-outline-variant bg-surface-container-lowest text-primary hover:bg-surface-container' : 'bg-primary text-on-primary hover:bg-tertiary',
+          ]">
           View Booking
           <Eye class="h-5 w-5" />
         </Link>
 
-        <button
-          type="button"
-          disabled
-          class="inline-flex cursor-not-allowed items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-8 py-3 text-sm font-black text-on-surface-variant opacity-70">
-          Reschedule
-        </button>
+        <Link
+          v-if="isPendingExpert"
+          :href="chatHref"
+          class="inline-flex items-center justify-center gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-8 py-3 text-sm font-black text-primary transition-colors hover:bg-surface-container">
+          Chat Expert
+          <MessageCircle class="h-5 w-5" />
+        </Link>
       </div>
 
       <div class="mt-7 flex flex-col gap-3 text-sm text-on-surface">
         <p
           class="flex min-w-0 items-start gap-2"
-          :title="helperText(session.status)">
+          :title="helperText">
           <Info class="mt-0.5 h-4 w-4 shrink-0 text-on-surface-variant" />
-          <span class="truncate">
-            {{ helperText(session.status) }}
+          <span>{{ helperText }}</span>
+        </p>
+
+        <div
+          v-if="isPendingExpert"
+          class="grid gap-2 rounded-lg bg-surface-container-low p-3 text-xs font-semibold text-on-surface-variant sm:grid-cols-3">
+          <span class="inline-flex items-center gap-2">
+            <CheckCircle2 class="h-4 w-4 text-success" />
+            Pembayaran berhasil
           </span>
+          <span class="inline-flex items-center gap-2">
+            <ShieldCheck class="h-4 w-4 text-primary" />
+            Expert dinotifikasi
+          </span>
+          <Link
+            :href="supportHref"
+            class="inline-flex items-center gap-2 font-black text-primary">
+            <Headphones class="h-4 w-4" />
+            Support standby
+          </Link>
+        </div>
+
+        <p
+          v-if="session.expertResponseState === 'urgent_h1' || session.expertResponseState === 'overdue'"
+          class="flex items-start gap-2 rounded-lg bg-error-container px-3 py-2 text-xs font-semibold text-on-error-container">
+          <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Booking ini perlu perhatian cepat. Buka detail booking untuk chat, support, dan opsi penanganan.</span>
         </p>
 
         <div class="flex flex-wrap gap-2">
           <DashboardStatusBadge
             v-if="session.paymentStatusLabel"
-            :label="session.paymentStatusLabel"
+            label="Pembayaran Berhasil"
             tone="success" />
           <DashboardStatusBadge
             v-if="session.statusLabel"
             :label="session.statusLabel"
-            :tone="bookingTone(session.status)" />
+            :tone="bookingTone(session.status, session.expertResponseState)" />
         </div>
       </div>
     </div>
