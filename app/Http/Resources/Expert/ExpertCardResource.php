@@ -6,7 +6,6 @@ namespace App\Http\Resources\Expert;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Str;
 
 final class ExpertCardResource extends JsonResource
 {
@@ -15,7 +14,9 @@ final class ExpertCardResource extends JsonResource
    */
   public function toArray(Request $request): array
   {
-    $startingPrice = $this->consultationPackages->min('price');
+    $startingPrice = $this->consultationPackages
+      ->filter(fn ($package): bool => (bool) $package->is_active)
+      ->min('price');
 
     return [
       'id' => $this->id,
@@ -30,7 +31,6 @@ final class ExpertCardResource extends JsonResource
       'image' => $this->user?->avatar,
       'isTopRated' => (float) ($this->rating ?? 0) >= 4.5,
       'isTrusted' => (bool) $this->is_trusted,
-      'bio' => $this->bio !== null ? Str::limit($this->bio, 100) : null,
     ];
   }
 }

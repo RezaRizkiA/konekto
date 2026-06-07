@@ -22,8 +22,6 @@ final class ConsultationPackageResource extends JsonResource
             'description' => $this->description,
             'difficultyLevel' => $this->difficulty_level?->value,
             'difficultyLabel' => $this->difficulty_level?->label(),
-            'duration' => $this->duration_label,
-            'durationMinutes' => $this->duration_minutes,
             'price' => (float) $this->price,
             'formattedPrice' => $this->formatted_price,
             'features' => $this->features ?? [],
