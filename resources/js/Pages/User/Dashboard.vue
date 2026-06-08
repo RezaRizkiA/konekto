@@ -246,28 +246,6 @@ onUnmounted(() => {
           </div>
         </section>
       </div>
-
-      <!-- <div class="min-w-0 space-y-6">
-        <section>
-          <p class="mb-5 text-sm font-semibold uppercase tracking-wider text-on-surface">
-            Recent Activities
-          </p>
-          <DashboardActivityTimeline />
-        </section>
-
-        <aside class="relative overflow-hidden rounded-lg bg-primary p-6 text-on-primary shadow-modern-sm">
-          <div class="relative z-10">
-            <div class="mb-8 flex h-10 w-10 items-center justify-center rounded-lg bg-on-primary/10">
-              <LifeBuoy class="h-5 w-5" />
-            </div>
-            <h2 class="text-lg font-bold tracking-normal">Butuh Bantuan?</h2>
-            <p class="mt-4 text-sm leading-6 text-on-primary/80">
-              Hubungi tim support kami jika Anda mengalami kendala pada sesi konsultasi Anda.
-            </p>
-          </div>
-          <LifeBuoy class="pointer-events-none absolute -bottom-5 -right-5 h-24 w-24 text-on-primary/10" />
-        </aside>
-      </div> -->
     </div>
   </DashboardShell>
 </template>
