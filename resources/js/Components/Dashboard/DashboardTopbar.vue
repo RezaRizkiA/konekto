@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { Mail, Menu } from "lucide-vue-next";
+import { useI18n } from "vue-i18n";
 import NotificationDropdown from "@/Components/Shared/NotificationDropdown.vue";
 import type { User } from "@/types";
 
@@ -9,6 +10,7 @@ interface Props {
 }
 
 defineProps<Props>();
+const { t } = useI18n();
 
 const emit = defineEmits<{
   "toggle-sidebar": [];
@@ -22,7 +24,7 @@ const isNotificationOpen = ref<boolean>(false);
     <button
       type="button"
       class="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary lg:hidden"
-      aria-label="Buka navigasi dashboard"
+      :aria-label="t('dashboard.topbar.openNavigation')"
       @click="emit('toggle-sidebar')">
       <Menu class="h-5 w-5" />
     </button>
@@ -36,7 +38,7 @@ const isNotificationOpen = ref<boolean>(false);
       <button
         type="button"
         class="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary"
-        aria-label="Pesan">
+        :aria-label="t('dashboard.topbar.messages')">
         <Mail class="h-5 w-5" />
       </button>
 

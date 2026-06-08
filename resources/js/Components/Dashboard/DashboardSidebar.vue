@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
 import { CircleHelp, LogOut } from "lucide-vue-next";
+import { useI18n } from "vue-i18n";
 import type { Component } from "vue";
 
 export interface DashboardNavItem {
@@ -24,6 +25,7 @@ interface Props {
 }
 
 defineProps<Props>();
+const { t } = useI18n();
 
 const emit = defineEmits<{
   close: [];
@@ -77,7 +79,7 @@ const emit = defineEmits<{
           class="flex items-center gap-4 rounded-lg px-5 py-3 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container hover:text-primary"
           @click="emit('close')">
           <CircleHelp class="h-5 w-5" />
-          <span>Help Center</span>
+          <span>{{ t("dashboard.sidebar.helpCenter") }}</span>
         </Link>
 
         <button
@@ -85,7 +87,7 @@ const emit = defineEmits<{
           class="flex w-full items-center gap-4 rounded-lg px-5 py-3 text-left text-sm font-semibold text-on-surface transition-colors hover:bg-error-container hover:text-on-error-container"
           @click="emit('logout')">
           <LogOut class="h-5 w-5" />
-          <span>Logout</span>
+          <span>{{ t("dashboard.sidebar.logout") }}</span>
         </button>
       </div>
     </div>

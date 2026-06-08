@@ -17,16 +17,7 @@ enum AppointmentStatus: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::PendingPayment => 'Menunggu Pembayaran',
-            self::PendingExpert => 'Menunggu Konfirmasi Expert',
-            self::Confirmed => 'Terkonfirmasi',
-            self::InProgress => 'Sedang Berlangsung',
-            self::Completed => 'Selesai',
-            self::Cancelled => 'Dibatalkan',
-            self::Rejected => 'Ditolak',
-            self::Expired => 'Kedaluwarsa',
-        };
+        return __("appointments.status.{$this->value}");
     }
 
     public function color(): string

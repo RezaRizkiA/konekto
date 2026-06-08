@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from "vue-i18n";
 import DashboardStatusBadge from "@/Components/Dashboard/DashboardStatusBadge.vue";
 
 type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
@@ -12,6 +13,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   kind: "booking",
 });
+const { t } = useI18n();
 
 const toneForStatus = (status: string | null, kind: "booking" | "payment"): StatusTone => {
   if (kind === "payment") {
@@ -48,6 +50,6 @@ const toneForStatus = (status: string | null, kind: "booking" | "payment"): Stat
 
 <template>
   <DashboardStatusBadge
-    :label="props.label ?? 'Status tidak diketahui'"
+    :label="props.label ?? t('dashboard.bookingList.unknownStatus')"
     :tone="toneForStatus(props.status, props.kind)" />
 </template>

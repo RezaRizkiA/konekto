@@ -3,6 +3,7 @@ export interface User {
   name: string;
   email: string;
   avatar: string | null;
+  locale: "id" | "en";
   email_verified_at: string | null;
   roles: string[];
 }

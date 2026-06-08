@@ -34,6 +34,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'address',
         'calendar_connected',
         'timezone',
+        'locale',
         'status',
         'onboarding_completed',
         'interests',

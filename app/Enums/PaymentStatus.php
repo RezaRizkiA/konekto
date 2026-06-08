@@ -15,14 +15,7 @@ enum PaymentStatus: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::Pending => 'Menunggu Pembayaran',
-            self::Paid => 'Dibayar',
-            self::Failed => 'Gagal',
-            self::Refunded => 'Dikembalikan',
-            self::Cancelled => 'Dibatalkan',
-            self::Expired => 'Kadaluarsa',
-        };
+        return __("payments.status.{$this->value}");
     }
 
     public function color(): string

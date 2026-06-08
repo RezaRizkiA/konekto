@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { Head, router, usePage } from "@inertiajs/vue3";
+import { useI18n } from "vue-i18n";
 import {
   Calendar,
   Grid2X2,
-  LifeBuoy,
   Search,
   Settings,
   UserCircle,
   Plus,
 } from "lucide-vue-next";
-import DashboardActivityTimeline from "@/Components/Dashboard/DashboardActivityTimeline.vue";
 import DashboardBookingList from "@/Components/Dashboard/DashboardBookingList.vue";
 import DashboardEmptyPanel from "@/Components/Dashboard/DashboardEmptyPanel.vue";
 import DashboardSectionHeader from "@/Components/Dashboard/DashboardSectionHeader.vue";
@@ -56,42 +55,43 @@ const props = defineProps<{
 }>();
 
 const page = usePage<PageProps>();
+const { t } = useI18n();
 const localUpcomingSession = ref<DashboardUpcomingSession | null>(props.upcomingSession);
 
 const user = computed<User | null>(() => page.props.auth.user);
 
 const navItems = computed<DashboardNavItem[]>(() => [
   {
-    label: "Overview",
+    label: t("dashboard.nav.overview"),
     href: route("user.dashboard"),
     icon: Grid2X2,
     active: route().current("user.dashboard"),
   },
   {
-    label: "My Bookings",
+    label: t("dashboard.nav.myBookings"),
     href: route("bookings.index"),
     icon: Calendar,
     active: route().current("bookings.*"),
   },
   {
-    label: "Profile",
+    label: t("dashboard.nav.profile"),
     href: route("profile.edit"),
     icon: UserCircle,
   },
   {
-    label: "Settings",
+    label: t("dashboard.nav.settings"),
     href: route("profile.edit"),
     icon: Settings,
   },
 ]);
 
 const primaryAction = computed<DashboardPrimaryAction>(() => ({
-  label: "New Consultation",
+  label: t("dashboard.actions.newConsultation"),
   href: route("experts.index"),
   icon: Plus,
 }));
 
-const greetingName = computed<string>(() => user.value?.name ?? "User");
+const greetingName = computed<string>(() => user.value?.name ?? t("dashboard.hero.userFallback"));
 
 const logout = (): void => {
   router.post(route("logout"));
@@ -195,12 +195,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Head title="User Dashboard" />
+  <Head :title="t('dashboard.pageTitle')" />
 
   <DashboardShell
     v-if="user"
     brand-name="Konekto"
-    portal-label="Client Portal"
+    :portal-label="t('dashboard.portalLabel')"
     :nav-items="navItems"
     :primary-action="primaryAction"
     :user="user"
@@ -209,27 +209,27 @@ onUnmounted(() => {
       <div class="min-w-0">
         <section>
           <h1 class="text-3xl font-semibold tracking-normal text-primary md:text-4xl">
-            Welcome back, {{ greetingName }}
+            {{ t("dashboard.hero.greeting", { name: greetingName }) }}
           </h1>
           <p class="mt-2 text-base leading-7 text-on-surface md:text-lg">
-            Here is a snapshot of your consulting sessions and bookings.
+            {{ t("dashboard.hero.snapshot") }}
           </p>
         </section>
 
         <section class="mt-16">
           <p class="mb-4 text-sm font-semibold uppercase tracking-wider text-on-surface">
-            Upcoming Session
+            {{ t("dashboard.sections.upcomingSession") }}
           </p>
           <DashboardUpcomingSessionCard
             v-if="localUpcomingSession"
             :session="localUpcomingSession" />
           <DashboardEmptyPanel
             v-else
-            title="There are no upcoming sessions yet"
-            message="Start your consulting journey by completing your first session with your chosen expert."
+            :title="t('dashboard.empty.upcomingTitle')"
+            :message="t('dashboard.empty.upcomingMessage')"
             :icon="Calendar"
             :action="{
-              label: 'Expert search',
+              label: t('dashboard.actions.expertSearch'),
               href: route('experts.index'),
               icon: Search,
             }" />
@@ -237,8 +237,8 @@ onUnmounted(() => {
 
         <section id="my-bookings" class="mt-10">
           <DashboardSectionHeader
-            title="Recent Bookings"
-            action-label="View All Bookings"
+            :title="t('dashboard.sections.recentBookings')"
+            :action-label="t('dashboard.actions.viewAllBookings')"
             :action-href="route('bookings.index')" />
 
           <div class="mt-4">

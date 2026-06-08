@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
 import { ChevronRight, Clock } from "lucide-vue-next";
+import { useI18n } from "vue-i18n";
 import BookingStatusPill from "@/Components/Bookings/BookingStatusPill.vue";
 import type { BookingListItem } from "@/types";
 
@@ -9,6 +10,7 @@ interface Props {
 }
 
 defineProps<Props>();
+const { t } = useI18n();
 </script>
 
 <template>
@@ -34,9 +36,9 @@ defineProps<Props>();
           <p class="text-sm font-medium text-primary">{{ booking.code }}</p>
           <p
             class="mt-2 truncate text-base text-on-surface"
-            :title="`${booking.title} • ${booking.expert.name ?? 'Expert Konekto'}`">
+            :title="`${booking.title} • ${booking.expert.name ?? t('dashboard.bookingList.unknownExpert')}`">
             {{ booking.title }} <span class="text-on-surface-variant">•</span>
-            <span class="font-semibold">{{ booking.expert.name ?? "Expert Konekto" }}</span>
+            <span class="font-semibold">{{ booking.expert.name ?? t("dashboard.bookingList.unknownExpert") }}</span>
           </p>
         </div>
 
@@ -65,7 +67,7 @@ defineProps<Props>();
     <div
       v-if="bookings.length === 0"
       class="rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest p-6 text-sm font-semibold text-on-surface-variant">
-      Belum ada booking terbaru.
+      {{ t("dashboard.empty.recentBookings") }}
     </div>
   </div>
 </template>

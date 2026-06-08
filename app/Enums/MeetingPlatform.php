@@ -13,12 +13,7 @@ enum MeetingPlatform: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::Zoom => 'Zoom',
-            self::GoogleMeet => 'Google Meet',
-            self::MicrosoftTeams => 'Microsoft Teams',
-            self::Other => 'Lainnya',
-        };
+        return __("appointments.meeting_platform.{$this->value}");
     }
 
     public function icon(): string

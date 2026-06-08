@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import {
   AlertTriangle,
   ArrowRight,
@@ -48,6 +49,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const { locale, t } = useI18n();
 
 const now = ref<number>(Date.now());
 let ticker: ReturnType<typeof window.setInterval> | null = null;
@@ -81,15 +83,17 @@ const joinAvailableLabel = computed<string>(() => {
   const timestamp = Date.parse(props.session.joinAvailableAt);
 
   if (Number.isNaN(timestamp)) {
-    return "Bisa join H-5 menit";
+    return t("dashboard.upcoming.joinAvailableFallback");
   }
 
-  return `Bisa join ${new Intl.DateTimeFormat("id-ID", {
+  const time = new Intl.DateTimeFormat(locale.value === "en" ? "en-US" : "id-ID", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
     timeZone: "Asia/Jakarta",
-  }).format(new Date(timestamp))} WIB`;
+  }).format(new Date(timestamp));
+
+  return t("dashboard.upcoming.joinAvailableAt", { time });
 });
 
 const countdownMs = computed<number>(() => {
@@ -116,50 +120,50 @@ const countdownLabel = computed<string>(() => {
 
 const statusHeadline = computed<string>(() => {
   if (props.session.expertResponseState === "overdue") {
-    return "Butuh eskalasi support";
+    return t("dashboard.upcoming.status.overdue");
   }
 
   if (props.session.expertResponseState === "urgent_h1") {
-    return "Konfirmasi expert belum masuk";
+    return t("dashboard.upcoming.status.urgentH1");
   }
 
   if (props.session.expertResponseState === "warning_h24") {
-    return "Menunggu konfirmasi expert";
+    return t("dashboard.upcoming.status.warningH24");
   }
 
   if (isPendingExpert.value) {
-    return "Menunggu Konfirmasi Expert";
+    return t("dashboard.upcoming.status.pendingExpert");
   }
 
   if (props.session.showCountdown) {
-    return "Sesi segera dimulai";
+    return t("dashboard.upcoming.status.countdown");
   }
 
-  return props.session.statusLabel ?? "Sesi Mendatang";
+  return props.session.statusLabel ?? t("dashboard.upcoming.status.fallback");
 });
 
 const helperText = computed<string>(() => {
   if (props.session.expertResponseState === "overdue") {
-    return "Waktu sesi sudah tiba tanpa konfirmasi expert. Hubungi support agar jadwal, refund, atau reschedule bisa segera ditangani.";
+    return t("dashboard.upcoming.helper.overdue");
   }
 
   if (props.session.expertResponseState === "urgent_h1") {
-    return "Expert belum mengonfirmasi sampai H-1 jam. Chat expert atau hubungi support untuk eskalasi.";
+    return t("dashboard.upcoming.helper.urgentH1");
   }
 
   if (props.session.expertResponseState === "warning_h24") {
-    return "Pembayaran berhasil. Kami sedang menunggu expert mengonfirmasi sebelum sesi dimulai.";
+    return t("dashboard.upcoming.helper.warningH24");
   }
 
   if (isPendingExpert.value) {
-    return "Pembayaran berhasil. Expert akan menerima notifikasi dan perlu mengonfirmasi booking Anda.";
+    return t("dashboard.upcoming.helper.pendingExpert");
   }
 
   if (props.session.showCountdown) {
-    return "Siapkan brief dan dokumen pendukung. Tombol join aktif saat sesi masuk window H-5 menit.";
+    return t("dashboard.upcoming.helper.countdown");
   }
 
-  return "Jadwal konsultasi sudah terkonfirmasi. Detail booking menyimpan persiapan dan link meeting.";
+  return t("dashboard.upcoming.helper.confirmed");
 });
 
 const indicatorClass = computed<string>(() => {
@@ -266,8 +270,12 @@ onUnmounted(() => {
         <div class="flex min-w-0 items-center gap-3">
           <Clock class="h-5 w-5 shrink-0 text-primary" />
           <div class="min-w-0">
-            <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Countdown</p>
-            <p class="mt-1 truncate text-sm font-semibold text-on-surface">Sesi akan dimulai sebentar lagi</p>
+            <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+              {{ t("dashboard.upcoming.countdownLabel") }}
+            </p>
+            <p class="mt-1 truncate text-sm font-semibold text-on-surface">
+              {{ t("dashboard.upcoming.countdownText") }}
+            </p>
           </div>
         </div>
         <p class="text-3xl font-bold tabular-nums text-primary">{{ countdownLabel }}</p>
@@ -280,7 +288,7 @@ onUnmounted(() => {
           target="_blank"
           rel="noopener noreferrer"
           class="inline-flex items-center justify-center gap-3 rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary">
-          Join Meeting
+          {{ t("dashboard.upcoming.joinMeeting") }}
           <Video class="h-5 w-5" />
         </a>
 
@@ -299,7 +307,7 @@ onUnmounted(() => {
             'inline-flex items-center justify-center gap-3 rounded-lg px-8 py-3 text-sm font-semibold shadow-modern-sm transition-colors',
             canJoin ? 'border border-outline-variant bg-surface-container-lowest text-primary hover:bg-surface-container' : 'bg-primary text-on-primary hover:bg-tertiary',
           ]">
-          View Booking
+          {{ t("dashboard.upcoming.viewBooking") }}
           <Eye class="h-5 w-5" />
         </Link>
 
@@ -307,7 +315,7 @@ onUnmounted(() => {
           v-if="isPendingExpert"
           :href="chatHref"
           class="inline-flex items-center justify-center gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-8 py-3 text-sm font-semibold text-primary transition-colors hover:bg-surface-container">
-          Chat Expert
+          {{ t("dashboard.upcoming.chatExpert") }}
           <MessageCircle class="h-5 w-5" />
         </Link>
       </div>
@@ -325,17 +333,17 @@ onUnmounted(() => {
           class="grid gap-2 rounded-lg bg-surface-container-low p-3 text-xs font-semibold text-on-surface-variant sm:grid-cols-3">
           <span class="inline-flex items-center gap-2">
             <CheckCircle2 class="h-4 w-4 text-success" />
-            Pembayaran berhasil
+            {{ t("dashboard.upcoming.paymentSuccessful") }}
           </span>
           <span class="inline-flex items-center gap-2">
             <ShieldCheck class="h-4 w-4 text-primary" />
-            Expert dinotifikasi
+            {{ t("dashboard.upcoming.expertNotified") }}
           </span>
           <Link
             :href="supportHref"
             class="inline-flex items-center gap-2 font-semibold text-primary">
             <Headphones class="h-4 w-4" />
-            Support standby
+            {{ t("dashboard.upcoming.supportStandby") }}
           </Link>
         </div>
 
@@ -343,13 +351,13 @@ onUnmounted(() => {
           v-if="session.expertResponseState === 'urgent_h1' || session.expertResponseState === 'overdue'"
           class="flex items-start gap-2 rounded-lg bg-error-container px-3 py-2 text-xs font-semibold text-on-error-container">
           <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
-          <span>Booking ini perlu perhatian cepat. Buka detail booking untuk chat, support, dan opsi penanganan.</span>
+          <span>{{ t("dashboard.upcoming.urgentNotice") }}</span>
         </p>
 
         <div class="flex flex-wrap gap-2">
           <DashboardStatusBadge
             v-if="session.paymentStatusLabel"
-            label="Pembayaran Berhasil"
+            :label="session.paymentStatusLabel"
             tone="success" />
           <DashboardStatusBadge
             v-if="session.statusLabel"
