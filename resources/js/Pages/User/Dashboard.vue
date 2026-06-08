@@ -205,7 +205,7 @@ onUnmounted(() => {
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(300px,3fr)]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-1">
       <div class="min-w-0">
         <section>
           <h1 class="text-3xl font-semibold tracking-normal text-primary md:text-4xl">
@@ -260,7 +260,7 @@ onUnmounted(() => {
             <div class="mb-8 flex h-10 w-10 items-center justify-center rounded-lg bg-on-primary/10">
               <LifeBuoy class="h-5 w-5" />
             </div>
-            <h2 class="text-lg font-black tracking-normal">Butuh Bantuan?</h2>
+            <h2 class="text-lg font-bold tracking-normal">Butuh Bantuan?</h2>
             <p class="mt-4 text-sm leading-6 text-on-primary/80">
               Hubungi tim support kami jika Anda mengalami kendala pada sesi konsultasi Anda.
             </p>

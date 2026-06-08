@@ -50,7 +50,7 @@ const isNotificationOpen = ref<boolean>(false);
           class="h-full w-full object-cover" />
         <div
           v-else
-          class="flex h-full w-full items-center justify-center bg-primary text-sm font-black text-on-primary">
+          class="flex h-full w-full items-center justify-center bg-primary text-sm font-bold text-on-primary">
           {{ user.name.charAt(0).toUpperCase() }}
         </div>
       </div>

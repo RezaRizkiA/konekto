@@ -35,7 +35,7 @@ const emit = defineEmits<{
   <aside class="flex h-full flex-col bg-surface-container-low px-5 py-8 text-on-surface">
     <div class="px-3">
       <Link :href="route('user.dashboard')" class="block" @click="emit('close')">
-        <p class="text-2xl font-black tracking-normal text-primary">{{ brandName }}</p>
+        <p class="text-2xl font-bold tracking-normal text-primary">{{ brandName }}</p>
         <p class="mt-1 text-sm font-bold tracking-wide text-on-surface-variant">{{ portalLabel }}</p>
       </Link>
     </div>
@@ -46,7 +46,7 @@ const emit = defineEmits<{
           <Link
             :href="item.href"
             :class="[
-              'flex items-center gap-4 rounded-lg px-5 py-4 text-sm font-black tracking-wide transition-colors',
+              'flex items-center gap-4 rounded-lg px-5 py-4 text-sm font-semibold tracking-wide transition-colors',
               item.active
                 ? 'bg-tertiary-container text-primary'
                 : 'text-on-surface hover:bg-surface-container hover:text-primary',
@@ -63,7 +63,7 @@ const emit = defineEmits<{
       <Link
         v-if="primaryAction"
         :href="primaryAction.href"
-        class="flex items-center justify-center gap-3 rounded-lg bg-primary px-5 py-4 text-sm font-black text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary"
+        class="flex items-center justify-center gap-3 rounded-lg bg-primary px-5 py-4 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary"
         @click="emit('close')">
         <component :is="primaryAction.icon" class="h-5 w-5" />
         <span>{{ primaryAction.label }}</span>

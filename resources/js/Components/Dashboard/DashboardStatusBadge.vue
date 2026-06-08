@@ -22,7 +22,7 @@ const toneClasses: Record<StatusTone, string> = {
 <template>
   <span
     :class="[
-      'inline-flex items-center rounded-full px-3 py-1 text-xs font-black leading-none',
+      'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold leading-none',
       toneClasses[tone],
     ]">
     {{ label }}

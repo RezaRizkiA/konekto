@@ -36,7 +36,7 @@ defineProps<Props>();
             class="mt-2 truncate text-base text-on-surface"
             :title="`${booking.title} • ${booking.expert.name ?? 'Expert Konekto'}`">
             {{ booking.title }} <span class="text-on-surface-variant">•</span>
-            <span class="font-black">{{ booking.expert.name ?? "Expert Konekto" }}</span>
+            <span class="font-semibold">{{ booking.expert.name ?? "Expert Konekto" }}</span>
           </p>
         </div>
 

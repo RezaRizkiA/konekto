@@ -224,14 +224,14 @@ onUnmounted(() => {
             class="h-full w-full object-cover" />
           <div
             v-else
-            class="flex h-full w-full items-center justify-center bg-primary text-2xl font-black text-on-primary">
+            class="flex h-full w-full items-center justify-center bg-primary text-2xl font-bold text-on-primary">
             {{ session.expertName.charAt(0).toUpperCase() }}
           </div>
         </div>
 
         <div class="min-w-0 flex-1">
           <h3
-            class="truncate text-2xl font-black tracking-normal text-primary"
+            class="truncate text-2xl font-bold tracking-normal text-primary"
             :title="session.expertName">
             {{ session.expertName }}
           </h3>
@@ -266,11 +266,11 @@ onUnmounted(() => {
         <div class="flex min-w-0 items-center gap-3">
           <Clock class="h-5 w-5 shrink-0 text-primary" />
           <div class="min-w-0">
-            <p class="text-xs font-black uppercase tracking-widest text-on-surface-variant">Countdown</p>
+            <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Countdown</p>
             <p class="mt-1 truncate text-sm font-semibold text-on-surface">Sesi akan dimulai sebentar lagi</p>
           </div>
         </div>
-        <p class="text-3xl font-black tabular-nums text-primary">{{ countdownLabel }}</p>
+        <p class="text-3xl font-bold tabular-nums text-primary">{{ countdownLabel }}</p>
       </div>
 
       <div class="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -279,7 +279,7 @@ onUnmounted(() => {
           :href="session.meetingLink ?? '#'"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-3 rounded-lg bg-primary px-8 py-3 text-sm font-black text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary">
+          class="inline-flex items-center justify-center gap-3 rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary">
           Join Meeting
           <Video class="h-5 w-5" />
         </a>
@@ -288,7 +288,7 @@ onUnmounted(() => {
           v-else-if="session.status === 'confirmed' || session.status === 'in_progress'"
           type="button"
           disabled
-          class="inline-flex cursor-not-allowed items-center justify-center gap-3 rounded-lg bg-primary/45 px-8 py-3 text-sm font-black text-on-primary shadow-modern-sm">
+          class="inline-flex cursor-not-allowed items-center justify-center gap-3 rounded-lg bg-primary/45 px-8 py-3 text-sm font-semibold text-on-primary shadow-modern-sm">
           {{ joinAvailableLabel }}
           <Video class="h-5 w-5" />
         </button>
@@ -296,7 +296,7 @@ onUnmounted(() => {
         <Link
           :href="bookingHref"
           :class="[
-            'inline-flex items-center justify-center gap-3 rounded-lg px-8 py-3 text-sm font-black shadow-modern-sm transition-colors',
+            'inline-flex items-center justify-center gap-3 rounded-lg px-8 py-3 text-sm font-semibold shadow-modern-sm transition-colors',
             canJoin ? 'border border-outline-variant bg-surface-container-lowest text-primary hover:bg-surface-container' : 'bg-primary text-on-primary hover:bg-tertiary',
           ]">
           View Booking
@@ -306,7 +306,7 @@ onUnmounted(() => {
         <Link
           v-if="isPendingExpert"
           :href="chatHref"
-          class="inline-flex items-center justify-center gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-8 py-3 text-sm font-black text-primary transition-colors hover:bg-surface-container">
+          class="inline-flex items-center justify-center gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-8 py-3 text-sm font-semibold text-primary transition-colors hover:bg-surface-container">
           Chat Expert
           <MessageCircle class="h-5 w-5" />
         </Link>
@@ -333,7 +333,7 @@ onUnmounted(() => {
           </span>
           <Link
             :href="supportHref"
-            class="inline-flex items-center gap-2 font-black text-primary">
+            class="inline-flex items-center gap-2 font-semibold text-primary">
             <Headphones class="h-4 w-4" />
             Support standby
           </Link>
