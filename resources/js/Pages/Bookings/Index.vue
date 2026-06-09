@@ -118,7 +118,7 @@ const logout = (): void => {
     :user="user"
     @logout="logout">
     <section>
-      <h1 class="text-4xl font-black tracking-normal text-primary md:text-5xl">My Bookings</h1>
+      <h1 class="text-3xl font-semibold tracking-normal text-primary md:text-4xl">My Bookings</h1>
       <p class="mt-3 text-base leading-7 text-on-surface-variant md:text-lg">
         Manage and track your consultation sessions.
       </p>
@@ -133,11 +133,31 @@ const logout = (): void => {
     </section>
 
     <section class="mt-8">
-      <div v-if="props.bookings.length > 0" class="space-y-4">
-        <BookingListItem
-          v-for="booking in props.bookings"
-          :key="booking.id"
-          :booking="booking" />
+      <div
+        v-if="props.bookings.length > 0"
+        class="overflow-x-auto rounded-lg border border-outline-variant bg-surface-container-lowest shadow-modern-sm">
+        <table class="w-full min-w-4xl table-fixed">
+          <colgroup>
+            <col class="w-[34%]" />
+            <col class="w-[27%]" />
+            <col class="w-[22%]" />
+            <col class="w-[17%]" />
+          </colgroup>
+          <thead class="bg-surface-container-low text-left text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+            <tr>
+              <th scope="col" class="px-4 py-3">Booking</th>
+              <th scope="col" class="px-4 py-3">Jadwal</th>
+              <th scope="col" class="px-4 py-3">Status</th>
+              <th scope="col" class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant">
+            <BookingListItem
+              v-for="booking in props.bookings"
+              :key="booking.id"
+              :booking="booking" />
+          </tbody>
+        </table>
       </div>
 
       <DashboardEmptyPanel
@@ -163,14 +183,14 @@ const logout = (): void => {
           v-if="props.pagination.previousPageUrl"
           :href="props.pagination.previousPageUrl"
           preserve-scroll
-          class="rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-black text-primary transition-colors hover:border-primary hover:bg-surface-container-low">
+          class="rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-primary transition-colors hover:border-primary hover:bg-surface-container-low">
           Sebelumnya
         </Link>
         <Link
           v-if="props.pagination.nextPageUrl"
           :href="props.pagination.nextPageUrl"
           preserve-scroll
-          class="rounded-lg bg-primary px-4 py-2 text-sm font-black text-on-primary transition-colors hover:bg-tertiary">
+          class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-tertiary">
           Muat halaman berikutnya
         </Link>
       </div>
