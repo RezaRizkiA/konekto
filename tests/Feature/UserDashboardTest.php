@@ -234,6 +234,38 @@ class UserDashboardTest extends TestCase
             );
     }
 
+    #[Test]
+    public function overdue_pending_expert_booking_stays_out_of_upcoming_but_requires_support_review(): void
+    {
+        Carbon::setTestNow('2026-06-08 09:00:00');
+
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $appointment = $this->createAppointmentWithTransaction(
+            user: $user,
+            status: AppointmentStatus::PendingExpert,
+            paymentStatus: PaymentStatus::Paid,
+            appointmentDate: '2026-06-07',
+            startTime: '10:00',
+            endTime: '11:00',
+        );
+
+        $response = $this
+            ->actingAs($user)
+            ->get(route('user.dashboard'));
+
+        $response
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('upcomingSession', null)
+                ->where('recentBookings.0.id', $appointment->id)
+                ->where('recentBookings.0.status', AppointmentStatus::PendingExpert->value)
+                ->where('recentBookings.0.expertResponseState', 'overdue')
+                ->where('recentBookings.0.requiresSupportReview', true)
+            );
+    }
+
     private function createAppointmentWithTransaction(
         User $user,
         AppointmentStatus $status,

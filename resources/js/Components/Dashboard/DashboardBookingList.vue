@@ -16,6 +16,20 @@ const props = withDefaults(defineProps<Props>(), {
 const { t } = useI18n();
 
 const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canContinuePayment || booking.canJoinMeeting;
+
+const displayStatus = (booking: BookingListItem): { status: string | null; label: string | null } => {
+  if (booking.requiresSupportReview) {
+    return {
+      status: "overdue",
+      label: t("dashboard.upcoming.status.overdue"),
+    };
+  }
+
+  return {
+    status: booking.status,
+    label: booking.statusLabel,
+  };
+};
 </script>
 
 <template>
@@ -103,7 +117,9 @@ const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canConti
             </div>
 
             <div class="flex flex-wrap gap-2 lg:items-center">
-              <BookingStatusPill :status="booking.status" :label="booking.statusLabel" />
+              <BookingStatusPill
+                :status="displayStatus(booking).status"
+                :label="displayStatus(booking).label" />
               <BookingStatusPill
                 v-if="booking.paymentStatusLabel && booking.paymentStatusLabel !== booking.statusLabel"
                 :status="booking.paymentStatus"

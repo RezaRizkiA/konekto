@@ -46,39 +46,65 @@ const parseTimestamp = (value: string | null, fallback: number): number => {
 };
 
 const clientNow = ref<number>(Date.now());
-const serverNowBaseline = ref<number>(parseTimestamp(props.session.serverNow, clientNow.value));
+const serverNowBaseline = ref<number>(
+  parseTimestamp(props.session.serverNow, clientNow.value),
+);
 const clientNowBaseline = ref<number>(clientNow.value);
 const hasRequestedCountdownRefresh = ref<boolean>(false);
 const isOpeningSupportCase = ref<boolean>(false);
 const supportActionError = ref<string | null>(null);
 let ticker: ReturnType<typeof window.setInterval> | null = null;
 
-const serverSyncedNow = computed<number>(() => serverNowBaseline.value + (clientNow.value - clientNowBaseline.value));
-const isPendingExpert = computed<boolean>(() => props.session.status === "pending_expert");
-const isConfirmedOrLive = computed<boolean>(() => props.session.status === "confirmed" || props.session.status === "in_progress");
-const isOverdue = computed<boolean>(() => props.session.expertResponseState === "overdue");
-const isUrgentH1 = computed<boolean>(() => props.session.expertResponseState === "urgent_h1");
-const canJoin = computed<boolean>(() => (
-  props.session.primaryAction === "join_meeting"
-  && props.session.canJoinMeeting
-  && Boolean(props.session.meetingLink)
-));
-const shouldShowDisabledPrimary = computed<boolean>(() => (
-  props.session.primaryAction === "disabled"
-  || (isConfirmedOrLive.value && !canJoin.value && Boolean(props.session.meetingLink))
-));
-const shouldShowViewBooking = computed<boolean>(() => (
-  props.session.primaryAction === "view_booking"
-  || props.session.canViewBooking
-  || canJoin.value
-  || shouldShowDisabledPrimary.value
-));
-const bookingHref = computed<string>(() => route("bookings.show", { appointment: props.session.id }));
-const chatHref = computed<string>(() => `${bookingHref.value}#appointment-chat`);
+const serverSyncedNow = computed<number>(
+  () => serverNowBaseline.value + (clientNow.value - clientNowBaseline.value),
+);
+const isPendingExpert = computed<boolean>(
+  () => props.session.status === "pending_expert",
+);
+const isConfirmedOrLive = computed<boolean>(
+  () =>
+    props.session.status === "confirmed" ||
+    props.session.status === "in_progress",
+);
+const isOverdue = computed<boolean>(
+  () => props.session.expertResponseState === "overdue",
+);
+const isUrgentH1 = computed<boolean>(
+  () => props.session.expertResponseState === "urgent_h1",
+);
+const canJoin = computed<boolean>(
+  () =>
+    props.session.primaryAction === "join_meeting" &&
+    props.session.canJoinMeeting &&
+    Boolean(props.session.meetingLink),
+);
+const shouldShowDisabledPrimary = computed<boolean>(
+  () =>
+    props.session.primaryAction === "disabled" ||
+    (isConfirmedOrLive.value &&
+      !canJoin.value &&
+      Boolean(props.session.meetingLink)),
+);
+const shouldShowViewBooking = computed<boolean>(
+  () =>
+    props.session.primaryAction === "view_booking" ||
+    props.session.canViewBooking ||
+    canJoin.value ||
+    shouldShowDisabledPrimary.value,
+);
+const bookingHref = computed<string>(() =>
+  route("bookings.show", { appointment: props.session.id }),
+);
+const chatHref = computed<string>(
+  () => `${bookingHref.value}#appointment-chat`,
+);
 const scheduleLabel = computed<string>(() => {
-  const timeLabel = `${props.session.timeRange} ${props.session.timezoneLabel}`.trim();
+  const timeLabel =
+    `${props.session.timeRange} ${props.session.timezoneLabel}`.trim();
 
-  return props.session.dateLabel ? `${props.session.dateLabel} • ${timeLabel}` : timeLabel;
+  return props.session.dateLabel
+    ? `${props.session.dateLabel} • ${timeLabel}`
+    : timeLabel;
 });
 
 const joinAvailableLabel = computed<string>(() => {
@@ -88,12 +114,15 @@ const joinAvailableLabel = computed<string>(() => {
     return t("dashboard.upcoming.joinAvailableFallback");
   }
 
-  const time = new Intl.DateTimeFormat(locale.value === "en" ? "en-US" : "id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(timestamp));
+  const time = new Intl.DateTimeFormat(
+    locale.value === "en" ? "en-US" : "id-ID",
+    {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
+    },
+  ).format(new Date(timestamp));
 
   return t("dashboard.upcoming.joinAvailableAt", { time });
 });
@@ -171,7 +200,8 @@ const displayState = computed<DisplayState>(() => {
 
   if (isConfirmedOrLive.value) {
     return {
-      label: props.session.statusLabel ?? t("dashboard.upcoming.status.confirmed"),
+      label:
+        props.session.statusLabel ?? t("dashboard.upcoming.status.confirmed"),
       description: t("dashboard.upcoming.helper.confirmed"),
       tone: "info",
     };
@@ -194,7 +224,11 @@ const syncServerClock = (): void => {
 };
 
 const requestCountdownRefresh = (): void => {
-  if (!props.session.showCountdown || !props.session.countdownTarget || hasRequestedCountdownRefresh.value) {
+  if (
+    !props.session.showCountdown ||
+    !props.session.countdownTarget ||
+    hasRequestedCountdownRefresh.value
+  ) {
     return;
   }
 
@@ -210,10 +244,13 @@ const openSupportCase = async (): Promise<void> => {
   isOpeningSupportCase.value = true;
 
   try {
-    await axios.post(route("bookings.support-cases.store", { appointment: props.session.id }), {
-      type: "expert_no_response",
-      description: t("dashboard.upcoming.supportDescription"),
-    });
+    await axios.post(
+      route("bookings.support-cases.store", { appointment: props.session.id }),
+      {
+        type: "expert_no_response",
+        description: t("dashboard.upcoming.supportDescription"),
+      },
+    );
     supportActionError.value = null;
     emit("refresh-session");
   } catch {
@@ -224,17 +261,29 @@ const openSupportCase = async (): Promise<void> => {
 };
 
 watch(
-  () => [props.session.id, props.session.serverNow, props.session.countdownTarget, props.session.showCountdown],
+  () => [
+    props.session.id,
+    props.session.serverNow,
+    props.session.countdownTarget,
+    props.session.showCountdown,
+  ],
   () => {
     syncServerClock();
   },
 );
 
-watch(countdownMs, (currentValue, previousValue) => {
-  if (currentValue === 0 && (previousValue === undefined || previousValue > 0)) {
-    requestCountdownRefresh();
-  }
-}, { immediate: true });
+watch(
+  countdownMs,
+  (currentValue, previousValue) => {
+    if (
+      currentValue === 0 &&
+      (previousValue === undefined || previousValue > 0)
+    ) {
+      requestCountdownRefresh();
+    }
+  },
+  { immediate: true },
+);
 
 onMounted(() => {
   ticker = window.setInterval(() => {
@@ -252,24 +301,28 @@ onUnmounted(() => {
 <template>
   <article
     :class="[
-      props.embedded ? '' : 'rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm sm:p-6',
+      props.embedded
+        ? ''
+        : 'rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm sm:p-6',
     ]">
     <div class="flex flex-col gap-5">
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
           <DashboardStatusBadge
             :label="displayState.label"
             :tone="displayState.tone" />
-          <span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+          <span
+            class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
             {{ t("dashboard.upcoming.bookingCode", { code: session.code }) }}
           </span>
         </div>
-
       </div>
 
       <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div class="flex min-w-0 flex-col gap-4 sm:flex-row">
-          <div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-outline-variant bg-surface-container">
+          <div
+            class="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-outline-variant bg-surface-container">
             <img
               v-if="session.expertAvatar"
               :src="session.expertAvatar"
@@ -294,7 +347,8 @@ onUnmounted(() => {
               {{ session.sessionTitle }}
             </p>
 
-            <div class="mt-4 grid min-w-0 gap-2 text-sm font-medium text-on-surface sm:grid-cols-2">
+            <div
+              class="mt-4 grid min-w-0 gap-2 text-sm font-medium text-on-surface sm:grid-cols-2">
               <span
                 class="inline-flex min-w-0 items-center gap-2"
                 :title="scheduleLabel">
@@ -321,7 +375,8 @@ onUnmounted(() => {
           <div
             v-if="session.showCountdown"
             class="flex w-full items-center justify-between gap-4 rounded-lg bg-surface-container-low px-4 py-3 lg:w-auto lg:min-w-60">
-            <span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+            <span
+              class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
               {{ t("dashboard.upcoming.countdownLabel") }}
             </span>
             <span class="text-xl font-semibold tabular-nums text-primary">
@@ -375,7 +430,11 @@ onUnmounted(() => {
             :disabled="isOpeningSupportCase"
             class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-wait disabled:bg-surface-container-low disabled:text-on-surface-variant lg:w-auto"
             @click="openSupportCase">
-            {{ isOpeningSupportCase ? t("dashboard.upcoming.supportLoading") : t("dashboard.upcoming.contactSupport") }}
+            {{
+              isOpeningSupportCase
+                ? t("dashboard.upcoming.supportLoading")
+                : t("dashboard.upcoming.contactSupport")
+            }}
             <Headphones class="h-4 w-4" />
           </button>
 

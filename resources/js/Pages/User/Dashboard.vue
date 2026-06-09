@@ -93,6 +93,10 @@ const paidBookings = computed<BookingListItem[]>(() => (
   props.recentBookings.filter((booking) => booking.paymentStatus === "paid")
 ));
 
+const supportReviewBookings = computed<BookingListItem[]>(() => (
+  props.recentBookings.filter((booking) => booking.requiresSupportReview)
+));
+
 const dashboardActions = computed<DashboardActionItem[]>(() => {
   const actions: DashboardActionItem[] = [];
   const upcomingSession = localUpcomingSession.value;
@@ -114,6 +118,19 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
       icon: MessageCircle,
     });
   }
+
+  supportReviewBookings.value
+    .filter((booking) => booking.id !== upcomingSession?.id)
+    .slice(0, 2)
+    .forEach((booking) => {
+      actions.push({
+        id: `support-booking-${booking.id}`,
+        label: t("dashboard.bento.actions.contactSupport"),
+        description: `${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")} • ${booking.timeRange}`,
+        href: `${booking.showUrl}#support-workflow`,
+        icon: Headphones,
+      });
+    });
 
   pendingPaymentBookings.value.slice(0, 2).forEach((booking) => {
     actions.push({
@@ -286,7 +303,7 @@ onUnmounted(() => {
     </section>
 
     <section class="mt-8 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(22rem,1fr)] xl:items-start">
-      <div class="grid min-w-0 gap-8">
+      <div class="grid min-w-0 gap-5">
         <section class="min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
           <div class="flex items-center justify-between gap-4">
             <div>
@@ -309,9 +326,9 @@ onUnmounted(() => {
             <div
               v-else
               class="rounded-lg bg-surface-container-low p-5">
-              <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex flex-col items-center gap-5">
                 <div class="min-w-0">
-                  <h3 class="text-base font-semibold text-on-surface">
+                  <h3 class="text-base text-center font-semibold text-on-surface">
                     {{ t("dashboard.empty.upcomingTitle") }}
                   </h3>
                   <p class="mt-1 text-sm leading-6 text-on-surface-variant">
@@ -354,17 +371,17 @@ onUnmounted(() => {
       </div>
 
       <aside class="grid gap-5">
-        <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
+        <section class="rounded-lg border border-primary/20 bg-primary-container/60 p-4 shadow-modern-sm">
           <div class="flex items-center justify-between gap-3">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+              <p class="text-xs font-semibold uppercase tracking-wider text-on-primary-container/70">
                 {{ t("dashboard.bento.actionCenter.title") }}
               </p>
-              <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-surface">
+              <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-primary-container">
                 {{ t("dashboard.bento.actionCenter.heading") }}
               </h2>
             </div>
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary">
               <Bell class="h-4 w-4" />
             </div>
           </div>
@@ -377,8 +394,8 @@ onUnmounted(() => {
                 :href="item.href"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="flex items-center gap-3 rounded-lg bg-surface-container-low p-3 transition-colors hover:bg-surface-container">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest text-primary">
+                class="flex items-center gap-3 rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 shadow-modern-sm transition-colors hover:bg-surface-container-lowest">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <component :is="item.icon" class="h-4 w-4" />
                 </span>
                 <span class="min-w-0 flex-1">
@@ -392,8 +409,8 @@ onUnmounted(() => {
                 v-for="item in internalDashboardActions"
                 :key="item.id"
                 :href="item.href"
-                class="flex items-center gap-3 rounded-lg bg-surface-container-low p-3 transition-colors hover:bg-surface-container">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest text-primary">
+                class="flex items-center gap-3 rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 shadow-modern-sm transition-colors hover:bg-surface-container-lowest">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <component :is="item.icon" class="h-4 w-4" />
                 </span>
                 <span class="min-w-0 flex-1">
@@ -406,7 +423,7 @@ onUnmounted(() => {
 
             <p
               v-else
-              class="rounded-lg bg-surface-container-low p-3 text-sm leading-6 text-on-surface-variant">
+              class="rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 text-sm leading-6 text-on-surface-variant shadow-modern-sm">
               {{ t("dashboard.bento.actionCenter.empty") }}
             </p>
           </div>

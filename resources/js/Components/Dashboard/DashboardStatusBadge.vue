@@ -11,18 +11,18 @@ withDefaults(defineProps<Props>(), {
 });
 
 const toneClasses: Record<StatusTone, string> = {
-  success: "bg-success/15 text-success",
-  warning: "bg-warning/15 text-warning",
-  danger: "bg-error-container text-on-error-container",
-  info: "bg-tertiary-container text-on-tertiary-container",
-  neutral: "bg-surface-container text-on-surface-variant",
+  success: "border-success/20 bg-success/15 text-success",
+  warning: "border-warning/25 bg-warning/15 text-warning",
+  danger: "border-error/20 bg-error-container text-on-error-container",
+  info: "border-tertiary/20 bg-tertiary-container text-on-tertiary-container",
+  neutral: "border-outline-variant bg-surface-container text-on-surface-variant",
 };
 </script>
 
 <template>
   <span
     :class="[
-      'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold leading-none',
+      'inline-flex min-h-7 items-center rounded-full border px-3 py-1.5 text-xs font-bold leading-4 whitespace-nowrap',
       toneClasses[tone],
     ]">
     {{ label }}

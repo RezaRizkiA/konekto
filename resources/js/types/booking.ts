@@ -132,6 +132,9 @@ export interface BookingListItem {
   title: string;
   status: string | null;
   statusLabel: string | null;
+  urgencyState: string;
+  expertResponseState: string;
+  requiresSupportReview: boolean;
   paymentStatus: string | null;
   paymentStatusLabel: string | null;
   expert: BookingListExpert;

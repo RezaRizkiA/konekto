@@ -23,6 +23,7 @@ final class BookingListResource extends JsonResource
         $endTime = $this->end_time ? Carbon::parse($this->end_time)->format('H:i') : null;
         $sessionWindow = AppointmentSessionWindow::for($this->resource);
         $paymentIsPaid = $transaction?->payment_status === PaymentStatus::Paid;
+        $expertResponseState = $sessionWindow->expertResponseState($this->status);
 
         return [
             'id' => $this->id,
@@ -30,6 +31,9 @@ final class BookingListResource extends JsonResource
             'title' => $this->consultationPackage?->name ?? $this->title,
             'status' => $this->status?->value,
             'statusLabel' => $this->status?->label(),
+            'urgencyState' => $sessionWindow->urgencyState($this->status),
+            'expertResponseState' => $expertResponseState,
+            'requiresSupportReview' => $paymentIsPaid && $expertResponseState === 'overdue',
             'paymentStatus' => $transaction?->payment_status?->value,
             'paymentStatusLabel' => $transaction?->payment_status?->label(),
             'expert' => [

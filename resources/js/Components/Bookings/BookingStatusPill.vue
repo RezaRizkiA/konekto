@@ -36,6 +36,10 @@ const toneForStatus = (status: string | null, kind: "booking" | "payment"): Stat
     return "success";
   }
 
+  if (status === "overdue") {
+    return "danger";
+  }
+
   if (["pending_payment", "pending_expert"].includes(status ?? "")) {
     return "warning";
   }
