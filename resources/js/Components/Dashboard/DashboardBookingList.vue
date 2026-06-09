@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { ChevronRight, Clock } from "lucide-vue-next";
+import { Calendar, ChevronRight, Clock, CreditCard, Video } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 import BookingStatusPill from "@/Components/Bookings/BookingStatusPill.vue";
 import type { BookingListItem } from "@/types";
@@ -11,62 +11,119 @@ interface Props {
 
 defineProps<Props>();
 const { t } = useI18n();
+
+const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canContinuePayment || booking.canJoinMeeting;
 </script>
 
 <template>
-  <div class="space-y-4">
-    <article
-      v-for="booking in bookings"
-      :key="booking.id"
-      class="group grid gap-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm transition-colors hover:border-primary/50 sm:grid-cols-[5.25rem_minmax(0,1fr)_auto] sm:items-center">
-      <div class="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-md border border-outline-variant bg-surface-container text-center">
-        <span class="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-          {{ booking.dateParts.month }}
-        </span>
-        <span class="text-2xl font-medium leading-none text-on-surface">
-          {{ booking.dateParts.day }}
-        </span>
-        <span class="mt-1 text-[10px] font-medium text-on-surface-variant">
-          {{ booking.dateParts.year }}
-        </span>
+  <div>
+    <div
+      v-if="bookings.length > 0"
+      class="overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest shadow-modern-sm">
+      <div class="hidden grid-cols-[minmax(18rem,0.72fr)_minmax(18rem,0.58fr)_minmax(13rem,0.38fr)_minmax(8.5rem,auto)] items-center gap-5 bg-surface-container-low px-4 py-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant lg:grid">
+        <span>{{ t("dashboard.bookingList.booking") }}</span>
+        <span>{{ t("dashboard.bookingList.schedule") }}</span>
+        <span>{{ t("dashboard.bookingList.status") }}</span>
+        <span class="text-right">{{ t("dashboard.bookingList.action") }}</span>
       </div>
 
-      <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(9rem,0.42fr)_minmax(8.5rem,0.45fr)] lg:items-center">
-        <div class="min-w-0">
-          <p class="text-sm font-medium text-primary">{{ booking.code }}</p>
-          <p
-            class="mt-2 truncate text-base text-on-surface"
-            :title="`${booking.title} • ${booking.expert.name ?? t('dashboard.bookingList.unknownExpert')}`">
-            {{ booking.title }} <span class="text-on-surface-variant">•</span>
-            <span class="font-semibold">{{ booking.expert.name ?? t("dashboard.bookingList.unknownExpert") }}</span>
-          </p>
-        </div>
+      <div class="divide-y divide-outline-variant">
+        <article
+          v-for="booking in bookings"
+          :key="booking.id"
+          class="group relative transition-colors hover:bg-surface-container-low">
+          <Link
+            :href="booking.showUrl"
+            class="absolute inset-0 z-10"
+            :aria-label="t('dashboard.bookingList.openDetails', { code: booking.code })" />
 
-        <div class="flex min-w-0 items-center gap-2 text-sm text-on-surface">
-          <Clock class="h-4 w-4 shrink-0 text-on-surface-variant" />
-          <p class="truncate" :title="booking.timeRange">
-            {{ booking.timeRange }}
-          </p>
-        </div>
+          <div class="pointer-events-none relative z-20 grid gap-4 px-4 py-4 lg:min-h-[5.25rem] lg:grid-cols-[minmax(18rem,0.72fr)_minmax(18rem,0.58fr)_minmax(13rem,0.38fr)_minmax(8.5rem,auto)] lg:items-center lg:gap-5">
+            <div class="flex min-w-0 items-center gap-3">
+              <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-surface-container text-primary">
+                <img
+                  v-if="booking.expert.avatar"
+                  :src="booking.expert.avatar"
+                  :alt="booking.expert.name ?? t('dashboard.bookingList.unknownExpert')"
+                  class="h-full w-full object-cover" />
+                <span v-else class="text-base font-bold">
+                  {{ (booking.expert.name ?? "K").charAt(0).toUpperCase() }}
+                </span>
+              </div>
 
-        <div class="flex flex-wrap gap-2 lg:flex-col lg:items-start">
-          <BookingStatusPill
-            v-if="booking.paymentStatusLabel"
-            :status="booking.paymentStatus"
-            :label="booking.paymentStatusLabel"
-            kind="payment" />
-          <BookingStatusPill :status="booking.status" :label="booking.statusLabel" />
-        </div>
+              <div class="min-w-0">
+                <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <h3
+                    class="truncate text-base font-semibold text-on-surface"
+                    :title="booking.expert.name ?? t('dashboard.bookingList.unknownExpert')">
+                    {{ booking.expert.name ?? t("dashboard.bookingList.unknownExpert") }}
+                  </h3>
+                  <span class="text-xs font-semibold uppercase tracking-wider text-primary">
+                    {{ booking.code }}
+                  </span>
+                </div>
+                <p
+                  class="mt-1 truncate text-sm font-medium text-on-surface-variant"
+                  :title="booking.title">
+                  {{ booking.title }}
+                </p>
+              </div>
+            </div>
+
+            <div class="grid min-w-0 gap-1.5 text-sm font-medium text-on-surface sm:grid-cols-2 lg:flex lg:items-center lg:gap-4">
+              <p
+                class="flex min-w-0 items-center gap-2"
+                :title="booking.dateLabel ?? ''">
+                <Calendar class="h-4 w-4 shrink-0 text-on-surface-variant" />
+                <span class="truncate">{{ booking.dateLabel }}</span>
+              </p>
+              <p
+                class="flex min-w-0 items-center gap-2"
+                :title="`${booking.timeRange} ${booking.timezoneLabel}`">
+                <Clock class="h-4 w-4 shrink-0 text-on-surface-variant" />
+                <span class="truncate">{{ booking.timeRange }} {{ booking.timezoneLabel }}</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2 lg:items-center">
+              <BookingStatusPill :status="booking.status" :label="booking.statusLabel" />
+              <BookingStatusPill
+                v-if="booking.paymentStatusLabel && booking.paymentStatusLabel !== booking.statusLabel"
+                :status="booking.paymentStatus"
+                :label="booking.paymentStatusLabel"
+                kind="payment" />
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+              <Link
+                v-if="booking.canContinuePayment"
+                :href="booking.checkoutUrl"
+                class="pointer-events-auto relative z-30 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary sm:w-auto">
+                <CreditCard class="h-4 w-4" />
+                {{ t("dashboard.bookingList.continuePayment") }}
+              </Link>
+
+              <a
+                v-else-if="booking.canJoinMeeting"
+                :href="booking.meetingLink ?? '#'"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pointer-events-auto relative z-30 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary sm:w-auto">
+                <Video class="h-4 w-4" />
+                {{ t("dashboard.bookingList.joinMeeting") }}
+              </a>
+
+              <ChevronRight
+                v-if="!hasPrimaryAction(booking)"
+                class="ml-auto hidden h-5 w-5 shrink-0 text-on-surface-variant transition-transform group-hover:translate-x-1 group-hover:text-primary sm:block" />
+            </div>
+          </div>
+        </article>
       </div>
-
-      <Link :href="booking.showUrl" class="hidden sm:block">
-        <ChevronRight class="h-5 w-5 text-on-surface-variant transition-transform group-hover:translate-x-1 group-hover:text-primary" />
-      </Link>
-    </article>
+    </div>
 
     <div
       v-if="bookings.length === 0"
-      class="rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest p-6 text-sm font-semibold text-on-surface-variant">
+      class="rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest p-5 text-sm font-medium text-on-surface-variant">
       {{ t("dashboard.empty.recentBookings") }}
     </div>
   </div>

@@ -45,6 +45,13 @@ const messages = {
       bookingList: {
         unknownExpert: "Expert Konekto",
         unknownStatus: "Status tidak diketahui",
+        continuePayment: "Lanjut Bayar",
+        joinMeeting: "Join Meeting",
+        openDetails: "Buka detail booking {code}",
+        booking: "Booking",
+        schedule: "Jadwal",
+        status: "Status",
+        action: "Aksi",
       },
       upcoming: {
         status: {
@@ -122,6 +129,13 @@ const messages = {
       bookingList: {
         unknownExpert: "Konekto Expert",
         unknownStatus: "Unknown status",
+        continuePayment: "Continue Payment",
+        joinMeeting: "Join Meeting",
+        openDetails: "Open booking details {code}",
+        booking: "Booking",
+        schedule: "Schedule",
+        status: "Status",
+        action: "Action",
       },
       upcoming: {
         status: {
