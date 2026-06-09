@@ -127,12 +127,13 @@ onUnmounted(() => {
     ref="dropdownRef"
     class="relative">
     <button
-      class="relative flex h-10 w-10 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-bg-secondary hover:text-text-primary"
+      type="button"
+      class="relative flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary"
       @click="emit('toggle')">
       <Bell class="h-5 w-5" />
       <span
         v-if="hasUnread"
-        class="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-bg-primary bg-brand-orange"></span>
+        class="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-surface-container-lowest bg-primary"></span>
     </button>
 
     <Transition
@@ -144,12 +145,13 @@ onUnmounted(() => {
       leave-to-class="-translate-y-2 scale-95 opacity-0">
       <div
         v-if="isOpen"
-        class="absolute right-0 z-50 mt-2 flex w-80 flex-col overflow-hidden rounded-xl border border-border-bg bg-bg-primary shadow-modern-lg">
-        <div class="flex items-center justify-between border-b border-border-bg bg-bg-secondary/50 px-4 py-3">
-          <span class="text-sm font-semibold text-text-primary">Notifications</span>
+        class="absolute right-0 z-50 mt-2 flex w-[min(calc(100vw-2rem),22rem)] flex-col overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest shadow-modern-lg">
+        <div class="flex items-center justify-between gap-3 border-b border-outline-variant bg-surface-container-low px-4 py-3">
+          <span class="text-sm font-black text-on-surface">Notifications</span>
           <button
             type="button"
-            class="text-xs font-medium text-brand-blue transition-colors hover:text-primary-dark"
+            class="shrink-0 rounded-md px-2 py-1 text-xs font-bold text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:text-on-surface-variant"
+            :disabled="unreadCount === 0"
             @click="markAllRead">
             Mark all read
           </button>
@@ -158,28 +160,29 @@ onUnmounted(() => {
         <div class="max-h-80 overflow-y-auto">
           <p
             v-if="isLoading && notifications.length === 0"
-            class="px-4 py-8 text-center text-sm font-semibold text-text-secondary">
+            class="px-4 py-8 text-center text-sm font-semibold text-on-surface-variant">
             Loading notifications...
           </p>
           <p
             v-else-if="notifications.length === 0"
-            class="px-4 py-8 text-center text-sm font-semibold text-text-secondary">
+            class="px-4 py-8 text-center text-sm font-semibold text-on-surface-variant">
             No notifications yet.
           </p>
           <button
             v-for="notification in notifications"
             :key="notification.id"
             type="button"
-            class="relative w-full border-b border-border-bg p-4 text-left transition-colors hover:bg-bg-secondary"
+            class="relative w-full border-b border-outline-variant px-4 py-3.5 text-left transition-colors last:border-b-0 hover:bg-surface-container"
+            :class="!notification.isRead ? 'bg-primary/5' : 'bg-surface-container-lowest'"
             @click="markAsRead(notification)">
             <div
               v-if="!notification.isRead"
-              class="absolute bottom-0 left-0 top-0 w-1 bg-brand-blue"></div>
+              class="absolute bottom-0 left-0 top-0 w-1 bg-primary"></div>
             <div class="mb-1 flex items-start justify-between gap-3">
-              <h4 class="text-sm font-semibold text-text-primary">{{ notification.title }}</h4>
-              <span class="shrink-0 text-[10px] font-medium text-text-tertiary">{{ notification.createdAtLabel }}</span>
+              <h4 class="min-w-0 text-sm font-bold leading-snug text-on-surface">{{ notification.title }}</h4>
+              <span class="shrink-0 text-[10px] font-semibold text-on-surface-variant">{{ notification.createdAtLabel }}</span>
             </div>
-            <p class="line-clamp-2 text-xs leading-relaxed text-text-secondary">{{ notification.message }}</p>
+            <p class="line-clamp-2 text-xs font-medium leading-relaxed text-on-surface-variant">{{ notification.message }}</p>
           </button>
         </div>
       </div>
