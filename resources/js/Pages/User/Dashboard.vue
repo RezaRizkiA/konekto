@@ -4,14 +4,12 @@ import type { Component } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { useI18n } from "vue-i18n";
 import {
-  Activity,
   ArrowRight,
   Bell,
   Calendar,
-  CheckCircle2,
-  ClipboardCheck,
   CreditCard,
   Grid2X2,
+  Headphones,
   MessageCircle,
   Search,
   Settings,
@@ -22,39 +20,11 @@ import {
 import DashboardBookingList from "@/Components/Dashboard/DashboardBookingList.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DashboardUpcomingSessionCard from "@/Components/Dashboard/DashboardUpcomingSessionCard.vue";
-import type { BookingListItem, PageProps, User } from "@/types";
+import type { BookingListItem, DashboardUpcomingSession, PageProps, User } from "@/types";
 import type {
   DashboardNavItem,
   DashboardPrimaryAction,
 } from "@/Components/Dashboard/DashboardSidebar.vue";
-
-interface DashboardUpcomingSession {
-  id: number;
-  code: string;
-  expertName: string;
-  expertAvatar: string | null;
-  sessionTitle: string;
-  dateLabel: string | null;
-  timeRange: string;
-  timezoneLabel: string;
-  meetingLabel: string;
-  meetingLink: string | null;
-  status: string | null;
-  statusLabel: string | null;
-  paymentStatus: string | null;
-  paymentStatusLabel: string | null;
-  startsAt: string;
-  endsAt: string;
-  serverNow: string;
-  canViewBooking: boolean;
-  canJoinMeeting: boolean;
-  joinAvailableAt: string;
-  showCountdown: boolean;
-  countdownTarget: string | null;
-  urgencyState: string;
-  expertResponseState: string;
-  primaryAction: "view_booking" | "join_meeting" | "disabled";
-}
 
 interface DashboardActionItem {
   id: string;
@@ -69,14 +39,6 @@ interface DashboardActivityItem {
   id: string;
   title: string;
   description: string;
-}
-
-interface DashboardMetricCard {
-  id: string;
-  label: string;
-  value: string;
-  helper: string;
-  icon: Component;
 }
 
 const props = defineProps<{
@@ -123,10 +85,6 @@ const primaryAction = computed<DashboardPrimaryAction>(() => ({
 
 const greetingName = computed<string>(() => user.value?.name ?? t("dashboard.hero.userFallback"));
 
-const upcomingBookingHref = computed<string>(() => (
-  localUpcomingSession.value ? route("bookings.show", { appointment: localUpcomingSession.value.id }) : route("bookings.index")
-));
-
 const pendingPaymentBookings = computed<BookingListItem[]>(() => (
   props.recentBookings.filter((booking) => booking.canContinuePayment)
 ));
@@ -135,28 +93,19 @@ const paidBookings = computed<BookingListItem[]>(() => (
   props.recentBookings.filter((booking) => booking.paymentStatus === "paid")
 ));
 
-const activeBookingCount = computed<number>(() => (
-  props.recentBookings.filter((booking) => (
-    ["pending_payment", "pending_expert", "confirmed", "in_progress"].includes(booking.status ?? "")
-  )).length
-));
-
 const dashboardActions = computed<DashboardActionItem[]>(() => {
   const actions: DashboardActionItem[] = [];
   const upcomingSession = localUpcomingSession.value;
 
-  if (upcomingSession?.canJoinMeeting && upcomingSession.meetingLink) {
+  if (upcomingSession?.expertResponseState === "overdue") {
     actions.push({
-      id: `join-${upcomingSession.id}`,
-      label: t("dashboard.bento.actions.joinSession"),
-      description: upcomingSession.sessionTitle,
-      href: upcomingSession.meetingLink,
-      icon: Video,
-      external: true,
+      id: `support-${upcomingSession.id}`,
+      label: t("dashboard.bento.actions.contactSupport"),
+      description: upcomingSession.expertName,
+      href: `${route("bookings.show", { appointment: upcomingSession.id })}#support-workflow`,
+      icon: Headphones,
     });
-  }
-
-  if (upcomingSession && ["urgent_h1", "overdue"].includes(upcomingSession.expertResponseState)) {
+  } else if (upcomingSession?.expertResponseState === "urgent_h1") {
     actions.push({
       id: `message-${upcomingSession.id}`,
       label: t("dashboard.bento.actions.messageExpert"),
@@ -177,7 +126,7 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
   });
 
   props.recentBookings
-    .filter((booking) => booking.canJoinMeeting)
+    .filter((booking) => booking.canJoinMeeting && booking.id !== upcomingSession?.id)
     .slice(0, 2)
     .forEach((booking) => {
       if (!booking.meetingLink) {
@@ -197,37 +146,6 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
   return actions.slice(0, 3);
 });
 
-const metricCards = computed<DashboardMetricCard[]>(() => [
-  {
-    id: "next-session",
-    label: t("dashboard.metrics.nextSession.label"),
-    value: localUpcomingSession.value?.dateLabel ?? t("dashboard.metrics.emptyValue"),
-    helper: localUpcomingSession.value?.timeRange ?? t("dashboard.metrics.nextSession.empty"),
-    icon: Calendar,
-  },
-  {
-    id: "active-bookings",
-    label: t("dashboard.metrics.activeBookings.label"),
-    value: String(activeBookingCount.value),
-    helper: t("dashboard.metrics.activeBookings.helper"),
-    icon: Activity,
-  },
-  {
-    id: "pending-payment",
-    label: t("dashboard.metrics.pendingPayment.label"),
-    value: String(pendingPaymentBookings.value.length),
-    helper: t("dashboard.metrics.pendingPayment.helper"),
-    icon: CreditCard,
-  },
-  {
-    id: "action-items",
-    label: t("dashboard.metrics.actionItems.label"),
-    value: String(dashboardActions.value.length),
-    helper: t("dashboard.metrics.actionItems.helper"),
-    icon: Bell,
-  },
-]);
-
 const externalDashboardActions = computed<DashboardActionItem[]>(() => (
   dashboardActions.value.filter((action) => action.external)
 ));
@@ -236,12 +154,6 @@ const internalDashboardActions = computed<DashboardActionItem[]>(() => (
   dashboardActions.value.filter((action) => !action.external)
 ));
 
-const prepItems = computed<string[]>(() => [
-  t("dashboard.bento.prep.items.brief"),
-  t("dashboard.bento.prep.items.notes"),
-  t("dashboard.bento.prep.items.connection"),
-]);
-
 const activityItems = computed<DashboardActivityItem[]>(() => (
   props.recentBookings.slice(0, 3).map((booking) => ({
     id: String(booking.id),
@@ -249,6 +161,8 @@ const activityItems = computed<DashboardActivityItem[]>(() => (
     description: `${booking.code} • ${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")}`,
   }))
 ));
+
+const accountActivityItems = computed<DashboardActivityItem[]>(() => activityItems.value.slice(0, 2));
 
 const logout = (): void => {
   router.post(route("logout"));
@@ -371,30 +285,6 @@ onUnmounted(() => {
       </p>
     </section>
 
-    <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <article
-        v-for="metric in metricCards"
-        :key="metric.id"
-        class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex min-w-0 items-center gap-2">
-            <component
-              :is="metric.icon"
-              class="h-4 w-4 shrink-0 text-on-surface-variant" />
-            <p class="truncate text-sm font-semibold text-on-surface-variant">
-              {{ metric.label }}
-            </p>
-          </div>
-        </div>
-        <p class="mt-4 truncate text-2xl font-semibold text-on-surface">
-          {{ metric.value }}
-        </p>
-        <p class="mt-1 truncate text-sm text-on-surface-variant">
-          {{ metric.helper }}
-        </p>
-      </article>
-    </section>
-
     <section class="mt-8 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(22rem,1fr)] xl:items-start">
       <div class="grid min-w-0 gap-8">
         <section class="min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
@@ -414,7 +304,8 @@ onUnmounted(() => {
             <DashboardUpcomingSessionCard
               v-if="localUpcomingSession"
               :session="localUpcomingSession"
-              embedded />
+              embedded
+              @refresh-session="reloadDashboardSession" />
             <div
               v-else
               class="rounded-lg bg-surface-container-low p-5">
@@ -522,43 +413,13 @@ onUnmounted(() => {
         </section>
 
         <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
-          <div class="flex items-center gap-3">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
-              <ClipboardCheck class="h-4 w-4" />
-            </div>
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                {{ t("dashboard.bento.prep.title") }}
-              </p>
-              <h2 class="text-lg font-semibold text-on-surface">{{ t("dashboard.bento.prep.heading") }}</h2>
-            </div>
-          </div>
-
-          <ul class="mt-4 space-y-2 text-sm text-on-surface">
-            <li
-              v-for="item in prepItems"
-              :key="item"
-              class="flex items-start gap-3">
-              <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0 text-success" />
-              <span>{{ item }}</span>
-            </li>
-          </ul>
-
-          <Link
-            :href="upcomingBookingHref"
-            class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-            {{ t("dashboard.bento.prep.action") }}
-            <ArrowRight class="h-4 w-4" />
-          </Link>
-        </section>
-        <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
           <div class="flex items-center justify-between gap-3">
             <div>
               <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                {{ t("dashboard.bento.payments.title") }}
+                {{ t("dashboard.bento.accountStatus.title") }}
               </p>
               <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-surface">
-                {{ t("dashboard.bento.payments.heading") }}
+                {{ t("dashboard.bento.accountStatus.heading") }}
               </h2>
             </div>
             <CreditCard class="h-4 w-4 shrink-0 text-primary" />
@@ -567,38 +428,23 @@ onUnmounted(() => {
           <div class="mt-4 grid grid-cols-2 gap-3">
             <div class="rounded-lg bg-surface-container-low p-3">
               <p class="text-2xl font-semibold text-on-surface">{{ pendingPaymentBookings.length }}</p>
-              <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.payments.pending") }}</p>
+              <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.accountStatus.pending") }}</p>
             </div>
             <div class="rounded-lg bg-surface-container-low p-3">
               <p class="text-2xl font-semibold text-on-surface">{{ paidBookings.length }}</p>
-              <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.payments.paid") }}</p>
+              <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.accountStatus.paid") }}</p>
             </div>
           </div>
 
-          <Link
-            :href="route('bookings.index')"
-            class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-            {{ t("dashboard.bento.payments.action") }}
-            <ArrowRight class="h-4 w-4" />
-          </Link>
-        </section>
-
-        <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                {{ t("dashboard.bento.updates.title") }}
-              </p>
-              <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-surface">
-                {{ t("dashboard.bento.updates.heading") }}
-              </h2>
-            </div>
-            <MessageCircle class="h-4 w-4 shrink-0 text-primary" />
+          <div class="mt-4 border-t border-outline-variant pt-4">
+            <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+              {{ t("dashboard.bento.accountStatus.updates") }}
+            </p>
           </div>
 
-          <div class="mt-4 space-y-3">
+          <div class="mt-3 space-y-3">
             <div
-              v-for="item in activityItems"
+              v-for="item in accountActivityItems"
               :key="item.id"
               class="flex gap-3">
               <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary"></span>
@@ -609,11 +455,18 @@ onUnmounted(() => {
             </div>
 
             <p
-              v-if="activityItems.length === 0"
-              class="rounded-lg bg-surface-container-low p-4 text-sm leading-6 text-on-surface-variant">
-              {{ t("dashboard.bento.updates.empty") }}
+              v-if="accountActivityItems.length === 0"
+              class="rounded-lg bg-surface-container-low p-3 text-sm leading-6 text-on-surface-variant">
+              {{ t("dashboard.bento.accountStatus.emptyUpdates") }}
             </p>
           </div>
+
+          <Link
+            :href="route('bookings.index')"
+            class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+            {{ t("dashboard.bento.accountStatus.action") }}
+            <ArrowRight class="h-4 w-4" />
+          </Link>
         </section>
       </aside>
     </section>

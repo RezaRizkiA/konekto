@@ -92,6 +92,34 @@ export interface BookingShow {
   }>;
 }
 
+export interface DashboardUpcomingSession {
+  id: number;
+  code: string;
+  expertName: string;
+  expertAvatar: string | null;
+  sessionTitle: string;
+  dateLabel: string | null;
+  timeRange: string;
+  timezoneLabel: string;
+  meetingLabel: string;
+  meetingLink: string | null;
+  status: string | null;
+  statusLabel: string | null;
+  paymentStatus: string | null;
+  paymentStatusLabel: string | null;
+  startsAt: string;
+  endsAt: string;
+  serverNow: string;
+  canViewBooking: boolean;
+  canJoinMeeting: boolean;
+  joinAvailableAt: string;
+  showCountdown: boolean;
+  countdownTarget: string | null;
+  urgencyState: string;
+  expertResponseState: string;
+  primaryAction: "view_booking" | "join_meeting" | "disabled";
+}
+
 export interface BookingListExpert {
   name: string | null;
   avatar: string | null;

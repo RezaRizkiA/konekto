@@ -26,11 +26,17 @@ const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canConti
         'overflow-hidden rounded-lg bg-surface-container-lowest',
         props.embedded ? '' : 'border border-outline-variant shadow-modern-sm',
       ]">
-      <div class="hidden grid-cols-[minmax(18rem,0.72fr)_minmax(18rem,0.58fr)_minmax(13rem,0.38fr)_minmax(8.5rem,auto)] items-center gap-5 bg-surface-container-low px-4 py-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant lg:grid">
+      <div
+        :class="[
+          'hidden items-center gap-5 bg-surface-container-low px-4 py-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant lg:grid',
+          props.embedded
+            ? 'lg:grid-cols-[minmax(18rem,0.8fr)_minmax(18rem,0.72fr)_minmax(12rem,0.42fr)]'
+            : 'lg:grid-cols-[minmax(18rem,0.72fr)_minmax(18rem,0.58fr)_minmax(13rem,0.38fr)_minmax(8.5rem,auto)]',
+        ]">
         <span>{{ t("dashboard.bookingList.booking") }}</span>
         <span>{{ t("dashboard.bookingList.schedule") }}</span>
         <span>{{ t("dashboard.bookingList.status") }}</span>
-        <span class="text-right">{{ t("dashboard.bookingList.action") }}</span>
+        <span v-if="!props.embedded" class="text-right">{{ t("dashboard.bookingList.action") }}</span>
       </div>
 
       <div class="divide-y divide-outline-variant">
@@ -43,7 +49,13 @@ const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canConti
             class="absolute inset-0 z-10"
             :aria-label="t('dashboard.bookingList.openDetails', { code: booking.code })" />
 
-          <div class="pointer-events-none relative z-20 grid gap-4 px-4 py-4 lg:min-h-[5.25rem] lg:grid-cols-[minmax(18rem,0.72fr)_minmax(18rem,0.58fr)_minmax(13rem,0.38fr)_minmax(8.5rem,auto)] lg:items-center lg:gap-5">
+          <div
+            :class="[
+              'pointer-events-none relative z-20 grid gap-4 px-4 py-4 lg:min-h-21 lg:items-center lg:gap-5',
+              props.embedded
+                ? 'lg:grid-cols-[minmax(18rem,0.8fr)_minmax(18rem,0.72fr)_minmax(12rem,0.42fr)]'
+                : 'lg:grid-cols-[minmax(18rem,0.72fr)_minmax(18rem,0.58fr)_minmax(13rem,0.38fr)_minmax(8.5rem,auto)]',
+            ]">
             <div class="flex min-w-0 items-center gap-3">
               <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-surface-container text-primary">
                 <img
@@ -99,7 +111,9 @@ const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canConti
                 kind="payment" />
             </div>
 
-            <div class="flex items-center justify-end gap-2">
+            <div
+              v-if="!props.embedded"
+              class="flex items-center justify-end gap-2">
               <Link
                 v-if="booking.canContinuePayment"
                 :href="booking.checkoutUrl"

@@ -38,6 +38,7 @@ export type {
 export type {
   BookingIndexFilters,
   BookingExpert,
+  DashboardUpcomingSession,
   BookingListItem,
   BookingPagination,
   BookingShow,

@@ -1,43 +1,18 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import axios from "axios";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   Calendar,
   Clock,
   Eye,
+  Headphones,
   MessageCircle,
   Video,
 } from "lucide-vue-next";
 import DashboardStatusBadge from "@/Components/Dashboard/DashboardStatusBadge.vue";
-
-interface DashboardUpcomingSession {
-  id: number;
-  code: string;
-  expertName: string;
-  expertAvatar: string | null;
-  sessionTitle: string;
-  dateLabel: string | null;
-  timeRange: string;
-  timezoneLabel: string;
-  meetingLabel: string;
-  meetingLink: string | null;
-  status: string | null;
-  statusLabel: string | null;
-  paymentStatus: string | null;
-  paymentStatusLabel: string | null;
-  startsAt: string;
-  endsAt: string;
-  serverNow: string;
-  canViewBooking: boolean;
-  canJoinMeeting: boolean;
-  joinAvailableAt: string;
-  showCountdown: boolean;
-  countdownTarget: string | null;
-  urgencyState: string;
-  expertResponseState: string;
-  primaryAction: "view_booking" | "join_meeting" | "disabled";
-}
+import type { DashboardUpcomingSession } from "@/types";
 
 interface Props {
   session: DashboardUpcomingSession;
@@ -50,22 +25,61 @@ interface DisplayState {
   label: string;
   description: string;
   tone: StatusTone;
-  showEscalationAction: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   embedded: false,
 });
+const emit = defineEmits<{
+  (event: "refresh-session"): void;
+}>();
 const { locale, t } = useI18n();
 
-const now = ref<number>(Date.now());
+const parseTimestamp = (value: string | null, fallback: number): number => {
+  if (!value) {
+    return fallback;
+  }
+
+  const timestamp = Date.parse(value);
+
+  return Number.isNaN(timestamp) ? fallback : timestamp;
+};
+
+const clientNow = ref<number>(Date.now());
+const serverNowBaseline = ref<number>(parseTimestamp(props.session.serverNow, clientNow.value));
+const clientNowBaseline = ref<number>(clientNow.value);
+const hasRequestedCountdownRefresh = ref<boolean>(false);
+const isOpeningSupportCase = ref<boolean>(false);
+const supportActionError = ref<string | null>(null);
 let ticker: ReturnType<typeof window.setInterval> | null = null;
 
+const serverSyncedNow = computed<number>(() => serverNowBaseline.value + (clientNow.value - clientNowBaseline.value));
 const isPendingExpert = computed<boolean>(() => props.session.status === "pending_expert");
 const isConfirmedOrLive = computed<boolean>(() => props.session.status === "confirmed" || props.session.status === "in_progress");
-const canJoin = computed<boolean>(() => props.session.canJoinMeeting && Boolean(props.session.meetingLink));
+const isOverdue = computed<boolean>(() => props.session.expertResponseState === "overdue");
+const isUrgentH1 = computed<boolean>(() => props.session.expertResponseState === "urgent_h1");
+const canJoin = computed<boolean>(() => (
+  props.session.primaryAction === "join_meeting"
+  && props.session.canJoinMeeting
+  && Boolean(props.session.meetingLink)
+));
+const shouldShowDisabledPrimary = computed<boolean>(() => (
+  props.session.primaryAction === "disabled"
+  || (isConfirmedOrLive.value && !canJoin.value && Boolean(props.session.meetingLink))
+));
+const shouldShowViewBooking = computed<boolean>(() => (
+  props.session.primaryAction === "view_booking"
+  || props.session.canViewBooking
+  || canJoin.value
+  || shouldShowDisabledPrimary.value
+));
 const bookingHref = computed<string>(() => route("bookings.show", { appointment: props.session.id }));
 const chatHref = computed<string>(() => `${bookingHref.value}#appointment-chat`);
+const scheduleLabel = computed<string>(() => {
+  const timeLabel = `${props.session.timeRange} ${props.session.timezoneLabel}`.trim();
+
+  return props.session.dateLabel ? `${props.session.dateLabel} • ${timeLabel}` : timeLabel;
+});
 
 const joinAvailableLabel = computed<string>(() => {
   const timestamp = Date.parse(props.session.joinAvailableAt);
@@ -95,7 +109,7 @@ const countdownMs = computed<number>(() => {
     return 0;
   }
 
-  return Math.max(target - now.value, 0);
+  return Math.max(target - serverSyncedNow.value, 0);
 });
 
 const countdownLabel = computed<string>(() => {
@@ -107,21 +121,19 @@ const countdownLabel = computed<string>(() => {
 });
 
 const displayState = computed<DisplayState>(() => {
-  if (props.session.expertResponseState === "overdue") {
+  if (isOverdue.value) {
     return {
       label: t("dashboard.upcoming.status.overdue"),
       description: t("dashboard.upcoming.helper.overdue"),
       tone: "danger",
-      showEscalationAction: true,
     };
   }
 
-  if (props.session.expertResponseState === "urgent_h1") {
+  if (isUrgentH1.value) {
     return {
       label: t("dashboard.upcoming.status.urgentH1"),
       description: t("dashboard.upcoming.helper.urgentH1"),
       tone: "warning",
-      showEscalationAction: true,
     };
   }
 
@@ -130,7 +142,6 @@ const displayState = computed<DisplayState>(() => {
       label: t("dashboard.upcoming.status.warningH24"),
       description: t("dashboard.upcoming.helper.warningH24"),
       tone: "warning",
-      showEscalationAction: false,
     };
   }
 
@@ -139,7 +150,6 @@ const displayState = computed<DisplayState>(() => {
       label: t("dashboard.upcoming.status.pendingExpert"),
       description: t("dashboard.upcoming.helper.pendingExpert"),
       tone: "warning",
-      showEscalationAction: false,
     };
   }
 
@@ -148,7 +158,6 @@ const displayState = computed<DisplayState>(() => {
       label: t("dashboard.upcoming.status.ready"),
       description: t("dashboard.upcoming.helper.ready"),
       tone: "success",
-      showEscalationAction: false,
     };
   }
 
@@ -157,7 +166,6 @@ const displayState = computed<DisplayState>(() => {
       label: t("dashboard.upcoming.status.countdown"),
       description: t("dashboard.upcoming.helper.countdown"),
       tone: "info",
-      showEscalationAction: false,
     };
   }
 
@@ -166,7 +174,6 @@ const displayState = computed<DisplayState>(() => {
       label: props.session.statusLabel ?? t("dashboard.upcoming.status.confirmed"),
       description: t("dashboard.upcoming.helper.confirmed"),
       tone: "info",
-      showEscalationAction: false,
     };
   }
 
@@ -174,13 +181,64 @@ const displayState = computed<DisplayState>(() => {
     label: props.session.statusLabel ?? t("dashboard.upcoming.status.fallback"),
     description: t("dashboard.upcoming.helper.fallback"),
     tone: "neutral",
-    showEscalationAction: false,
   };
 });
 
+const syncServerClock = (): void => {
+  const now = Date.now();
+
+  clientNow.value = now;
+  clientNowBaseline.value = now;
+  serverNowBaseline.value = parseTimestamp(props.session.serverNow, now);
+  hasRequestedCountdownRefresh.value = false;
+};
+
+const requestCountdownRefresh = (): void => {
+  if (!props.session.showCountdown || !props.session.countdownTarget || hasRequestedCountdownRefresh.value) {
+    return;
+  }
+
+  hasRequestedCountdownRefresh.value = true;
+  emit("refresh-session");
+};
+
+const openSupportCase = async (): Promise<void> => {
+  if (isOpeningSupportCase.value) {
+    return;
+  }
+
+  isOpeningSupportCase.value = true;
+
+  try {
+    await axios.post(route("bookings.support-cases.store", { appointment: props.session.id }), {
+      type: "expert_no_response",
+      description: t("dashboard.upcoming.supportDescription"),
+    });
+    supportActionError.value = null;
+    emit("refresh-session");
+  } catch {
+    supportActionError.value = t("dashboard.upcoming.supportError");
+  } finally {
+    isOpeningSupportCase.value = false;
+  }
+};
+
+watch(
+  () => [props.session.id, props.session.serverNow, props.session.countdownTarget, props.session.showCountdown],
+  () => {
+    syncServerClock();
+  },
+);
+
+watch(countdownMs, (currentValue, previousValue) => {
+  if (currentValue === 0 && (previousValue === undefined || previousValue > 0)) {
+    requestCountdownRefresh();
+  }
+}, { immediate: true });
+
 onMounted(() => {
   ticker = window.setInterval(() => {
-    now.value = Date.now();
+    clientNow.value = Date.now();
   }, 1000);
 });
 
@@ -207,11 +265,6 @@ onUnmounted(() => {
           </span>
         </div>
 
-        <span
-          v-if="session.paymentStatusLabel"
-          class="text-sm font-medium text-on-surface-variant">
-          {{ t("dashboard.upcoming.paymentStatus", { status: session.paymentStatusLabel }) }}
-        </span>
       </div>
 
       <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
@@ -244,10 +297,10 @@ onUnmounted(() => {
             <div class="mt-4 grid min-w-0 gap-2 text-sm font-medium text-on-surface sm:grid-cols-2">
               <span
                 class="inline-flex min-w-0 items-center gap-2"
-                :title="`${session.dateLabel ?? ''} • ${session.timeRange} (${session.timezoneLabel})`">
+                :title="scheduleLabel">
                 <Calendar class="h-4 w-4 shrink-0 text-on-surface-variant" />
                 <span class="truncate">
-                  {{ session.dateLabel }} • {{ session.timeRange }} {{ session.timezoneLabel }}
+                  {{ scheduleLabel }}
                 </span>
               </span>
               <span
@@ -287,7 +340,7 @@ onUnmounted(() => {
           </a>
 
           <button
-            v-else-if="isConfirmedOrLive"
+            v-else-if="shouldShowDisabledPrimary"
             type="button"
             disabled
             class="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-surface-container-low px-5 py-3 text-sm font-semibold text-on-surface-variant lg:w-auto">
@@ -296,10 +349,11 @@ onUnmounted(() => {
           </button>
 
           <Link
+            v-if="shouldShowViewBooking"
             :href="bookingHref"
             :class="[
               'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition-colors lg:w-auto',
-              canJoin || isConfirmedOrLive
+              canJoin || shouldShowDisabledPrimary || isOverdue
                 ? 'border border-outline-variant bg-surface-container-lowest text-primary hover:bg-surface-container'
                 : 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary',
             ]">
@@ -308,12 +362,28 @@ onUnmounted(() => {
           </Link>
 
           <Link
-            v-if="displayState.showEscalationAction"
+            v-if="isUrgentH1"
             :href="chatHref"
             class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-3 text-sm font-semibold text-primary transition-colors hover:bg-surface-container lg:w-auto">
             {{ t("dashboard.upcoming.chatExpert") }}
             <MessageCircle class="h-4 w-4" />
           </Link>
+
+          <button
+            v-if="isOverdue"
+            type="button"
+            :disabled="isOpeningSupportCase"
+            class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-wait disabled:bg-surface-container-low disabled:text-on-surface-variant lg:w-auto"
+            @click="openSupportCase">
+            {{ isOpeningSupportCase ? t("dashboard.upcoming.supportLoading") : t("dashboard.upcoming.contactSupport") }}
+            <Headphones class="h-4 w-4" />
+          </button>
+
+          <p
+            v-if="supportActionError"
+            class="max-w-60 text-sm leading-6 text-error lg:text-right">
+            {{ supportActionError }}
+          </p>
         </div>
       </div>
     </div>
