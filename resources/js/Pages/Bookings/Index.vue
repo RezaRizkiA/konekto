@@ -4,8 +4,10 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { Calendar, Grid2X2, Plus, Search, Settings, UserCircle } from "lucide-vue-next";
 import BookingListItem from "@/Components/Bookings/BookingListItem.vue";
 import BookingListToolbar from "@/Components/Bookings/BookingListToolbar.vue";
+import DataTable from "@/Components/DataTable/DataTable.vue";
 import DashboardEmptyPanel from "@/Components/Dashboard/DashboardEmptyPanel.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
+import type { DataTableColumn } from "@/Components/DataTable/DataTable.vue";
 import type {
   BookingIndexFilters,
   BookingListItem as BookingListItemType,
@@ -29,6 +31,13 @@ const props = defineProps<{
 const page = usePage<PageProps>();
 
 const user = computed<User | null>(() => page.props.auth.user);
+
+const bookingColumns: DataTableColumn[] = [
+  { key: "booking", label: "Booking", width: "34%" },
+  { key: "schedule", label: "Jadwal", width: "27%" },
+  { key: "status", label: "Status", width: "22%" },
+  { key: "action", label: "Aksi", width: "17%", align: "right" },
+];
 
 const navItems = computed<DashboardNavItem[]>(() => [
   {
@@ -133,32 +142,15 @@ const logout = (): void => {
     </section>
 
     <section class="mt-8">
-      <div
+      <DataTable
         v-if="props.bookings.length > 0"
-        class="overflow-x-auto rounded-lg border border-outline-variant bg-surface-container-lowest shadow-modern-sm">
-        <table class="w-full min-w-4xl table-fixed">
-          <colgroup>
-            <col class="w-[34%]" />
-            <col class="w-[27%]" />
-            <col class="w-[22%]" />
-            <col class="w-[17%]" />
-          </colgroup>
-          <thead class="bg-surface-container-low text-left text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-            <tr>
-              <th scope="col" class="px-4 py-3">Booking</th>
-              <th scope="col" class="px-4 py-3">Jadwal</th>
-              <th scope="col" class="px-4 py-3">Status</th>
-              <th scope="col" class="px-4 py-3 text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-outline-variant">
-            <BookingListItem
-              v-for="booking in props.bookings"
-              :key="booking.id"
-              :booking="booking" />
-          </tbody>
-        </table>
-      </div>
+        :columns="bookingColumns"
+        min-width="56rem">
+        <BookingListItem
+          v-for="booking in props.bookings"
+          :key="booking.id"
+          :booking="booking" />
+      </DataTable>
 
       <DashboardEmptyPanel
         v-else
