@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { Calendar, Grid2X2, Plus, Search, Settings, UserCircle } from "lucide-vue-next";
+import BookingFilterModal from "@/Components/Bookings/BookingFilterModal.vue";
+import type { BookingSortOption } from "@/Components/Bookings/BookingFilterModal.vue";
 import BookingListItem from "@/Components/Bookings/BookingListItem.vue";
-import BookingListToolbar from "@/Components/Bookings/BookingListToolbar.vue";
 import DataTable from "@/Components/DataTable/DataTable.vue";
+import DataTableToolbar from "@/Components/DataTable/DataTableToolbar.vue";
 import DashboardEmptyPanel from "@/Components/Dashboard/DashboardEmptyPanel.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import type { DataTableColumn } from "@/Components/DataTable/DataTable.vue";
@@ -31,6 +33,8 @@ const props = defineProps<{
 const page = usePage<PageProps>();
 
 const user = computed<User | null>(() => page.props.auth.user);
+const isFilterModalOpen = ref<boolean>(false);
+const initialModalSection = ref<"filters" | "sort">("filters");
 
 const bookingColumns: DataTableColumn[] = [
   { key: "booking", label: "Booking", width: "34%" },
@@ -38,6 +42,22 @@ const bookingColumns: DataTableColumn[] = [
   { key: "status", label: "Status", width: "22%" },
   { key: "action", label: "Aksi", width: "17%", align: "right" },
 ];
+
+const bookingSortOptions: BookingSortOption[] = [
+  { value: "schedule_asc", label: "Jadwal terdekat" },
+  { value: "updated_desc", label: "Terbaru diupdate" },
+  { value: "date_desc", label: "Tanggal terbaru" },
+  { value: "date_asc", label: "Tanggal terlama" },
+];
+
+const activeFilterCount = computed<number>(() => (
+  props.filters.status === "all" ? 0 : 1
+));
+
+const activeSortLabel = computed<string>(() => (
+  bookingSortOptions.find((option) => option.value === props.filters.sort)?.label
+    ?? bookingSortOptions[0].label
+));
 
 const navItems = computed<DashboardNavItem[]>(() => [
   {
@@ -98,11 +118,13 @@ const visitWithFilters = (updates: Partial<BookingIndexFilters>): void => {
   const nextFilters = {
     status: updates.status ?? props.filters.status,
     search: updates.search ?? props.filters.search,
+    sort: updates.sort ?? props.filters.sort,
   };
 
   router.get(route("bookings.index"), {
     status: nextFilters.status === "all" ? undefined : nextFilters.status,
     search: nextFilters.search || undefined,
+    sort: nextFilters.sort === "schedule_asc" ? undefined : nextFilters.sort,
   }, {
     preserveState: true,
     preserveScroll: true,
@@ -112,6 +134,11 @@ const visitWithFilters = (updates: Partial<BookingIndexFilters>): void => {
 
 const logout = (): void => {
   router.post(route("logout"));
+};
+
+const openFilterModal = (section: "filters" | "sort"): void => {
+  initialModalSection.value = section;
+  isFilterModalOpen.value = true;
 };
 </script>
 
@@ -134,11 +161,15 @@ const logout = (): void => {
     </section>
 
     <section class="mt-10">
-      <BookingListToolbar
-        :filters="props.filters"
-        :status-tabs="props.statusTabs"
+      <DataTableToolbar
+        :search="props.filters.search"
+        search-placeholder="Cari booking..."
+        filter-label="Filter"
+        :filter-count="activeFilterCount"
+        :sort-label="activeSortLabel"
         @search="visitWithFilters({ search: $event })"
-        @update-status="visitWithFilters({ status: $event })" />
+        @open-filters="openFilterModal('filters')"
+        @open-sort="openFilterModal('sort')" />
     </section>
 
     <section class="mt-8">
@@ -187,5 +218,18 @@ const logout = (): void => {
         </Link>
       </div>
     </nav>
+
+    <BookingFilterModal
+      :show="isFilterModalOpen"
+      :status-tabs="props.statusTabs"
+      :sort-options="bookingSortOptions"
+      :active-status="props.filters.status"
+      :active-sort="props.filters.sort"
+      :mode="initialModalSection"
+      @close="isFilterModalOpen = false"
+      @apply="(filters) => {
+        isFilterModalOpen = false;
+        visitWithFilters(filters);
+      }" />
   </DashboardShell>
 </template>

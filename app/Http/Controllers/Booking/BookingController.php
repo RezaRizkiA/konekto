@@ -32,6 +32,7 @@ final class BookingController extends Controller
             filters: [
                 'status' => $request->query('status'),
                 'search' => $request->query('search'),
+                'sort' => $request->query('sort'),
                 'page' => $request->query('page'),
             ],
         ));

@@ -169,6 +169,7 @@ export interface BookingStatusTab {
 export interface BookingIndexFilters {
   status: string;
   search: string;
+  sort: string;
 }
 
 export interface BookingPagination {

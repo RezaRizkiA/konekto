@@ -19,7 +19,7 @@ final readonly class GetBookingIndexDataAction
     ) {}
 
     /**
-     * @param array{status?:string|null,search?:string|null,page?:int|null} $filters
+     * @param array{status?:string|null,search?:string|null,sort?:string|null,page?:int|null} $filters
      *
      * @return array<string, mixed>
      */
@@ -29,6 +29,7 @@ final readonly class GetBookingIndexDataAction
 
         $status = $this->normalizeStatus($filters['status'] ?? null);
         $search = trim((string) ($filters['search'] ?? ''));
+        $sort = $this->normalizeSort($filters['sort'] ?? null);
 
         $query = Appointment::query()
             ->forUser($user)
@@ -71,11 +72,9 @@ final readonly class GetBookingIndexDataAction
         ])->map->value->map(fn (string $status): string => "'{$status}'")->implode(',');
         $today = now()->toDateString();
 
+        $this->applySort($query, $sort, $activeStatuses, $today);
+
         $paginator = $query
-            ->orderByRaw("CASE WHEN status IN ({$activeStatuses}) AND appointment_date >= ? THEN 0 ELSE 1 END", [$today])
-            ->orderByRaw("CASE WHEN status IN ({$activeStatuses}) AND appointment_date >= ? THEN appointment_date END ASC", [$today])
-            ->orderByRaw("CASE WHEN status IN ({$activeStatuses}) AND appointment_date >= ? THEN start_time END ASC", [$today])
-            ->orderByDesc('updated_at')
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
@@ -84,6 +83,7 @@ final readonly class GetBookingIndexDataAction
             'filters' => [
                 'status' => $status,
                 'search' => $search,
+                'sort' => $sort,
             ],
             'statusTabs' => $this->statusTabs(),
             'pagination' => [
@@ -102,6 +102,51 @@ final readonly class GetBookingIndexDataAction
         $allowed = collect($this->statusTabs())->pluck('value')->all();
 
         return in_array($status, $allowed, true) ? $status : 'all';
+    }
+
+    private function normalizeSort(?string $sort): string
+    {
+        $allowed = [
+            'schedule_asc',
+            'updated_desc',
+            'date_desc',
+            'date_asc',
+        ];
+
+        return in_array($sort, $allowed, true) ? $sort : 'schedule_asc';
+    }
+
+    private function applySort(Builder $query, string $sort, string $activeStatuses, string $today): void
+    {
+        if ($sort === 'updated_desc') {
+            $query->orderByDesc('updated_at');
+
+            return;
+        }
+
+        if ($sort === 'date_desc') {
+            $query
+                ->orderByDesc('appointment_date')
+                ->orderByDesc('start_time')
+                ->orderByDesc('updated_at');
+
+            return;
+        }
+
+        if ($sort === 'date_asc') {
+            $query
+                ->orderBy('appointment_date')
+                ->orderBy('start_time')
+                ->orderByDesc('updated_at');
+
+            return;
+        }
+
+        $query
+            ->orderByRaw("CASE WHEN status IN ({$activeStatuses}) AND appointment_date >= ? THEN 0 ELSE 1 END", [$today])
+            ->orderByRaw("CASE WHEN status IN ({$activeStatuses}) AND appointment_date >= ? THEN appointment_date END ASC", [$today])
+            ->orderByRaw("CASE WHEN status IN ({$activeStatuses}) AND appointment_date >= ? THEN start_time END ASC", [$today])
+            ->orderByDesc('updated_at');
     }
 
     private function bookingIdFromSearch(string $search): ?int
