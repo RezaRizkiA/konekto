@@ -3,15 +3,10 @@ import { Link } from "@inertiajs/vue3";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
+  Calendar,
   Clock,
   Eye,
-  Headphones,
-  Info,
   MessageCircle,
-  ShieldCheck,
   Video,
 } from "lucide-vue-next";
 import DashboardStatusBadge from "@/Components/Dashboard/DashboardStatusBadge.vue";
@@ -46,38 +41,31 @@ interface DashboardUpcomingSession {
 
 interface Props {
   session: DashboardUpcomingSession;
+  embedded?: boolean;
 }
 
-const props = defineProps<Props>();
+type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
+
+interface DisplayState {
+  label: string;
+  description: string;
+  tone: StatusTone;
+  showEscalationAction: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  embedded: false,
+});
 const { locale, t } = useI18n();
 
 const now = ref<number>(Date.now());
 let ticker: ReturnType<typeof window.setInterval> | null = null;
 
 const isPendingExpert = computed<boolean>(() => props.session.status === "pending_expert");
+const isConfirmedOrLive = computed<boolean>(() => props.session.status === "confirmed" || props.session.status === "in_progress");
 const canJoin = computed<boolean>(() => props.session.canJoinMeeting && Boolean(props.session.meetingLink));
 const bookingHref = computed<string>(() => route("bookings.show", { appointment: props.session.id }));
 const chatHref = computed<string>(() => `${bookingHref.value}#appointment-chat`);
-const supportHref = computed<string>(() => `${bookingHref.value}#help-center`);
-
-const bookingTone = (
-  status: string | null,
-  expertResponseState: string,
-): "success" | "warning" | "danger" | "info" | "neutral" => {
-  if (["urgent_h1", "overdue"].includes(expertResponseState)) {
-    return "danger";
-  }
-
-  if (status === "pending_expert") {
-    return "warning";
-  }
-
-  if (status === "confirmed" || status === "in_progress") {
-    return "info";
-  }
-
-  return "neutral";
-};
 
 const joinAvailableLabel = computed<string>(() => {
   const timestamp = Date.parse(props.session.joinAvailableAt);
@@ -118,76 +106,76 @@ const countdownLabel = computed<string>(() => {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 });
 
-const statusHeadline = computed<string>(() => {
+const displayState = computed<DisplayState>(() => {
   if (props.session.expertResponseState === "overdue") {
-    return t("dashboard.upcoming.status.overdue");
+    return {
+      label: t("dashboard.upcoming.status.overdue"),
+      description: t("dashboard.upcoming.helper.overdue"),
+      tone: "danger",
+      showEscalationAction: true,
+    };
   }
 
   if (props.session.expertResponseState === "urgent_h1") {
-    return t("dashboard.upcoming.status.urgentH1");
+    return {
+      label: t("dashboard.upcoming.status.urgentH1"),
+      description: t("dashboard.upcoming.helper.urgentH1"),
+      tone: "warning",
+      showEscalationAction: true,
+    };
   }
 
   if (props.session.expertResponseState === "warning_h24") {
-    return t("dashboard.upcoming.status.warningH24");
+    return {
+      label: t("dashboard.upcoming.status.warningH24"),
+      description: t("dashboard.upcoming.helper.warningH24"),
+      tone: "warning",
+      showEscalationAction: false,
+    };
   }
 
   if (isPendingExpert.value) {
-    return t("dashboard.upcoming.status.pendingExpert");
+    return {
+      label: t("dashboard.upcoming.status.pendingExpert"),
+      description: t("dashboard.upcoming.helper.pendingExpert"),
+      tone: "warning",
+      showEscalationAction: false,
+    };
+  }
+
+  if (canJoin.value) {
+    return {
+      label: t("dashboard.upcoming.status.ready"),
+      description: t("dashboard.upcoming.helper.ready"),
+      tone: "success",
+      showEscalationAction: false,
+    };
   }
 
   if (props.session.showCountdown) {
-    return t("dashboard.upcoming.status.countdown");
+    return {
+      label: t("dashboard.upcoming.status.countdown"),
+      description: t("dashboard.upcoming.helper.countdown"),
+      tone: "info",
+      showEscalationAction: false,
+    };
   }
 
-  return props.session.statusLabel ?? t("dashboard.upcoming.status.fallback");
-});
-
-const helperText = computed<string>(() => {
-  if (props.session.expertResponseState === "overdue") {
-    return t("dashboard.upcoming.helper.overdue");
+  if (isConfirmedOrLive.value) {
+    return {
+      label: props.session.statusLabel ?? t("dashboard.upcoming.status.confirmed"),
+      description: t("dashboard.upcoming.helper.confirmed"),
+      tone: "info",
+      showEscalationAction: false,
+    };
   }
 
-  if (props.session.expertResponseState === "urgent_h1") {
-    return t("dashboard.upcoming.helper.urgentH1");
-  }
-
-  if (props.session.expertResponseState === "warning_h24") {
-    return t("dashboard.upcoming.helper.warningH24");
-  }
-
-  if (isPendingExpert.value) {
-    return t("dashboard.upcoming.helper.pendingExpert");
-  }
-
-  if (props.session.showCountdown) {
-    return t("dashboard.upcoming.helper.countdown");
-  }
-
-  return t("dashboard.upcoming.helper.confirmed");
-});
-
-const indicatorClass = computed<string>(() => {
-  if (["urgent_h1", "overdue"].includes(props.session.expertResponseState)) {
-    return "bg-error";
-  }
-
-  if (isPendingExpert.value || props.session.expertResponseState === "warning_h24") {
-    return "bg-warning";
-  }
-
-  return "bg-success";
-});
-
-const statusTextClass = computed<string>(() => {
-  if (["urgent_h1", "overdue"].includes(props.session.expertResponseState)) {
-    return "text-error";
-  }
-
-  if (isPendingExpert.value || props.session.expertResponseState === "warning_h24") {
-    return "text-warning";
-  }
-
-  return "text-success";
+  return {
+    label: props.session.statusLabel ?? t("dashboard.upcoming.status.fallback"),
+    description: t("dashboard.upcoming.helper.fallback"),
+    tone: "neutral",
+    showEscalationAction: false,
+  };
 });
 
 onMounted(() => {
@@ -204,165 +192,128 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <article class="relative overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
-    <div class="pointer-events-none absolute right-5 top-1/2 hidden -translate-y-1/2 text-surface-container-highest xl:block">
-      <ArrowRight class="h-16 w-16" />
-    </div>
-
-    <div class="relative">
-      <div class="mb-7 flex min-w-0 items-center gap-3">
-        <span :class="['h-2.5 w-2.5 rounded-full', indicatorClass]"></span>
-        <p
-          :class="['truncate text-sm font-semibold uppercase tracking-widest', statusTextClass]"
-          :title="statusHeadline">
-          {{ statusHeadline }}
-        </p>
-      </div>
-
-      <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
-        <div class="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-outline-variant bg-surface-container">
-          <img
-            v-if="session.expertAvatar"
-            :src="session.expertAvatar"
-            :alt="session.expertName"
-            class="h-full w-full object-cover" />
-          <div
-            v-else
-            class="flex h-full w-full items-center justify-center bg-primary text-2xl font-bold text-on-primary">
-            {{ session.expertName.charAt(0).toUpperCase() }}
-          </div>
+  <article
+    :class="[
+      props.embedded ? '' : 'rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm sm:p-6',
+    ]">
+    <div class="flex flex-col gap-5">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
+          <DashboardStatusBadge
+            :label="displayState.label"
+            :tone="displayState.tone" />
+          <span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+            {{ t("dashboard.upcoming.bookingCode", { code: session.code }) }}
+          </span>
         </div>
 
-        <div class="min-w-0 flex-1">
-          <h3
-            class="truncate text-2xl font-bold tracking-normal text-primary"
-            :title="session.expertName">
-            {{ session.expertName }}
-          </h3>
-          <p
-            class="mt-2 truncate text-base leading-6 text-on-surface"
-            :title="session.sessionTitle">
-            {{ session.sessionTitle }}
-          </p>
+        <span
+          v-if="session.paymentStatusLabel"
+          class="text-sm font-medium text-on-surface-variant">
+          {{ t("dashboard.upcoming.paymentStatus", { status: session.paymentStatusLabel }) }}
+        </span>
+      </div>
 
-          <div class="mt-4 grid min-w-0 gap-2 text-sm font-medium text-on-surface">
-            <span
-              class="inline-flex min-w-0 items-center gap-2"
-              :title="`${session.dateLabel ?? ''} • ${session.timeRange} (${session.timezoneLabel})`">
-              <Clock class="h-4 w-4 text-on-surface-variant" />
-              <span class="truncate">
-                {{ session.dateLabel }} • {{ session.timeRange }} ({{ session.timezoneLabel }})
+      <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div class="flex min-w-0 flex-col gap-4 sm:flex-row">
+          <div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-outline-variant bg-surface-container">
+            <img
+              v-if="session.expertAvatar"
+              :src="session.expertAvatar"
+              :alt="session.expertName"
+              class="h-full w-full object-cover" />
+            <div
+              v-else
+              class="flex h-full w-full items-center justify-center bg-primary text-xl font-semibold text-on-primary">
+              {{ session.expertName.charAt(0).toUpperCase() }}
+            </div>
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <h3
+              class="truncate text-xl font-semibold tracking-normal text-on-surface"
+              :title="session.expertName">
+              {{ session.expertName }}
+            </h3>
+            <p
+              class="mt-1 truncate text-base leading-6 text-on-surface-variant"
+              :title="session.sessionTitle">
+              {{ session.sessionTitle }}
+            </p>
+
+            <div class="mt-4 grid min-w-0 gap-2 text-sm font-medium text-on-surface sm:grid-cols-2">
+              <span
+                class="inline-flex min-w-0 items-center gap-2"
+                :title="`${session.dateLabel ?? ''} • ${session.timeRange} (${session.timezoneLabel})`">
+                <Calendar class="h-4 w-4 shrink-0 text-on-surface-variant" />
+                <span class="truncate">
+                  {{ session.dateLabel }} • {{ session.timeRange }} {{ session.timezoneLabel }}
+                </span>
               </span>
-            </span>
-            <span
-              class="inline-flex min-w-0 items-center gap-2"
-              :title="session.meetingLabel">
-              <Video class="h-4 w-4 text-on-surface-variant" />
-              <span class="truncate">{{ session.meetingLabel }}</span>
-            </span>
+              <span
+                class="inline-flex min-w-0 items-center gap-2"
+                :title="session.meetingLabel">
+                <Video class="h-4 w-4 shrink-0 text-on-surface-variant" />
+                <span class="truncate">{{ session.meetingLabel }}</span>
+              </span>
+            </div>
+
+            <p class="mt-4 max-w-3xl text-sm leading-6 text-on-surface-variant">
+              {{ displayState.description }}
+            </p>
           </div>
         </div>
-      </div>
 
-      <div
-        v-if="session.showCountdown"
-        class="mt-7 grid gap-3 rounded-lg border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-        <div class="flex min-w-0 items-center gap-3">
-          <Clock class="h-5 w-5 shrink-0 text-primary" />
-          <div class="min-w-0">
-            <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+        <div class="flex flex-col gap-3 lg:min-w-68 lg:items-end">
+          <div
+            v-if="session.showCountdown"
+            class="flex w-full items-center justify-between gap-4 rounded-lg bg-surface-container-low px-4 py-3 lg:w-auto lg:min-w-60">
+            <span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
               {{ t("dashboard.upcoming.countdownLabel") }}
-            </p>
-            <p class="mt-1 truncate text-sm font-semibold text-on-surface">
-              {{ t("dashboard.upcoming.countdownText") }}
-            </p>
+            </span>
+            <span class="text-xl font-semibold tabular-nums text-primary">
+              {{ countdownLabel }}
+            </span>
           </div>
-        </div>
-        <p class="text-3xl font-bold tabular-nums text-primary">{{ countdownLabel }}</p>
-      </div>
 
-      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-        <a
-          v-if="canJoin"
-          :href="session.meetingLink ?? '#'"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center justify-center gap-3 rounded-lg bg-primary px-8 py-3 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary">
-          {{ t("dashboard.upcoming.joinMeeting") }}
-          <Video class="h-5 w-5" />
-        </a>
+          <a
+            v-if="canJoin"
+            :href="session.meetingLink ?? '#'"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary lg:w-auto">
+            {{ t("dashboard.upcoming.joinMeeting") }}
+            <Video class="h-4 w-4" />
+          </a>
 
-        <button
-          v-else-if="session.status === 'confirmed' || session.status === 'in_progress'"
-          type="button"
-          disabled
-          class="inline-flex cursor-not-allowed items-center justify-center gap-3 rounded-lg bg-primary/45 px-8 py-3 text-sm font-semibold text-on-primary shadow-modern-sm">
-          {{ joinAvailableLabel }}
-          <Video class="h-5 w-5" />
-        </button>
+          <button
+            v-else-if="isConfirmedOrLive"
+            type="button"
+            disabled
+            class="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-surface-container-low px-5 py-3 text-sm font-semibold text-on-surface-variant lg:w-auto">
+            {{ joinAvailableLabel }}
+            <Clock class="h-4 w-4" />
+          </button>
 
-        <Link
-          :href="bookingHref"
-          :class="[
-            'inline-flex items-center justify-center gap-3 rounded-lg px-8 py-3 text-sm font-semibold shadow-modern-sm transition-colors',
-            canJoin ? 'border border-outline-variant bg-surface-container-lowest text-primary hover:bg-surface-container' : 'bg-primary text-on-primary hover:bg-tertiary',
-          ]">
-          {{ t("dashboard.upcoming.viewBooking") }}
-          <Eye class="h-5 w-5" />
-        </Link>
-
-        <Link
-          v-if="isPendingExpert"
-          :href="chatHref"
-          class="inline-flex items-center justify-center gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-8 py-3 text-sm font-semibold text-primary transition-colors hover:bg-surface-container">
-          {{ t("dashboard.upcoming.chatExpert") }}
-          <MessageCircle class="h-5 w-5" />
-        </Link>
-      </div>
-
-      <div class="mt-7 flex flex-col gap-3 text-sm text-on-surface">
-        <p
-          class="flex min-w-0 items-start gap-2"
-          :title="helperText">
-          <Info class="mt-0.5 h-4 w-4 shrink-0 text-on-surface-variant" />
-          <span>{{ helperText }}</span>
-        </p>
-
-        <div
-          v-if="isPendingExpert"
-          class="grid gap-2 rounded-lg bg-surface-container-low p-3 text-xs font-semibold text-on-surface-variant sm:grid-cols-3">
-          <span class="inline-flex items-center gap-2">
-            <CheckCircle2 class="h-4 w-4 text-success" />
-            {{ t("dashboard.upcoming.paymentSuccessful") }}
-          </span>
-          <span class="inline-flex items-center gap-2">
-            <ShieldCheck class="h-4 w-4 text-primary" />
-            {{ t("dashboard.upcoming.expertNotified") }}
-          </span>
           <Link
-            :href="supportHref"
-            class="inline-flex items-center gap-2 font-semibold text-primary">
-            <Headphones class="h-4 w-4" />
-            {{ t("dashboard.upcoming.supportStandby") }}
+            :href="bookingHref"
+            :class="[
+              'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition-colors lg:w-auto',
+              canJoin || isConfirmedOrLive
+                ? 'border border-outline-variant bg-surface-container-lowest text-primary hover:bg-surface-container'
+                : 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary',
+            ]">
+            {{ t("dashboard.upcoming.viewBooking") }}
+            <Eye class="h-4 w-4" />
           </Link>
-        </div>
 
-        <p
-          v-if="session.expertResponseState === 'urgent_h1' || session.expertResponseState === 'overdue'"
-          class="flex items-start gap-2 rounded-lg bg-error-container px-3 py-2 text-xs font-semibold text-on-error-container">
-          <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{{ t("dashboard.upcoming.urgentNotice") }}</span>
-        </p>
-
-        <div class="flex flex-wrap gap-2">
-          <DashboardStatusBadge
-            v-if="session.paymentStatusLabel"
-            :label="session.paymentStatusLabel"
-            tone="success" />
-          <DashboardStatusBadge
-            v-if="session.statusLabel"
-            :label="session.statusLabel"
-            :tone="bookingTone(session.status, session.expertResponseState)" />
+          <Link
+            v-if="displayState.showEscalationAction"
+            :href="chatHref"
+            class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-3 text-sm font-semibold text-primary transition-colors hover:bg-surface-container lg:w-auto">
+            {{ t("dashboard.upcoming.chatExpert") }}
+            <MessageCircle class="h-4 w-4" />
+          </Link>
         </div>
       </div>
     </div>

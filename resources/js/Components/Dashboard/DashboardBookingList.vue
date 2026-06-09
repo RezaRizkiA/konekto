@@ -7,9 +7,12 @@ import type { BookingListItem } from "@/types";
 
 interface Props {
   bookings: BookingListItem[];
+  embedded?: boolean;
 }
 
-defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  embedded: false,
+});
 const { t } = useI18n();
 
 const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canContinuePayment || booking.canJoinMeeting;
@@ -19,7 +22,10 @@ const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canConti
   <div>
     <div
       v-if="bookings.length > 0"
-      class="overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest shadow-modern-sm">
+      :class="[
+        'overflow-hidden rounded-lg bg-surface-container-lowest',
+        props.embedded ? '' : 'border border-outline-variant shadow-modern-sm',
+      ]">
       <div class="hidden grid-cols-[minmax(18rem,0.72fr)_minmax(18rem,0.58fr)_minmax(13rem,0.38fr)_minmax(8.5rem,auto)] items-center gap-5 bg-surface-container-low px-4 py-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant lg:grid">
         <span>{{ t("dashboard.bookingList.booking") }}</span>
         <span>{{ t("dashboard.bookingList.schedule") }}</span>
@@ -123,7 +129,10 @@ const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canConti
 
     <div
       v-if="bookings.length === 0"
-      class="rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest p-5 text-sm font-medium text-on-surface-variant">
+      :class="[
+        'rounded-lg bg-surface-container-lowest p-5 text-sm font-medium text-on-surface-variant',
+        props.embedded ? 'bg-surface-container-low' : 'border border-dashed border-outline-variant',
+      ]">
       {{ t("dashboard.empty.recentBookings") }}
     </div>
   </div>
