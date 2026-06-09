@@ -6,6 +6,7 @@ namespace App\Http\Resources\Booking;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
+use App\Support\AppointmentActionAvailability;
 use App\Support\AppointmentSessionWindow;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -24,6 +25,12 @@ final class BookingListResource extends JsonResource
         $sessionWindow = AppointmentSessionWindow::for($this->resource);
         $paymentIsPaid = $transaction?->payment_status === PaymentStatus::Paid;
         $expertResponseState = $sessionWindow->expertResponseState($this->status);
+        $viewer = $request->user();
+        $availableActions = AppointmentActionAvailability::availableActions($this->resource, $viewer);
+        $requiresSupportReview = AppointmentActionAvailability::requiresSupportReview(
+            $this->resource,
+            $sessionWindow,
+        );
 
         return [
             'id' => $this->id,
@@ -33,7 +40,8 @@ final class BookingListResource extends JsonResource
             'statusLabel' => $this->status?->label(),
             'urgencyState' => $sessionWindow->urgencyState($this->status),
             'expertResponseState' => $expertResponseState,
-            'requiresSupportReview' => $paymentIsPaid && $expertResponseState === 'overdue',
+            'requiresSupportReview' => $requiresSupportReview,
+            'availableActions' => $availableActions,
             'paymentStatus' => $transaction?->payment_status?->value,
             'paymentStatusLabel' => $transaction?->payment_status?->label(),
             'expert' => [

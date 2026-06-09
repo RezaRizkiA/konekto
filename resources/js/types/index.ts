@@ -36,6 +36,7 @@ export type {
 } from "./expert";
 
 export type {
+  BookingAvailableAction,
   BookingIndexFilters,
   BookingExpert,
   DashboardUpcomingSession,

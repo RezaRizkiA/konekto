@@ -26,6 +26,11 @@ export interface BookingTransaction {
   paymentUrl: string | null;
 }
 
+export type BookingAvailableAction =
+  | "contact_support"
+  | "request_reschedule"
+  | "request_refund";
+
 export interface BookingShow {
   id: number;
   code: string;
@@ -49,6 +54,8 @@ export interface BookingShow {
   countdownTarget: string | null;
   urgencyState: string;
   expertResponseState: string;
+  requiresSupportReview: boolean;
+  availableActions: BookingAvailableAction[];
   preparationProgress: {
     completed: number;
     total: number;
@@ -135,6 +142,7 @@ export interface BookingListItem {
   urgencyState: string;
   expertResponseState: string;
   requiresSupportReview: boolean;
+  availableActions: BookingAvailableAction[];
   paymentStatus: string | null;
   paymentStatusLabel: string | null;
   expert: BookingListExpert;

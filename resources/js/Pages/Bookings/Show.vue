@@ -24,7 +24,7 @@ import BookingPaymentSummary from "@/Components/Bookings/BookingPaymentSummary.v
 import BookingSessionSummary from "@/Components/Bookings/BookingSessionSummary.vue";
 import BookingStatusPill from "@/Components/Bookings/BookingStatusPill.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
-import type { BookingShow, PageProps, User } from "@/types";
+import type { BookingAvailableAction, BookingShow, PageProps, User } from "@/types";
 import type {
   DashboardNavItem,
   DashboardPrimaryAction,
@@ -113,14 +113,11 @@ const isPendingExpert = computed<boolean>(() => props.booking.status === "pendin
 const isConfirmedSession = computed<boolean>(() => props.booking.status === "confirmed" || props.booking.status === "in_progress");
 const canUseAppointmentChat = computed<boolean>(() => props.booking.transaction?.paymentStatus === "paid");
 const appointmentChatHref = computed<string>(() => "#appointment-chat");
-const supportHref = computed<string>(() => "#help-center");
-const canRequestRefund = computed<boolean>(() => {
-  return canUseAppointmentChat.value
-    && (
-      ["pending_expert", "rejected", "cancelled", "expired"].includes(props.booking.status ?? "")
-      || props.booking.expertResponseState === "overdue"
-    );
-});
+const supportHref = computed<string>(() => "#support-workflow");
+const hasAvailableAction = (action: BookingAvailableAction): boolean => props.booking.availableActions.includes(action);
+const canContactSupport = computed<boolean>(() => hasAvailableAction("contact_support"));
+const canRequestReschedule = computed<boolean>(() => hasAvailableAction("request_reschedule"));
+const canRequestRefund = computed<boolean>(() => hasAvailableAction("request_refund"));
 
 const joinAvailableLabel = computed<string>(() => {
   const timestamp = Date.parse(props.booking.joinAvailableAt);
@@ -256,7 +253,7 @@ const sendMessage = async (): Promise<void> => {
 };
 
 const createSupportCase = async (type = "manual_support", description = "User meminta bantuan dari detail booking."): Promise<void> => {
-  if (isSubmittingWorkflow.value) {
+  if (isSubmittingWorkflow.value || !canContactSupport.value) {
     return;
   }
 
@@ -278,6 +275,10 @@ const createSupportCase = async (type = "manual_support", description = "User me
 };
 
 const requestReschedule = async (): Promise<void> => {
+  if (!canRequestReschedule.value || isSubmittingWorkflow.value) {
+    return;
+  }
+
   const reason = window.prompt("Alasan dan usulan jadwal reschedule:");
 
   if (!reason || reason.trim().length < 10 || isSubmittingWorkflow.value) {
@@ -301,6 +302,10 @@ const requestReschedule = async (): Promise<void> => {
 };
 
 const requestRefund = async (): Promise<void> => {
+  if (!canRequestRefund.value || isSubmittingWorkflow.value) {
+    return;
+  }
+
   const reason = window.prompt("Alasan refund request:");
 
   if (!reason || reason.trim().length < 10 || isSubmittingWorkflow.value) {
@@ -487,8 +492,11 @@ onUnmounted(() => {
           <a
             :href="supportHref"
             @click.prevent="createSupportCase(props.booking.expertResponseState === 'overdue' ? 'expert_no_response' : 'manual_support')"
-            class="mt-3 inline-flex text-xs font-black text-primary">
-            {{ isSubmittingWorkflow ? "Memproses" : "Hubungi support" }}
+            :class="[
+              'mt-3 inline-flex text-xs font-black',
+              canContactSupport ? 'text-primary' : 'pointer-events-none text-on-surface-variant',
+            ]">
+            {{ isSubmittingWorkflow ? "Memproses" : canContactSupport ? "Hubungi support" : "Tidak tersedia" }}
           </a>
         </div>
       </div>
@@ -519,7 +527,7 @@ onUnmounted(() => {
 
           <button
             type="button"
-            :disabled="!props.booking.canReschedule || isSubmittingWorkflow"
+            :disabled="!canRequestReschedule || isSubmittingWorkflow"
             @click="requestReschedule"
             class="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-3 text-sm font-black text-primary transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:text-on-surface-variant">
             <Calendar class="h-5 w-5" />
@@ -711,7 +719,7 @@ onUnmounted(() => {
         </div>
         <button
           type="button"
-          :disabled="isSubmittingWorkflow || !canUseAppointmentChat"
+          :disabled="isSubmittingWorkflow || !canContactSupport"
           @click="createSupportCase()"
           class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-black text-on-primary disabled:cursor-not-allowed disabled:bg-primary/45">
           <Headphones class="h-5 w-5" />
@@ -740,7 +748,7 @@ onUnmounted(() => {
           </p>
           <button
             type="button"
-            :disabled="!props.booking.canReschedule || isSubmittingWorkflow"
+            :disabled="!canRequestReschedule || isSubmittingWorkflow"
             @click="requestReschedule"
             class="mt-3 text-sm font-black text-primary disabled:text-on-surface-variant">
             Request reschedule

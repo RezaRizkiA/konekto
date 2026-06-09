@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { Calendar, ChevronRight, Clock, CreditCard, Video } from "lucide-vue-next";
+import { Calendar, ChevronRight, Clock, CreditCard, Headphones, Video } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 import BookingStatusPill from "@/Components/Bookings/BookingStatusPill.vue";
 import type { BookingListItem } from "@/types";
@@ -15,7 +15,13 @@ const props = withDefaults(defineProps<Props>(), {
 });
 const { t } = useI18n();
 
-const hasPrimaryAction = (booking: BookingListItem): boolean => booking.canContinuePayment || booking.canJoinMeeting;
+const canReviewSupportOptions = (booking: BookingListItem): boolean => (
+  booking.requiresSupportReview && booking.availableActions.length > 0
+);
+
+const hasPrimaryAction = (booking: BookingListItem): boolean => (
+  canReviewSupportOptions(booking) || booking.canContinuePayment || booking.canJoinMeeting
+);
 
 const displayStatus = (booking: BookingListItem): { status: string | null; label: string | null } => {
   if (booking.requiresSupportReview) {
@@ -131,7 +137,15 @@ const displayStatus = (booking: BookingListItem): { status: string | null; label
               v-if="!props.embedded"
               class="flex items-center justify-end gap-2">
               <Link
-                v-if="booking.canContinuePayment"
+                v-if="canReviewSupportOptions(booking)"
+                :href="`${booking.showUrl}#support-workflow`"
+                class="pointer-events-auto relative z-30 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary sm:w-auto">
+                <Headphones class="h-4 w-4" />
+                {{ t("dashboard.bookingList.reviewOptions") }}
+              </Link>
+
+              <Link
+                v-else-if="booking.canContinuePayment"
                 :href="booking.checkoutUrl"
                 class="pointer-events-auto relative z-30 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary sm:w-auto">
                 <CreditCard class="h-4 w-4" />

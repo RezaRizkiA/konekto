@@ -6,6 +6,7 @@ namespace App\Http\Resources\Booking;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
+use App\Support\AppointmentActionAvailability;
 use App\Support\AppointmentSessionWindow;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -32,6 +33,12 @@ final class BookingShowResource extends JsonResource
             && $this->payment_expires_at->isFuture();
         $paymentIsPaid = $transaction?->payment_status === PaymentStatus::Paid;
         $sessionWindow = AppointmentSessionWindow::for($this->resource);
+        $viewer = $request->user();
+        $availableActions = AppointmentActionAvailability::availableActions($this->resource, $viewer);
+        $requiresSupportReview = AppointmentActionAvailability::requiresSupportReview(
+            $this->resource,
+            $sessionWindow,
+        );
         $canJoinMeeting = $sessionWindow->canJoin(
             status: $this->status,
             meetingLink: $this->meeting_link,
@@ -51,7 +58,7 @@ final class BookingShowResource extends JsonResource
             'canRetryPayment' => $canContinuePayment,
             'canContinuePayment' => $canContinuePayment,
             'canJoinMeeting' => $canJoinMeeting,
-            'canReschedule' => $paymentIsPaid && ! $this->status?->isFinal(),
+            'canReschedule' => in_array(AppointmentActionAvailability::REQUEST_RESCHEDULE, $availableActions, true),
             'startsAt' => $sessionWindow->startsAt->toISOString(),
             'endsAt' => $sessionWindow->endsAt->toISOString(),
             'serverNow' => $sessionWindow->serverNow->toISOString(),
@@ -60,6 +67,8 @@ final class BookingShowResource extends JsonResource
             'countdownTarget' => $showCountdown ? $sessionWindow->startsAt->toISOString() : null,
             'urgencyState' => $sessionWindow->urgencyState($this->status),
             'expertResponseState' => $sessionWindow->expertResponseState($this->status),
+            'requiresSupportReview' => $requiresSupportReview,
+            'availableActions' => $availableActions,
             'preparationProgress' => [
                 'completed' => $this->meeting_link ? 2 : 1,
                 'total' => 4,

@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Search,
   Settings,
+  ShieldQuestion,
   UserCircle,
   Plus,
   Video,
@@ -94,7 +95,9 @@ const paidBookings = computed<BookingListItem[]>(() => (
 ));
 
 const supportReviewBookings = computed<BookingListItem[]>(() => (
-  props.recentBookings.filter((booking) => booking.requiresSupportReview)
+  props.recentBookings.filter((booking) =>
+    booking.requiresSupportReview && booking.availableActions.includes("contact_support"),
+  )
 ));
 
 const dashboardActions = computed<DashboardActionItem[]>(() => {
@@ -121,15 +124,40 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
 
   supportReviewBookings.value
     .filter((booking) => booking.id !== upcomingSession?.id)
-    .slice(0, 2)
+    .slice(0, 1)
     .forEach((booking) => {
-      actions.push({
-        id: `support-booking-${booking.id}`,
-        label: t("dashboard.bento.actions.contactSupport"),
-        description: `${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")} • ${booking.timeRange}`,
-        href: `${booking.showUrl}#support-workflow`,
-        icon: Headphones,
-      });
+      const workflowHref = `${booking.showUrl}#support-workflow`;
+      const description = `${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")} • ${booking.timeRange}`;
+
+      if (booking.availableActions.includes("contact_support")) {
+        actions.push({
+          id: `support-booking-${booking.id}`,
+          label: t("dashboard.bento.actions.contactSupport"),
+          description,
+          href: workflowHref,
+          icon: Headphones,
+        });
+      }
+
+      if (booking.availableActions.includes("request_reschedule")) {
+        actions.push({
+          id: `reschedule-booking-${booking.id}`,
+          label: t("dashboard.bento.actions.requestReschedule"),
+          description,
+          href: workflowHref,
+          icon: Calendar,
+        });
+      }
+
+      if (booking.availableActions.includes("request_refund")) {
+        actions.push({
+          id: `refund-booking-${booking.id}`,
+          label: t("dashboard.bento.actions.requestRefund"),
+          description,
+          href: workflowHref,
+          icon: ShieldQuestion,
+        });
+      }
     });
 
   pendingPaymentBookings.value.slice(0, 2).forEach((booking) => {

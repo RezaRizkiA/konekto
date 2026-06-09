@@ -47,6 +47,7 @@ const messages = {
         unknownStatus: "Status tidak diketahui",
         continuePayment: "Lanjut Bayar",
         joinMeeting: "Join Meeting",
+        reviewOptions: "Lihat opsi",
         openDetails: "Buka detail booking {code}",
         booking: "Booking",
         schedule: "Jadwal",
@@ -103,6 +104,8 @@ const messages = {
           joinSession: "Join sesi",
           messageExpert: "Chat expert",
           contactSupport: "Hubungi support",
+          requestReschedule: "Ajukan reschedule",
+          requestRefund: "Ajukan refund",
           continuePayment: "Lanjut bayar",
         },
         accountStatus: {
@@ -164,6 +167,7 @@ const messages = {
         unknownStatus: "Unknown status",
         continuePayment: "Continue Payment",
         joinMeeting: "Join Meeting",
+        reviewOptions: "View options",
         openDetails: "Open booking details {code}",
         booking: "Booking",
         schedule: "Schedule",
@@ -220,6 +224,8 @@ const messages = {
           joinSession: "Join session",
           messageExpert: "Chat expert",
           contactSupport: "Contact support",
+          requestReschedule: "Request reschedule",
+          requestRefund: "Request refund",
           continuePayment: "Continue payment",
         },
         accountStatus: {
