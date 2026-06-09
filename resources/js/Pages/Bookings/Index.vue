@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Head, Link, router, usePage } from "@inertiajs/vue3";
+import { Head, router, usePage } from "@inertiajs/vue3";
 import { Calendar, Grid2X2, Plus, Search, Settings, UserCircle } from "lucide-vue-next";
 import BookingFilterModal from "@/Components/Bookings/BookingFilterModal.vue";
 import type { BookingSortOption } from "@/Components/Bookings/BookingFilterModal.vue";
 import BookingListItem from "@/Components/Bookings/BookingListItem.vue";
 import DataTable from "@/Components/DataTable/DataTable.vue";
+import DataTablePagination from "@/Components/DataTable/DataTablePagination.vue";
 import DataTableToolbar from "@/Components/DataTable/DataTableToolbar.vue";
 import DashboardEmptyPanel from "@/Components/Dashboard/DashboardEmptyPanel.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
@@ -181,6 +182,17 @@ const openFilterModal = (section: "filters" | "sort"): void => {
           v-for="booking in props.bookings"
           :key="booking.id"
           :booking="booking" />
+
+        <template #footer>
+          <DataTablePagination
+            :current-page="props.pagination.currentPage"
+            :last-page="props.pagination.lastPage"
+            :per-page="props.pagination.perPage"
+            :total="props.pagination.total"
+            :previous-page-url="props.pagination.previousPageUrl"
+            :next-page-url="props.pagination.nextPageUrl"
+            item-label="booking" />
+        </template>
       </DataTable>
 
       <DashboardEmptyPanel
@@ -194,30 +206,6 @@ const openFilterModal = (section: "filters" | "sort"): void => {
           icon: props.filters.search || props.filters.status !== 'all' ? Calendar : Search,
         }" />
     </section>
-
-    <nav
-      v-if="props.pagination.lastPage > 1"
-      class="mt-8 flex flex-col items-center justify-between gap-3 sm:flex-row">
-      <p class="text-sm font-semibold text-on-surface-variant">
-        Halaman {{ props.pagination.currentPage }} dari {{ props.pagination.lastPage }} • {{ props.pagination.total }} booking
-      </p>
-      <div class="flex gap-2">
-        <Link
-          v-if="props.pagination.previousPageUrl"
-          :href="props.pagination.previousPageUrl"
-          preserve-scroll
-          class="rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-primary transition-colors hover:border-primary hover:bg-surface-container-low">
-          Sebelumnya
-        </Link>
-        <Link
-          v-if="props.pagination.nextPageUrl"
-          :href="props.pagination.nextPageUrl"
-          preserve-scroll
-          class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-tertiary">
-          Muat halaman berikutnya
-        </Link>
-      </div>
-    </nav>
 
     <BookingFilterModal
       :show="isFilterModalOpen"
