@@ -44,7 +44,7 @@ const submitSearch = (): void => {
       <input
         v-model="localSearch"
         type="search"
-        class="h-12 w-full rounded-lg border-0 bg-surface-container-low pl-11 pr-4 text-sm font-medium text-on-surface placeholder:text-on-surface-variant focus:ring-2 focus:ring-primary md:h-14 md:pl-12 md:text-base"
+        class="h-12 w-full rounded-lg border border-outline bg-surface-container-low pl-11 pr-4 text-sm font-medium text-on-surface placeholder:text-on-surface-variant focus:ring-2 focus:ring-primary md:h-14 md:pl-12 md:text-base transition-all duration-200"
         :placeholder="props.searchPlaceholder"
         @blur="submitSearch" />
     </form>
