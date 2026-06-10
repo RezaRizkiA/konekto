@@ -41,7 +41,7 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
 </script>
 
 <template>
-  <article class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
+  <article class="flex h-full min-h-82 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
     <div class="flex items-start justify-between gap-3">
       <div class="flex min-w-0 items-center gap-3">
         <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-surface-container text-primary">
@@ -72,41 +72,45 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
         :label="displayStatus().label" />
     </div>
 
-    <p
-      class="mt-4 line-clamp-2 text-sm font-normal leading-6 text-on-surface"
-      :title="props.booking.title">
-      {{ props.booking.title }}
-    </p>
+    <div class="mt-4 flex flex-1 flex-col">
+      <p
+        class="line-clamp-2 min-h-12 text-sm font-normal leading-6 text-on-surface"
+        :title="props.booking.title">
+        {{ props.booking.title }}
+      </p>
 
-    <div class="mt-4 flex items-start gap-3 rounded-lg bg-surface-container-low px-3 py-3">
-      <CalendarClock class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-      <div class="min-w-0 text-sm">
-        <p
-          class="truncate font-medium text-on-surface"
-          :title="props.booking.dateLabel ?? ''">
-          {{ props.booking.dateLabel }}
-        </p>
-        <p
-          class="mt-1 truncate text-on-surface-variant"
-          :title="`${props.booking.timeRange} ${props.booking.timezoneLabel}`">
-          {{ props.booking.timeRange }} {{ props.booking.timezoneLabel }}
-        </p>
+      <div class="mt-4 flex items-start gap-3 rounded-lg bg-surface-container-low px-3 py-3">
+        <CalendarClock class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+        <div class="min-w-0 text-sm">
+          <p
+            class="truncate font-medium text-on-surface"
+            :title="props.booking.dateLabel ?? ''">
+            {{ props.booking.dateLabel }}
+          </p>
+          <p
+            class="mt-1 truncate text-on-surface-variant"
+            :title="`${props.booking.timeRange} ${props.booking.timezoneLabel}`">
+            {{ props.booking.timeRange }} {{ props.booking.timezoneLabel }}
+          </p>
+        </div>
       </div>
-    </div>
 
-    <div class="mt-4 flex flex-wrap gap-2">
-      <BookingStatusPill
-        v-if="props.booking.paymentStatusLabel && props.booking.paymentStatusLabel !== props.booking.statusLabel"
-        :status="props.booking.paymentStatus"
-        :label="props.booking.paymentStatusLabel"
-        kind="payment" />
-    </div>
+      <div class="mt-4 min-h-6">
+        <div class="flex flex-wrap gap-2">
+          <BookingStatusPill
+            v-if="props.booking.paymentStatusLabel && props.booking.paymentStatusLabel !== props.booking.statusLabel"
+            :status="props.booking.paymentStatus"
+            :label="props.booking.paymentStatusLabel"
+            kind="payment" />
+        </div>
+      </div>
 
-    <p
-      v-if="props.booking.requiresSupportReview"
-      class="mt-3 rounded-lg bg-error-container px-3 py-2 text-xs font-medium leading-5 text-on-error-container">
-      {{ t("dashboard.bookingList.reviewMessage") }}
-    </p>
+      <p
+        v-if="props.booking.requiresSupportReview"
+        class="mt-3 rounded-lg bg-error-container px-3 py-2 text-xs font-medium leading-5 text-on-error-container">
+        {{ t("dashboard.bookingList.reviewMessage") }}
+      </p>
+    </div>
 
     <a
       v-if="primaryAction().type === 'external'"

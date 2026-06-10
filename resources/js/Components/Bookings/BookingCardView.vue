@@ -38,7 +38,7 @@ const emit = defineEmits<{
 
     <div
       v-if="props.bookings.length > 0"
-      class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      class="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       <BookingListCard
         v-for="booking in props.bookings"
         :key="booking.id"
