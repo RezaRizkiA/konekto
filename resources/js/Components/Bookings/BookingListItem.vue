@@ -102,16 +102,16 @@ const primaryAction = (): {
         <div class="min-w-0">
           <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <h2
-              class="truncate text-base font-semibold text-on-surface"
+              class="truncate text-sm font-semibold text-on-surface"
               :title="props.booking.expert.name ?? t('dashboard.bookingList.unknownExpert')">
               {{ props.booking.expert.name ?? t("dashboard.bookingList.unknownExpert") }}
             </h2>
-            <span class="text-xs font-semibold uppercase tracking-wider text-primary">
+            <span class="text-xs font-medium uppercase tracking-wider text-primary">
               {{ props.booking.code }}
             </span>
           </div>
           <p
-            class="mt-1 truncate text-sm font-medium text-on-surface-variant"
+            class="mt-1 truncate text-sm font-normal text-on-surface-variant"
             :title="props.booking.title">
             {{ props.booking.title }}
           </p>
@@ -126,11 +126,11 @@ const primaryAction = (): {
 
     <td class="px-4 py-4 align-middle">
       <div class="min-w-0 text-sm">
-        <p class="truncate font-semibold text-on-surface" :title="props.booking.dateLabel ?? ''">
+        <p class="truncate font-medium text-on-surface" :title="props.booking.dateLabel ?? ''">
           {{ props.booking.dateLabel }}
         </p>
         <p
-          class="mt-1 truncate font-medium text-on-surface-variant"
+          class="mt-1 truncate font-normal text-on-surface-variant"
           :title="`${props.booking.timeRange} ${props.booking.timezoneLabel}`">
           {{ props.booking.timeRange }} {{ props.booking.timezoneLabel }}
         </p>
@@ -155,7 +155,7 @@ const primaryAction = (): {
         target="_blank"
         rel="noopener noreferrer"
         :class="[
-          'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors xl:w-auto',
+          'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors xl:w-auto',
           primaryAction().variant === 'primary'
             ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
             : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',
@@ -171,7 +171,7 @@ const primaryAction = (): {
         v-else
         :href="primaryAction().href"
         :class="[
-          'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors xl:w-auto',
+          'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors xl:w-auto',
           primaryAction().variant === 'primary'
             ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
             : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',

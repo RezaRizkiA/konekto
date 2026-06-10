@@ -23,13 +23,13 @@ const viewOptions: Array<{
 </script>
 
 <template>
-  <div class="inline-grid grid-cols-3 overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest text-sm font-medium shadow-modern-sm">
+  <div class="inline-grid grid-cols-3 overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest text-xs font-medium shadow-modern-sm sm:text-sm">
     <button
       v-for="option in viewOptions"
       :key="option.value"
       type="button"
       :class="[
-        'inline-flex min-h-11 items-center justify-center gap-2 border-l border-outline-variant px-4 transition-colors first:border-l-0',
+        'inline-flex min-h-10 items-center justify-center gap-2 border-l border-outline-variant px-3 transition-colors first:border-l-0 sm:px-4',
         props.activeView === option.value
           ? 'bg-primary text-on-primary'
           : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary',

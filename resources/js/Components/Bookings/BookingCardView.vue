@@ -25,12 +25,12 @@ const emit = defineEmits<{
     <div
       v-if="props.hasActiveDate"
       class="mb-4 flex items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-modern-sm">
-      <p class="text-sm font-medium text-on-surface-variant">
+      <p class="text-sm font-normal text-on-surface-variant">
         Menampilkan booking pada tanggal terpilih.
       </p>
       <button
         type="button"
-        class="shrink-0 text-sm font-semibold text-primary transition-colors hover:text-tertiary"
+        class="shrink-0 text-sm font-medium text-primary transition-colors hover:text-tertiary"
         @click="emit('clear-date')">
         Tampilkan semua
       </button>

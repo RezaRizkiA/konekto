@@ -44,7 +44,7 @@ const submitSearch = (): void => {
       <input
         v-model="localSearch"
         type="search"
-        class="h-12 w-full rounded-lg border border-outline bg-surface-container-low pl-11 pr-4 text-sm font-medium text-on-surface placeholder:text-on-surface-variant focus:ring-2 focus:ring-primary md:h-14 md:pl-12 md:text-base transition-all duration-200"
+        class="h-12 w-full rounded-lg border border-outline bg-surface-container-low pl-11 pr-4 text-sm font-normal text-on-surface placeholder:text-on-surface-variant focus:ring-2 focus:ring-primary md:h-[3.25rem] md:pl-12 transition-all duration-200"
         :placeholder="props.searchPlaceholder"
         @blur="submitSearch" />
     </form>
@@ -52,20 +52,20 @@ const submitSearch = (): void => {
     <div class="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
       <button
         type="button"
-        class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low"
+        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-container-low"
         @click="emit('open-filters')">
         <SlidersHorizontal class="h-4 w-4" />
         <span>{{ props.filterLabel }}</span>
         <span
           v-if="props.filterCount > 0"
-          class="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-on-primary">
+          class="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-medium text-on-primary">
           {{ props.filterCount }}
         </span>
       </button>
 
       <button
         type="button"
-        class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low"
+        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-container-low"
         @click="emit('open-sort')">
         <ArrowUpDown class="h-4 w-4" />
         <span class="truncate">{{ props.sortLabel }}</span>

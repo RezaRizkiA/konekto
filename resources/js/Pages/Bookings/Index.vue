@@ -242,8 +242,8 @@ const handleModalApply = (filters: { status: string; sort: string }): void => {
     <div class="p-4 md:p-6 xl:p-8">
       <header class="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p class="text-sm font-medium text-on-surface-variant">My Bookings</p>
-          <h1 class="mt-1 text-3xl font-semibold tracking-normal text-on-surface md:text-4xl">
+          <p class="text-xs font-medium uppercase tracking-wider text-on-surface-variant">My Bookings</p>
+          <h1 class="mt-1 text-2xl font-semibold tracking-normal text-on-surface md:text-3xl">
             Booking Workspace
           </h1>
           <p class="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">

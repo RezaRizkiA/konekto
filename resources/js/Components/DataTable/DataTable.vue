@@ -45,7 +45,7 @@ const alignmentClass = (align: DataTableColumn["align"] = "left"): string => {
             :style="{ width: column.width }" />
         </colgroup>
 
-        <thead class="bg-surface-container-low text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+        <thead class="bg-surface-container-low text-xs font-medium uppercase tracking-wider text-on-surface-variant">
           <tr>
             <th
               v-for="column in props.columns"

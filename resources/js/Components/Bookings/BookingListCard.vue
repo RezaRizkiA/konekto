@@ -56,11 +56,11 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
         </div>
 
         <div class="min-w-0">
-          <p class="text-xs font-semibold uppercase tracking-wider text-primary">
+          <p class="text-xs font-medium uppercase tracking-wider text-primary">
             {{ props.booking.code }}
           </p>
           <h2
-            class="mt-1 truncate text-base font-semibold text-on-surface"
+            class="mt-1 truncate text-sm font-semibold text-on-surface"
             :title="props.booking.expert.name ?? t('dashboard.bookingList.unknownExpert')">
             {{ props.booking.expert.name ?? t("dashboard.bookingList.unknownExpert") }}
           </h2>
@@ -73,7 +73,7 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
     </div>
 
     <p
-      class="mt-4 line-clamp-2 text-sm font-medium text-on-surface"
+      class="mt-4 line-clamp-2 text-sm font-normal leading-6 text-on-surface"
       :title="props.booking.title">
       {{ props.booking.title }}
     </p>
@@ -82,7 +82,7 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
       <CalendarClock class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
       <div class="min-w-0 text-sm">
         <p
-          class="truncate font-semibold text-on-surface"
+          class="truncate font-medium text-on-surface"
           :title="props.booking.dateLabel ?? ''">
           {{ props.booking.dateLabel }}
         </p>
@@ -114,7 +114,7 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
       target="_blank"
       rel="noopener noreferrer"
       :class="[
-        'mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
+        'mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
         primaryAction().variant === 'primary'
           ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
           : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',
@@ -130,7 +130,7 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
       v-else
       :href="primaryAction().href"
       :class="[
-        'mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
+        'mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors',
         primaryAction().variant === 'primary'
           ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
           : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',

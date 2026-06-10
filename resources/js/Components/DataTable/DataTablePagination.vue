@@ -38,9 +38,86 @@ const pageLabel = computed<string>(() => (
   `Halaman ${props.currentPage} dari ${props.lastPage}`
 ));
 
-const buttonClass = "inline-flex h-10 min-w-10 items-center justify-center rounded-lg border px-3 text-sm font-semibold transition-colors";
-const activeButtonClass = "border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container";
-const disabledButtonClass = "cursor-not-allowed border-outline-variant bg-surface-container text-on-surface-variant opacity-60";
+type PageItem = number | "ellipsis";
+
+const pageItems = computed<PageItem[]>(() => {
+  if (props.lastPage <= 7) {
+    return Array.from({ length: props.lastPage }, (_, index) => index + 1);
+  }
+
+  const pages = new Set<number>([
+    1,
+    props.lastPage,
+    props.currentPage,
+    props.currentPage - 1,
+    props.currentPage + 1,
+  ]);
+
+  if (props.currentPage <= 3) {
+    pages.add(2);
+    pages.add(3);
+    pages.add(4);
+  }
+
+  if (props.currentPage >= props.lastPage - 2) {
+    pages.add(props.lastPage - 1);
+    pages.add(props.lastPage - 2);
+    pages.add(props.lastPage - 3);
+  }
+
+  const sortedPages = Array.from(pages)
+    .filter((page) => page >= 1 && page <= props.lastPage)
+    .sort((a, b) => a - b);
+  const items: PageItem[] = [];
+
+  sortedPages.forEach((page, index) => {
+    const previousPage = sortedPages[index - 1];
+
+    if (previousPage && page - previousPage > 1) {
+      items.push("ellipsis");
+    }
+
+    items.push(page);
+  });
+
+  return items;
+});
+
+const pageUrl = (page: number): string | null => {
+  if (page === props.currentPage) {
+    return null;
+  }
+
+  if (page === props.currentPage - 1 && props.previousPageUrl) {
+    return props.previousPageUrl;
+  }
+
+  if (page === props.currentPage + 1 && props.nextPageUrl) {
+    return props.nextPageUrl;
+  }
+
+  const baseUrl = props.nextPageUrl ?? props.previousPageUrl;
+
+  if (!baseUrl) {
+    return null;
+  }
+
+  const url = new URL(baseUrl, "https://konekto.local");
+
+  if (page === 1) {
+    url.searchParams.delete("page");
+  } else {
+    url.searchParams.set("page", String(page));
+  }
+
+  return `${url.pathname}${url.search}${url.hash}`;
+};
+
+const buttonClass = "inline-flex h-10 min-w-10 items-center justify-center rounded-lg border px-3 text-sm font-medium transition-colors";
+const iconButtonClass = "inline-flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-medium transition-colors";
+const activeButtonClass = "border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary hover:bg-surface-container-low hover:text-primary";
+const currentButtonClass = "border-primary bg-primary text-on-primary shadow-modern-sm";
+const disabledButtonClass = "cursor-not-allowed border-outline-variant bg-surface-container text-on-surface-variant opacity-55";
 </script>
 
 <template>
@@ -48,50 +125,78 @@ const disabledButtonClass = "cursor-not-allowed border-outline-variant bg-surfac
     class="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between"
     aria-label="Pagination tabel">
     <div class="min-w-0">
-      <p class="text-sm font-medium text-on-surface">
+      <p class="text-sm font-medium text-on-surface-variant">
         {{ rangeLabel }}
       </p>
-      <p class="mt-1 text-xs font-medium text-on-surface-variant">
+      <p class="mt-1 text-xs text-on-surface-variant">
         {{ pageLabel }}
       </p>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center justify-between gap-2 md:justify-end">
       <Link
         v-if="props.previousPageUrl"
         :href="props.previousPageUrl"
         preserve-scroll
-        :class="[buttonClass, activeButtonClass]"
+        :class="[iconButtonClass, activeButtonClass]"
         aria-label="Halaman sebelumnya">
         <ChevronLeft class="h-4 w-4" />
-        <span class="ml-2 hidden sm:inline">Sebelumnya</span>
       </Link>
       <button
         v-else
         type="button"
-        :class="[buttonClass, disabledButtonClass]"
+        :class="[iconButtonClass, disabledButtonClass]"
         disabled
         aria-label="Tidak ada halaman sebelumnya">
         <ChevronLeft class="h-4 w-4" />
-        <span class="ml-2 hidden sm:inline">Sebelumnya</span>
       </button>
+
+      <div class="hidden items-center gap-1 sm:flex">
+        <template
+          v-for="(item, index) in pageItems"
+          :key="`${item}-${index}`">
+          <span
+            v-if="item === 'ellipsis'"
+            class="flex h-10 min-w-8 items-center justify-center px-1 text-sm text-on-surface-variant">
+            ...
+          </span>
+
+          <span
+            v-else-if="item === props.currentPage"
+            :class="[buttonClass, currentButtonClass]"
+            :aria-current="'page'">
+            {{ item }}
+          </span>
+
+          <Link
+            v-else-if="pageUrl(item)"
+            :href="pageUrl(item) ?? '#'"
+            preserve-scroll
+            :class="[buttonClass, activeButtonClass]"
+            :aria-label="`Halaman ${item}`">
+            {{ item }}
+          </Link>
+        </template>
+      </div>
+
+      <div class="min-w-24 text-center text-sm font-medium text-on-surface sm:hidden">
+        {{ props.currentPage }}/{{ props.lastPage }}
+      </div>
 
       <Link
         v-if="props.nextPageUrl"
         :href="props.nextPageUrl"
         preserve-scroll
-        :class="[buttonClass, activeButtonClass]"
+        :class="[iconButtonClass, activeButtonClass]"
         aria-label="Halaman berikutnya">
-        <span class="mr-2 hidden sm:inline">Berikutnya</span>
         <ChevronRight class="h-4 w-4" />
       </Link>
       <button
         v-else
         type="button"
-        :class="[buttonClass, disabledButtonClass]"
+        :class="[iconButtonClass, disabledButtonClass]"
         disabled
         aria-label="Tidak ada halaman berikutnya">
-        <span class="mr-2 hidden sm:inline">Berikutnya</span>
         <ChevronRight class="h-4 w-4" />
       </button>
     </div>

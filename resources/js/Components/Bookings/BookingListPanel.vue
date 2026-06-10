@@ -37,10 +37,10 @@ const submitSearch = (event: Event): void => {
 <template>
   <aside class="flex w-full flex-col overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest shadow-modern-sm lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:w-[24rem] lg:shrink-0">
     <header class="shrink-0 border-b border-outline-variant px-5 py-5">
-      <p class="text-xs font-medium text-on-surface-variant">
+      <p class="text-xs font-normal text-on-surface-variant">
         {{ props.eyebrow }}
       </p>
-      <h1 class="mt-1 text-2xl font-semibold tracking-normal text-on-surface">
+      <h1 class="mt-1 text-xl font-semibold tracking-normal text-on-surface">
         {{ props.heading }}
       </h1>
       <p class="mt-1 truncate text-sm text-on-surface-variant">
@@ -60,7 +60,7 @@ const submitSearch = (event: Event): void => {
       <div class="mt-3 grid grid-cols-2 gap-2">
         <button
           type="button"
-          class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm font-medium text-on-surface transition-colors hover:border-primary hover:text-primary"
+          class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm font-normal text-on-surface transition-colors hover:border-primary hover:text-primary"
           @click="emit('open-filters')">
           <SlidersHorizontal class="h-4 w-4" />
           Filter
@@ -73,7 +73,7 @@ const submitSearch = (event: Event): void => {
 
         <button
           type="button"
-          class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm font-medium text-on-surface transition-colors hover:border-primary hover:text-primary"
+          class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm font-normal text-on-surface transition-colors hover:border-primary hover:text-primary"
           @click="emit('open-sort')">
           <ArrowUpDown class="h-4 w-4" />
           <span class="truncate">{{ props.activeSortLabel }}</span>

@@ -269,7 +269,7 @@ const selectDate = (day: CalendarDay): void => {
           <ChevronRight class="h-4 w-4" />
         </button>
 
-        <h2 class="min-w-0 px-2 text-lg font-semibold text-on-surface">
+        <h2 class="min-w-0 px-2 text-base font-semibold text-on-surface md:text-lg">
           {{ titleLabel }}
         </h2>
 
@@ -282,7 +282,7 @@ const selectDate = (day: CalendarDay): void => {
         </button>
       </div>
 
-      <div class="grid grid-cols-3 overflow-hidden rounded-lg border border-outline-variant text-sm font-medium">
+      <div class="grid grid-cols-3 overflow-hidden rounded-lg border border-outline-variant text-xs font-medium sm:text-sm">
         <button
           v-for="option in calendarViewOptions"
           :key="option.value"
@@ -304,7 +304,7 @@ const selectDate = (day: CalendarDay): void => {
         <div
           v-for="name in DAY_NAMES"
           :key="name"
-          class="py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+          class="py-2.5 text-center text-xs font-medium uppercase tracking-wider text-on-surface-variant">
           {{ name }}
         </div>
       </div>
@@ -328,9 +328,9 @@ const selectDate = (day: CalendarDay): void => {
               :class="[
                 'flex h-6 w-6 items-center justify-center rounded-full text-xs',
                 day.isToday
-                  ? 'bg-primary font-semibold text-on-primary'
+                  ? 'bg-primary font-medium text-on-primary'
                   : day.isSelected
-                    ? 'bg-primary/15 font-semibold text-primary'
+                    ? 'bg-primary/15 font-medium text-primary'
                     : 'font-medium',
               ]">
               {{ day.dayNumber }}
@@ -349,7 +349,7 @@ const selectDate = (day: CalendarDay): void => {
                     class="h-full w-full object-cover" />
                   <span
                     v-else
-                    class="text-[8px] font-semibold leading-none text-primary">
+                    class="text-[8px] font-medium leading-none text-primary">
                     {{ (booking.expert.name ?? "K").charAt(0).toUpperCase() }}
                   </span>
                 </div>
@@ -379,12 +379,12 @@ const selectDate = (day: CalendarDay): void => {
           day.isSelected ? 'border-primary bg-primary/5' : '',
         ]"
         @click="selectDate(day)">
-        <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+        <p class="text-xs font-medium uppercase tracking-wider text-on-surface-variant">
           {{ day.weekdayLabel }}
         </p>
         <p
           :class="[
-            'mt-1 flex h-8 w-8 items-center justify-center rounded-lg text-sm font-semibold',
+            'mt-1 flex h-8 w-8 items-center justify-center rounded-lg text-sm font-medium',
             day.isToday ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest text-on-surface',
           ]">
           {{ day.dayNumber }}
@@ -409,7 +409,7 @@ const selectDate = (day: CalendarDay): void => {
     <div
       v-else
       class="p-5">
-      <p class="text-sm font-semibold text-on-surface">{{ visibleDayLabel }}</p>
+      <p class="text-sm font-medium text-on-surface">{{ visibleDayLabel }}</p>
 
       <div
         v-if="visibleDayBookings.length > 0"
@@ -426,12 +426,12 @@ const selectDate = (day: CalendarDay): void => {
               class="h-full w-full object-cover" />
             <span
               v-else
-              class="text-sm font-semibold text-primary">
+              class="text-sm font-medium text-primary">
               {{ (booking.expert.name ?? "K").charAt(0).toUpperCase() }}
             </span>
           </div>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-on-surface">{{ booking.title }}</p>
+            <p class="truncate text-sm font-medium text-on-surface">{{ booking.title }}</p>
             <p class="text-xs text-on-surface-variant">{{ booking.timeRange }} - {{ booking.expert.name }}</p>
           </div>
         </article>
