@@ -20,7 +20,7 @@ final readonly class GetBookingIndexDataAction
     ) {}
 
     /**
-     * @param array{status?:string|null,search?:string|null,sort?:string|null,date?:string|null,calendar_month?:string|null,page?:int|null} $filters
+     * @param array{status?:string|null,search?:string|null,sort?:string|null,date?:string|null,view?:string|null,calendar_view?:string|null,anchor_date?:string|null,page?:int|null} $filters
      *
      * @return array<string, mixed>
      */
@@ -32,9 +32,10 @@ final readonly class GetBookingIndexDataAction
         $search = trim((string) ($filters['search'] ?? ''));
         $sort = $this->normalizeSort($filters['sort'] ?? null);
         $date = $this->normalizeDate($filters['date'] ?? null);
-        $calendarMonth = $this->normalizeCalendarMonth($filters['calendar_month'] ?? null);
-        $calendarStart = CarbonImmutable::createFromFormat('Y-m-d', $calendarMonth.'-01')->startOfMonth();
-        $calendarEnd = $calendarStart->endOfMonth();
+        $view = $this->normalizeView($filters['view'] ?? null);
+        $calendarView = $this->normalizeCalendarView($filters['calendar_view'] ?? null);
+        $anchorDate = $this->normalizeDate($filters['anchor_date'] ?? null) ?? now()->toDateString();
+        $calendarRange = $this->calendarRange($calendarView, $anchorDate);
 
         $query = $this->baseQuery($user);
         $this->applySharedFilters($query, $status, $search);
@@ -55,11 +56,15 @@ final readonly class GetBookingIndexDataAction
 
         $calendarQuery = $this->baseQuery($user);
         $this->applySharedFilters($calendarQuery, $status, $search);
-        $calendarEvents = $calendarQuery
-            ->whereBetween('appointment_date', [$calendarStart->toDateString(), $calendarEnd->toDateString()])
-            ->orderBy('appointment_date')
-            ->orderBy('start_time')
-            ->get();
+        $calendarEvents = collect();
+
+        if ($view === 'calendar') {
+            $calendarEvents = $calendarQuery
+                ->whereBetween('appointment_date', [$calendarRange['start'], $calendarRange['end']])
+                ->orderBy('appointment_date')
+                ->orderBy('start_time')
+                ->get();
+        }
 
         $paginator = $query
             ->paginate(self::PER_PAGE)
@@ -73,8 +78,11 @@ final readonly class GetBookingIndexDataAction
                 'search' => $search,
                 'sort' => $sort,
                 'date' => $date,
-                'calendarMonth' => $calendarMonth,
+                'view' => $view,
+                'calendarView' => $calendarView,
+                'anchorDate' => $anchorDate,
             ],
+            'calendarRange' => $calendarRange,
             'statusTabs' => $this->statusTabs(),
             'pagination' => [
                 'currentPage' => $paginator->currentPage(),
@@ -147,6 +155,28 @@ final readonly class GetBookingIndexDataAction
         return in_array($sort, $allowed, true) ? $sort : 'schedule_asc';
     }
 
+    private function normalizeView(?string $view): string
+    {
+        $allowed = [
+            'card',
+            'table',
+            'calendar',
+        ];
+
+        return in_array($view, $allowed, true) ? $view : 'card';
+    }
+
+    private function normalizeCalendarView(?string $view): string
+    {
+        $allowed = [
+            'month',
+            'week',
+            'day',
+        ];
+
+        return in_array($view, $allowed, true) ? $view : 'month';
+    }
+
     private function normalizeDate(?string $date): ?string
     {
         if ($date === null || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $matches) !== 1) {
@@ -160,18 +190,31 @@ final readonly class GetBookingIndexDataAction
         return $date;
     }
 
-    private function normalizeCalendarMonth(?string $month): string
+    /**
+     * @return array{start:string,end:string}
+     */
+    private function calendarRange(string $calendarView, string $anchorDate): array
     {
-        if ($month !== null && preg_match('/^(\d{4})-(\d{2})$/', $month, $matches) === 1) {
-            $year = (int) $matches[1];
-            $monthNumber = (int) $matches[2];
+        $anchor = CarbonImmutable::createFromFormat('Y-m-d', $anchorDate);
 
-            if ($monthNumber >= 1 && $monthNumber <= 12 && $year >= 2000 && $year <= 2100) {
-                return $month;
-            }
+        if ($calendarView === 'day') {
+            return [
+                'start' => $anchor->toDateString(),
+                'end' => $anchor->toDateString(),
+            ];
         }
 
-        return now()->format('Y-m');
+        if ($calendarView === 'week') {
+            return [
+                'start' => $anchor->startOfWeek()->toDateString(),
+                'end' => $anchor->endOfWeek()->toDateString(),
+            ];
+        }
+
+        return [
+            'start' => $anchor->startOfMonth()->toDateString(),
+            'end' => $anchor->endOfMonth()->toDateString(),
+        ];
     }
 
     private function applySort(Builder $query, string $sort, string $activeStatuses, string $today): void

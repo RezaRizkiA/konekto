@@ -167,12 +167,22 @@ export interface BookingStatusTab {
   label: string;
 }
 
+export type BookingViewMode = "card" | "table" | "calendar";
+export type BookingCalendarViewMode = "month" | "week" | "day";
+
 export interface BookingIndexFilters {
   status: string;
   search: string;
   sort: string;
   date: string | null;
-  calendarMonth: string;
+  view: BookingViewMode;
+  calendarView: BookingCalendarViewMode;
+  anchorDate: string;
+}
+
+export interface BookingCalendarRange {
+  start: string;
+  end: string;
 }
 
 export interface BookingPagination {

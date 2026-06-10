@@ -34,7 +34,9 @@ final class BookingController extends Controller
                 'search' => $request->query('search'),
                 'sort' => $request->query('sort'),
                 'date' => $request->query('date'),
-                'calendar_month' => $request->query('calendar_month'),
+                'view' => $request->query('view'),
+                'calendar_view' => $request->query('calendar_view'),
+                'anchor_date' => $request->query('anchor_date'),
                 'page' => $request->query('page'),
             ],
         ));

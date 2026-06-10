@@ -245,72 +245,74 @@ onUnmounted(() => {
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">
-    <BookingDetailHeader
-      :booking="props.booking"
-      :is-syncing-payment="isSyncingPayment" />
-
-    <BookingWorkspaceTabs
-      v-model:active-tab="activeTab"
-      :tabs="workspaceTabs" />
-
-    <main class="mt-8">
-      <BookingOverviewTab
-        v-if="activeTab === 'overview'"
+    <div class="p-4 md:p-6 xl:p-8">
+      <BookingDetailHeader
         :booking="props.booking"
-        :action-required-title="actionRequiredTitle"
-        :action-required-message="actionRequiredMessage"
-        :can-use-appointment-chat="canUseAppointmentChat"
-        :can-contact-support="canContactSupport"
-        :is-submitting-workflow="isSubmittingWorkflow"
-        :appointment-chat-href="appointmentChatHref"
-        :support-href="supportHref"
-        @contact-support="createSupportCase($event)" />
+        :is-syncing-payment="isSyncingPayment" />
 
-      <BookingPreparationTab
-        v-else-if="activeTab === 'preparation'"
-        :booking="props.booking"
-        :note-text="noteText" />
+      <BookingWorkspaceTabs
+        v-model:active-tab="activeTab"
+        :tabs="workspaceTabs" />
 
-      <BookingSessionTab
-        v-else-if="activeTab === 'session'"
-        :booking="props.booking"
-        :countdown-label="countdownLabel"
-        :join-available-label="joinAvailableLabel"
-        :join-meeting-helper="joinMeetingHelper"
-        :is-confirmed-session="isConfirmedSession"
-        :can-request-reschedule="canRequestReschedule"
-        :can-request-refund="canRequestRefund"
-        :is-submitting-workflow="isSubmittingWorkflow"
-        @reschedule="requestReschedule"
-        @refund="requestRefund" />
+      <main class="mt-8">
+        <BookingOverviewTab
+          v-if="activeTab === 'overview'"
+          :booking="props.booking"
+          :action-required-title="actionRequiredTitle"
+          :action-required-message="actionRequiredMessage"
+          :can-use-appointment-chat="canUseAppointmentChat"
+          :can-contact-support="canContactSupport"
+          :is-submitting-workflow="isSubmittingWorkflow"
+          :appointment-chat-href="appointmentChatHref"
+          :support-href="supportHref"
+          @contact-support="createSupportCase($event)" />
 
-      <BookingMessagesTab
-        v-else-if="activeTab === 'messages'"
-        v-model:message-body="messageBody"
-        :messages="appointmentMessages"
-        :can-use-appointment-chat="canUseAppointmentChat"
-        :is-realtime-connected="isRealtimeConnected"
-        :is-loading-messages="isLoadingMessages"
-        :is-sending-message="isSendingMessage"
-        :chat-error="chatError"
-        @send="sendMessage" />
+        <BookingPreparationTab
+          v-else-if="activeTab === 'preparation'"
+          :booking="props.booking"
+          :note-text="noteText" />
 
-      <BookingOutcomesTab
-        v-else-if="activeTab === 'outcomes'"
-        :booking="props.booking"
-        :can-contact-support="canContactSupport"
-        :can-request-reschedule="canRequestReschedule"
-        :can-request-refund="canRequestRefund"
-        :is-submitting-workflow="isSubmittingWorkflow"
-        :workflow-success="workflowSuccess"
-        :workflow-error="workflowError"
-        @contact-support="createSupportCase()"
-        @reschedule="requestReschedule"
-        @refund="requestRefund" />
+        <BookingSessionTab
+          v-else-if="activeTab === 'session'"
+          :booking="props.booking"
+          :countdown-label="countdownLabel"
+          :join-available-label="joinAvailableLabel"
+          :join-meeting-helper="joinMeetingHelper"
+          :is-confirmed-session="isConfirmedSession"
+          :can-request-reschedule="canRequestReschedule"
+          :can-request-refund="canRequestRefund"
+          :is-submitting-workflow="isSubmittingWorkflow"
+          @reschedule="requestReschedule"
+          @refund="requestRefund" />
 
-      <BookingActivityTab
-        v-else
-        :booking="props.booking" />
-    </main>
+        <BookingMessagesTab
+          v-else-if="activeTab === 'messages'"
+          v-model:message-body="messageBody"
+          :messages="appointmentMessages"
+          :can-use-appointment-chat="canUseAppointmentChat"
+          :is-realtime-connected="isRealtimeConnected"
+          :is-loading-messages="isLoadingMessages"
+          :is-sending-message="isSendingMessage"
+          :chat-error="chatError"
+          @send="sendMessage" />
+
+        <BookingOutcomesTab
+          v-else-if="activeTab === 'outcomes'"
+          :booking="props.booking"
+          :can-contact-support="canContactSupport"
+          :can-request-reschedule="canRequestReschedule"
+          :can-request-refund="canRequestRefund"
+          :is-submitting-workflow="isSubmittingWorkflow"
+          :workflow-success="workflowSuccess"
+          :workflow-error="workflowError"
+          @contact-support="createSupportCase()"
+          @reschedule="requestReschedule"
+          @refund="requestRefund" />
+
+        <BookingActivityTab
+          v-else
+          :booking="props.booking" />
+      </main>
+    </div>
   </DashboardShell>
 </template>

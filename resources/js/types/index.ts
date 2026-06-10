@@ -37,6 +37,8 @@ export type {
 
 export type {
   BookingAvailableAction,
+  BookingCalendarRange,
+  BookingCalendarViewMode,
   BookingIndexFilters,
   BookingExpert,
   DashboardUpcomingSession,
@@ -45,6 +47,7 @@ export type {
   BookingShow,
   BookingStatusTab,
   BookingTransaction,
+  BookingViewMode,
   MidtransSnapCallbacks,
   MidtransSnapResponse,
 } from "./booking";

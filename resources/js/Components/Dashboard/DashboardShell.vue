@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import DashboardSidebar, {
   type DashboardNavItem,
   type DashboardPrimaryAction,
@@ -23,6 +23,7 @@ const emit = defineEmits<{
 
 const isSidebarOpen = ref<boolean>(false);
 const isDesktopSidebarHidden = ref<boolean>(false);
+const desktopSidebarStorageKey = "konekto.dashboard.desktopSidebarHidden";
 
 const closeSidebar = (): void => {
   isSidebarOpen.value = false;
@@ -36,6 +37,22 @@ const toggleSidebar = (): void => {
 
   isSidebarOpen.value = true;
 };
+
+onMounted(() => {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  isDesktopSidebarHidden.value = window.localStorage.getItem(desktopSidebarStorageKey) === "true";
+});
+
+watch(isDesktopSidebarHidden, (isHidden) => {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  window.localStorage.setItem(desktopSidebarStorageKey, String(isHidden));
+});
 </script>
 
 <template>
@@ -81,11 +98,11 @@ const toggleSidebar = (): void => {
         <DashboardSidebar
           :brand-name="brandName"
           :portal-label="portalLabel"
-        :nav-items="navItems"
-        :primary-action="primaryAction"
-        :collapsed="false"
-        @close="closeSidebar"
-        @logout="emit('logout')" />
+          :nav-items="navItems"
+          :primary-action="primaryAction"
+          :collapsed="false"
+          @close="closeSidebar"
+          @logout="emit('logout')" />
       </div>
     </Transition>
 
@@ -99,10 +116,8 @@ const toggleSidebar = (): void => {
         :is-sidebar-hidden="isDesktopSidebarHidden"
         @toggle-sidebar="toggleSidebar" />
 
-      <main class="px-5 py-10 sm:px-8 md:py-16 lg:px-20">
-        <div class="mx-auto max-w-7xl">
-          <slot />
-        </div>
+      <main class="min-h-[calc(100dvh-4rem)] bg-surface md:min-h-[calc(100dvh-5rem)]">
+        <slot />
       </main>
     </div>
   </div>

@@ -1,17 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Head, router, usePage } from "@inertiajs/vue3";
-import { Calendar, Grid2X2, Plus, Search, Settings, UserCircle } from "lucide-vue-next";
-import BookingCalendar from "@/Components/Bookings/BookingCalendar.vue";
+import { Calendar, Grid2X2, Plus, Settings, UserCircle } from "lucide-vue-next";
+import BookingCalendarView from "@/Components/Bookings/BookingCalendarView.vue";
+import BookingCardView from "@/Components/Bookings/BookingCardView.vue";
 import BookingFilterModal from "@/Components/Bookings/BookingFilterModal.vue";
 import type { BookingSortOption } from "@/Components/Bookings/BookingFilterModal.vue";
-import BookingListPanel from "@/Components/Bookings/BookingListPanel.vue";
+import BookingTableView from "@/Components/Bookings/BookingTableView.vue";
+import BookingViewSwitcher from "@/Components/Bookings/BookingViewSwitcher.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
+import DataTableToolbar from "@/Components/DataTable/DataTableToolbar.vue";
 import type {
+  BookingCalendarRange,
+  BookingCalendarViewMode,
   BookingIndexFilters,
   BookingListItem,
   BookingPagination,
   BookingStatusTab,
+  BookingViewMode,
   PageProps,
   User,
 } from "@/types";
@@ -23,6 +29,7 @@ import type {
 const props = defineProps<{
   bookings: BookingListItem[];
   calendarEvents: BookingListItem[];
+  calendarRange: BookingCalendarRange;
   filters: BookingIndexFilters;
   statusTabs: BookingStatusTab[];
   pagination: BookingPagination;
@@ -46,9 +53,10 @@ const activeSortLabel = computed<string>(() => (
     ?? bookingSortOptions[0].label
 ));
 
-const activeFilterCount = computed<number>(() => (
-  props.filters.status === "all" ? 0 : 1
-));
+const hasActiveDate = computed<boolean>(() => Boolean(props.filters.date));
+const hasActiveSearch = computed<boolean>(() => Boolean(props.filters.search));
+const hasActiveStatus = computed<boolean>(() => props.filters.status !== "all");
+const activeFilterCount = computed<number>(() => (hasActiveStatus.value ? 1 : 0));
 
 const todayLabel = computed<string>(() => new Date().toLocaleDateString("id-ID", {
   weekday: "long",
@@ -71,7 +79,7 @@ const selectedDateLabel = computed<string>(() => {
 const panelHeading = computed<string>(() => {
   const count = props.pagination.total;
 
-  return `${count} ${count === 1 ? "Booking" : "Booking"}`;
+  return `${count} Booking`;
 });
 
 const panelSubheading = computed<string>(() => {
@@ -154,12 +162,14 @@ const primaryAction = computed<DashboardPrimaryAction>(() => ({
 }));
 
 const visitWithFilters = (updates: Partial<BookingIndexFilters>): void => {
-  const nextFilters = {
+  const nextFilters: BookingIndexFilters = {
     status: updates.status ?? props.filters.status,
     search: updates.search ?? props.filters.search,
     sort: updates.sort ?? props.filters.sort,
     date: updates.date === undefined ? props.filters.date : updates.date,
-    calendarMonth: updates.calendarMonth ?? props.filters.calendarMonth,
+    view: updates.view ?? props.filters.view,
+    calendarView: updates.calendarView ?? props.filters.calendarView,
+    anchorDate: updates.anchorDate ?? props.filters.anchorDate,
   };
 
   router.get(route("bookings.index"), {
@@ -167,7 +177,9 @@ const visitWithFilters = (updates: Partial<BookingIndexFilters>): void => {
     search: nextFilters.search || undefined,
     sort: nextFilters.sort === "schedule_asc" ? undefined : nextFilters.sort,
     date: nextFilters.date || undefined,
-    calendar_month: nextFilters.calendarMonth,
+    view: nextFilters.view === "card" ? undefined : nextFilters.view,
+    calendar_view: nextFilters.calendarView === "month" ? undefined : nextFilters.calendarView,
+    anchor_date: nextFilters.anchorDate,
   }, {
     preserveState: true,
     preserveScroll: true,
@@ -184,12 +196,35 @@ const openFilterModal = (section: "filters" | "sort"): void => {
   isFilterModalOpen.value = true;
 };
 
+const handleViewChange = (view: BookingViewMode): void => {
+  visitWithFilters({ view });
+};
+
 const handleCalendarDateSelect = (date: string | null): void => {
   visitWithFilters({ date });
 };
 
-const handleCalendarMonthChange = (calendarMonth: string): void => {
-  visitWithFilters({ calendarMonth });
+const handleCalendarAnchorDateChange = (anchorDate: string): void => {
+  visitWithFilters({ anchorDate });
+};
+
+const handleCalendarViewChange = (calendarView: BookingCalendarViewMode): void => {
+  visitWithFilters({ calendarView });
+};
+
+const handleModalApply = (filters: { status: string; sort: string }): void => {
+  isFilterModalOpen.value = false;
+
+  if (initialModalSection.value === "sort") {
+    visitWithFilters({ sort: filters.sort });
+    return;
+  }
+
+  visitWithFilters({
+    status: filters.status,
+    sort: filters.sort,
+    date: null,
+  });
 };
 </script>
 
@@ -204,9 +239,61 @@ const handleCalendarMonthChange = (calendarMonth: string): void => {
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">
-    <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <BookingListPanel
+    <div class="p-4 md:p-6 xl:p-8">
+      <header class="mb-5 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <p class="text-sm font-medium text-on-surface-variant">My Bookings</p>
+          <h1 class="mt-1 text-3xl font-semibold tracking-normal text-on-surface md:text-4xl">
+            Booking Workspace
+          </h1>
+          <p class="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">
+            Kelola booking sebagai daftar kerja, tabel cepat, atau kalender appointment.
+          </p>
+        </div>
+
+        <BookingViewSwitcher
+          :active-view="props.filters.view"
+          @update-view="handleViewChange" />
+      </header>
+
+      <DataTableToolbar
+        v-if="props.filters.view !== 'calendar'"
+        class="mb-5"
+        :search="props.filters.search"
+        search-placeholder="Cari booking..."
+        filter-label="Filter"
+        :filter-count="activeFilterCount"
+        :sort-label="activeSortLabel"
+        @search="visitWithFilters({ search: $event, date: null })"
+        @open-filters="openFilterModal('filters')"
+        @open-sort="openFilterModal('sort')" />
+
+      <BookingCardView
+        v-if="props.filters.view === 'card'"
         :bookings="props.bookings"
+        :pagination="props.pagination"
+        :empty-title="emptyTitle"
+        :empty-message="emptyMessage"
+        :has-active-date="hasActiveDate"
+        :has-active-search="hasActiveSearch"
+        :has-active-status="hasActiveStatus"
+        @clear-date="visitWithFilters({ date: null })" />
+
+      <BookingTableView
+        v-else-if="props.filters.view === 'table'"
+        :bookings="props.bookings"
+        :pagination="props.pagination"
+        :empty-title="emptyTitle"
+        :empty-message="emptyMessage"
+        :has-active-date="hasActiveDate"
+        :has-active-search="hasActiveSearch"
+        :has-active-status="hasActiveStatus"
+        @clear-date="visitWithFilters({ date: null })" />
+
+      <BookingCalendarView
+        v-else
+        :bookings="props.bookings"
+        :calendar-events="props.calendarEvents"
         :pagination="props.pagination"
         :search="props.filters.search"
         :heading="panelHeading"
@@ -216,20 +303,18 @@ const handleCalendarMonthChange = (calendarMonth: string): void => {
         :active-filter-count="activeFilterCount"
         :empty-title="emptyTitle"
         :empty-message="emptyMessage"
-        :has-active-date="Boolean(props.filters.date)"
+        :has-active-date="hasActiveDate"
+        :selected-date="props.filters.date"
+        :calendar-view="props.filters.calendarView"
+        :anchor-date="props.filters.anchorDate"
+        :calendar-range="props.calendarRange"
         @search="visitWithFilters({ search: $event, date: null })"
         @open-filters="openFilterModal('filters')"
         @open-sort="openFilterModal('sort')"
-        @clear-date="visitWithFilters({ date: null })" />
-
-      <div class="min-w-0 flex-1">
-        <BookingCalendar
-          :events="props.calendarEvents"
-          :selected-date="props.filters.date"
-          :calendar-month="props.filters.calendarMonth"
-          @select-date="handleCalendarDateSelect"
-          @change-month="handleCalendarMonthChange" />
-      </div>
+        @clear-date="visitWithFilters({ date: null })"
+        @select-date="handleCalendarDateSelect"
+        @change-anchor-date="handleCalendarAnchorDateChange"
+        @change-calendar-view="handleCalendarViewChange" />
     </div>
 
     <BookingFilterModal
@@ -240,9 +325,6 @@ const handleCalendarMonthChange = (calendarMonth: string): void => {
       :active-sort="props.filters.sort"
       :mode="initialModalSection"
       @close="isFilterModalOpen = false"
-      @apply="(filters) => {
-        isFilterModalOpen = false;
-        visitWithFilters({ ...filters, date: null });
-      }" />
+      @apply="handleModalApply" />
   </DashboardShell>
 </template>

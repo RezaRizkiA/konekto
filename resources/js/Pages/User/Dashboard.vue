@@ -321,17 +321,18 @@ onUnmounted(() => {
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">
-    <section>
-      <h1 class="text-3xl font-semibold tracking-normal text-primary md:text-4xl">
-        {{ t("dashboard.hero.greeting", { name: greetingName }) }}
-      </h1>
-      <p class="mt-2 text-base leading-7 text-on-surface md:text-lg">
-        {{ t("dashboard.hero.snapshot") }}
-      </p>
-    </section>
+    <div class="p-4 md:p-6 xl:p-8">
+      <section>
+        <h1 class="text-3xl font-semibold tracking-normal text-primary md:text-4xl">
+          {{ t("dashboard.hero.greeting", { name: greetingName }) }}
+        </h1>
+        <p class="mt-2 text-base leading-7 text-on-surface md:text-lg">
+          {{ t("dashboard.hero.snapshot") }}
+        </p>
+      </section>
 
-    <section class="mt-8 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(22rem,1fr)] xl:items-start">
-      <div class="grid min-w-0 gap-5">
+      <section class="mt-8 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(22rem,1fr)] xl:items-start">
+        <div class="grid min-w-0 gap-5">
         <section class="min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
           <div class="flex items-center justify-between gap-4">
             <div>
@@ -396,9 +397,9 @@ onUnmounted(() => {
             <DashboardBookingList :bookings="props.recentBookings" embedded />
           </div>
         </section>
-      </div>
+        </div>
 
-      <aside class="grid gap-5">
+        <aside class="grid gap-5">
         <section class="rounded-lg border border-primary/20 bg-primary-container/60 p-4 shadow-modern-sm">
           <div class="flex items-center justify-between gap-3">
             <div>
@@ -513,7 +514,8 @@ onUnmounted(() => {
             <ArrowRight class="h-4 w-4" />
           </Link>
         </section>
-      </aside>
-    </section>
+        </aside>
+      </section>
+    </div>
   </DashboardShell>
 </template>
