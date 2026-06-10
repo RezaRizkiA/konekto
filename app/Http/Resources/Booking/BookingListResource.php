@@ -50,6 +50,7 @@ final class BookingListResource extends JsonResource
                 'profession' => $this->expert?->profession,
             ],
             'dateLabel' => $this->appointment_date?->translatedFormat('d F Y'),
+            'appointmentDate' => $this->appointment_date?->toDateString(),
             'dateParts' => [
                 'day' => $this->appointment_date?->format('d'),
                 'month' => $this->appointment_date?->translatedFormat('M'),

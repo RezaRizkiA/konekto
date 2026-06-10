@@ -1,0 +1,145 @@
+<script setup lang="ts">
+import { Link } from "@inertiajs/vue3";
+import {
+  CalendarClock,
+  CreditCard,
+  Eye,
+  Headphones,
+  Video,
+} from "lucide-vue-next";
+import { useI18n } from "vue-i18n";
+import BookingStatusPill from "@/Components/Bookings/BookingStatusPill.vue";
+import { getBookingPrimaryAction } from "@/composables/bookings/useBookingPrimaryAction";
+import type { BookingListItem } from "@/types";
+
+const props = defineProps<{
+  booking: BookingListItem;
+}>();
+
+const { t } = useI18n();
+
+const displayStatus = (): { status: string | null; label: string | null } => {
+  if (props.booking.requiresSupportReview) {
+    return {
+      status: "overdue",
+      label: t("dashboard.upcoming.status.overdue"),
+    };
+  }
+
+  return {
+    status: props.booking.status,
+    label: props.booking.statusLabel,
+  };
+};
+
+const primaryAction = () => getBookingPrimaryAction(props.booking, {
+  review: t("dashboard.bookingList.reviewOptions"),
+  payment: t("dashboard.bookingList.continuePayment"),
+  meeting: t("dashboard.bookingList.joinMeeting"),
+  detail: t("dashboard.upcoming.viewBooking"),
+});
+</script>
+
+<template>
+  <article class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-surface-container text-primary">
+          <img
+            v-if="props.booking.expert.avatar"
+            :src="props.booking.expert.avatar"
+            :alt="props.booking.expert.name ?? t('dashboard.bookingList.unknownExpert')"
+            class="h-full w-full object-cover" />
+          <span v-else class="text-base font-semibold">
+            {{ (props.booking.expert.name ?? 'K').charAt(0).toUpperCase() }}
+          </span>
+        </div>
+
+        <div class="min-w-0">
+          <p class="text-xs font-semibold uppercase tracking-wider text-primary">
+            {{ props.booking.code }}
+          </p>
+          <h2
+            class="mt-1 truncate text-base font-semibold text-on-surface"
+            :title="props.booking.expert.name ?? t('dashboard.bookingList.unknownExpert')">
+            {{ props.booking.expert.name ?? t("dashboard.bookingList.unknownExpert") }}
+          </h2>
+        </div>
+      </div>
+
+      <BookingStatusPill
+        :status="displayStatus().status"
+        :label="displayStatus().label" />
+    </div>
+
+    <p
+      class="mt-4 line-clamp-2 text-sm font-medium text-on-surface"
+      :title="props.booking.title">
+      {{ props.booking.title }}
+    </p>
+
+    <div class="mt-4 flex items-start gap-3 rounded-lg bg-surface-container-low px-3 py-3">
+      <CalendarClock class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+      <div class="min-w-0 text-sm">
+        <p
+          class="truncate font-semibold text-on-surface"
+          :title="props.booking.dateLabel ?? ''">
+          {{ props.booking.dateLabel }}
+        </p>
+        <p
+          class="mt-1 truncate text-on-surface-variant"
+          :title="`${props.booking.timeRange} ${props.booking.timezoneLabel}`">
+          {{ props.booking.timeRange }} {{ props.booking.timezoneLabel }}
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap gap-2">
+      <BookingStatusPill
+        v-if="props.booking.paymentStatusLabel && props.booking.paymentStatusLabel !== props.booking.statusLabel"
+        :status="props.booking.paymentStatus"
+        :label="props.booking.paymentStatusLabel"
+        kind="payment" />
+    </div>
+
+    <p
+      v-if="props.booking.requiresSupportReview"
+      class="mt-3 rounded-lg bg-error-container px-3 py-2 text-xs font-medium leading-5 text-on-error-container">
+      {{ t("dashboard.bookingList.reviewMessage") }}
+    </p>
+
+    <a
+      v-if="primaryAction().type === 'external'"
+      :href="primaryAction().href"
+      target="_blank"
+      rel="noopener noreferrer"
+      :class="[
+        'mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
+        primaryAction().variant === 'primary'
+          ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
+          : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',
+      ]">
+      <Headphones v-if="primaryAction().icon === 'support'" class="h-4 w-4" />
+      <CreditCard v-else-if="primaryAction().icon === 'payment'" class="h-4 w-4" />
+      <Video v-else-if="primaryAction().icon === 'meeting'" class="h-4 w-4" />
+      <Eye v-else class="h-4 w-4" />
+      {{ primaryAction().label }}
+    </a>
+
+    <Link
+      v-else
+      :href="primaryAction().href"
+      :class="[
+        'mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
+        primaryAction().variant === 'primary'
+          ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
+          : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',
+      ]">
+      <Headphones v-if="primaryAction().icon === 'support'" class="h-4 w-4" />
+      <CreditCard v-else-if="primaryAction().icon === 'payment'" class="h-4 w-4" />
+      <Video v-else-if="primaryAction().icon === 'meeting'" class="h-4 w-4" />
+      <Eye v-else class="h-4 w-4" />
+      {{ primaryAction().label }}
+    </Link>
+  </article>
+</template>

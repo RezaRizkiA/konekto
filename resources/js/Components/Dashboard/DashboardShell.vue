@@ -22,9 +22,19 @@ const emit = defineEmits<{
 }>();
 
 const isSidebarOpen = ref<boolean>(false);
+const isDesktopSidebarHidden = ref<boolean>(false);
 
 const closeSidebar = (): void => {
   isSidebarOpen.value = false;
+};
+
+const toggleSidebar = (): void => {
+  if (typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches) {
+    isDesktopSidebarHidden.value = !isDesktopSidebarHidden.value;
+    return;
+  }
+
+  isSidebarOpen.value = true;
 };
 </script>
 
@@ -43,12 +53,17 @@ const closeSidebar = (): void => {
         @click="closeSidebar"></div>
     </Transition>
 
-    <div class="fixed inset-y-0 left-0 z-50 hidden w-80 border-r border-outline-variant lg:block">
+    <div
+      :class="[
+        'fixed inset-y-0 left-0 z-50 hidden border-r border-outline-variant transition-[width] duration-200 ease-out lg:block',
+        isDesktopSidebarHidden ? 'w-20' : 'w-80',
+      ]">
       <DashboardSidebar
         :brand-name="brandName"
         :portal-label="portalLabel"
         :nav-items="navItems"
         :primary-action="primaryAction"
+        :collapsed="isDesktopSidebarHidden"
         @close="closeSidebar"
         @logout="emit('logout')" />
     </div>
@@ -66,17 +81,23 @@ const closeSidebar = (): void => {
         <DashboardSidebar
           :brand-name="brandName"
           :portal-label="portalLabel"
-          :nav-items="navItems"
-          :primary-action="primaryAction"
-          @close="closeSidebar"
-          @logout="emit('logout')" />
+        :nav-items="navItems"
+        :primary-action="primaryAction"
+        :collapsed="false"
+        @close="closeSidebar"
+        @logout="emit('logout')" />
       </div>
     </Transition>
 
-    <div class="lg:pl-80">
+    <div
+      :class="[
+        'transition-[padding] duration-200 ease-out',
+        isDesktopSidebarHidden ? 'lg:pl-20' : 'lg:pl-80',
+      ]">
       <DashboardTopbar
         :user="user"
-        @toggle-sidebar="isSidebarOpen = true" />
+        :is-sidebar-hidden="isDesktopSidebarHidden"
+        @toggle-sidebar="toggleSidebar" />
 
       <main class="px-5 py-10 sm:px-8 md:py-16 lg:px-20">
         <div class="mx-auto max-w-7xl">

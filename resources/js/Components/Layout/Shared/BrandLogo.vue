@@ -6,10 +6,12 @@ withDefaults(
   defineProps<{
     href?: string;
     compact?: boolean;
+    iconOnly?: boolean;
   }>(),
   {
     href: "/",
     compact: false,
+    iconOnly: false,
   },
 );
 </script>
@@ -23,10 +25,10 @@ withDefaults(
     </div>
 
     <h1
+      v-if="!iconOnly"
       class="uppercase font-bold tracking-tight text-primary"
       :class="compact ? 'text-lg sm:text-xl lg:text-2xl' : 'text-2xl'">
       Konekto
     </h1>
   </Link>
 </template>
-

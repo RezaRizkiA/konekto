@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { Mail, Menu } from "lucide-vue-next";
+import { Mail, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 import NotificationDropdown from "@/Components/Shared/NotificationDropdown.vue";
 import type { User } from "@/types";
 
 interface Props {
   user: User;
+  isSidebarHidden?: boolean;
 }
 
-defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  isSidebarHidden: false,
+});
 const { t } = useI18n();
 
 const emit = defineEmits<{
@@ -20,13 +23,19 @@ const isNotificationOpen = ref<boolean>(false);
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-outline-variant bg-surface-container-lowest px-4 md:h-20 md:px-8 lg:justify-end">
+  <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-outline-variant bg-surface-container-lowest px-4 md:h-20 md:px-8">
     <button
       type="button"
-      class="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary lg:hidden"
+      class="flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary"
       :aria-label="t('dashboard.topbar.openNavigation')"
       @click="emit('toggle-sidebar')">
-      <Menu class="h-5 w-5" />
+      <Menu class="h-5 w-5 lg:hidden" />
+      <PanelLeftOpen
+        v-if="props.isSidebarHidden"
+        class="hidden h-5 w-5 lg:block" />
+      <PanelLeftClose
+        v-else
+        class="hidden h-5 w-5 lg:block" />
     </button>
 
     <div class="flex items-center gap-3 md:gap-5">

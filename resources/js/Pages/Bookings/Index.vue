@@ -2,18 +2,14 @@
 import { computed, ref } from "vue";
 import { Head, router, usePage } from "@inertiajs/vue3";
 import { Calendar, Grid2X2, Plus, Search, Settings, UserCircle } from "lucide-vue-next";
+import BookingCalendar from "@/Components/Bookings/BookingCalendar.vue";
 import BookingFilterModal from "@/Components/Bookings/BookingFilterModal.vue";
 import type { BookingSortOption } from "@/Components/Bookings/BookingFilterModal.vue";
-import BookingListItem from "@/Components/Bookings/BookingListItem.vue";
-import DataTable from "@/Components/DataTable/DataTable.vue";
-import DataTablePagination from "@/Components/DataTable/DataTablePagination.vue";
-import DataTableToolbar from "@/Components/DataTable/DataTableToolbar.vue";
-import DashboardEmptyPanel from "@/Components/Dashboard/DashboardEmptyPanel.vue";
+import BookingListPanel from "@/Components/Bookings/BookingListPanel.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
-import type { DataTableColumn } from "@/Components/DataTable/DataTable.vue";
 import type {
   BookingIndexFilters,
-  BookingListItem as BookingListItemType,
+  BookingListItem,
   BookingPagination,
   BookingStatusTab,
   PageProps,
@@ -25,7 +21,8 @@ import type {
 } from "@/Components/Dashboard/DashboardSidebar.vue";
 
 const props = defineProps<{
-  bookings: BookingListItemType[];
+  bookings: BookingListItem[];
+  calendarEvents: BookingListItem[];
   filters: BookingIndexFilters;
   statusTabs: BookingStatusTab[];
   pagination: BookingPagination;
@@ -37,13 +34,6 @@ const user = computed<User | null>(() => page.props.auth.user);
 const isFilterModalOpen = ref<boolean>(false);
 const initialModalSection = ref<"filters" | "sort">("filters");
 
-const bookingColumns: DataTableColumn[] = [
-  { key: "booking", label: "Booking", width: "34%" },
-  { key: "schedule", label: "Jadwal", width: "27%" },
-  { key: "status", label: "Status", width: "22%" },
-  { key: "action", label: "Aksi", width: "17%", align: "right" },
-];
-
 const bookingSortOptions: BookingSortOption[] = [
   { value: "schedule_asc", label: "Jadwal terdekat" },
   { value: "updated_desc", label: "Terbaru diupdate" },
@@ -51,14 +41,86 @@ const bookingSortOptions: BookingSortOption[] = [
   { value: "date_asc", label: "Tanggal terlama" },
 ];
 
-const activeFilterCount = computed<number>(() => (
-  props.filters.status === "all" ? 0 : 1
-));
-
 const activeSortLabel = computed<string>(() => (
   bookingSortOptions.find((option) => option.value === props.filters.sort)?.label
     ?? bookingSortOptions[0].label
 ));
+
+const activeFilterCount = computed<number>(() => (
+  props.filters.status === "all" ? 0 : 1
+));
+
+const todayLabel = computed<string>(() => new Date().toLocaleDateString("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+}));
+
+const selectedDateLabel = computed<string>(() => {
+  if (!props.filters.date) {
+    return "";
+  }
+
+  return new Date(`${props.filters.date}T00:00:00`).toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+});
+
+const panelHeading = computed<string>(() => {
+  const count = props.pagination.total;
+
+  return `${count} ${count === 1 ? "Booking" : "Booking"}`;
+});
+
+const panelSubheading = computed<string>(() => {
+  if (props.filters.date) {
+    return selectedDateLabel.value;
+  }
+
+  if (props.filters.search) {
+    return `Hasil untuk "${props.filters.search}"`;
+  }
+
+  if (props.filters.status !== "all") {
+    return props.statusTabs.find((tab) => tab.value === props.filters.status)?.label ?? "Terfilter";
+  }
+
+  return "Semua sesi terjadwal";
+});
+
+const emptyTitle = computed<string>(() => {
+  if (props.filters.date) {
+    return "Tidak ada booking pada tanggal ini";
+  }
+
+  if (props.filters.search) {
+    return "Booking tidak ditemukan";
+  }
+
+  if (props.filters.status !== "all") {
+    return "Tidak ada booking pada status ini";
+  }
+
+  return "Belum ada booking";
+});
+
+const emptyMessage = computed<string>(() => {
+  if (props.filters.date) {
+    return "Pilih tanggal lain atau tampilkan semua tanggal untuk melihat booking Anda.";
+  }
+
+  if (props.filters.search) {
+    return "Coba kata kunci lain atau hapus pencarian untuk melihat semua booking Anda.";
+  }
+
+  if (props.filters.status !== "all") {
+    return "Ubah filter status untuk melihat riwayat booking lain.";
+  }
+
+  return "Mulai konsultasi pertama Anda dengan memilih expert yang sesuai kebutuhan.";
+});
 
 const navItems = computed<DashboardNavItem[]>(() => [
   {
@@ -91,41 +153,21 @@ const primaryAction = computed<DashboardPrimaryAction>(() => ({
   icon: Plus,
 }));
 
-const emptyTitle = computed<string>(() => {
-  if (props.filters.search) {
-    return "Booking tidak ditemukan";
-  }
-
-  if (props.filters.status !== "all") {
-    return "Tidak ada booking pada status ini";
-  }
-
-  return "Belum ada booking";
-});
-
-const emptyMessage = computed<string>(() => {
-  if (props.filters.search) {
-    return "Coba kata kunci lain atau hapus pencarian untuk melihat semua booking Anda.";
-  }
-
-  if (props.filters.status !== "all") {
-    return "Pilih tab Semua untuk melihat riwayat booking lengkap.";
-  }
-
-  return "Mulai konsultasi pertama Anda dengan memilih expert yang sesuai kebutuhan.";
-});
-
 const visitWithFilters = (updates: Partial<BookingIndexFilters>): void => {
   const nextFilters = {
     status: updates.status ?? props.filters.status,
     search: updates.search ?? props.filters.search,
     sort: updates.sort ?? props.filters.sort,
+    date: updates.date === undefined ? props.filters.date : updates.date,
+    calendarMonth: updates.calendarMonth ?? props.filters.calendarMonth,
   };
 
   router.get(route("bookings.index"), {
     status: nextFilters.status === "all" ? undefined : nextFilters.status,
     search: nextFilters.search || undefined,
     sort: nextFilters.sort === "schedule_asc" ? undefined : nextFilters.sort,
+    date: nextFilters.date || undefined,
+    calendar_month: nextFilters.calendarMonth,
   }, {
     preserveState: true,
     preserveScroll: true,
@@ -141,6 +183,14 @@ const openFilterModal = (section: "filters" | "sort"): void => {
   initialModalSection.value = section;
   isFilterModalOpen.value = true;
 };
+
+const handleCalendarDateSelect = (date: string | null): void => {
+  visitWithFilters({ date });
+};
+
+const handleCalendarMonthChange = (calendarMonth: string): void => {
+  visitWithFilters({ calendarMonth });
+};
 </script>
 
 <template>
@@ -154,58 +204,33 @@ const openFilterModal = (section: "filters" | "sort"): void => {
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">
-    <section>
-      <h1 class="text-3xl font-semibold tracking-normal text-primary md:text-4xl">My Bookings</h1>
-      <p class="mt-3 text-base leading-7 text-on-surface-variant md:text-lg">
-        Manage and track your consultation sessions.
-      </p>
-    </section>
-
-    <section class="mt-10">
-      <DataTableToolbar
+    <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
+      <BookingListPanel
+        :bookings="props.bookings"
+        :pagination="props.pagination"
         :search="props.filters.search"
-        search-placeholder="Cari booking..."
-        filter-label="Filter"
-        :filter-count="activeFilterCount"
-        :sort-label="activeSortLabel"
-        @search="visitWithFilters({ search: $event })"
+        :heading="panelHeading"
+        :subheading="panelSubheading"
+        :eyebrow="todayLabel"
+        :active-sort-label="activeSortLabel"
+        :active-filter-count="activeFilterCount"
+        :empty-title="emptyTitle"
+        :empty-message="emptyMessage"
+        :has-active-date="Boolean(props.filters.date)"
+        @search="visitWithFilters({ search: $event, date: null })"
         @open-filters="openFilterModal('filters')"
-        @open-sort="openFilterModal('sort')" />
-    </section>
+        @open-sort="openFilterModal('sort')"
+        @clear-date="visitWithFilters({ date: null })" />
 
-    <section class="mt-8">
-      <DataTable
-        v-if="props.bookings.length > 0"
-        :columns="bookingColumns"
-        min-width="56rem">
-        <BookingListItem
-          v-for="booking in props.bookings"
-          :key="booking.id"
-          :booking="booking" />
-
-        <template #footer>
-          <DataTablePagination
-            :current-page="props.pagination.currentPage"
-            :last-page="props.pagination.lastPage"
-            :per-page="props.pagination.perPage"
-            :total="props.pagination.total"
-            :previous-page-url="props.pagination.previousPageUrl"
-            :next-page-url="props.pagination.nextPageUrl"
-            item-label="booking" />
-        </template>
-      </DataTable>
-
-      <DashboardEmptyPanel
-        v-else
-        :title="emptyTitle"
-        :message="emptyMessage"
-        :icon="Search"
-        :action="{
-          label: props.filters.search || props.filters.status !== 'all' ? 'Lihat Semua Booking' : 'Cari Expert',
-          href: props.filters.search || props.filters.status !== 'all' ? route('bookings.index') : route('experts.index'),
-          icon: props.filters.search || props.filters.status !== 'all' ? Calendar : Search,
-        }" />
-    </section>
+      <div class="min-w-0 flex-1">
+        <BookingCalendar
+          :events="props.calendarEvents"
+          :selected-date="props.filters.date"
+          :calendar-month="props.filters.calendarMonth"
+          @select-date="handleCalendarDateSelect"
+          @change-month="handleCalendarMonthChange" />
+      </div>
+    </div>
 
     <BookingFilterModal
       :show="isFilterModalOpen"
@@ -217,7 +242,7 @@ const openFilterModal = (section: "filters" | "sort"): void => {
       @close="isFilterModalOpen = false"
       @apply="(filters) => {
         isFilterModalOpen = false;
-        visitWithFilters(filters);
+        visitWithFilters({ ...filters, date: null });
       }" />
   </DashboardShell>
 </template>

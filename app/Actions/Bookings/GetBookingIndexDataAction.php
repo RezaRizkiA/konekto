@@ -8,6 +8,7 @@ use App\Enums\AppointmentStatus;
 use App\Http\Resources\Booking\BookingListResource;
 use App\Models\Appointment;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 final readonly class GetBookingIndexDataAction
@@ -19,7 +20,7 @@ final readonly class GetBookingIndexDataAction
     ) {}
 
     /**
-     * @param array{status?:string|null,search?:string|null,sort?:string|null,page?:int|null} $filters
+     * @param array{status?:string|null,search?:string|null,sort?:string|null,date?:string|null,calendar_month?:string|null,page?:int|null} $filters
      *
      * @return array<string, mixed>
      */
@@ -30,38 +31,16 @@ final readonly class GetBookingIndexDataAction
         $status = $this->normalizeStatus($filters['status'] ?? null);
         $search = trim((string) ($filters['search'] ?? ''));
         $sort = $this->normalizeSort($filters['sort'] ?? null);
+        $date = $this->normalizeDate($filters['date'] ?? null);
+        $calendarMonth = $this->normalizeCalendarMonth($filters['calendar_month'] ?? null);
+        $calendarStart = CarbonImmutable::createFromFormat('Y-m-d', $calendarMonth.'-01')->startOfMonth();
+        $calendarEnd = $calendarStart->endOfMonth();
 
-        $query = Appointment::query()
-            ->forUser($user)
-            ->with([
-                'expert.user:id,name,avatar',
-                'consultationPackage:id,name',
-                'transaction' => fn ($query) => $query->select([
-                    'transactions.id',
-                    'transactions.appointment_id',
-                    'transactions.payment_status',
-                ]),
-            ]);
+        $query = $this->baseQuery($user);
+        $this->applySharedFilters($query, $status, $search);
 
-        if ($status !== 'all') {
-            $query->where('status', $status);
-        }
-
-        if ($search !== '') {
-            $query->where(function (Builder $query) use ($search): void {
-                $bookingId = $this->bookingIdFromSearch($search);
-
-                if ($bookingId !== null) {
-                    $query->orWhere('id', $bookingId);
-                }
-
-                $query
-                    ->orWhere('title', 'like', "%{$search}%")
-                    ->orWhereHas('consultationPackage', fn (Builder $query) => $query
-                        ->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('expert.user', fn (Builder $query) => $query
-                        ->where('name', 'like', "%{$search}%"));
-            });
+        if ($date !== null) {
+            $query->whereDate('appointment_date', $date);
         }
 
         $activeStatuses = collect([
@@ -74,16 +53,27 @@ final readonly class GetBookingIndexDataAction
 
         $this->applySort($query, $sort, $activeStatuses, $today);
 
+        $calendarQuery = $this->baseQuery($user);
+        $this->applySharedFilters($calendarQuery, $status, $search);
+        $calendarEvents = $calendarQuery
+            ->whereBetween('appointment_date', [$calendarStart->toDateString(), $calendarEnd->toDateString()])
+            ->orderBy('appointment_date')
+            ->orderBy('start_time')
+            ->get();
+
         $paginator = $query
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
         return [
             'bookings' => BookingListResource::collection($paginator->getCollection())->resolve(),
+            'calendarEvents' => BookingListResource::collection($calendarEvents)->resolve(),
             'filters' => [
                 'status' => $status,
                 'search' => $search,
                 'sort' => $sort,
+                'date' => $date,
+                'calendarMonth' => $calendarMonth,
             ],
             'statusTabs' => $this->statusTabs(),
             'pagination' => [
@@ -95,6 +85,47 @@ final readonly class GetBookingIndexDataAction
                 'previousPageUrl' => $paginator->previousPageUrl(),
             ],
         ];
+    }
+
+    private function baseQuery(User $user): Builder
+    {
+        return Appointment::query()
+            ->forUser($user)
+            ->with([
+                'expert.user:id,name,avatar',
+                'consultationPackage:id,name',
+                'transaction' => fn ($query) => $query->select([
+                    'transactions.id',
+                    'transactions.appointment_id',
+                    'transactions.payment_status',
+                ]),
+            ]);
+    }
+
+    private function applySharedFilters(Builder $query, string $status, string $search): void
+    {
+        if ($status !== 'all') {
+            $query->where('status', $status);
+        }
+
+        if ($search === '') {
+            return;
+        }
+
+        $query->where(function (Builder $query) use ($search): void {
+            $bookingId = $this->bookingIdFromSearch($search);
+
+            if ($bookingId !== null) {
+                $query->orWhere('id', $bookingId);
+            }
+
+            $query
+                ->orWhere('title', 'like', "%{$search}%")
+                ->orWhereHas('consultationPackage', fn (Builder $query) => $query
+                    ->where('name', 'like', "%{$search}%"))
+                ->orWhereHas('expert.user', fn (Builder $query) => $query
+                    ->where('name', 'like', "%{$search}%"));
+        });
     }
 
     private function normalizeStatus(?string $status): string
@@ -114,6 +145,33 @@ final readonly class GetBookingIndexDataAction
         ];
 
         return in_array($sort, $allowed, true) ? $sort : 'schedule_asc';
+    }
+
+    private function normalizeDate(?string $date): ?string
+    {
+        if ($date === null || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $matches) !== 1) {
+            return null;
+        }
+
+        if (! checkdate((int) $matches[2], (int) $matches[3], (int) $matches[1])) {
+            return null;
+        }
+
+        return $date;
+    }
+
+    private function normalizeCalendarMonth(?string $month): string
+    {
+        if ($month !== null && preg_match('/^(\d{4})-(\d{2})$/', $month, $matches) === 1) {
+            $year = (int) $matches[1];
+            $monthNumber = (int) $matches[2];
+
+            if ($monthNumber >= 1 && $monthNumber <= 12 && $year >= 2000 && $year <= 2100) {
+                return $month;
+            }
+        }
+
+        return now()->format('Y-m');
     }
 
     private function applySort(Builder $query, string $sort, string $activeStatuses, string $today): void

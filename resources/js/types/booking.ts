@@ -146,6 +146,7 @@ export interface BookingListItem {
   paymentStatus: string | null;
   paymentStatusLabel: string | null;
   expert: BookingListExpert;
+  appointmentDate: string | null;
   dateLabel: string | null;
   dateParts: {
     day: string | null;
@@ -170,6 +171,8 @@ export interface BookingIndexFilters {
   status: string;
   search: string;
   sort: string;
+  date: string | null;
+  calendarMonth: string;
 }
 
 export interface BookingPagination {
