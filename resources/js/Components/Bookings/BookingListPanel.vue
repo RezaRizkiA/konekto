@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ArrowUpDown, Calendar, SlidersHorizontal, Search } from "lucide-vue-next";
+import { Calendar, Search } from "lucide-vue-next";
 import BookingListCard from "@/Components/Bookings/BookingListCard.vue";
 import DashboardEmptyPanel from "@/Components/Dashboard/DashboardEmptyPanel.vue";
 import DataTablePagination from "@/Components/DataTable/DataTablePagination.vue";
+import DataTableToolbar from "@/Components/DataTable/DataTableToolbar.vue";
 import type {
   BookingListItem,
   BookingPagination,
@@ -28,10 +29,6 @@ const emit = defineEmits<{
   "open-sort": [];
   "clear-date": [];
 }>();
-
-const submitSearch = (event: Event): void => {
-  emit("search", (event.target as HTMLInputElement).value.trim());
-};
 </script>
 
 <template>
@@ -47,38 +44,17 @@ const submitSearch = (event: Event): void => {
         {{ props.subheading }}
       </p>
 
-      <div class="relative mt-4">
-        <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
-        <input
-          type="search"
-          :value="props.search"
-          placeholder="Cari booking..."
-          class="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low pl-9 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          @change="submitSearch" />
-      </div>
-
-      <div class="mt-3 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm font-normal text-on-surface transition-colors hover:border-primary hover:text-primary"
-          @click="emit('open-filters')">
-          <SlidersHorizontal class="h-4 w-4" />
-          Filter
-          <span
-            v-if="props.activeFilterCount > 0"
-            class="rounded-full bg-primary px-2 py-0.5 text-xs text-on-primary">
-            {{ props.activeFilterCount }}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm font-normal text-on-surface transition-colors hover:border-primary hover:text-primary"
-          @click="emit('open-sort')">
-          <ArrowUpDown class="h-4 w-4" />
-          <span class="truncate">{{ props.activeSortLabel }}</span>
-        </button>
-      </div>
+      <DataTableToolbar
+        class="mt-4"
+        layout="stacked"
+        :search="props.search"
+        search-placeholder="Cari booking..."
+        filter-label="Filter"
+        :filter-count="props.activeFilterCount"
+        :sort-label="props.activeSortLabel"
+        @search="emit('search', $event)"
+        @open-filters="emit('open-filters')"
+        @open-sort="emit('open-sort')" />
 
       <button
         v-if="props.hasActiveDate"
