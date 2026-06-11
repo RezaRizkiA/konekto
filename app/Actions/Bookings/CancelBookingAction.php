@@ -8,6 +8,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Appointment;
 use App\Models\User;
+use App\Support\AppointmentAuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -44,7 +45,17 @@ final readonly class CancelBookingAction
                     ]);
                 });
 
-            return $appointment->refresh();
+            $appointment->refresh();
+
+            AppointmentAuditLogger::log(
+                appointment: $appointment,
+                eventType: AppointmentAuditLogger::BOOKING_CANCELLED,
+                actor: $user,
+                actorRole: 'user',
+                metadata: ['reason' => 'Dibatalkan oleh user sebelum pembayaran.'],
+            );
+
+            return $appointment;
         }, 3);
     }
 }

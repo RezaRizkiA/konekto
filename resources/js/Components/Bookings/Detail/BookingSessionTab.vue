@@ -12,6 +12,7 @@ const props = defineProps<{
   joinMeetingHelper: string;
   isConfirmedSession: boolean;
   canRequestReschedule: boolean;
+  rescheduleDisabledReason: string | null;
   isSubmittingWorkflow: boolean;
   workflowSuccess: string | null;
   workflowError: string | null;
@@ -25,6 +26,7 @@ const rescheduleReason = ref<string>("");
 const requestedAppointmentDate = ref<string>("");
 const requestedStartTime = ref<string>("");
 const requestedEndTime = ref<string>("");
+const latestReschedule = props.booking.rescheduleRequests[0];
 
 const submitReschedule = (): void => {
   emit("reschedule", {
@@ -169,6 +171,31 @@ const submitReschedule = (): void => {
             Kirim reschedule
           </button>
         </form>
+
+        <div
+          v-if="latestReschedule"
+          class="mt-5 rounded-lg bg-surface-container-low p-4">
+          <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+            Request terakhir
+          </p>
+          <h3 class="mt-2 font-semibold text-on-surface">
+            {{ latestReschedule.statusLabel }}
+          </h3>
+          <p
+            v-if="latestReschedule.waitingOnLabel"
+            class="mt-1 text-sm text-on-surface-variant">
+            {{ latestReschedule.waitingOnLabel }}
+          </p>
+          <p class="mt-2 text-sm leading-6 text-on-surface-variant">
+            {{ latestReschedule.reason }}
+          </p>
+        </div>
+
+        <p
+          v-if="!props.canRequestReschedule && props.rescheduleDisabledReason"
+          class="mt-4 rounded-lg bg-surface-container-low px-3 py-2 text-xs font-medium text-on-surface-variant">
+          {{ props.rescheduleDisabledReason }}
+        </p>
 
         <p
           v-if="props.workflowSuccess"

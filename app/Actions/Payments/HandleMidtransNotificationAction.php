@@ -10,6 +10,7 @@ use App\Enums\PaymentStatus;
 use App\Events\AppointmentUpdated;
 use App\Models\Transaction;
 use App\Services\Notifications\NotificationService;
+use App\Support\AppointmentAuditLogger;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -156,6 +157,16 @@ final class HandleMidtransNotificationAction
         }
 
         broadcast(new AppointmentUpdated($appointment, 'payment_paid'));
+
+        AppointmentAuditLogger::log(
+            appointment: $appointment,
+            eventType: AppointmentAuditLogger::PAYMENT_COMPLETED,
+            actorRole: 'system',
+            metadata: [
+                'transaction_id' => $transaction->id,
+                'amount' => $transaction->amount,
+            ],
+        );
     }
 
     private function markExpired(Transaction $transaction): void
@@ -171,6 +182,12 @@ final class HandleMidtransNotificationAction
                 ->exists()
         ) {
             $appointment->update(['status' => AppointmentStatus::Expired]);
+
+            AppointmentAuditLogger::log(
+                appointment: $appointment,
+                eventType: AppointmentAuditLogger::PAYMENT_EXPIRED,
+                actorRole: 'system',
+            );
         }
     }
 

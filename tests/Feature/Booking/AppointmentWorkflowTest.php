@@ -108,6 +108,7 @@ final class AppointmentWorkflowTest extends TestCase
             ->actingAs($user)
             ->postJson(route('bookings.support-cases.store', $appointment), [
                 'type' => 'manual_support',
+                'category' => 'meeting_access',
                 'description' => 'Saya butuh bantuan untuk memastikan jadwal sesi.',
             ])
             ->assertCreated();
@@ -132,7 +133,114 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this->assertSame(1, AppointmentRescheduleRequest::query()->count());
         $this->assertSame(1, AppointmentRefundRequest::query()->count());
+        $this->assertDatabaseHas('appointment_support_cases', [
+            'appointment_id' => $appointment->id,
+            'type' => 'manual_support',
+            'category' => 'meeting_access',
+        ]);
         $this->assertGreaterThanOrEqual(2, AppointmentSupportCase::query()->count());
+    }
+
+    #[Test]
+    public function manual_support_case_requires_context_description(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.support-cases.store', $appointment), [
+                'type' => 'manual_support',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['category', 'description']);
+    }
+
+    #[Test]
+    public function booking_show_exposes_support_category_label(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.support-cases.store', $appointment), [
+                'type' => 'manual_support',
+                'category' => 'technical_issue',
+                'description' => 'Audio saya bermasalah saat mencoba membuka sesi.',
+            ])
+            ->assertCreated();
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.supportCase.category', 'technical_issue')
+                ->where('booking.supportCase.categoryLabel', 'Kendala teknis')
+            );
+    }
+
+    #[Test]
+    public function duplicate_active_reschedule_and_refund_requests_are_blocked(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+                'reason' => 'Saya perlu mengubah jadwal karena ada konflik jadwal internal.',
+            ])
+            ->assertCreated();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+                'reason' => 'Saya ingin mengirim request reschedule kedua untuk jadwal ini.',
+            ])
+            ->assertUnprocessable()
+            ->assertSee('Request reschedule aktif sedang diproses.');
+
+        $appointment->forceFill([
+            'support_escalated_at' => now(),
+        ])->save();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.refund-requests.store', $appointment), [
+                'reason' => 'Saya ingin refund karena jadwal ini sudah bermasalah.',
+            ])
+            ->assertCreated();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.refund-requests.store', $appointment), [
+                'reason' => 'Saya ingin mengirim refund request kedua untuk booking ini.',
+            ])
+            ->assertUnprocessable()
+            ->assertSee('Refund request aktif sedang diproses.');
+    }
+
+    #[Test]
+    public function booking_show_exposes_action_reasons_and_workflow_status_labels(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+                'reason' => 'Saya perlu mengubah jadwal karena ada konflik jadwal internal.',
+            ])
+            ->assertCreated();
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.availableActions.1.key', 'request_reschedule')
+                ->where('booking.availableActions.1.available', false)
+                ->where('booking.availableActions.1.disabledReason', 'Request reschedule aktif sedang diproses.')
+                ->where('booking.rescheduleRequests.0.statusLabel', 'Menunggu review')
+            );
     }
 
     #[Test]

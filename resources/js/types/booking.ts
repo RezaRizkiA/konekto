@@ -26,10 +26,65 @@ export interface BookingTransaction {
   paymentUrl: string | null;
 }
 
-export type BookingAvailableAction =
+export type BookingAvailableActionKey =
   | "contact_support"
   | "request_reschedule"
   | "request_refund";
+
+export interface BookingAvailableAction {
+  key: BookingAvailableActionKey;
+  available: boolean;
+  disabledReason: string | null;
+  policyHint: string | null;
+}
+
+export interface BookingOutcomeReview {
+  id: number;
+  rating: number;
+  comment: string | null;
+  isAnonymous: boolean;
+  expertResponse: string | null;
+  expertRespondedAt: string | null;
+  expertRespondedAtLabel: string | null;
+  createdAtLabel: string | null;
+}
+
+export interface BookingOutcome {
+  summary: string | null;
+  recommendations: string | null;
+  actionItems: string[];
+  followUpNotes: string | null;
+  publishedAt: string | null;
+  publishedAtLabel: string | null;
+  publishedBy: {
+    id: number;
+    name: string;
+  } | null;
+  review: BookingOutcomeReview | null;
+}
+
+export interface BookingSessionArtifacts {
+  id: number;
+  expertNotes: string | null;
+  hasRecording: boolean;
+  recordingUrl: string | null;
+  hasTranscript: boolean;
+  transcriptUrl: string | null;
+  aiNotesStatus: "processing" | "ready" | "failed" | null;
+  updatedAtLabel: string | null;
+}
+
+export interface BookingAuditTimelineEvent {
+  id: number;
+  eventType: string;
+  label: string;
+  icon: string;
+  actorName: string | null;
+  actorRole: "user" | "expert" | "admin" | "system" | null;
+  metadata: Record<string, unknown> | null;
+  occurredAt: string | null;
+  occurredAtLabel: string | null;
+}
 
 export interface BookingShow {
   id: number;
@@ -55,10 +110,42 @@ export interface BookingShow {
   urgencyState: string;
   expertResponseState: string;
   requiresSupportReview: boolean;
+  activeWorkflow: {
+    type: "reschedule" | "refund";
+    waitingOn: string | null;
+    label: string;
+    severity: string;
+  } | null;
   availableActions: BookingAvailableAction[];
+  canEditPreparation: boolean;
   preparationProgress: {
     completed: number;
     total: number;
+  };
+  preparation: {
+    id: number | null;
+    brief: string | null;
+    goals: string | null;
+    context: string | null;
+    questionsForExpert: string | null;
+    constraints: string | null;
+    checklist: Array<{
+      key: string;
+      label: string;
+      completed: boolean;
+    }>;
+    submittedAt: string | null;
+    submittedAtLabel: string | null;
+    updatedAtLabel: string | null;
+    documents: Array<{
+      id: number;
+      name: string;
+      mimeType: string | null;
+      sizeBytes: number;
+      sizeLabel: string;
+      downloadUrl: string;
+      createdAtLabel: string | null;
+    }>;
   };
   appointmentDate: string | null;
   formattedDate: string | null;
@@ -76,7 +163,10 @@ export interface BookingShow {
   supportCase: {
     id: number;
     type: string;
+    category: string | null;
+    categoryLabel: string;
     status: string;
+    statusLabel: string;
     subject: string | null;
     description: string | null;
     createdAtLabel: string | null;
@@ -85,6 +175,9 @@ export interface BookingShow {
     id: number;
     reason: string;
     status: string;
+    statusLabel: string;
+    waitingOn: string | null;
+    waitingOnLabel: string | null;
     amount: number | null;
     createdAtLabel: string | null;
   }>;
@@ -92,11 +185,18 @@ export interface BookingShow {
     id: number;
     reason: string;
     status: string;
+    statusLabel: string;
+    requestedByRole: string;
+    waitingOn: string | null;
+    waitingOnLabel: string | null;
     requestedAppointmentDate: string | null;
     requestedStartTime: string | null;
     requestedEndTime: string | null;
     createdAtLabel: string | null;
   }>;
+  outcome: BookingOutcome | null;
+  sessionArtifacts: BookingSessionArtifacts | null;
+  activityTimeline: BookingAuditTimelineEvent[];
 }
 
 export interface DashboardUpcomingSession {

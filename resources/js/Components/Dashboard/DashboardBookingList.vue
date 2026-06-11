@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<Props>(), {
 const { t } = useI18n();
 
 const canReviewSupportOptions = (booking: BookingListItem): boolean => (
-  booking.requiresSupportReview && booking.availableActions.length > 0
+  booking.requiresSupportReview
 );
 
 const hasPrimaryAction = (booking: BookingListItem): boolean => (

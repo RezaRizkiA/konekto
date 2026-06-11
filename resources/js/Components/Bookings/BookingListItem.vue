@@ -18,7 +18,7 @@ const props = defineProps<Props>();
 const { t } = useI18n();
 
 const canReviewSupportOptions = (): boolean => (
-  props.booking.requiresSupportReview && props.booking.availableActions.length > 0
+  props.booking.requiresSupportReview
 );
 
 const displayStatus = (): { status: string | null; label: string | null } => {

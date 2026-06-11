@@ -94,7 +94,7 @@ const supportCaseActivityDescription = (
   supportCase: BookingSupportCase,
 ): string => {
   const subject = supportCase.subject?.trim();
-  const statusLabel = supportCaseStatusLabel(supportCase.status);
+  const statusLabel = supportCase.statusLabel ?? supportCaseStatusLabel(supportCase.status);
   const statusMeta = supportCase.createdAtLabel
     ? `${statusLabel} • ${supportCase.createdAtLabel}`
     : statusLabel;
@@ -418,7 +418,7 @@ const latestActivityItems = computed<
     items.push({
       id: `refund-${latestRefund.id}`,
       title: t("bookingDetails.activity.refundRequest"),
-      description: `${latestRefund.status}${latestRefund.createdAtLabel ? ` • ${latestRefund.createdAtLabel}` : ""}`,
+      description: `${latestRefund.statusLabel}${latestRefund.createdAtLabel ? ` • ${latestRefund.createdAtLabel}` : ""}`,
       tone: "warning",
     });
   }
@@ -428,7 +428,7 @@ const latestActivityItems = computed<
     items.push({
       id: `reschedule-${latestReschedule.id}`,
       title: t("bookingDetails.activity.rescheduleRequest"),
-      description: `${latestReschedule.status}${latestReschedule.createdAtLabel ? ` • ${latestReschedule.createdAtLabel}` : ""}`,
+      description: `${latestReschedule.statusLabel}${latestReschedule.createdAtLabel ? ` • ${latestReschedule.createdAtLabel}` : ""}`,
       tone: "warning",
     });
   }

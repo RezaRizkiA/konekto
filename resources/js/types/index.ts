@@ -36,11 +36,16 @@ export type {
 } from "./expert";
 
 export type {
+  BookingAuditTimelineEvent,
   BookingAvailableAction,
+  BookingAvailableActionKey,
   BookingCalendarRange,
   BookingCalendarViewMode,
   BookingIndexFilters,
   BookingExpert,
+  BookingOutcome,
+  BookingOutcomeReview,
+  BookingSessionArtifacts,
   DashboardUpcomingSession,
   BookingListItem,
   BookingPagination,

@@ -3,6 +3,7 @@
 use App\Enums\ExpertStatus;
 use App\Http\Controllers\Auth\ExpertRegisterController;
 use App\Http\Controllers\Booking\AppointmentMessageController;
+use App\Http\Controllers\Booking\AppointmentPreparationController;
 use App\Http\Controllers\Booking\AppointmentWorkflowController as BookingAppointmentWorkflow;
 use App\Http\Controllers\Booking\BookingController;
 use App\Http\Controllers\Expert\AppointmentWorkflowController as ExpertAppointmentWorkflow;
@@ -99,6 +100,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/bookings/{appointment}/messages', [AppointmentMessageController::class, 'store'])
         ->name('bookings.messages.store');
 
+    Route::put('/bookings/{appointment}/preparation', [AppointmentPreparationController::class, 'update'])
+        ->name('bookings.preparation.update');
+
+    Route::post('/bookings/{appointment}/preparation/documents', [AppointmentPreparationController::class, 'storeDocument'])
+        ->name('bookings.preparation-documents.store');
+
+    Route::get('/bookings/{appointment}/preparation/documents/{document}/download', [AppointmentPreparationController::class, 'download'])
+        ->name('bookings.preparation-documents.download');
+
+    Route::delete('/bookings/{appointment}/preparation/documents/{document}', [AppointmentPreparationController::class, 'destroy'])
+        ->name('bookings.preparation-documents.destroy');
+
     Route::post('/bookings/{appointment}/support-cases', [BookingAppointmentWorkflow::class, 'support'])
         ->name('bookings.support-cases.store');
 
@@ -165,6 +178,12 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
 
     Route::post('/appointments/{appointment}/reject', [ExpertAppointmentWorkflow::class, 'reject'])
         ->name('appointments.reject');
+
+    Route::post('/reschedule-requests/{rescheduleRequest}/approve', [ExpertAppointmentWorkflow::class, 'approveReschedule'])
+        ->name('reschedule-requests.approve');
+
+    Route::post('/reschedule-requests/{rescheduleRequest}/decline', [ExpertAppointmentWorkflow::class, 'declineReschedule'])
+        ->name('reschedule-requests.decline');
 
     // Availability Management
     Route::get('/availability', [ExpertAvailability::class, 'index'])->name('availability.index');

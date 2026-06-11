@@ -19,6 +19,8 @@ final class AppointmentWorkflowPayload
             'id' => $supportCase->id,
             'appointmentId' => $supportCase->appointment_id,
             'type' => $supportCase->type,
+            'category' => $supportCase->category,
+            'categoryLabel' => AppointmentWorkflowStatus::supportCategoryLabel($supportCase->category),
             'status' => $supportCase->status,
             'subject' => $supportCase->subject,
             'description' => $supportCase->description,
@@ -39,6 +41,8 @@ final class AppointmentWorkflowPayload
             'amount' => $refundRequest->amount === null ? null : (float) $refundRequest->amount,
             'reason' => $refundRequest->reason,
             'status' => $refundRequest->status,
+            'waitingOn' => $refundRequest->waiting_on,
+            'waitingOnLabel' => AppointmentWorkflowStatus::waitingOnLabel($refundRequest->waiting_on),
             'createdAt' => $refundRequest->created_at?->toISOString(),
             'createdAtLabel' => $refundRequest->created_at?->diffForHumans(),
         ];
@@ -61,6 +65,9 @@ final class AppointmentWorkflowPayload
             'requestedEndTime' => $rescheduleRequest->requested_end_time,
             'reason' => $rescheduleRequest->reason,
             'status' => $rescheduleRequest->status,
+            'requestedByRole' => $rescheduleRequest->requested_by_role,
+            'waitingOn' => $rescheduleRequest->waiting_on,
+            'waitingOnLabel' => AppointmentWorkflowStatus::waitingOnLabel($rescheduleRequest->waiting_on),
             'createdAt' => $rescheduleRequest->created_at?->toISOString(),
             'createdAtLabel' => $rescheduleRequest->created_at?->diffForHumans(),
         ];

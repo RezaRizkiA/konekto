@@ -9,6 +9,8 @@ use App\Models\Appointment;
 use App\Models\AppointmentSupportCase;
 use App\Models\User;
 use App\Services\Notifications\NotificationService;
+use App\Support\AppointmentAuditLogger;
+use App\Support\AppointmentWorkflowStatus;
 
 final readonly class CreateAppointmentSupportCaseAction
 {
@@ -22,6 +24,7 @@ final readonly class CreateAppointmentSupportCaseAction
         ?User $openedBy = null,
         ?string $subject = null,
         ?string $description = null,
+        ?string $category = null,
     ): AppointmentSupportCase {
         $supportCase = AppointmentSupportCase::query()->firstOrCreate(
             [
@@ -32,7 +35,8 @@ final readonly class CreateAppointmentSupportCaseAction
             [
                 'user_id' => $appointment->user_id,
                 'expert_id' => $appointment->expert_id,
-                'subject' => $subject ?? $this->defaultSubject($type),
+                'category' => $category,
+                'subject' => $subject ?? $this->defaultSubject($type, $category),
                 'description' => $description,
                 'opened_by_user_id' => $openedBy?->id,
             ],
@@ -41,6 +45,17 @@ final readonly class CreateAppointmentSupportCaseAction
         $appointment->loadMissing('expert.user');
 
         if ($supportCase->wasRecentlyCreated) {
+            AppointmentAuditLogger::log(
+                appointment: $appointment,
+                eventType: AppointmentAuditLogger::SUPPORT_OPENED,
+                actor: $openedBy,
+                metadata: [
+                    'type' => $type,
+                    'category' => $category,
+                    'support_case_id' => $supportCase->id,
+                ],
+            );
+
             $this->notifications->create(
                 user: $appointment->user_id,
                 type: 'support_case_opened',
@@ -83,14 +98,16 @@ final readonly class CreateAppointmentSupportCaseAction
         return $supportCase;
     }
 
-    private function defaultSubject(string $type): string
+    private function defaultSubject(string $type, ?string $category): string
     {
         return match ($type) {
             'expert_no_response' => 'Expert belum merespons booking',
             'expert_rejected' => 'Expert menolak booking',
             'reschedule_request' => 'Permintaan reschedule sesi',
             'refund_request' => 'Permintaan refund booking',
-            default => 'Bantuan untuk booking',
+            default => $category === null
+                ? 'Bantuan untuk booking'
+                : 'Bantuan booking: '.AppointmentWorkflowStatus::supportCategoryLabel($category),
         };
     }
 }

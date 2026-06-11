@@ -22,8 +22,13 @@ final class GetBookingShowDataAction
             'skill:id,name',
             'transaction',
             'latestSupportCase',
+            'preparation.documents' => fn ($query) => $query->latest(),
             'refundRequests' => fn ($query) => $query->latest()->limit(5),
             'rescheduleRequests' => fn ($query) => $query->latest()->limit(5),
+            'outcome.publishedBy:id,name',
+            'sessionArtifact',
+            'auditEvents.actor:id,name',
+            'review',
         ]);
 
         abort_unless(

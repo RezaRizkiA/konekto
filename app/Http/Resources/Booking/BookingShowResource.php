@@ -7,7 +7,10 @@ namespace App\Http\Resources\Booking;
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
 use App\Support\AppointmentActionAvailability;
+use App\Support\AppointmentAuditLogger;
+use App\Support\AppointmentPreparationStatus;
 use App\Support\AppointmentSessionWindow;
+use App\Support\AppointmentWorkflowStatus;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -45,6 +48,12 @@ final class BookingShowResource extends JsonResource
             paymentIsPaid: $paymentIsPaid,
         );
         $showCountdown = $sessionWindow->showCountdown($this->status);
+        $preparation = $this->resource->relationLoaded('preparation') ? $this->preparation : null;
+        $preparationDocuments = $preparation?->relationLoaded('documents')
+            ? $preparation->documents
+            : collect();
+        $preparationProgress = AppointmentPreparationStatus::progress($this->resource);
+        $activeWorkflow = $this->activeWorkflow();
 
         return [
             'id' => $this->id,
@@ -58,7 +67,10 @@ final class BookingShowResource extends JsonResource
             'canRetryPayment' => $canContinuePayment,
             'canContinuePayment' => $canContinuePayment,
             'canJoinMeeting' => $canJoinMeeting,
-            'canReschedule' => in_array(AppointmentActionAvailability::REQUEST_RESCHEDULE, $availableActions, true),
+            'canReschedule' => AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::REQUEST_RESCHEDULE,
+            ),
             'startsAt' => $sessionWindow->startsAt->toISOString(),
             'endsAt' => $sessionWindow->endsAt->toISOString(),
             'serverNow' => $sessionWindow->serverNow->toISOString(),
@@ -68,10 +80,33 @@ final class BookingShowResource extends JsonResource
             'urgencyState' => $sessionWindow->urgencyState($this->status),
             'expertResponseState' => $sessionWindow->expertResponseState($this->status),
             'requiresSupportReview' => $requiresSupportReview,
+            'activeWorkflow' => $activeWorkflow,
             'availableActions' => $availableActions,
-            'preparationProgress' => [
-                'completed' => $this->meeting_link ? 2 : 1,
-                'total' => 4,
+            'preparationProgress' => $preparationProgress,
+            'canEditPreparation' => $viewer?->id === $this->user_id && ! $this->status?->isFinal(),
+            'preparation' => [
+                'id' => $preparation?->id,
+                'brief' => $preparation?->brief ?? $this->description,
+                'goals' => $preparation?->goals,
+                'context' => $preparation?->context,
+                'questionsForExpert' => $preparation?->questions_for_expert,
+                'constraints' => $preparation?->constraints,
+                'checklist' => AppointmentPreparationStatus::checklistItems($preparation),
+                'submittedAt' => $preparation?->submitted_at?->toISOString(),
+                'submittedAtLabel' => $preparation?->submitted_at?->diffForHumans(),
+                'updatedAtLabel' => $preparation?->updated_at?->diffForHumans(),
+                'documents' => $preparationDocuments->map(fn ($document): array => [
+                    'id' => $document->id,
+                    'name' => $document->original_name,
+                    'mimeType' => $document->mime_type,
+                    'sizeBytes' => $document->size_bytes,
+                    'sizeLabel' => $this->formatBytes((int) $document->size_bytes),
+                    'downloadUrl' => route('bookings.preparation-documents.download', [
+                        'appointment' => $this->id,
+                        'document' => $document->id,
+                    ], false),
+                    'createdAtLabel' => $document->created_at?->diffForHumans(),
+                ])->values(),
             ],
             'appointmentDate' => $this->appointment_date?->format('Y-m-d'),
             'formattedDate' => $this->appointment_date?->translatedFormat('l, d F Y'),
@@ -136,7 +171,10 @@ final class BookingShowResource extends JsonResource
             'supportCase' => $this->latestSupportCase ? [
                 'id' => $this->latestSupportCase->id,
                 'type' => $this->latestSupportCase->type,
+                'category' => $this->latestSupportCase->category,
+                'categoryLabel' => AppointmentWorkflowStatus::supportCategoryLabel($this->latestSupportCase->category),
                 'status' => $this->latestSupportCase->status,
+                'statusLabel' => AppointmentWorkflowStatus::label($this->latestSupportCase->status),
                 'subject' => $this->latestSupportCase->subject,
                 'description' => $this->latestSupportCase->description,
                 'createdAtLabel' => $this->latestSupportCase->created_at?->diffForHumans(),
@@ -145,6 +183,9 @@ final class BookingShowResource extends JsonResource
                 'id' => $refundRequest->id,
                 'reason' => $refundRequest->reason,
                 'status' => $refundRequest->status,
+                'statusLabel' => AppointmentWorkflowStatus::label($refundRequest->status),
+                'waitingOn' => $refundRequest->waiting_on,
+                'waitingOnLabel' => AppointmentWorkflowStatus::waitingOnLabel($refundRequest->waiting_on),
                 'amount' => $refundRequest->amount === null ? null : (float) $refundRequest->amount,
                 'createdAtLabel' => $refundRequest->created_at?->diffForHumans(),
             ])->values(),
@@ -152,6 +193,10 @@ final class BookingShowResource extends JsonResource
                 'id' => $rescheduleRequest->id,
                 'reason' => $rescheduleRequest->reason,
                 'status' => $rescheduleRequest->status,
+                'statusLabel' => AppointmentWorkflowStatus::label($rescheduleRequest->status),
+                'requestedByRole' => $rescheduleRequest->requested_by_role,
+                'waitingOn' => $rescheduleRequest->waiting_on,
+                'waitingOnLabel' => AppointmentWorkflowStatus::waitingOnLabel($rescheduleRequest->waiting_on),
                 'requestedAppointmentDate' => $rescheduleRequest->requested_appointment_date?->toDateString(),
                 'requestedStartTime' => $rescheduleRequest->requested_start_time,
                 'requestedEndTime' => $rescheduleRequest->requested_end_time,
@@ -162,6 +207,133 @@ final class BookingShowResource extends JsonResource
                 'name' => $this->user?->name,
                 'avatar' => $this->user?->avatar,
             ],
+            'outcome' => $this->buildOutcome(),
+            'sessionArtifacts' => $this->buildSessionArtifacts(),
+            'activityTimeline' => $this->buildActivityTimeline(),
         ];
+    }
+
+    private function formatBytes(int $bytes): string
+    {
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 1, ',', '.').' MB';
+        }
+
+        return number_format(max(1, (int) ceil($bytes / 1024)), 0, ',', '.').' KB';
+    }
+
+    /**
+     * @return array{waitingOn: string|null, label: string, severity: string, type: string}|null
+     */
+    private function activeWorkflow(): ?array
+    {
+        $rescheduleRequest = $this->rescheduleRequests
+            ->first(fn ($request): bool => in_array($request->status, AppointmentWorkflowStatus::activeRequestStatuses(), true));
+
+        if ($rescheduleRequest !== null) {
+            return [
+                'type' => 'reschedule',
+                'waitingOn' => $rescheduleRequest->waiting_on,
+                'label' => AppointmentWorkflowStatus::waitingOnLabel($rescheduleRequest->waiting_on)
+                    ?? AppointmentWorkflowStatus::label($rescheduleRequest->status),
+                'severity' => $rescheduleRequest->waiting_on === 'user' ? 'warning' : 'neutral',
+            ];
+        }
+
+        $refundRequest = $this->refundRequests
+            ->first(fn ($request): bool => in_array($request->status, AppointmentWorkflowStatus::activeRequestStatuses(), true));
+
+        if ($refundRequest !== null) {
+            return [
+                'type' => 'refund',
+                'waitingOn' => $refundRequest->waiting_on,
+                'label' => AppointmentWorkflowStatus::waitingOnLabel($refundRequest->waiting_on)
+                    ?? AppointmentWorkflowStatus::label($refundRequest->status),
+                'severity' => 'warning',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function buildOutcome(): ?array
+    {
+        $outcome = $this->resource->relationLoaded('outcome') ? $this->outcome : null;
+        $review = $this->resource->relationLoaded('review') ? $this->review : null;
+
+        if ($outcome === null && $review === null) {
+            return null;
+        }
+
+        return [
+            'summary' => $outcome?->summary,
+            'recommendations' => $outcome?->recommendations,
+            'actionItems' => $outcome?->action_items ?? [],
+            'followUpNotes' => $outcome?->follow_up_notes,
+            'publishedAt' => $outcome?->published_at?->toISOString(),
+            'publishedAtLabel' => $outcome?->published_at?->diffForHumans(),
+            'publishedBy' => $outcome?->publishedBy ? [
+                'id' => $outcome->publishedBy->id,
+                'name' => $outcome->publishedBy->name,
+            ] : null,
+            'review' => $review ? [
+                'id' => $review->id,
+                'rating' => (int) $review->rating,
+                'comment' => $review->comment,
+                'isAnonymous' => (bool) $review->is_anonymous,
+                'expertResponse' => $review->expert_response,
+                'expertRespondedAt' => $review->expert_responded_at?->toISOString(),
+                'expertRespondedAtLabel' => $review->expert_responded_at?->diffForHumans(),
+                'createdAtLabel' => $review->created_at?->diffForHumans(),
+            ] : null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function buildSessionArtifacts(): ?array
+    {
+        $artifact = $this->resource->relationLoaded('sessionArtifact') ? $this->sessionArtifact : null;
+
+        if ($artifact === null) {
+            return null;
+        }
+
+        return [
+            'id' => $artifact->id,
+            'expertNotes' => $artifact->expert_notes,
+            'hasRecording' => $artifact->hasRecording(),
+            'recordingUrl' => $artifact->recording_url,
+            'hasTranscript' => $artifact->hasTranscript(),
+            'transcriptUrl' => $artifact->transcript_url,
+            'aiNotesStatus' => $artifact->ai_notes_status,
+            'updatedAtLabel' => $artifact->updated_at?->diffForHumans(),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function buildActivityTimeline(): array
+    {
+        if (! $this->resource->relationLoaded('auditEvents')) {
+            return [];
+        }
+
+        return $this->auditEvents->map(fn ($event): array => [
+            'id' => $event->id,
+            'eventType' => $event->event_type,
+            'label' => AppointmentAuditLogger::eventLabel($event->event_type),
+            'icon' => AppointmentAuditLogger::eventIcon($event->event_type),
+            'actorName' => $event->actor?->name,
+            'actorRole' => $event->actor_role,
+            'metadata' => $event->metadata,
+            'occurredAt' => $event->occurred_at?->toISOString(),
+            'occurredAtLabel' => $event->occurred_at?->diffForHumans(),
+        ])->values()->all();
     }
 }

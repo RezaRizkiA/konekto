@@ -27,25 +27,66 @@ final class AppointmentActionAvailability
     }
 
     /**
-     * @return list<string>
+     * @return list<array{key:string,available:bool,disabledReason:?string,policyHint:?string}>
      */
     public static function availableActions(Appointment $appointment, ?User $viewer = null): array
     {
         if (! self::isPaid($appointment) || ! self::viewerOwnsAppointment($appointment, $viewer)) {
-            return [];
+            return [
+                self::action(self::CONTACT_SUPPORT, false, 'Action tersedia setelah pembayaran berhasil.', 'Support dapat dihubungi untuk booking paid.'),
+                self::action(self::REQUEST_RESCHEDULE, false, 'Reschedule tersedia setelah pembayaran berhasil.', 'Reschedule hanya bisa diajukan sebelum booking final.'),
+                self::action(self::REQUEST_REFUND, false, 'Refund tersedia untuk kasus tertentu setelah pembayaran berhasil.', 'Refund ditinjau oleh tim support.'),
+            ];
         }
 
-        $actions = [self::CONTACT_SUPPORT];
+        $hasActiveSupportCase = self::hasActiveSupportCase($appointment);
+        $hasActiveRescheduleRequest = self::hasActiveRescheduleRequest($appointment);
+        $hasActiveRefundRequest = self::hasActiveRefundRequest($appointment);
 
-        if (! $appointment->status?->isFinal()) {
-            $actions[] = self::REQUEST_RESCHEDULE;
+        return [
+            self::action(
+                self::CONTACT_SUPPORT,
+                ! $hasActiveSupportCase,
+                $hasActiveSupportCase ? 'Support case aktif sedang ditinjau.' : null,
+                'Gunakan support untuk kendala booking, pembayaran, akses meeting, atau eskalasi.',
+            ),
+            self::action(
+                self::REQUEST_RESCHEDULE,
+                ! $appointment->status?->isFinal() && ! $hasActiveRescheduleRequest,
+                self::rescheduleDisabledReason($appointment, $hasActiveRescheduleRequest),
+                'Reschedule akan ditinjau sebelum jadwal booking berubah.',
+            ),
+            self::action(
+                self::REQUEST_REFUND,
+                self::canRequestRefund($appointment) && ! $hasActiveRefundRequest,
+                self::refundDisabledReason($appointment, $hasActiveRefundRequest),
+                'Refund request ditinjau oleh tim support sebelum proses payment gateway.',
+            ),
+        ];
+    }
+
+    public static function actionIsAvailable(array $availableActions, string $action): bool
+    {
+        foreach ($availableActions as $availableAction) {
+            if (($availableAction['key'] ?? null) === $action) {
+                return (bool) ($availableAction['available'] ?? false);
+            }
         }
 
-        if (self::canRequestRefund($appointment)) {
-            $actions[] = self::REQUEST_REFUND;
-        }
+        return false;
+    }
 
-        return $actions;
+    /**
+     * @return array{key:string,available:bool,disabledReason:?string,policyHint:?string}
+     */
+    private static function action(string $key, bool $available, ?string $disabledReason, ?string $policyHint): array
+    {
+        return [
+            'key' => $key,
+            'available' => $available,
+            'disabledReason' => $available ? null : $disabledReason,
+            'policyHint' => $policyHint,
+        ];
     }
 
     private static function isPaid(Appointment $appointment): bool
@@ -66,5 +107,52 @@ final class AppointmentActionAvailability
             AppointmentStatus::Cancelled,
             AppointmentStatus::Expired,
         ], true) || $appointment->support_escalated_at !== null;
+    }
+
+    private static function hasActiveSupportCase(Appointment $appointment): bool
+    {
+        return $appointment->supportCases()
+            ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
+            ->exists();
+    }
+
+    private static function hasActiveRescheduleRequest(Appointment $appointment): bool
+    {
+        return $appointment->rescheduleRequests()
+            ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
+            ->exists();
+    }
+
+    private static function hasActiveRefundRequest(Appointment $appointment): bool
+    {
+        return $appointment->refundRequests()
+            ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
+            ->exists();
+    }
+
+    private static function rescheduleDisabledReason(Appointment $appointment, bool $hasActiveRequest): ?string
+    {
+        if ($hasActiveRequest) {
+            return 'Request reschedule aktif sedang diproses.';
+        }
+
+        if ($appointment->status?->isFinal()) {
+            return 'Booking final tidak bisa di-reschedule.';
+        }
+
+        return null;
+    }
+
+    private static function refundDisabledReason(Appointment $appointment, bool $hasActiveRequest): ?string
+    {
+        if ($hasActiveRequest) {
+            return 'Refund request aktif sedang diproses.';
+        }
+
+        if (! self::canRequestRefund($appointment)) {
+            return 'Refund belum tersedia untuk status booking ini.';
+        }
+
+        return null;
     }
 }

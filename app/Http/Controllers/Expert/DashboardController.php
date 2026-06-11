@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\PayoutStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\AppointmentRescheduleRequest;
 use App\Models\Transaction;
 use App\Support\AppointmentSessionWindow;
 use Carbon\Carbon;
@@ -33,6 +34,8 @@ class DashboardController extends Controller
         // Get upcoming appointments (confirmed)
         $upcomingAppointments = $this->getUpcomingAppointments($expert);
 
+        $rescheduleRequests = $this->getPendingRescheduleRequests($expert);
+
         // Get earnings summary (using transactions)
         $earningsSummary = $this->getEarningsSummary($expert);
 
@@ -49,6 +52,7 @@ class DashboardController extends Controller
             'stats' => $stats,
             'pendingAppointments' => $pendingAppointments,
             'upcomingAppointments' => $upcomingAppointments,
+            'rescheduleRequests' => $rescheduleRequests,
             'earningsSummary' => $earningsSummary,
         ]);
     }
@@ -153,6 +157,40 @@ class DashboardController extends Controller
                 'meeting_link' => $apt->meeting_link,
                 'detail_url' => route('bookings.show', ['appointment' => $apt->id], false),
                 'chat_url' => route('bookings.show', ['appointment' => $apt->id], false).'#appointment-chat',
+            ])
+            ->toArray();
+    }
+
+    private function getPendingRescheduleRequests($expert): array
+    {
+        return AppointmentRescheduleRequest::query()
+            ->where('status', 'pending_expert')
+            ->where('waiting_on', 'expert')
+            ->whereHas('appointment', fn ($query) => $query->where('expert_id', $expert->id))
+            ->with(['appointment.user:id,name,avatar', 'appointment.skill:id,name'])
+            ->latest()
+            ->limit(5)
+            ->get()
+            ->map(fn (AppointmentRescheduleRequest $request): array => [
+                'id' => $request->id,
+                'appointment_id' => $request->appointment_id,
+                'user_name' => $request->appointment->user?->name,
+                'user_avatar' => $request->appointment->user?->avatar
+                    ? "/storage/{$request->appointment->user->avatar}"
+                    : null,
+                'skill' => $request->appointment->skill?->name ?? 'Konsultasi Umum',
+                'title' => $request->appointment->title,
+                'current_date' => Carbon::parse($request->old_appointment_date)->format('d M Y'),
+                'current_time' => Carbon::parse($request->old_start_time)->format('H:i').' - '.Carbon::parse($request->old_end_time)->format('H:i'),
+                'requested_date' => $request->requested_appointment_date?->format('d M Y'),
+                'requested_time' => trim(
+                    ($request->requested_start_time ? Carbon::parse($request->requested_start_time)->format('H:i') : '').
+                    ' - '.
+                    ($request->requested_end_time ? Carbon::parse($request->requested_end_time)->format('H:i') : ''),
+                    ' -',
+                ),
+                'reason' => $request->reason,
+                'detail_url' => route('bookings.show', ['appointment' => $request->appointment_id], false),
             ])
             ->toArray();
     }

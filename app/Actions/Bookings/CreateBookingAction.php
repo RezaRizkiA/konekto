@@ -14,6 +14,7 @@ use App\Models\Expert;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Payments\PlatformFeeCalculator;
+use App\Support\AppointmentAuditLogger;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -105,6 +106,18 @@ final readonly class CreateBookingAction
                     'payment_gateway_fee_vat_rate' => self::PAYMENT_GATEWAY_FEE_VAT_RATE,
                 ],
             ]);
+
+            AppointmentAuditLogger::log(
+                appointment: $appointment,
+                eventType: AppointmentAuditLogger::BOOKING_CREATED,
+                actor: $user,
+                actorRole: 'user',
+                metadata: [
+                    'package' => $package->name,
+                    'expert' => $lockedExpert->user?->name,
+                    'price' => $package->price,
+                ],
+            );
 
             return $appointment;
         }, 3);

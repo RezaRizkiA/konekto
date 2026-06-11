@@ -18,6 +18,7 @@ final class AppointmentSupportCase extends Model
         'user_id',
         'expert_id',
         'type',
+        'category',
         'status',
         'subject',
         'description',

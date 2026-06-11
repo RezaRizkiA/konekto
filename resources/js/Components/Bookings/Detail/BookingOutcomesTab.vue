@@ -1,117 +1,362 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import {
   Award,
+  CheckCircle2,
   CheckSquare,
+  ExternalLink,
+  FileAudio,
   FileText,
+  Headphones,
+  MessageSquare,
+  Mic,
   Paperclip,
   RefreshCw,
   Star,
+  Video,
 } from "lucide-vue-next";
-import type { Component } from "vue";
 import type { BookingShow } from "@/types";
 
 const props = defineProps<{
   booking: BookingShow;
 }>();
 
-const outcomeItems: Array<{
-  key: string;
-  title: string;
-  description: string;
-  icon: Component;
-}> = [
-  {
-    key: "summary",
-    title: "Summary",
-    description: "Ringkasan konsultasi akan tersedia setelah sesi selesai.",
-    icon: FileText,
-  },
-  {
-    key: "recommendations",
-    title: "Recommendations",
-    description: "Rekomendasi expert dan langkah lanjutan dari sesi.",
-    icon: CheckSquare,
-  },
-  {
-    key: "attachments",
-    title: "Attachments",
-    description: "Dokumen, template, atau deliverables yang dibagikan expert.",
-    icon: Paperclip,
-  },
-  {
-    key: "certificate",
-    title: "Certificate",
-    description: "Sertifikat atau bukti partisipasi jika tersedia untuk paket ini.",
-    icon: Award,
-  },
-  {
-    key: "follow-up",
-    title: "Follow-up Session",
-    description: "Jadwalkan sesi lanjutan dari hasil konsultasi.",
-    icon: RefreshCw,
-  },
-  {
-    key: "review",
-    title: "Rating & Review",
-    description: "Berikan ulasan setelah sesi benar-benar selesai.",
-    icon: Star,
-  },
-];
+const isCompleted = computed<boolean>(() => props.booking.status === "completed");
+const hasOutcome = computed<boolean>(() => props.booking.outcome !== null);
+const outcome = computed(() => props.booking.outcome);
+const review = computed(() => props.booking.outcome?.review ?? null);
+const artifacts = computed(() => props.booking.sessionArtifacts);
+const actionItems = computed<string[]>(() => outcome.value?.actionItems ?? []);
+
+const ratingStars = computed<number[]>(() => {
+  const rating = review.value?.rating ?? 0;
+  return Array.from({ length: 5 }, (_, i) => (i < rating ? 1 : 0));
+});
 </script>
 
 <template>
-  <section
-    class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
-    <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-      <div>
-        <p
-          class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-          Consultation Outcomes
-        </p>
-        <h2 class="mt-2 text-2xl font-semibold text-on-surface">
-          Hasil konsultasi
-        </h2>
-        <p class="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">
-          Area ini khusus untuk value setelah sesi: summary, rekomendasi,
-          deliverables, follow-up, dan review.
-        </p>
+  <div class="space-y-6">
+    <!-- Header -->
+    <section
+      class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+      <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p
+            class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+            Consultation Outcomes
+          </p>
+          <h2 class="mt-2 text-2xl font-semibold text-on-surface">
+            Hasil konsultasi
+          </h2>
+          <p class="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">
+            Summary, rekomendasi, action items, deliverables, follow-up, dan review
+            dari sesi konsultasi.
+          </p>
+        </div>
+
+        <span
+          class="inline-flex rounded-full px-3 py-1 text-xs font-semibold"
+          :class="isCompleted && hasOutcome
+            ? 'bg-success-container text-on-success-container'
+            : isCompleted
+              ? 'bg-surface-container text-on-surface-variant'
+              : 'bg-surface-container text-on-surface-variant'">
+          {{ isCompleted && hasOutcome ? "Tersedia" : isCompleted ? "Menunggu outcome" : "Tersedia setelah sesi" }}
+        </span>
       </div>
+    </section>
 
-      <span
-        class="inline-flex rounded-full bg-surface-container px-3 py-1 text-xs font-semibold text-on-surface-variant">
-        {{ props.booking.status === "completed" ? "Siap ditinjau" : "Tersedia setelah sesi" }}
-      </span>
-    </div>
+    <!-- Pre-completion empty state -->
+    <section
+      v-if="!isCompleted"
+      class="rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+      <div class="flex items-start gap-4">
+        <span
+          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-surface-container text-on-surface-variant">
+          <FileText class="h-6 w-6" />
+        </span>
+        <div>
+          <h3 class="font-semibold text-on-surface">Belum ada outcome</h3>
+          <p class="mt-2 text-sm leading-6 text-on-surface-variant">
+            Outcome akan tersedia setelah sesi konsultasi selesai. Summary, rekomendasi,
+            dan action items akan muncul di sini. Untuk meeting atau status sesi,
+            gunakan tab Session.
+          </p>
+        </div>
+      </div>
+    </section>
 
-    <div
-      v-if="props.booking.status !== 'completed'"
-      class="mt-6 rounded-lg border border-dashed border-outline-variant bg-surface-container-low p-5">
-      <h3 class="font-semibold text-on-surface">Belum ada outcome</h3>
-      <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-        Outcome belum relevan sebelum sesi selesai. Untuk meeting, reschedule,
-        atau status live session, gunakan tab Session. Untuk support, refund,
-        dan audit trail, gunakan tab Activity.
-      </p>
-    </div>
-
-    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <article
-        v-for="item in outcomeItems"
-        :key="item.key"
-        class="rounded-lg border border-outline-variant bg-surface-container-low p-4">
+    <!-- Real Outcomes -->
+    <template v-if="isCompleted">
+      <!-- Summary -->
+      <section
+        class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
         <div class="flex items-center gap-3">
           <span
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest text-primary">
-            <component
-              :is="item.icon"
-              class="h-5 w-5" />
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <FileText class="h-5 w-5" />
           </span>
-          <h3 class="font-semibold text-on-surface">{{ item.title }}</h3>
+          <h3 class="text-lg font-semibold text-on-surface">Summary</h3>
         </div>
-        <p class="mt-3 text-sm leading-6 text-on-surface-variant">
-          {{ item.description }}
+        <div
+          v-if="outcome?.summary"
+          class="mt-4 whitespace-pre-line text-sm leading-7 text-on-surface">
+          {{ outcome.summary }}
+        </div>
+        <p
+          v-else
+          class="mt-4 text-sm text-on-surface-variant italic">
+          Ringkasan konsultasi belum ditambahkan oleh expert.
         </p>
-      </article>
-    </div>
-  </section>
+        <p
+          v-if="outcome?.publishedAtLabel"
+          class="mt-3 text-xs text-on-surface-variant">
+          Dipublikasikan {{ outcome.publishedAtLabel }}
+          <template v-if="outcome.publishedBy">
+            oleh {{ outcome.publishedBy.name }}
+          </template>
+        </p>
+      </section>
+
+      <!-- Recommendations -->
+      <section
+        class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+        <div class="flex items-center gap-3">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <CheckSquare class="h-5 w-5" />
+          </span>
+          <h3 class="text-lg font-semibold text-on-surface">Recommendations</h3>
+        </div>
+        <div
+          v-if="outcome?.recommendations"
+          class="mt-4 whitespace-pre-line text-sm leading-7 text-on-surface">
+          {{ outcome.recommendations }}
+        </div>
+        <p
+          v-else
+          class="mt-4 text-sm text-on-surface-variant italic">
+          Belum ada rekomendasi dari expert.
+        </p>
+      </section>
+
+      <!-- Action Items -->
+      <section
+        class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+        <div class="flex items-center gap-3">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <CheckCircle2 class="h-5 w-5" />
+          </span>
+          <h3 class="text-lg font-semibold text-on-surface">Action Items</h3>
+        </div>
+        <ul
+          v-if="actionItems.length > 0"
+          class="mt-4 space-y-2">
+          <li
+            v-for="(item, index) in actionItems"
+            :key="index"
+            class="flex items-start gap-3 rounded-lg bg-surface-container-low p-3">
+            <span
+              class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+              {{ index + 1 }}
+            </span>
+            <span class="text-sm leading-6 text-on-surface">{{ item }}</span>
+          </li>
+        </ul>
+        <p
+          v-else
+          class="mt-4 text-sm text-on-surface-variant italic">
+          Belum ada action items dari konsultasi.
+        </p>
+      </section>
+
+      <!-- Follow-up Notes -->
+      <section
+        v-if="outcome?.followUpNotes"
+        class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+        <div class="flex items-center gap-3">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <RefreshCw class="h-5 w-5" />
+          </span>
+          <h3 class="text-lg font-semibold text-on-surface">Follow-up Notes</h3>
+        </div>
+        <div class="mt-4 whitespace-pre-line text-sm leading-7 text-on-surface">
+          {{ outcome.followUpNotes }}
+        </div>
+      </section>
+
+      <!-- Session Artifacts -->
+      <section
+        class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+        <div class="flex items-center gap-3">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Paperclip class="h-5 w-5" />
+          </span>
+          <h3 class="text-lg font-semibold text-on-surface">Session Artifacts</h3>
+        </div>
+
+        <div
+          v-if="artifacts"
+          class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <!-- Expert Notes -->
+          <article class="rounded-lg border border-outline-variant bg-surface-container-low p-4">
+            <div class="flex items-center gap-3">
+              <span
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest text-primary">
+                <MessageSquare class="h-4 w-4" />
+              </span>
+              <h4 class="text-sm font-semibold text-on-surface">Expert Notes</h4>
+            </div>
+            <p
+              v-if="artifacts.expertNotes"
+              class="mt-3 whitespace-pre-line text-sm leading-6 text-on-surface-variant">
+              {{ artifacts.expertNotes }}
+            </p>
+            <p
+              v-else
+              class="mt-3 text-sm text-on-surface-variant italic">
+              Belum ada catatan dari expert.
+            </p>
+          </article>
+
+          <!-- Recording -->
+          <article class="rounded-lg border border-outline-variant bg-surface-container-low p-4">
+            <div class="flex items-center gap-3">
+              <span
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest text-primary">
+                <Video class="h-4 w-4" />
+              </span>
+              <h4 class="text-sm font-semibold text-on-surface">Recording</h4>
+            </div>
+            <a
+              v-if="artifacts.hasRecording && artifacts.recordingUrl"
+              :href="artifacts.recordingUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/20">
+              <ExternalLink class="h-4 w-4" />
+              Buka recording
+            </a>
+            <p
+              v-else
+              class="mt-3 text-sm text-on-surface-variant italic">
+              Recording belum tersedia.
+            </p>
+          </article>
+
+          <!-- Transcript -->
+          <article class="rounded-lg border border-outline-variant bg-surface-container-low p-4">
+            <div class="flex items-center gap-3">
+              <span
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest text-primary">
+                <Mic class="h-4 w-4" />
+              </span>
+              <h4 class="text-sm font-semibold text-on-surface">Transcript</h4>
+            </div>
+            <a
+              v-if="artifacts.hasTranscript && artifacts.transcriptUrl"
+              :href="artifacts.transcriptUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/20">
+              <ExternalLink class="h-4 w-4" />
+              Buka transcript
+            </a>
+            <p
+              v-else
+              class="mt-3 text-sm text-on-surface-variant italic">
+              Transcript belum tersedia.
+            </p>
+            <span
+              v-if="artifacts.aiNotesStatus"
+              class="mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
+              :class="{
+                'bg-warning-container text-on-warning-container': artifacts.aiNotesStatus === 'processing',
+                'bg-success-container text-on-success-container': artifacts.aiNotesStatus === 'ready',
+                'bg-error-container text-on-error-container': artifacts.aiNotesStatus === 'failed',
+              }">
+              AI Notes: {{ artifacts.aiNotesStatus === 'processing' ? 'Diproses' : artifacts.aiNotesStatus === 'ready' ? 'Siap' : 'Gagal' }}
+            </span>
+          </article>
+        </div>
+
+        <p
+          v-else
+          class="mt-4 text-sm text-on-surface-variant italic">
+          Belum ada session artifacts. Recording, transcript, atau catatan expert
+          akan muncul di sini setelah diupload.
+        </p>
+
+        <p
+          v-if="artifacts?.updatedAtLabel"
+          class="mt-3 text-xs text-on-surface-variant">
+          Terakhir diperbarui {{ artifacts.updatedAtLabel }}
+        </p>
+      </section>
+
+      <!-- Rating & Review -->
+      <section
+        class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+        <div class="flex items-center gap-3">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Star class="h-5 w-5" />
+          </span>
+          <h3 class="text-lg font-semibold text-on-surface">Rating & Review</h3>
+        </div>
+
+        <div
+          v-if="review"
+          class="mt-4">
+          <div class="flex items-center gap-1">
+            <Star
+              v-for="(star, i) in ratingStars"
+              :key="i"
+              class="h-5 w-5"
+              :class="star === 1 ? 'fill-warning text-warning' : 'text-outline-variant'" />
+            <span class="ml-2 text-sm font-semibold text-on-surface">
+              {{ review.rating }}/5
+            </span>
+          </div>
+
+          <p
+            v-if="review.comment"
+            class="mt-3 whitespace-pre-line text-sm leading-6 text-on-surface">
+            {{ review.comment }}
+          </p>
+
+          <p class="mt-2 text-xs text-on-surface-variant">
+            {{ review.isAnonymous ? "Anonim" : "" }}
+            {{ review.createdAtLabel }}
+          </p>
+
+          <!-- Expert response -->
+          <div
+            v-if="review.expertResponse"
+            class="mt-4 rounded-lg bg-surface-container-low p-4">
+            <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+              Respons expert
+            </p>
+            <p class="mt-2 whitespace-pre-line text-sm leading-6 text-on-surface">
+              {{ review.expertResponse }}
+            </p>
+            <p
+              v-if="review.expertRespondedAtLabel"
+              class="mt-2 text-xs text-on-surface-variant">
+              {{ review.expertRespondedAtLabel }}
+            </p>
+          </div>
+        </div>
+
+        <p
+          v-else
+          class="mt-4 text-sm text-on-surface-variant italic">
+          Belum ada review. Berikan ulasan setelah sesi benar-benar selesai.
+        </p>
+      </section>
+    </template>
+  </div>
 </template>

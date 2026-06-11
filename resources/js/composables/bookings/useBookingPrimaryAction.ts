@@ -17,7 +17,7 @@ export const getBookingPrimaryAction = (
     detail: string;
   },
 ): BookingPrimaryAction => {
-  if (booking.requiresSupportReview && booking.availableActions.length > 0) {
+  if (booking.requiresSupportReview) {
     return {
       href: `${booking.showUrl}#support-workflow`,
       label: labels.review,

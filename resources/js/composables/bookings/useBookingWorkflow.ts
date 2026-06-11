@@ -1,7 +1,13 @@
 import { computed, ref } from "vue";
 import { router } from "@inertiajs/vue3";
 import axios from "axios";
-import type { BookingAvailableAction, BookingShow } from "@/types";
+import type { BookingAvailableAction, BookingAvailableActionKey, BookingShow } from "@/types";
+
+export interface BookingSupportCasePayload {
+  type?: "manual_support" | "expert_no_response" | "expert_rejected" | "reschedule_request" | "refund_request";
+  category?: "expert_response" | "meeting_access" | "payment" | "technical_issue" | "refund" | "reschedule" | "other";
+  description: string;
+}
 
 export interface BookingRescheduleRequestPayload {
   reason: string;
@@ -17,15 +23,28 @@ export interface BookingRefundRequestPayload {
 export const useBookingWorkflow = (booking: BookingShow) => {
   const workflowError = ref<string | null>(null);
   const workflowSuccess = ref<string | null>(null);
+  const supportError = ref<string | null>(null);
+  const supportSuccess = ref<string | null>(null);
+  const rescheduleError = ref<string | null>(null);
+  const rescheduleSuccess = ref<string | null>(null);
+  const refundError = ref<string | null>(null);
+  const refundSuccess = ref<string | null>(null);
   const isSubmittingWorkflow = ref<boolean>(false);
 
-  const hasAvailableAction = (action: BookingAvailableAction): boolean => (
-    booking.availableActions.includes(action)
+  const actionByKey = (action: BookingAvailableActionKey): BookingAvailableAction | undefined => (
+    booking.availableActions.find((availableAction) => availableAction.key === action)
+  );
+
+  const hasAvailableAction = (action: BookingAvailableActionKey): boolean => (
+    actionByKey(action)?.available === true
   );
 
   const canContactSupport = computed<boolean>(() => hasAvailableAction("contact_support"));
   const canRequestReschedule = computed<boolean>(() => hasAvailableAction("request_reschedule"));
   const canRequestRefund = computed<boolean>(() => hasAvailableAction("request_refund"));
+  const contactSupportDisabledReason = computed<string | null>(() => actionByKey("contact_support")?.disabledReason ?? null);
+  const rescheduleDisabledReason = computed<string | null>(() => actionByKey("request_reschedule")?.disabledReason ?? null);
+  const refundDisabledReason = computed<string | null>(() => actionByKey("request_refund")?.disabledReason ?? null);
 
   const workflowErrorMessage = (fallback: string, error: unknown): string => {
     if (!axios.isAxiosError(error)) {
@@ -46,11 +65,14 @@ export const useBookingWorkflow = (booking: BookingShow) => {
       : fallback;
   };
 
-  const createSupportCase = async (
-    type = "manual_support",
-    description = "User meminta bantuan dari detail booking.",
-  ): Promise<void> => {
+  const createSupportCase = async (payload: BookingSupportCasePayload): Promise<void> => {
     if (isSubmittingWorkflow.value || !canContactSupport.value) {
+      return;
+    }
+
+    if (payload.description.trim().length < 10) {
+      supportError.value = "Deskripsi support minimal 10 karakter.";
+      supportSuccess.value = null;
       return;
     }
 
@@ -58,17 +80,21 @@ export const useBookingWorkflow = (booking: BookingShow) => {
 
     try {
       await axios.post(route("bookings.support-cases.store", { appointment: booking.id }), {
-        type,
-        description,
+        type: payload.type ?? "manual_support",
+        category: payload.category ?? null,
+        description: payload.description.trim(),
       });
-      workflowSuccess.value = "Support case sudah dibuka.";
+      supportSuccess.value = "Support case sudah dikirim ke tim support.";
+      supportError.value = null;
+      workflowSuccess.value = supportSuccess.value;
       workflowError.value = null;
       router.reload({ only: ["booking"] });
     } catch (error) {
-      workflowError.value = workflowErrorMessage(
+      supportError.value = workflowErrorMessage(
         "Gagal membuka support case. Silakan coba lagi.",
         error,
       );
+      workflowError.value = supportError.value;
     } finally {
       isSubmittingWorkflow.value = false;
     }
@@ -82,7 +108,9 @@ export const useBookingWorkflow = (booking: BookingShow) => {
     }
 
     if (payload.reason.trim().length < 10) {
-      workflowError.value = "Alasan reschedule minimal 10 karakter.";
+      rescheduleError.value = "Alasan reschedule minimal 10 karakter.";
+      rescheduleSuccess.value = null;
+      workflowError.value = rescheduleError.value;
       workflowSuccess.value = null;
       return;
     }
@@ -96,14 +124,17 @@ export const useBookingWorkflow = (booking: BookingShow) => {
         requested_start_time: payload.requested_start_time || null,
         requested_end_time: payload.requested_end_time || null,
       });
-      workflowSuccess.value = "Request reschedule sudah dikirim ke support.";
+      rescheduleSuccess.value = "Request reschedule sudah dikirim ke support.";
+      rescheduleError.value = null;
+      workflowSuccess.value = rescheduleSuccess.value;
       workflowError.value = null;
       router.reload({ only: ["booking"] });
     } catch (error) {
-      workflowError.value = workflowErrorMessage(
+      rescheduleError.value = workflowErrorMessage(
         "Gagal mengirim request reschedule.",
         error,
       );
+      workflowError.value = rescheduleError.value;
     } finally {
       isSubmittingWorkflow.value = false;
     }
@@ -117,7 +148,9 @@ export const useBookingWorkflow = (booking: BookingShow) => {
     }
 
     if (payload.reason.trim().length < 10) {
-      workflowError.value = "Alasan refund minimal 10 karakter.";
+      refundError.value = "Alasan refund minimal 10 karakter.";
+      refundSuccess.value = null;
+      workflowError.value = refundError.value;
       workflowSuccess.value = null;
       return;
     }
@@ -128,14 +161,17 @@ export const useBookingWorkflow = (booking: BookingShow) => {
       await axios.post(route("bookings.refund-requests.store", { appointment: booking.id }), {
         reason: payload.reason.trim(),
       });
-      workflowSuccess.value = "Refund request sudah dikirim ke support.";
+      refundSuccess.value = "Refund request sudah dikirim ke support.";
+      refundError.value = null;
+      workflowSuccess.value = refundSuccess.value;
       workflowError.value = null;
       router.reload({ only: ["booking"] });
     } catch (error) {
-      workflowError.value = workflowErrorMessage(
+      refundError.value = workflowErrorMessage(
         "Gagal mengirim refund request.",
         error,
       );
+      workflowError.value = refundError.value;
     } finally {
       isSubmittingWorkflow.value = false;
     }
@@ -144,10 +180,19 @@ export const useBookingWorkflow = (booking: BookingShow) => {
   return {
     workflowError,
     workflowSuccess,
+    supportError,
+    supportSuccess,
+    rescheduleError,
+    rescheduleSuccess,
+    refundError,
+    refundSuccess,
     isSubmittingWorkflow,
     canContactSupport,
     canRequestReschedule,
     canRequestRefund,
+    contactSupportDisabledReason,
+    rescheduleDisabledReason,
+    refundDisabledReason,
     createSupportCase,
     requestReschedule,
     requestRefund,

@@ -14,6 +14,8 @@ use App\Models\Appointment;
 use App\Models\AppointmentRefundRequest;
 use App\Models\AppointmentRescheduleRequest;
 use App\Services\Notifications\NotificationService;
+use App\Support\AppointmentAuditLogger;
+use App\Support\AppointmentWorkflowStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,10 +31,16 @@ final class AppointmentWorkflowController extends Controller
         Gate::authorize('view', $appointment);
         abort_unless($appointment->user_id === $request->user()->id, 403);
         $this->authorizePaidAppointment($appointment);
+        abort_unless(
+            ! $this->hasActiveSupportCase($appointment),
+            422,
+            'Support case aktif sedang ditinjau.',
+        );
 
         $validated = $request->validate([
             'type' => ['nullable', 'string', 'in:expert_no_response,expert_rejected,reschedule_request,refund_request,manual_support'],
-            'description' => ['nullable', 'string', 'max:1000'],
+            'category' => ['required_without:type', 'required_if:type,manual_support', 'nullable', 'string', 'in:expert_response,meeting_access,payment,technical_issue,refund,reschedule,other'],
+            'description' => ['required_without:type', 'required_if:type,manual_support', 'nullable', 'string', 'min:10', 'max:1000'],
         ]);
 
         $supportCase = $supportCases->handle(
@@ -40,12 +48,14 @@ final class AppointmentWorkflowController extends Controller
             type: $validated['type'] ?? 'manual_support',
             openedBy: $request->user(),
             description: isset($validated['description']) ? trim($validated['description']) : null,
+            category: $validated['category'] ?? null,
         );
 
         return response()->json([
             'supportCase' => [
                 'id' => $supportCase->id,
                 'type' => $supportCase->type,
+                'category' => $supportCase->category,
                 'status' => $supportCase->status,
             ],
         ], $supportCase->wasRecentlyCreated ? 201 : 200);
@@ -57,6 +67,11 @@ final class AppointmentWorkflowController extends Controller
         abort_unless($appointment->user_id === $request->user()->id, 403);
         $this->authorizePaidAppointment($appointment);
         abort_unless(! $appointment->status?->isFinal(), 422, 'Booking final tidak bisa di-reschedule dari flow ini.');
+        abort_unless(
+            ! $this->hasActiveRescheduleRequest($appointment),
+            422,
+            'Request reschedule aktif sedang diproses.',
+        );
 
         $validated = $request->validate([
             'requested_appointment_date' => ['nullable', 'date', 'after_or_equal:today'],
@@ -77,6 +92,7 @@ final class AppointmentWorkflowController extends Controller
                 'appointment_id' => $appointment->id,
                 'support_case_id' => $supportCase->id,
                 'requested_by_user_id' => $request->user()->id,
+                'requested_by_role' => 'user',
                 'old_appointment_date' => $appointment->appointment_date,
                 'old_start_time' => $appointment->start_time,
                 'old_end_time' => $appointment->end_time,
@@ -84,10 +100,23 @@ final class AppointmentWorkflowController extends Controller
                 'requested_start_time' => $validated['requested_start_time'] ?? null,
                 'requested_end_time' => $validated['requested_end_time'] ?? null,
                 'reason' => trim($validated['reason']),
+                'status' => 'pending_expert',
+                'waiting_on' => 'expert',
             ]);
         });
 
         broadcast(new RescheduleRequestUpdated($rescheduleRequest, 'created'));
+
+        AppointmentAuditLogger::log(
+            appointment: $appointment,
+            eventType: AppointmentAuditLogger::RESCHEDULE_REQUESTED,
+            actor: $request->user(),
+            actorRole: 'user',
+            metadata: [
+                'reschedule_request_id' => $rescheduleRequest->id,
+                'reason' => trim($validated['reason']),
+            ],
+        );
 
         return response()->json(['rescheduleRequest' => ['id' => $rescheduleRequest->id]], 201);
     }
@@ -111,6 +140,11 @@ final class AppointmentWorkflowController extends Controller
             422,
             'Refund request belum tersedia untuk status booking ini.',
         );
+        abort_unless(
+            ! $this->hasActiveRefundRequest($appointment),
+            422,
+            'Refund request aktif sedang diproses.',
+        );
 
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
@@ -131,6 +165,8 @@ final class AppointmentWorkflowController extends Controller
                 'requested_by_user_id' => $request->user()->id,
                 'amount' => $appointment->transaction?->amount,
                 'reason' => trim($validated['reason']),
+                'status' => 'in_review',
+                'waiting_on' => 'admin',
             ]);
         });
 
@@ -152,6 +188,17 @@ final class AppointmentWorkflowController extends Controller
 
         broadcast(new RefundRequestUpdated($refundRequest, 'created'));
 
+        AppointmentAuditLogger::log(
+            appointment: $appointment,
+            eventType: AppointmentAuditLogger::REFUND_REQUESTED,
+            actor: $request->user(),
+            actorRole: 'user',
+            metadata: [
+                'refund_request_id' => $refundRequest->id,
+                'amount' => $refundRequest->amount,
+            ],
+        );
+
         return response()->json(['refundRequest' => ['id' => $refundRequest->id]], 201);
     }
 
@@ -160,5 +207,26 @@ final class AppointmentWorkflowController extends Controller
         $appointment->loadMissing('transaction');
 
         abort_unless($appointment->transaction?->payment_status === PaymentStatus::Paid, 403);
+    }
+
+    private function hasActiveSupportCase(Appointment $appointment): bool
+    {
+        return $appointment->supportCases()
+            ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
+            ->exists();
+    }
+
+    private function hasActiveRescheduleRequest(Appointment $appointment): bool
+    {
+        return $appointment->rescheduleRequests()
+            ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
+            ->exists();
+    }
+
+    private function hasActiveRefundRequest(Appointment $appointment): bool
+    {
+        return $appointment->refundRequests()
+            ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
+            ->exists();
     }
 }

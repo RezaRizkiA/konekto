@@ -145,6 +145,31 @@ class Appointment extends Model
         return $this->hasMany(AppointmentRescheduleRequest::class);
     }
 
+    public function preparation(): HasOne
+    {
+        return $this->hasOne(AppointmentPreparation::class);
+    }
+
+    public function preparationDocuments(): HasMany
+    {
+        return $this->hasMany(AppointmentPreparationDocument::class);
+    }
+
+    public function outcome(): HasOne
+    {
+        return $this->hasOne(AppointmentOutcome::class);
+    }
+
+    public function sessionArtifact(): HasOne
+    {
+        return $this->hasOne(AppointmentSessionArtifact::class);
+    }
+
+    public function auditEvents(): HasMany
+    {
+        return $this->hasMany(AppointmentAuditEvent::class)->orderBy('occurred_at');
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Scopes

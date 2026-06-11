@@ -53,6 +53,12 @@ const navigation = computed(() => [
         current: route().current("admin.transactions.*"),
     },
     {
+        name: "Support Queue",
+        href: route("admin.support-queue.index"),
+        icon: "calendar",
+        current: route().current("admin.support-queue.*"),
+    },
+    {
         name: "Settings",
         href: route("admin.settings.index"),
         icon: "cog",

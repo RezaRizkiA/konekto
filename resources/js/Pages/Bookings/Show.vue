@@ -106,12 +106,9 @@ const isFinalUnsuccessful = computed<boolean>(() => (
 ));
 const isCompleted = computed<boolean>(() => props.booking.status === "completed");
 const canShowSupportShortcut = computed<boolean>(() => (
-  canContactSupport.value
-    && (
-      props.booking.requiresSupportReview
-      || ["urgent_h1", "overdue"].includes(props.booking.expertResponseState)
-      || props.booking.supportCase !== null
-    )
+  props.booking.requiresSupportReview
+    || ["urgent_h1", "overdue"].includes(props.booking.expertResponseState)
+    || props.booking.supportCase !== null
 ));
 const canUseAppointmentChat = computed<boolean>(() => (
   props.booking.transaction?.paymentStatus === "paid"
@@ -126,12 +123,19 @@ const {
 } = useBookingCountdown(props.booking);
 
 const {
-  workflowError,
-  workflowSuccess,
+  supportError,
+  supportSuccess,
+  rescheduleError,
+  rescheduleSuccess,
+  refundError,
+  refundSuccess,
   isSubmittingWorkflow,
   canContactSupport,
   canRequestReschedule,
   canRequestRefund,
+  contactSupportDisabledReason,
+  rescheduleDisabledReason,
+  refundDisabledReason,
   createSupportCase,
   requestReschedule,
   requestRefund,
@@ -150,6 +154,10 @@ const joinMeetingHelper = computed<string>(() => {
 });
 
 const actionRequiredTitle = computed<string>(() => {
+  if (props.booking.activeWorkflow) {
+    return props.booking.activeWorkflow.label;
+  }
+
   if (isCompleted.value) {
     return t("bookingDetails.currentState.completed.title");
   }
@@ -182,6 +190,14 @@ const actionRequiredTitle = computed<string>(() => {
 });
 
 const actionRequiredMessage = computed<string>(() => {
+  if (props.booking.activeWorkflow) {
+    if (props.booking.activeWorkflow.type === "reschedule") {
+      return "Request reschedule sedang diproses. Jadwal akan diperbarui setelah disetujui pihak yang bertanggung jawab.";
+    }
+
+    return "Refund request sedang ditinjau. Tim support akan memperbarui status sebelum proses payment gateway.";
+  }
+
   if (isCompleted.value) {
     return t("bookingDetails.currentState.completed.message");
   }
@@ -262,7 +278,7 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
     };
   }
 
-  if (props.booking.expertResponseState === "overdue" && canContactSupport.value) {
+  if (props.booking.expertResponseState === "overdue") {
     return {
       id: "contact-support",
       label: t("bookingDetails.actions.contactSupport"),
@@ -271,7 +287,7 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
     };
   }
 
-  if (props.booking.expertResponseState === "urgent_h1" && canContactSupport.value) {
+  if (props.booking.expertResponseState === "urgent_h1") {
     return {
       id: "contact-support",
       label: t("bookingDetails.actions.contactSupport"),
@@ -437,7 +453,7 @@ onUnmounted(() => {
           :support-action="overviewSupportAction"
           :lifecycle-steps="overviewLifecycleSteps"
           :is-submitting-workflow="isSubmittingWorkflow"
-          @contact-support="createSupportCase($event)"
+          @contact-support="activeTab = 'activity'"
           @open-tab="activeTab = $event" />
 
         <BookingPreparationTab
@@ -453,9 +469,10 @@ onUnmounted(() => {
           :join-meeting-helper="joinMeetingHelper"
           :is-confirmed-session="isConfirmedSession"
           :can-request-reschedule="canRequestReschedule"
+          :reschedule-disabled-reason="rescheduleDisabledReason"
           :is-submitting-workflow="isSubmittingWorkflow"
-          :workflow-success="workflowSuccess"
-          :workflow-error="workflowError"
+          :workflow-success="rescheduleSuccess"
+          :workflow-error="rescheduleError"
           @reschedule="requestReschedule" />
 
         <BookingOutcomesTab
@@ -466,11 +483,18 @@ onUnmounted(() => {
           v-else
           :booking="props.booking"
           :can-contact-support="canContactSupport"
+          :can-request-reschedule="canRequestReschedule"
           :can-request-refund="canRequestRefund"
+          :contact-support-disabled-reason="contactSupportDisabledReason"
+          :reschedule-disabled-reason="rescheduleDisabledReason"
+          :refund-disabled-reason="refundDisabledReason"
           :is-submitting-workflow="isSubmittingWorkflow"
-          :workflow-success="workflowSuccess"
-          :workflow-error="workflowError"
-          @contact-support="createSupportCase()"
+          :support-success="supportSuccess"
+          :support-error="supportError"
+          :refund-success="refundSuccess"
+          :refund-error="refundError"
+          @contact-support="createSupportCase"
+          @open-session="activeTab = 'session'"
           @refund="requestRefund" />
       </main>
     </div>

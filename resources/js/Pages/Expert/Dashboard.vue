@@ -5,6 +5,7 @@ import AppLayout from "@/Layouts/AppLayout.vue";
 import DashboardStats from "@/Components/Experts/DashboardStats.vue";
 import PendingRequests from "@/Components/Experts/PendingRequests.vue";
 import QuickActions from "@/Components/Experts/QuickActions.vue";
+import RescheduleRequests from "@/Components/Experts/RescheduleRequests.vue";
 import UpcomingAppointments from "@/Components/Experts/UpcomingAppointments.vue";
 import WelcomeHeader from "@/Components/Experts/WelcomeHeader.vue";
 import type { PageProps, User } from "@/types";
@@ -59,6 +60,21 @@ interface UpcomingAppointment {
   chat_url?: string;
 }
 
+interface RescheduleRequest {
+  id: number;
+  appointment_id: number;
+  user_name: string | null;
+  user_avatar: string | null;
+  skill: string;
+  title: string;
+  current_date: string;
+  current_time: string;
+  requested_date: string | null;
+  requested_time: string;
+  reason: string;
+  detail_url: string;
+}
+
 interface EarningsSummary {
   total_earnings: number;
   pending_balance: number;
@@ -72,6 +88,7 @@ const props = defineProps<{
   stats: ExpertStats;
   pendingAppointments: PendingAppointment[];
   upcomingAppointments: UpcomingAppointment[];
+  rescheduleRequests: RescheduleRequest[];
   earningsSummary: EarningsSummary;
 }>();
 
@@ -80,7 +97,7 @@ const user = computed<User | null>(() => page.props.auth.user);
 
 const reloadExpertDashboard = (): void => {
   router.reload({
-    only: ["stats", "pendingAppointments", "upcomingAppointments", "earningsSummary"],
+    only: ["stats", "pendingAppointments", "upcomingAppointments", "rescheduleRequests", "earningsSummary"],
   });
 };
 
@@ -95,7 +112,9 @@ onMounted(() => {
     .listen(".appointment.reminder.triggered", reloadExpertDashboard)
     .listen(".appointment.escalated", reloadExpertDashboard)
     .listen(".appointment.message.sent", reloadExpertDashboard)
-    .listen(".support-case.updated", reloadExpertDashboard);
+    .listen(".support-case.updated", reloadExpertDashboard)
+    .listen(".refund-request.updated", reloadExpertDashboard)
+    .listen(".reschedule-request.updated", reloadExpertDashboard);
 });
 
 onUnmounted(() => {
@@ -121,6 +140,8 @@ onUnmounted(() => {
           <PendingRequests
             :appointments="props.pendingAppointments"
             :pending-count="props.stats.pending_requests" />
+
+          <RescheduleRequests :requests="props.rescheduleRequests" />
 
           <UpcomingAppointments :appointments="props.upcomingAppointments" />
         </div>

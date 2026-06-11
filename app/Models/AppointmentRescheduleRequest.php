@@ -16,6 +16,7 @@ final class AppointmentRescheduleRequest extends Model
         'appointment_id',
         'support_case_id',
         'requested_by_user_id',
+        'requested_by_role',
         'old_appointment_date',
         'old_start_time',
         'old_end_time',
@@ -24,7 +25,9 @@ final class AppointmentRescheduleRequest extends Model
         'requested_end_time',
         'reason',
         'status',
+        'waiting_on',
         'decided_by_user_id',
+        'decision_note',
         'decided_at',
     ];
 

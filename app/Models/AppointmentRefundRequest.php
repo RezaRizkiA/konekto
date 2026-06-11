@@ -20,7 +20,9 @@ final class AppointmentRefundRequest extends Model
         'amount',
         'reason',
         'status',
+        'waiting_on',
         'decided_by_user_id',
+        'decision_note',
         'decided_at',
     ];
 

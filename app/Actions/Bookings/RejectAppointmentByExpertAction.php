@@ -10,6 +10,7 @@ use App\Events\AppointmentUpdated;
 use App\Models\Appointment;
 use App\Models\User;
 use App\Services\Notifications\NotificationService;
+use App\Support\AppointmentAuditLogger;
 use Illuminate\Support\Facades\DB;
 
 final readonly class RejectAppointmentByExpertAction
@@ -61,6 +62,14 @@ final readonly class RejectAppointmentByExpertAction
             );
 
             broadcast(new AppointmentUpdated($appointment, 'expert_rejected'));
+
+            AppointmentAuditLogger::log(
+                appointment: $appointment,
+                eventType: AppointmentAuditLogger::EXPERT_REJECTED,
+                actor: $expertUser,
+                actorRole: 'expert',
+                metadata: ['reason' => $reason],
+            );
 
             return $appointment;
         });

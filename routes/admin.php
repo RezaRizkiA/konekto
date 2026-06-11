@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExpertController;
+use App\Http\Controllers\Admin\AppointmentWorkflowController;
+use App\Http\Controllers\Admin\SupportQueueController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,6 +42,20 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 
     // Transactions Management (placeholder)
     Route::get('/transactions', fn () => inertia('Admin/Transactions/Index'))->name('transactions.index');
+
+    Route::get('/support-queue', [SupportQueueController::class, 'index'])->name('support-queue.index');
+
+    Route::post('/reschedule-requests/{rescheduleRequest}/approve', [AppointmentWorkflowController::class, 'approveReschedule'])
+        ->name('reschedule-requests.approve');
+
+    Route::post('/reschedule-requests/{rescheduleRequest}/decline', [AppointmentWorkflowController::class, 'declineReschedule'])
+        ->name('reschedule-requests.decline');
+
+    Route::post('/refund-requests/{refundRequest}/approve', [AppointmentWorkflowController::class, 'approveRefund'])
+        ->name('refund-requests.approve');
+
+    Route::post('/refund-requests/{refundRequest}/decline', [AppointmentWorkflowController::class, 'declineRefund'])
+        ->name('refund-requests.decline');
 
     // Settings (placeholder)
     Route::get('/settings', fn () => inertia('Admin/Settings/Index'))->name('settings.index');

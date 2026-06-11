@@ -11,6 +11,7 @@ use App\Events\AppointmentReminderTriggered;
 use App\Events\AppointmentUpdated;
 use App\Models\Appointment;
 use App\Services\Notifications\NotificationService;
+use App\Support\AppointmentAuditLogger;
 use App\Support\AppointmentSessionWindow;
 use Illuminate\Support\Carbon;
 
@@ -195,6 +196,13 @@ final readonly class ProcessSessionLifecycleAction
                 priority: 'high',
             );
             broadcast(new AppointmentReminderTriggered($appointment, 'meeting_h5'));
+
+            AppointmentAuditLogger::log(
+                appointment: $appointment,
+                eventType: AppointmentAuditLogger::MEETING_STARTED,
+                actorRole: 'system',
+            );
+
             $stats['meeting_opened_notified']++;
         }
 
@@ -223,6 +231,13 @@ final readonly class ProcessSessionLifecycleAction
                 priority: 'normal',
             );
             broadcast(new AppointmentUpdated($appointment, 'completed'));
+
+            AppointmentAuditLogger::log(
+                appointment: $appointment,
+                eventType: AppointmentAuditLogger::MEETING_COMPLETED,
+                actorRole: 'system',
+            );
+
             $stats['post_session_checked']++;
         }
     }

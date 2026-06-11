@@ -97,7 +97,7 @@ const paidBookings = computed<BookingListItem[]>(() => (
 
 const supportReviewBookings = computed<BookingListItem[]>(() => (
   props.recentBookings.filter((booking) =>
-    booking.requiresSupportReview && booking.availableActions.includes("contact_support"),
+    booking.requiresSupportReview,
   )
 ));
 

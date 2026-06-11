@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Booking;
+
+use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentType;
+use App\Enums\PaymentStatus;
+use App\Models\Appointment;
+use App\Models\AppointmentPreparationDocument;
+use App\Models\Expert;
+use App\Models\Transaction;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+final class AppointmentPreparationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->seed(RolePermissionSeeder::class);
+        Config::set('scout.driver', 'null');
+    }
+
+    #[Test]
+    public function booking_owner_can_update_and_submit_preparation(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment(description: 'Initial booking brief.');
+
+        $this
+            ->actingAs($user)
+            ->putJson(route('bookings.preparation.update', $appointment), [
+                'brief' => 'Saya butuh validasi strategi peluncuran produk.',
+                'goals' => 'Mendapatkan tiga prioritas eksekusi.',
+                'context' => 'Produk sudah berjalan dan sedang masuk fase scale.',
+                'questions_for_expert' => 'Apa risiko utama yang perlu diprioritaskan?',
+                'constraints' => 'Budget terbatas dan timeline empat minggu.',
+                'checklist' => [
+                    'brief_reviewed' => true,
+                    'questions_ready' => true,
+                ],
+                'submitted' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('preparation.submittedAt', fn (?string $value): bool => $value !== null);
+
+        $this->assertDatabaseHas('appointment_preparations', [
+            'appointment_id' => $appointment->id,
+            'brief' => 'Saya butuh validasi strategi peluncuran produk.',
+        ]);
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.preparation.brief', 'Saya butuh validasi strategi peluncuran produk.')
+                ->where('booking.preparation.checklist.0.completed', true)
+                ->where('booking.preparationProgress.completed', 7)
+            );
+    }
+
+    #[Test]
+    public function expert_can_read_preparation_but_cannot_edit_it(): void
+    {
+        [$appointment, $user, $expert] = $this->createPaidAppointment(description: 'Initial booking brief.');
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($user)
+            ->putJson(route('bookings.preparation.update', $appointment), [
+                'brief' => 'Brief visible to assigned expert.',
+                'goals' => 'Diskusi strategi.',
+            ])
+            ->assertOk();
+
+        $this
+            ->actingAs($expert->user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.preparation.brief', 'Brief visible to assigned expert.')
+                ->where('booking.canEditPreparation', false)
+            );
+
+        $this
+            ->actingAs($expert->user)
+            ->putJson(route('bookings.preparation.update', $appointment), [
+                'brief' => 'Expert should not edit this.',
+            ])
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function owner_can_upload_download_and_delete_preparation_document(): void
+    {
+        Storage::fake('local');
+        [$appointment, $user] = $this->createPaidAppointment();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.preparation-documents.store', $appointment), [
+                'file' => UploadedFile::fake()->create('brief.pdf', 128, 'application/pdf'),
+            ])
+            ->assertCreated()
+            ->assertJsonPath('document.name', 'brief.pdf');
+
+        $document = AppointmentPreparationDocument::query()->firstOrFail();
+
+        Storage::disk('local')->assertExists($document->path);
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.preparation-documents.download', [
+                'appointment' => $appointment,
+                'document' => $document,
+            ]))
+            ->assertOk();
+
+        $this
+            ->actingAs($user)
+            ->deleteJson(route('bookings.preparation-documents.destroy', [
+                'appointment' => $appointment,
+                'document' => $document,
+            ]))
+            ->assertNoContent();
+
+        Storage::disk('local')->assertMissing($document->path);
+        $this->assertDatabaseMissing('appointment_preparation_documents', [
+            'id' => $document->id,
+        ]);
+    }
+
+    #[Test]
+    public function preparation_document_upload_validates_type_and_count(): void
+    {
+        Storage::fake('local');
+        [$appointment, $user] = $this->createPaidAppointment();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.preparation-documents.store', $appointment), [
+                'file' => UploadedFile::fake()->create('script.exe', 32, 'application/octet-stream'),
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['file']);
+
+        for ($index = 1; $index <= 5; $index++) {
+            $this
+                ->actingAs($user)
+                ->postJson(route('bookings.preparation-documents.store', $appointment), [
+                    'file' => UploadedFile::fake()->create("brief-{$index}.pdf", 64, 'application/pdf'),
+                ])
+                ->assertCreated();
+        }
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.preparation-documents.store', $appointment), [
+                'file' => UploadedFile::fake()->create('extra.pdf', 64, 'application/pdf'),
+            ])
+            ->assertUnprocessable()
+            ->assertSee('Maksimal 5 dokumen preparation untuk satu booking.');
+    }
+
+    /**
+     * @return array{0: Appointment, 1: User, 2: Expert}
+     */
+    private function createPaidAppointment(?string $description = null): array
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+        $expert = Expert::factory()->approved()->create();
+
+        $appointment = Appointment::query()->create([
+            'user_id' => $user->id,
+            'expert_id' => $expert->id,
+            'type' => AppointmentType::Consultation,
+            'title' => 'Standard Consultation',
+            'description' => $description,
+            'appointment_date' => now()->addDay()->toDateString(),
+            'start_time' => '10:00',
+            'end_time' => '11:00',
+            'duration_minutes' => 60,
+            'status' => AppointmentStatus::PendingExpert,
+            'price' => 500000,
+            'currency' => 'IDR',
+        ]);
+
+        Transaction::query()->create([
+            'appointment_id' => $appointment->id,
+            'user_id' => $user->id,
+            'expert_id' => $expert->id,
+            'amount' => 504440,
+            'platform_fee_percentage' => 0,
+            'platform_fee_amount' => 0,
+            'payment_gateway_fee' => 4440,
+            'expert_earning' => 500000,
+            'currency' => 'IDR',
+            'payment_status' => PaymentStatus::Paid,
+        ]);
+
+        return [$appointment, $user, $expert];
+    }
+}

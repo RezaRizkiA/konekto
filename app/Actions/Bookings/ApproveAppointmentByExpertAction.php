@@ -11,6 +11,7 @@ use App\Events\AppointmentUpdated;
 use App\Models\Appointment;
 use App\Models\User;
 use App\Services\Notifications\NotificationService;
+use App\Support\AppointmentAuditLogger;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ApproveAppointmentByExpertAction
@@ -51,6 +52,13 @@ final readonly class ApproveAppointmentByExpertAction
             );
 
             broadcast(new AppointmentUpdated($appointment, 'expert_approved'));
+
+            AppointmentAuditLogger::log(
+                appointment: $appointment,
+                eventType: AppointmentAuditLogger::EXPERT_CONFIRMED,
+                actor: $appointment->expert?->user,
+                actorRole: 'expert',
+            );
 
             return $appointment;
         });
