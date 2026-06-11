@@ -1,100 +1,117 @@
 <script setup lang="ts">
-import { Headphones } from "lucide-vue-next";
+import {
+  Award,
+  CheckSquare,
+  FileText,
+  Paperclip,
+  RefreshCw,
+  Star,
+} from "lucide-vue-next";
+import type { Component } from "vue";
 import type { BookingShow } from "@/types";
 
 const props = defineProps<{
   booking: BookingShow;
-  canContactSupport: boolean;
-  canRequestReschedule: boolean;
-  canRequestRefund: boolean;
-  isSubmittingWorkflow: boolean;
-  workflowSuccess: string | null;
-  workflowError: string | null;
 }>();
 
-const emit = defineEmits<{
-  "contact-support": [];
-  reschedule: [];
-  refund: [];
-}>();
+const outcomeItems: Array<{
+  key: string;
+  title: string;
+  description: string;
+  icon: Component;
+}> = [
+  {
+    key: "summary",
+    title: "Summary",
+    description: "Ringkasan konsultasi akan tersedia setelah sesi selesai.",
+    icon: FileText,
+  },
+  {
+    key: "recommendations",
+    title: "Recommendations",
+    description: "Rekomendasi expert dan langkah lanjutan dari sesi.",
+    icon: CheckSquare,
+  },
+  {
+    key: "attachments",
+    title: "Attachments",
+    description: "Dokumen, template, atau deliverables yang dibagikan expert.",
+    icon: Paperclip,
+  },
+  {
+    key: "certificate",
+    title: "Certificate",
+    description: "Sertifikat atau bukti partisipasi jika tersedia untuk paket ini.",
+    icon: Award,
+  },
+  {
+    key: "follow-up",
+    title: "Follow-up Session",
+    description: "Jadwalkan sesi lanjutan dari hasil konsultasi.",
+    icon: RefreshCw,
+  },
+  {
+    key: "review",
+    title: "Rating & Review",
+    description: "Berikan ulasan setelah sesi benar-benar selesai.",
+    icon: Star,
+  },
+];
 </script>
 
 <template>
   <section
-    id="support-workflow"
     class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
     <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
       <div>
-        <h2 class="text-2xl font-semibold text-on-surface">Support Workflow</h2>
-        <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-          Refund dan reschedule diproses sebagai request resmi agar status, keputusan, dan audit tetap jelas.
+        <p
+          class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+          Consultation Outcomes
+        </p>
+        <h2 class="mt-2 text-2xl font-semibold text-on-surface">
+          Hasil konsultasi
+        </h2>
+        <p class="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">
+          Area ini khusus untuk value setelah sesi: summary, rekomendasi,
+          deliverables, follow-up, dan review.
         </p>
       </div>
-      <button
-        type="button"
-        :disabled="props.isSubmittingWorkflow || !props.canContactSupport"
-        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-primary/45"
-        @click="emit('contact-support')">
-        <Headphones class="h-5 w-5" />
-        {{ props.booking.supportCase ? "Update Support" : "Buka Support" }}
-      </button>
+
+      <span
+        class="inline-flex rounded-full bg-surface-container px-3 py-1 text-xs font-semibold text-on-surface-variant">
+        {{ props.booking.status === "completed" ? "Siap ditinjau" : "Tersedia setelah sesi" }}
+      </span>
     </div>
 
-    <div class="mt-5 grid gap-4 lg:grid-cols-3">
-      <article class="rounded-lg bg-surface-container-low p-4">
-        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Support Case</p>
-        <h3 class="mt-2 font-semibold text-on-surface">
-          {{ props.booking.supportCase?.subject ?? "Belum ada case aktif" }}
-        </h3>
-        <p class="mt-2 text-sm text-on-surface-variant">
-          {{ props.booking.supportCase ? `Status: ${props.booking.supportCase.status}` : "Buka case jika butuh bantuan resmi." }}
-        </p>
-      </article>
-
-      <article class="rounded-lg bg-surface-container-low p-4">
-        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Reschedule</p>
-        <h3 class="mt-2 font-semibold text-on-surface">
-          {{ props.booking.rescheduleRequests.length }} request
-        </h3>
-        <p class="mt-2 text-sm text-on-surface-variant">
-          {{ props.booking.rescheduleRequests[0]?.status ?? "Belum ada request reschedule." }}
-        </p>
-        <button
-          type="button"
-          :disabled="!props.canRequestReschedule || props.isSubmittingWorkflow"
-          class="mt-3 text-sm font-semibold text-primary disabled:text-on-surface-variant"
-          @click="emit('reschedule')">
-          Request reschedule
-        </button>
-      </article>
-
-      <article class="rounded-lg bg-surface-container-low p-4">
-        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Refund</p>
-        <h3 class="mt-2 font-semibold text-on-surface">
-          {{ props.booking.refundRequests.length }} request
-        </h3>
-        <p class="mt-2 text-sm text-on-surface-variant">
-          {{ props.booking.refundRequests[0]?.status ?? "Belum ada request refund." }}
-        </p>
-        <button
-          type="button"
-          :disabled="!props.canRequestRefund || props.isSubmittingWorkflow"
-          class="mt-3 text-sm font-semibold text-error disabled:text-on-surface-variant"
-          @click="emit('refund')">
-          Request refund
-        </button>
-      </article>
+    <div
+      v-if="props.booking.status !== 'completed'"
+      class="mt-6 rounded-lg border border-dashed border-outline-variant bg-surface-container-low p-5">
+      <h3 class="font-semibold text-on-surface">Belum ada outcome</h3>
+      <p class="mt-2 text-sm leading-6 text-on-surface-variant">
+        Outcome belum relevan sebelum sesi selesai. Untuk meeting, reschedule,
+        atau status live session, gunakan tab Session. Untuk support, refund,
+        dan audit trail, gunakan tab Activity.
+      </p>
     </div>
 
-    <p
-      v-if="props.workflowSuccess"
-      class="mt-4 rounded-lg bg-success-container px-3 py-2 text-xs font-medium text-on-success-container">
-      {{ props.workflowSuccess }}
-    </p>
-    <p
-      v-if="props.workflowError"
-      class="mt-4 rounded-lg bg-error-container px-3 py-2 text-xs font-medium text-on-error-container">
-      {{ props.workflowError }}
-    </p>
+    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <article
+        v-for="item in outcomeItems"
+        :key="item.key"
+        class="rounded-lg border border-outline-variant bg-surface-container-low p-4">
+        <div class="flex items-center gap-3">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest text-primary">
+            <component
+              :is="item.icon"
+              class="h-5 w-5" />
+          </span>
+          <h3 class="font-semibold text-on-surface">{{ item.title }}</h3>
+        </div>
+        <p class="mt-3 text-sm leading-6 text-on-surface-variant">
+          {{ item.description }}
+        </p>
+      </article>
+    </div>
   </section>
 </template>

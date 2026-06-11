@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { Head, router, usePage } from "@inertiajs/vue3";
+import { useI18n } from "vue-i18n";
 import axios from "axios";
 import { Calendar, Grid2X2, Plus, Settings, UserCircle } from "lucide-vue-next";
 import BookingActivityTab from "@/Components/Bookings/Detail/BookingActivityTab.vue";
 import BookingDetailHeader from "@/Components/Bookings/Detail/BookingDetailHeader.vue";
-import BookingMessagesTab from "@/Components/Bookings/Detail/BookingMessagesTab.vue";
 import BookingOutcomesTab from "@/Components/Bookings/Detail/BookingOutcomesTab.vue";
 import BookingOverviewTab from "@/Components/Bookings/Detail/BookingOverviewTab.vue";
 import BookingPreparationTab from "@/Components/Bookings/Detail/BookingPreparationTab.vue";
@@ -15,10 +15,6 @@ import BookingWorkspaceTabs, {
 } from "@/Components/Bookings/Detail/BookingWorkspaceTabs.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import { useBookingCountdown } from "@/composables/bookings/useBookingCountdown";
-import {
-  useBookingMessages,
-  type AppointmentMessage,
-} from "@/composables/bookings/useBookingMessages";
 import { useBookingWorkflow } from "@/composables/bookings/useBookingWorkflow";
 import type { BookingShow, PageProps, User } from "@/types";
 import type {
@@ -30,48 +26,69 @@ const props = defineProps<{
   booking: BookingShow;
 }>();
 
+type OverviewTone = "danger" | "warning" | "success" | "neutral";
+type OverviewActionVariant = "primary" | "secondary" | "danger";
+type OverviewLifecycleState = "complete" | "active" | "pending" | "blocked";
+
+interface OverviewAction {
+  id: string;
+  label: string;
+  href?: string;
+  tab?: string;
+  external?: boolean;
+  event?: "contact-support";
+  variant?: OverviewActionVariant;
+}
+
+interface OverviewLifecycleStep {
+  id: string;
+  label: string;
+  state: OverviewLifecycleState;
+  tone?: OverviewTone;
+}
+
 const page = usePage<PageProps>();
+const { t } = useI18n();
 const user = computed<User | null>(() => page.props.auth.user);
 const userId = computed<number | null>(() => user.value?.id ?? null);
 const activeTab = ref<string>("overview");
 const isSyncingPayment = ref<boolean>(false);
 
 const workspaceTabs: BookingWorkspaceTab[] = [
-  { key: "overview", label: "Overview" },
-  { key: "preparation", label: "Preparation" },
-  { key: "session", label: "Session" },
-  { key: "messages", label: "Messages" },
-  { key: "outcomes", label: "Outcomes" },
-  { key: "activity", label: "Activity" },
+  { key: "overview", label: t("bookingDetails.tabs.overview") },
+  { key: "preparation", label: t("bookingDetails.tabs.preparation") },
+  { key: "session", label: t("bookingDetails.tabs.session") },
+  { key: "outcomes", label: t("bookingDetails.tabs.outcomes") },
+  { key: "activity", label: t("bookingDetails.tabs.activity") },
 ];
 
 const navItems = computed<DashboardNavItem[]>(() => [
   {
-    label: "Overview",
+    label: t("dashboard.nav.overview"),
     href: route("user.dashboard"),
     icon: Grid2X2,
     active: route().current("user.dashboard"),
   },
   {
-    label: "My Bookings",
+    label: t("dashboard.nav.myBookings"),
     href: route("bookings.index"),
     icon: Calendar,
     active: route().current("bookings.*"),
   },
   {
-    label: "Profile",
+    label: t("dashboard.nav.profile"),
     href: route("profile.edit"),
     icon: UserCircle,
   },
   {
-    label: "Settings",
+    label: t("dashboard.nav.settings"),
     href: route("profile.edit"),
     icon: Settings,
   },
 ]);
 
 const primaryAction = computed<DashboardPrimaryAction>(() => ({
-  label: "New Consultation",
+  label: t("dashboard.actions.newConsultation"),
   href: route("experts.index"),
   icon: Plus,
 }));
@@ -84,13 +101,23 @@ const isPendingExpert = computed<boolean>(() => props.booking.status === "pendin
 const isConfirmedSession = computed<boolean>(() => (
   props.booking.status === "confirmed" || props.booking.status === "in_progress"
 ));
+const isFinalUnsuccessful = computed<boolean>(() => (
+  ["cancelled", "rejected", "expired"].includes(props.booking.status ?? "")
+));
+const isCompleted = computed<boolean>(() => props.booking.status === "completed");
+const canShowSupportShortcut = computed<boolean>(() => (
+  canContactSupport.value
+    && (
+      props.booking.requiresSupportReview
+      || ["urgent_h1", "overdue"].includes(props.booking.expertResponseState)
+      || props.booking.supportCase !== null
+    )
+));
 const canUseAppointmentChat = computed<boolean>(() => (
   props.booking.transaction?.paymentStatus === "paid"
 ));
-const appointmentChatHref = "#appointment-chat";
-const supportHref = "#support-workflow";
 const noteText = computed<string>(() => (
-  props.booking.description?.trim() || "Belum ada brief kebutuhan konsultasi."
+  props.booking.description?.trim() || t("bookingDetails.fallbacks.noBrief")
 ));
 
 const {
@@ -110,76 +137,229 @@ const {
   requestRefund,
 } = useBookingWorkflow(props.booking);
 
-const {
-  appointmentMessages,
-  messageBody,
-  isLoadingMessages,
-  isSendingMessage,
-  chatError,
-  isRealtimeConnected,
-  appendIncomingMessage,
-  fetchMessages,
-  sendMessage,
-} = useBookingMessages(props.booking.id, userId, canUseAppointmentChat);
-
 const joinMeetingHelper = computed<string>(() => {
   if (props.booking.canJoinMeeting) {
-    return "Meeting sudah tersedia untuk sesi ini.";
+    return t("bookingDetails.session.joinReady");
   }
 
   if (props.booking.meetingLink) {
-    return `Meeting akan aktif ${joinAvailableLabel.value}.`;
+    return t("bookingDetails.session.joinAvailable", { time: joinAvailableLabel.value });
   }
 
-  return "Meeting link akan tampil setelah expert mengonfirmasi sesi.";
+  return t("bookingDetails.session.meetingPending");
 });
 
 const actionRequiredTitle = computed<string>(() => {
+  if (isCompleted.value) {
+    return t("bookingDetails.currentState.completed.title");
+  }
+
+  if (isFinalUnsuccessful.value) {
+    return t("bookingDetails.currentState.closed.title");
+  }
+
   if (!canUseAppointmentChat.value) {
-    return "Selesaikan pembayaran";
+    return t("bookingDetails.currentState.payment.title");
   }
 
   if (props.booking.expertResponseState === "overdue") {
-    return "Butuh eskalasi support";
+    return t("bookingDetails.currentState.overdue.title");
   }
 
   if (props.booking.expertResponseState === "urgent_h1") {
-    return "Konfirmasi expert belum masuk";
+    return t("bookingDetails.currentState.urgent.title");
   }
 
   if (isPendingExpert.value) {
-    return "Menunggu konfirmasi expert";
+    return t("bookingDetails.currentState.pendingExpert.title");
   }
 
   if (props.booking.showCountdown) {
-    return "Sesi segera dimulai";
+    return t("bookingDetails.currentState.countdown.title");
   }
 
-  return "Persiapan sesi";
+  return t("bookingDetails.currentState.preparation.title");
 });
 
 const actionRequiredMessage = computed<string>(() => {
+  if (isCompleted.value) {
+    return t("bookingDetails.currentState.completed.message");
+  }
+
+  if (isFinalUnsuccessful.value) {
+    return t("bookingDetails.currentState.closed.message");
+  }
+
   if (!canUseAppointmentChat.value) {
-    return "Booking belum masuk alur sesi sampai pembayaran berhasil. Setelah paid, expert akan menerima notifikasi dan chat akan aktif.";
+    return t("bookingDetails.currentState.payment.message");
   }
 
   if (props.booking.expertResponseState === "overdue") {
-    return "Waktu sesi sudah tiba tanpa konfirmasi expert. Hubungi support untuk penanganan jadwal, refund, atau reschedule.";
+    return t("bookingDetails.currentState.overdue.message");
   }
 
   if (props.booking.expertResponseState === "urgent_h1") {
-    return "Pembayaran berhasil, tapi expert belum mengonfirmasi sampai H-1 jam. Gunakan chat atau eskalasi ke support.";
+    return t("bookingDetails.currentState.urgent.message");
   }
 
   if (isPendingExpert.value) {
-    return "Pembayaran Anda berhasil. Expert sedang diminta mengonfirmasi booking ini sebelum link meeting bisa digunakan.";
+    return t("bookingDetails.currentState.pendingExpert.message");
   }
 
   if (props.booking.showCountdown) {
-    return "Pastikan brief dan dokumen pendukung sudah siap. Tombol Join Meeting aktif pada window H-5 menit.";
+    return t("bookingDetails.currentState.countdown.message");
   }
 
-  return "Booking sudah terkonfirmasi. Simpan jadwal dan cek kembali meeting sebelum sesi dimulai.";
+  return t("bookingDetails.currentState.preparation.message");
+});
+
+const milestoneTone = computed<OverviewTone>(() => {
+  if (props.booking.expertResponseState === "overdue" || props.booking.requiresSupportReview) {
+    return "danger";
+  }
+
+  if (isFinalUnsuccessful.value) {
+    return "danger";
+  }
+
+  if (!canUseAppointmentChat.value || props.booking.expertResponseState === "urgent_h1" || isPendingExpert.value || props.booking.showCountdown) {
+    return "warning";
+  }
+
+  if (props.booking.canJoinMeeting || isConfirmedSession.value || isCompleted.value) {
+    return "success";
+  }
+
+  return "neutral";
+});
+
+const overviewPrimaryAction = computed<OverviewAction>(() => {
+  if (isCompleted.value || isFinalUnsuccessful.value) {
+    return {
+      id: "outcomes",
+      label: t("bookingDetails.actions.viewOutcomes"),
+      tab: "outcomes",
+      variant: "primary",
+    };
+  }
+
+  if (props.booking.canContinuePayment) {
+    return {
+      id: "continue-payment",
+      label: t("bookingDetails.actions.continuePayment"),
+      href: route("bookings.checkout", { appointment: props.booking.id }),
+      variant: "primary",
+    };
+  }
+
+  if (props.booking.canJoinMeeting && props.booking.meetingLink) {
+    return {
+      id: "join-meeting",
+      label: t("bookingDetails.actions.joinMeeting"),
+      href: props.booking.meetingLink,
+      external: true,
+      variant: "primary",
+    };
+  }
+
+  if (props.booking.expertResponseState === "overdue" && canContactSupport.value) {
+    return {
+      id: "contact-support",
+      label: t("bookingDetails.actions.contactSupport"),
+      event: "contact-support",
+      variant: "danger",
+    };
+  }
+
+  if (props.booking.expertResponseState === "urgent_h1" && canContactSupport.value) {
+    return {
+      id: "contact-support",
+      label: t("bookingDetails.actions.contactSupport"),
+      event: "contact-support",
+      variant: "danger",
+    };
+  }
+
+  if (isPendingExpert.value && canUseAppointmentChat.value) {
+    return {
+      id: "preparation",
+      label: t("bookingDetails.actions.completePreparation"),
+      tab: "preparation",
+      variant: "primary",
+    };
+  }
+
+  if (props.booking.showCountdown || isConfirmedSession.value) {
+    return {
+      id: "session",
+      label: t("bookingDetails.actions.viewSession"),
+      tab: "session",
+      variant: "primary",
+    };
+  }
+
+  return {
+    id: "preparation",
+    label: t("bookingDetails.actions.openPreparation"),
+    tab: "preparation",
+    variant: "primary",
+  };
+});
+
+const overviewSupportAction = computed<OverviewAction | null>(() => {
+  if (!canShowSupportShortcut.value || overviewPrimaryAction.value.id === "contact-support") {
+    return null;
+  }
+
+  return {
+    id: "contact-support",
+    label: t("bookingDetails.actions.contactSupport"),
+    event: "contact-support",
+    variant: "secondary",
+  };
+});
+
+const overviewLifecycleSteps = computed<OverviewLifecycleStep[]>(() => {
+  const status = props.booking.status;
+  const paymentPaid = props.booking.transaction?.paymentStatus === "paid";
+  const confirmed = ["confirmed", "in_progress", "completed"].includes(status ?? "");
+  const inSession = status === "in_progress";
+  const completed = status === "completed";
+  const blocked = props.booking.requiresSupportReview || props.booking.expertResponseState === "overdue";
+  const closed = isFinalUnsuccessful.value;
+
+  return [
+    {
+      id: "requested",
+      label: t("bookingDetails.lifecycle.requested"),
+      state: "complete",
+      tone: "success",
+    },
+    {
+      id: "paid",
+      label: t("bookingDetails.lifecycle.paid"),
+      state: paymentPaid ? "complete" : "active",
+      tone: paymentPaid ? "success" : "warning",
+    },
+    {
+      id: "confirmed",
+      label: t("bookingDetails.lifecycle.confirmed"),
+      state: confirmed ? "complete" : (blocked || closed) ? "blocked" : paymentPaid ? "active" : "pending",
+      tone: confirmed ? "success" : (blocked || closed) ? "danger" : paymentPaid ? "warning" : "neutral",
+    },
+    {
+      id: "in-session",
+      label: t("bookingDetails.lifecycle.inSession"),
+      state: completed ? "complete" : closed ? "blocked" : inSession ? "active" : "pending",
+      tone: completed || inSession ? "success" : closed ? "danger" : "neutral",
+    },
+    {
+      id: "completed",
+      label: closed ? t("bookingDetails.lifecycle.closed") : t("bookingDetails.lifecycle.completed"),
+      state: completed ? "complete" : closed ? "blocked" : "pending",
+      tone: completed ? "success" : closed ? "danger" : "neutral",
+    },
+  ];
 });
 
 const reloadBookingFromRealtime = (): void => {
@@ -210,8 +390,6 @@ const logout = (): void => {
 };
 
 onMounted(async () => {
-  await fetchMessages();
-
   window.Echo
     ?.private(`appointments.${props.booking.id}`)
     .listen(".appointment.updated", reloadBookingFromRealtime)
@@ -219,12 +397,7 @@ onMounted(async () => {
     .listen(".appointment.escalated", reloadBookingFromRealtime)
     .listen(".support-case.updated", reloadBookingFromRealtime)
     .listen(".refund-request.updated", reloadBookingFromRealtime)
-    .listen(".reschedule-request.updated", reloadBookingFromRealtime)
-    .listen(".appointment.message.sent", (payload: { message?: AppointmentMessage }) => {
-      if (payload.message) {
-        appendIncomingMessage(payload.message);
-      }
-    });
+    .listen(".reschedule-request.updated", reloadBookingFromRealtime);
 
   await syncMidtransPayment();
 });
@@ -235,7 +408,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Head title="Booking Details" />
+  <Head :title="t('bookingDetails.pageTitle')" />
 
   <DashboardShell
     v-if="user"
@@ -247,8 +420,7 @@ onUnmounted(() => {
     @logout="logout">
     <div class="p-4 md:p-6 xl:p-8">
       <BookingDetailHeader
-        :booking="props.booking"
-        :is-syncing-payment="isSyncingPayment" />
+        :booking="props.booking" />
 
       <BookingWorkspaceTabs
         v-model:active-tab="activeTab"
@@ -260,12 +432,13 @@ onUnmounted(() => {
           :booking="props.booking"
           :action-required-title="actionRequiredTitle"
           :action-required-message="actionRequiredMessage"
-          :can-use-appointment-chat="canUseAppointmentChat"
-          :can-contact-support="canContactSupport"
+          :milestone-tone="milestoneTone"
+          :primary-action="overviewPrimaryAction"
+          :support-action="overviewSupportAction"
+          :lifecycle-steps="overviewLifecycleSteps"
           :is-submitting-workflow="isSubmittingWorkflow"
-          :appointment-chat-href="appointmentChatHref"
-          :support-href="supportHref"
-          @contact-support="createSupportCase($event)" />
+          @contact-support="createSupportCase($event)"
+          @open-tab="activeTab = $event" />
 
         <BookingPreparationTab
           v-else-if="activeTab === 'preparation'"
@@ -280,38 +453,25 @@ onUnmounted(() => {
           :join-meeting-helper="joinMeetingHelper"
           :is-confirmed-session="isConfirmedSession"
           :can-request-reschedule="canRequestReschedule"
-          :can-request-refund="canRequestRefund"
           :is-submitting-workflow="isSubmittingWorkflow"
-          @reschedule="requestReschedule"
-          @refund="requestRefund" />
-
-        <BookingMessagesTab
-          v-else-if="activeTab === 'messages'"
-          v-model:message-body="messageBody"
-          :messages="appointmentMessages"
-          :can-use-appointment-chat="canUseAppointmentChat"
-          :is-realtime-connected="isRealtimeConnected"
-          :is-loading-messages="isLoadingMessages"
-          :is-sending-message="isSendingMessage"
-          :chat-error="chatError"
-          @send="sendMessage" />
+          :workflow-success="workflowSuccess"
+          :workflow-error="workflowError"
+          @reschedule="requestReschedule" />
 
         <BookingOutcomesTab
           v-else-if="activeTab === 'outcomes'"
+          :booking="props.booking" />
+
+        <BookingActivityTab
+          v-else
           :booking="props.booking"
           :can-contact-support="canContactSupport"
-          :can-request-reschedule="canRequestReschedule"
           :can-request-refund="canRequestRefund"
           :is-submitting-workflow="isSubmittingWorkflow"
           :workflow-success="workflowSuccess"
           :workflow-error="workflowError"
           @contact-support="createSupportCase()"
-          @reschedule="requestReschedule"
           @refund="requestRefund" />
-
-        <BookingActivityTab
-          v-else
-          :booking="props.booking" />
       </main>
     </div>
   </DashboardShell>
