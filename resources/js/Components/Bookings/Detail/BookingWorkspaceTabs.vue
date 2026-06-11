@@ -16,7 +16,7 @@ const emit = defineEmits<{
 
 <template>
   <nav
-    class="-mx-4 mt-6 overflow-x-auto px-4 md:mx-0 md:px-0"
+    class="no-scrollbar -mx-4 mt-6 overflow-x-auto px-4 md:mx-0 md:px-0"
     aria-label="Booking detail sections">
     <div class="flex min-w-max border-b border-outline-variant">
       <button
@@ -35,3 +35,14 @@ const emit = defineEmits<{
     </div>
   </nav>
 </template>
+
+<style scoped>
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+</style>
