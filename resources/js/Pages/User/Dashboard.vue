@@ -355,7 +355,7 @@ onUnmounted(() => {
                 @refresh-session="reloadDashboardSession" />
               <div
                 v-else
-                class="flex min-h-[18rem] w-full flex-col justify-center rounded-lg bg-surface-container-low p-5">
+                class="flex min-h-72 w-full flex-col justify-center rounded-lg bg-surface-container-low p-5">
                 <div class="flex flex-1 flex-col items-center justify-center gap-5 text-center">
                   <div class="min-w-0">
                     <h3 class="text-base font-semibold text-on-surface">
@@ -376,7 +376,7 @@ onUnmounted(() => {
             </div>
           </section>
 
-          <section id="my-bookings" class="flex min-h-[24rem] min-w-0 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
+          <section id="my-bookings" class="flex min-h-96 min-w-0 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
             <div class="flex items-center justify-between gap-4">
               <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
@@ -401,7 +401,7 @@ onUnmounted(() => {
         </div>
 
         <aside class="grid gap-5">
-          <section class="flex min-h-[19rem] flex-col rounded-lg border border-primary/20 bg-primary-container/60 p-4 shadow-modern-sm">
+          <section class="flex min-h-76 flex-col rounded-lg border border-primary/20 bg-primary-container/60 p-4 shadow-modern-sm">
             <div class="flex items-center justify-between gap-3">
               <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-on-primary-container/70">
@@ -459,7 +459,7 @@ onUnmounted(() => {
             </div>
           </section>
 
-          <section class="flex min-h-[22rem] flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
+          <section class="flex min-h-88 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
             <div class="flex items-center justify-between gap-3">
               <div>
                 <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
