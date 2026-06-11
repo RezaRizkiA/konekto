@@ -34,6 +34,7 @@ interface DashboardActionItem {
   href: string;
   icon: Component;
   external?: boolean;
+  tone?: "danger" | "warning" | "success" | "primary";
 }
 
 interface DashboardActivityItem {
@@ -111,6 +112,7 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
       description: upcomingSession.expertName,
       href: `${route("bookings.show", { appointment: upcomingSession.id })}#support-workflow`,
       icon: Headphones,
+      tone: "danger",
     });
   } else if (upcomingSession?.expertResponseState === "urgent_h1") {
     actions.push({
@@ -119,6 +121,7 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
       description: upcomingSession.expertName,
       href: `${route("bookings.show", { appointment: upcomingSession.id })}#appointment-chat`,
       icon: MessageCircle,
+      tone: "warning",
     });
   }
 
@@ -126,38 +129,14 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
     .filter((booking) => booking.id !== upcomingSession?.id)
     .slice(0, 1)
     .forEach((booking) => {
-      const workflowHref = `${booking.showUrl}#support-workflow`;
-      const description = `${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")} • ${booking.timeRange}`;
-
-      if (booking.availableActions.includes("contact_support")) {
-        actions.push({
-          id: `support-booking-${booking.id}`,
-          label: t("dashboard.bento.actions.contactSupport"),
-          description,
-          href: workflowHref,
-          icon: Headphones,
-        });
-      }
-
-      if (booking.availableActions.includes("request_reschedule")) {
-        actions.push({
-          id: `reschedule-booking-${booking.id}`,
-          label: t("dashboard.bento.actions.requestReschedule"),
-          description,
-          href: workflowHref,
-          icon: Calendar,
-        });
-      }
-
-      if (booking.availableActions.includes("request_refund")) {
-        actions.push({
-          id: `refund-booking-${booking.id}`,
-          label: t("dashboard.bento.actions.requestRefund"),
-          description,
-          href: workflowHref,
-          icon: ShieldQuestion,
-        });
-      }
+      actions.push({
+        id: `review-booking-${booking.id}`,
+        label: t("dashboard.bento.actions.reviewBooking"),
+        description: `${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")} • ${booking.timeRange}`,
+        href: `${booking.showUrl}#support-workflow`,
+        icon: ShieldQuestion,
+        tone: "danger",
+      });
     });
 
   pendingPaymentBookings.value.slice(0, 2).forEach((booking) => {
@@ -167,6 +146,7 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
       description: `${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")} • ${booking.title}`,
       href: booking.checkoutUrl,
       icon: CreditCard,
+      tone: "primary",
     });
   });
 
@@ -185,6 +165,7 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
         href: booking.meetingLink,
         icon: Video,
         external: true,
+        tone: "success",
       });
     });
 
@@ -198,6 +179,32 @@ const externalDashboardActions = computed<DashboardActionItem[]>(() => (
 const internalDashboardActions = computed<DashboardActionItem[]>(() => (
   dashboardActions.value.filter((action) => !action.external)
 ));
+
+const dashboardActionClasses = (tone: DashboardActionItem["tone"] = "primary"): string => {
+  const classes = {
+    danger: "border-error/20 bg-error-container text-on-error-container hover:bg-error-container/80",
+    warning: "border-warning/25 bg-warning/15 text-warning hover:bg-warning/20",
+    success: "border-success/20 bg-success/15 text-success hover:bg-success/20",
+    primary: "border-primary/10 bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest",
+  };
+
+  return classes[tone];
+};
+
+const dashboardActionIconClasses = (tone: DashboardActionItem["tone"] = "primary"): string => {
+  const classes = {
+    danger: "bg-error/10 text-error",
+    warning: "bg-warning/15 text-warning",
+    success: "bg-success/15 text-success",
+    primary: "bg-primary/10 text-primary",
+  };
+
+  return classes[tone];
+};
+
+const dashboardActionMetaClasses = (tone: DashboardActionItem["tone"] = "primary"): string => (
+  tone === "primary" ? "text-on-surface-variant" : "text-current/75"
+);
 
 const activityItems = computed<DashboardActivityItem[]>(() => (
   props.recentBookings.slice(0, 3).map((booking) => ({
@@ -424,30 +431,64 @@ onUnmounted(() => {
                   :href="item.href"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="flex min-h-16 items-center gap-3 rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 shadow-modern-sm transition-colors hover:bg-surface-container-lowest">
-                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  :class="[
+                    'flex min-h-16 items-center gap-3 rounded-lg border p-3 shadow-modern-sm transition-colors',
+                    dashboardActionClasses(item.tone),
+                  ]">
+                  <span
+                    :class="[
+                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                      dashboardActionIconClasses(item.tone),
+                    ]">
                     <component :is="item.icon" class="h-4 w-4" />
                   </span>
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-semibold text-on-surface">{{ item.label }}</span>
-                    <span class="mt-0.5 block truncate text-sm text-on-surface-variant">{{ item.description }}</span>
+                    <span class="block truncate text-sm font-semibold">{{ item.label }}</span>
+                    <span
+                      :class="[
+                        'mt-0.5 block truncate text-sm',
+                        dashboardActionMetaClasses(item.tone),
+                      ]">
+                      {{ item.description }}
+                    </span>
                   </span>
-                  <ArrowRight class="h-4 w-4 shrink-0 text-on-surface-variant" />
+                  <ArrowRight
+                    :class="[
+                      'h-4 w-4 shrink-0',
+                      dashboardActionMetaClasses(item.tone),
+                    ]" />
                 </a>
 
                 <Link
                   v-for="item in internalDashboardActions"
                   :key="item.id"
                   :href="item.href"
-                  class="flex min-h-16 items-center gap-3 rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 shadow-modern-sm transition-colors hover:bg-surface-container-lowest">
-                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  :class="[
+                    'flex min-h-16 items-center gap-3 rounded-lg border p-3 shadow-modern-sm transition-colors',
+                    dashboardActionClasses(item.tone),
+                  ]">
+                  <span
+                    :class="[
+                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                      dashboardActionIconClasses(item.tone),
+                    ]">
                     <component :is="item.icon" class="h-4 w-4" />
                   </span>
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-semibold text-on-surface">{{ item.label }}</span>
-                    <span class="mt-0.5 block truncate text-sm text-on-surface-variant">{{ item.description }}</span>
+                    <span class="block truncate text-sm font-semibold">{{ item.label }}</span>
+                    <span
+                      :class="[
+                        'mt-0.5 block truncate text-sm',
+                        dashboardActionMetaClasses(item.tone),
+                      ]">
+                      {{ item.description }}
+                    </span>
                   </span>
-                  <ArrowRight class="h-4 w-4 shrink-0 text-on-surface-variant" />
+                  <ArrowRight
+                    :class="[
+                      'h-4 w-4 shrink-0',
+                      dashboardActionMetaClasses(item.tone),
+                    ]" />
                 </Link>
               </template>
 

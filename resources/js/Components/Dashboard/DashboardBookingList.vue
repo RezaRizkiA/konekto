@@ -139,9 +139,9 @@ const displayStatus = (booking: BookingListItem): { status: string | null; label
               <Link
                 v-if="canReviewSupportOptions(booking)"
                 :href="`${booking.showUrl}#support-workflow`"
-                class="pointer-events-auto relative z-30 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary sm:w-auto">
+                class="pointer-events-auto relative z-30 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-error-container px-4 py-2 text-sm font-semibold text-on-error-container shadow-modern-sm transition-colors hover:bg-error-container/80 sm:w-auto">
                 <Headphones class="h-4 w-4" />
-                {{ t("dashboard.bookingList.reviewOptions") }}
+                {{ t("dashboard.bento.actions.reviewBooking") }}
               </Link>
 
               <Link

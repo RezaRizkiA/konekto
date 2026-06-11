@@ -107,6 +107,7 @@ const messages = {
           contactSupport: "Hubungi support",
           requestReschedule: "Ajukan reschedule",
           requestRefund: "Ajukan refund",
+          reviewBooking: "Tinjau booking",
           continuePayment: "Lanjut bayar",
         },
         accountStatus: {
@@ -228,6 +229,7 @@ const messages = {
           contactSupport: "Contact support",
           requestReschedule: "Request reschedule",
           requestRefund: "Request refund",
+          reviewBooking: "Review booking",
           continuePayment: "Continue payment",
         },
         accountStatus: {
