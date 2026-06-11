@@ -333,187 +333,188 @@ onUnmounted(() => {
 
       <section class="mt-8 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(22rem,1fr)] xl:items-start">
         <div class="grid min-w-0 gap-5">
-        <section class="min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
-          <div class="flex items-center justify-between gap-4">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                {{ t("dashboard.sections.upcomingSession") }}
-              </p>
-              <h2 class="mt-1 text-lg font-semibold text-on-surface">
-                {{ t("dashboard.bento.upcoming.heading") }}
-              </h2>
+          <section class="flex min-h-92 min-w-0 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                  {{ t("dashboard.sections.upcomingSession") }}
+                </p>
+                <h2 class="mt-1 text-lg font-semibold text-on-surface">
+                  {{ t("dashboard.bento.upcoming.heading") }}
+                </h2>
+              </div>
+              <Calendar class="h-4 w-4 shrink-0 text-primary" />
             </div>
-            <Calendar class="h-4 w-4 shrink-0 text-primary" />
-          </div>
 
-          <div class="mt-5">
-            <DashboardUpcomingSessionCard
-              v-if="localUpcomingSession"
-              :session="localUpcomingSession"
-              embedded
-              @refresh-session="reloadDashboardSession" />
-            <div
-              v-else
-              class="rounded-lg bg-surface-container-low p-5">
-              <div class="flex flex-col items-center gap-5">
-                <div class="min-w-0">
-                  <h3 class="text-base text-center font-semibold text-on-surface">
-                    {{ t("dashboard.empty.upcomingTitle") }}
-                  </h3>
-                  <p class="mt-1 text-sm leading-6 text-on-surface-variant">
-                    {{ t("dashboard.empty.upcomingMessage") }}
-                  </p>
+            <div class="mt-5 flex flex-1">
+              <DashboardUpcomingSessionCard
+                v-if="localUpcomingSession"
+                :session="localUpcomingSession"
+                class="w-full"
+                embedded
+                @refresh-session="reloadDashboardSession" />
+              <div
+                v-else
+                class="flex min-h-[18rem] w-full flex-col justify-center rounded-lg bg-surface-container-low p-5">
+                <div class="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+                  <div class="min-w-0">
+                    <h3 class="text-base font-semibold text-on-surface">
+                      {{ t("dashboard.empty.upcomingTitle") }}
+                    </h3>
+                    <p class="mt-1 text-sm leading-6 text-on-surface-variant">
+                      {{ t("dashboard.empty.upcomingMessage") }}
+                    </p>
+                  </div>
+                  <Link
+                    :href="route('experts.index')"
+                    class="mt-auto inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary">
+                    {{ t("dashboard.actions.expertSearch") }}
+                    <Search class="h-4 w-4" />
+                  </Link>
                 </div>
-                <Link
-                  :href="route('experts.index')"
-                  class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary">
-                  {{ t("dashboard.actions.expertSearch") }}
-                  <Search class="h-4 w-4" />
-                </Link>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section id="my-bookings" class="min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
-          <div class="flex items-center justify-between gap-4">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                {{ t("dashboard.sections.recentBookings") }}
-              </p>
-              <h2 class="mt-1 text-lg font-semibold text-on-surface">
-                {{ t("dashboard.bento.bookings.heading") }}
-              </h2>
+          <section id="my-bookings" class="flex min-h-[24rem] min-w-0 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                  {{ t("dashboard.sections.recentBookings") }}
+                </p>
+                <h2 class="mt-1 text-lg font-semibold text-on-surface">
+                  {{ t("dashboard.bento.bookings.heading") }}
+                </h2>
+              </div>
+              <Link
+                :href="route('bookings.index')"
+                class="inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                {{ t("dashboard.actions.viewAllBookings") }}
+                <ArrowRight class="h-4 w-4" />
+              </Link>
             </div>
-            <Link
-              :href="route('bookings.index')"
-              class="inline-flex items-center gap-2 text-sm font-semibold text-primary">
-              {{ t("dashboard.actions.viewAllBookings") }}
-              <ArrowRight class="h-4 w-4" />
-            </Link>
-          </div>
 
-          <div class="mt-5">
-            <DashboardBookingList :bookings="props.recentBookings" embedded />
-          </div>
-        </section>
+            <div class="mt-5 flex-1">
+              <DashboardBookingList :bookings="props.recentBookings" embedded />
+            </div>
+          </section>
         </div>
 
         <aside class="grid gap-5">
-        <section class="rounded-lg border border-primary/20 bg-primary-container/60 p-4 shadow-modern-sm">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wider text-on-primary-container/70">
-                {{ t("dashboard.bento.actionCenter.title") }}
+          <section class="flex min-h-[19rem] flex-col rounded-lg border border-primary/20 bg-primary-container/60 p-4 shadow-modern-sm">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-on-primary-container/70">
+                  {{ t("dashboard.bento.actionCenter.title") }}
+                </p>
+                <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-primary-container">
+                  {{ t("dashboard.bento.actionCenter.heading") }}
+                </h2>
+              </div>
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary">
+                <Bell class="h-4 w-4" />
+              </div>
+            </div>
+
+            <div class="mt-4 flex flex-1 flex-col gap-2">
+              <template v-if="dashboardActions.length > 0">
+                <a
+                  v-for="item in externalDashboardActions"
+                  :key="item.id"
+                  :href="item.href"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex min-h-16 items-center gap-3 rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 shadow-modern-sm transition-colors hover:bg-surface-container-lowest">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <component :is="item.icon" class="h-4 w-4" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-semibold text-on-surface">{{ item.label }}</span>
+                    <span class="mt-0.5 block truncate text-sm text-on-surface-variant">{{ item.description }}</span>
+                  </span>
+                  <ArrowRight class="h-4 w-4 shrink-0 text-on-surface-variant" />
+                </a>
+
+                <Link
+                  v-for="item in internalDashboardActions"
+                  :key="item.id"
+                  :href="item.href"
+                  class="flex min-h-16 items-center gap-3 rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 shadow-modern-sm transition-colors hover:bg-surface-container-lowest">
+                  <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <component :is="item.icon" class="h-4 w-4" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-semibold text-on-surface">{{ item.label }}</span>
+                    <span class="mt-0.5 block truncate text-sm text-on-surface-variant">{{ item.description }}</span>
+                  </span>
+                  <ArrowRight class="h-4 w-4 shrink-0 text-on-surface-variant" />
+                </Link>
+              </template>
+
+              <p
+                v-else
+                class="flex min-h-16 items-center rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 text-sm leading-6 text-on-surface-variant shadow-modern-sm">
+                {{ t("dashboard.bento.actionCenter.empty") }}
               </p>
-              <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-primary-container">
-                {{ t("dashboard.bento.actionCenter.heading") }}
-              </h2>
             </div>
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary">
-              <Bell class="h-4 w-4" />
+          </section>
+
+          <section class="flex min-h-[22rem] flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                  {{ t("dashboard.bento.accountStatus.title") }}
+                </p>
+                <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-surface">
+                  {{ t("dashboard.bento.accountStatus.heading") }}
+                </h2>
+              </div>
+              <CreditCard class="h-4 w-4 shrink-0 text-primary" />
             </div>
-          </div>
 
-          <div class="mt-4 space-y-2">
-            <template v-if="dashboardActions.length > 0">
-              <a
-                v-for="item in externalDashboardActions"
-                :key="item.id"
-                :href="item.href"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex items-center gap-3 rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 shadow-modern-sm transition-colors hover:bg-surface-container-lowest">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <component :is="item.icon" class="h-4 w-4" />
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block text-sm font-semibold text-on-surface">{{ item.label }}</span>
-                  <span class="mt-0.5 block truncate text-sm text-on-surface-variant">{{ item.description }}</span>
-                </span>
-                <ArrowRight class="h-4 w-4 shrink-0 text-on-surface-variant" />
-              </a>
+            <div class="mt-4 grid grid-cols-2 gap-3">
+              <div class="rounded-lg bg-surface-container-low p-3">
+                <p class="text-2xl font-semibold text-on-surface">{{ pendingPaymentBookings.length }}</p>
+                <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.accountStatus.pending") }}</p>
+              </div>
+              <div class="rounded-lg bg-surface-container-low p-3">
+                <p class="text-2xl font-semibold text-on-surface">{{ paidBookings.length }}</p>
+                <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.accountStatus.paid") }}</p>
+              </div>
+            </div>
 
-              <Link
-                v-for="item in internalDashboardActions"
-                :key="item.id"
-                :href="item.href"
-                class="flex items-center gap-3 rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 shadow-modern-sm transition-colors hover:bg-surface-container-lowest">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <component :is="item.icon" class="h-4 w-4" />
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block text-sm font-semibold text-on-surface">{{ item.label }}</span>
-                  <span class="mt-0.5 block truncate text-sm text-on-surface-variant">{{ item.description }}</span>
-                </span>
-                <ArrowRight class="h-4 w-4 shrink-0 text-on-surface-variant" />
-              </Link>
-            </template>
-
-            <p
-              v-else
-              class="rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 text-sm leading-6 text-on-surface-variant shadow-modern-sm">
-              {{ t("dashboard.bento.actionCenter.empty") }}
-            </p>
-          </div>
-        </section>
-
-        <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
-          <div class="flex items-center justify-between gap-3">
-            <div>
+            <div class="mt-4 border-t border-outline-variant pt-4">
               <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-                {{ t("dashboard.bento.accountStatus.title") }}
+                {{ t("dashboard.bento.accountStatus.updates") }}
               </p>
-              <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-surface">
-                {{ t("dashboard.bento.accountStatus.heading") }}
-              </h2>
-            </div>
-            <CreditCard class="h-4 w-4 shrink-0 text-primary" />
-          </div>
-
-          <div class="mt-4 grid grid-cols-2 gap-3">
-            <div class="rounded-lg bg-surface-container-low p-3">
-              <p class="text-2xl font-semibold text-on-surface">{{ pendingPaymentBookings.length }}</p>
-              <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.accountStatus.pending") }}</p>
-            </div>
-            <div class="rounded-lg bg-surface-container-low p-3">
-              <p class="text-2xl font-semibold text-on-surface">{{ paidBookings.length }}</p>
-              <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.accountStatus.paid") }}</p>
-            </div>
-          </div>
-
-          <div class="mt-4 border-t border-outline-variant pt-4">
-            <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-              {{ t("dashboard.bento.accountStatus.updates") }}
-            </p>
-          </div>
-
-          <div class="mt-3 space-y-3">
-            <div
-              v-for="item in accountActivityItems"
-              :key="item.id"
-              class="flex gap-3">
-              <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary"></span>
-              <span class="min-w-0">
-                <span class="block text-sm font-semibold text-on-surface">{{ item.title }}</span>
-                <span class="mt-0.5 block truncate text-sm text-on-surface-variant">{{ item.description }}</span>
-              </span>
             </div>
 
-            <p
-              v-if="accountActivityItems.length === 0"
-              class="rounded-lg bg-surface-container-low p-3 text-sm leading-6 text-on-surface-variant">
-              {{ t("dashboard.bento.accountStatus.emptyUpdates") }}
-            </p>
-          </div>
+            <div class="mt-3 flex flex-1 flex-col gap-3">
+              <div
+                v-for="item in accountActivityItems"
+                :key="item.id"
+                class="flex min-h-11 gap-3">
+                <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary"></span>
+                <span class="min-w-0">
+                  <span class="block truncate text-sm font-semibold text-on-surface">{{ item.title }}</span>
+                  <span class="mt-0.5 block truncate text-sm text-on-surface-variant">{{ item.description }}</span>
+                </span>
+              </div>
 
-          <Link
-            :href="route('bookings.index')"
-            class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-            {{ t("dashboard.bento.accountStatus.action") }}
-            <ArrowRight class="h-4 w-4" />
-          </Link>
-        </section>
+              <p
+                v-if="accountActivityItems.length === 0"
+                class="flex min-h-16 items-center rounded-lg bg-surface-container-low p-3 text-sm leading-6 text-on-surface-variant">
+                {{ t("dashboard.bento.accountStatus.emptyUpdates") }}
+              </p>
+            </div>
+
+            <Link
+              :href="route('bookings.index')"
+              class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+              {{ t("dashboard.bento.accountStatus.action") }}
+              <ArrowRight class="h-4 w-4" />
+            </Link>
+          </section>
         </aside>
       </section>
     </div>

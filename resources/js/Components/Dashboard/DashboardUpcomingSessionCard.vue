@@ -301,11 +301,12 @@ onUnmounted(() => {
 <template>
   <article
     :class="[
+      'flex h-full min-h-[18rem] flex-col',
       props.embedded
         ? ''
         : 'rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm sm:p-6',
     ]">
-    <div class="flex flex-col gap-5">
+    <div class="flex flex-1 flex-col gap-5">
       <div
         class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex min-w-0 flex-wrap items-center gap-2">
@@ -319,7 +320,7 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+      <div class="grid flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div class="flex min-w-0 flex-col gap-4 sm:flex-row">
           <div
             class="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-outline-variant bg-surface-container">
@@ -371,7 +372,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="flex flex-col gap-3 lg:min-w-68 lg:items-end">
+        <div class="mt-auto flex flex-col gap-3 lg:min-w-68 lg:items-end lg:self-end">
           <div
             v-if="session.showCountdown"
             class="flex w-full items-center justify-between gap-4 rounded-lg bg-surface-container-low px-4 py-3 lg:w-auto lg:min-w-60">
