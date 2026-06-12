@@ -118,6 +118,7 @@ export interface BookingShow {
   } | null;
   availableActions: BookingAvailableAction[];
   canEditPreparation: boolean;
+  canManageOutcome: boolean;
   preparationProgress: {
     completed: number;
     total: number;

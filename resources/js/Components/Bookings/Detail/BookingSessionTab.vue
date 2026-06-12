@@ -19,6 +19,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  "approve-reschedule": [rescheduleRequestId: number];
+  "decline-reschedule": [rescheduleRequestId: number, note?: string | null];
   reschedule: [payload: BookingRescheduleRequestPayload];
 }>();
 
@@ -35,6 +37,20 @@ const submitReschedule = (): void => {
     requested_start_time: requestedStartTime.value || null,
     requested_end_time: requestedEndTime.value || null,
   });
+};
+
+const declineLatestProposal = (): void => {
+  if (!latestReschedule) {
+    return;
+  }
+
+  const note = window.prompt("Catatan penolakan proposal reschedule:");
+
+  if (note === null) {
+    return;
+  }
+
+  emit("decline-reschedule", latestReschedule.id, note.trim() || null);
 };
 </script>
 
@@ -189,6 +205,24 @@ const submitReschedule = (): void => {
           <p class="mt-2 text-sm leading-6 text-on-surface-variant">
             {{ latestReschedule.reason }}
           </p>
+          <div
+            v-if="latestReschedule.waitingOn === 'user'"
+            class="mt-4 flex flex-wrap gap-3">
+            <button
+              type="button"
+              :disabled="props.isSubmittingWorkflow"
+              class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-primary/45"
+              @click="emit('approve-reschedule', latestReschedule.id)">
+              Setujui jadwal baru
+            </button>
+            <button
+              type="button"
+              :disabled="props.isSubmittingWorkflow"
+              class="inline-flex min-h-10 items-center justify-center rounded-lg border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface-variant disabled:cursor-not-allowed disabled:opacity-60"
+              @click="declineLatestProposal">
+              Tolak proposal
+            </button>
+          </div>
         </div>
 
         <p

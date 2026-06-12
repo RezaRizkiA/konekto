@@ -7,6 +7,7 @@ use App\Http\Controllers\Booking\AppointmentPreparationController;
 use App\Http\Controllers\Booking\AppointmentWorkflowController as BookingAppointmentWorkflow;
 use App\Http\Controllers\Booking\BookingController;
 use App\Http\Controllers\Expert\AppointmentWorkflowController as ExpertAppointmentWorkflow;
+use App\Http\Controllers\Expert\AppointmentOutcomeController as ExpertAppointmentOutcome;
 use App\Http\Controllers\Expert\AvailabilityController as ExpertAvailability;
 use App\Http\Controllers\Expert\BankAccountController as ExpertBankAccount;
 use App\Http\Controllers\Expert\DashboardController as ExpertDashboard;
@@ -118,6 +119,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/bookings/{appointment}/reschedule-requests', [BookingAppointmentWorkflow::class, 'reschedule'])
         ->name('bookings.reschedule-requests.store');
 
+    Route::post('/bookings/reschedule-requests/{rescheduleRequest}/approve', [BookingAppointmentWorkflow::class, 'approveReschedule'])
+        ->name('bookings.reschedule-requests.approve');
+
+    Route::post('/bookings/reschedule-requests/{rescheduleRequest}/decline', [BookingAppointmentWorkflow::class, 'declineReschedule'])
+        ->name('bookings.reschedule-requests.decline');
+
     Route::post('/bookings/{appointment}/refund-requests', [BookingAppointmentWorkflow::class, 'refund'])
         ->name('bookings.refund-requests.store');
 
@@ -178,6 +185,15 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
 
     Route::post('/appointments/{appointment}/reject', [ExpertAppointmentWorkflow::class, 'reject'])
         ->name('appointments.reject');
+
+    Route::post('/appointments/{appointment}/reschedule-proposals', [ExpertAppointmentWorkflow::class, 'proposeReschedule'])
+        ->name('appointments.reschedule-proposals.store');
+
+    Route::post('/appointments/{appointment}/outcome', [ExpertAppointmentOutcome::class, 'publish'])
+        ->name('appointments.outcome.publish');
+
+    Route::put('/appointments/{appointment}/session-artifacts', [ExpertAppointmentOutcome::class, 'artifacts'])
+        ->name('appointments.session-artifacts.update');
 
     Route::post('/reschedule-requests/{rescheduleRequest}/approve', [ExpertAppointmentWorkflow::class, 'approveReschedule'])
         ->name('reschedule-requests.approve');

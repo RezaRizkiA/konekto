@@ -43,6 +43,7 @@ final class AppointmentAuditLogger
     public const MEETING_STARTED = 'meeting_started';
     public const MEETING_COMPLETED = 'meeting_completed';
     public const OUTCOME_PUBLISHED = 'outcome_published';
+    public const SESSION_ARTIFACTS_UPDATED = 'session_artifacts_updated';
     public const REVIEW_SUBMITTED = 'review_submitted';
     public const PAYMENT_EXPIRED = 'payment_expired';
 
@@ -78,6 +79,7 @@ final class AppointmentAuditLogger
             self::MEETING_STARTED => 'Sesi dimulai',
             self::MEETING_COMPLETED => 'Sesi selesai',
             self::OUTCOME_PUBLISHED => 'Outcome dipublikasikan',
+            self::SESSION_ARTIFACTS_UPDATED => 'Session artifacts diperbarui',
             self::REVIEW_SUBMITTED => 'Review dikirim',
             default => str($eventType)->replace(['_', '-'], ' ')->title()->toString(),
         };
@@ -102,7 +104,7 @@ final class AppointmentAuditLogger
             self::RESCHEDULE_REQUESTED, self::RESCHEDULE_APPROVED, self::RESCHEDULE_DECLINED, self::RESCHEDULE_APPLIED => 'refresh-cw',
             self::REFUND_REQUESTED, self::REFUND_APPROVED, self::REFUND_DECLINED, self::REFUND_PROCESSED => 'receipt',
             self::MEETING_STARTED, self::MEETING_COMPLETED => 'video',
-            self::OUTCOME_PUBLISHED => 'file-text',
+            self::OUTCOME_PUBLISHED, self::SESSION_ARTIFACTS_UPDATED => 'file-text',
             self::REVIEW_SUBMITTED => 'star',
             default => 'clock',
         };

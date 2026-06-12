@@ -177,6 +177,52 @@ export const useBookingWorkflow = (booking: BookingShow) => {
     }
   };
 
+  const approveReschedule = async (rescheduleRequestId: number): Promise<void> => {
+    if (isSubmittingWorkflow.value) {
+      return;
+    }
+
+    isSubmittingWorkflow.value = true;
+
+    try {
+      await axios.post(route("bookings.reschedule-requests.approve", { rescheduleRequest: rescheduleRequestId }));
+      rescheduleSuccess.value = "Proposal reschedule disetujui. Jadwal booking sudah diperbarui.";
+      rescheduleError.value = null;
+      workflowSuccess.value = rescheduleSuccess.value;
+      workflowError.value = null;
+      router.reload({ only: ["booking"] });
+    } catch (error) {
+      rescheduleError.value = workflowErrorMessage("Gagal menyetujui proposal reschedule.", error);
+      workflowError.value = rescheduleError.value;
+    } finally {
+      isSubmittingWorkflow.value = false;
+    }
+  };
+
+  const declineReschedule = async (rescheduleRequestId: number, note: string | null = null): Promise<void> => {
+    if (isSubmittingWorkflow.value) {
+      return;
+    }
+
+    isSubmittingWorkflow.value = true;
+
+    try {
+      await axios.post(route("bookings.reschedule-requests.decline", { rescheduleRequest: rescheduleRequestId }), {
+        note,
+      });
+      rescheduleSuccess.value = "Proposal reschedule ditolak.";
+      rescheduleError.value = null;
+      workflowSuccess.value = rescheduleSuccess.value;
+      workflowError.value = null;
+      router.reload({ only: ["booking"] });
+    } catch (error) {
+      rescheduleError.value = workflowErrorMessage("Gagal menolak proposal reschedule.", error);
+      workflowError.value = rescheduleError.value;
+    } finally {
+      isSubmittingWorkflow.value = false;
+    }
+  };
+
   return {
     workflowError,
     workflowSuccess,
@@ -195,6 +241,8 @@ export const useBookingWorkflow = (booking: BookingShow) => {
     refundDisabledReason,
     createSupportCase,
     requestReschedule,
+    approveReschedule,
+    declineReschedule,
     requestRefund,
   };
 };

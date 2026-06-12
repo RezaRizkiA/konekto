@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, reactive, ref, watch } from "vue";
+import { router } from "@inertiajs/vue3";
+import axios from "axios";
 import {
   Award,
   CheckCircle2,
@@ -27,11 +29,103 @@ const outcome = computed(() => props.booking.outcome);
 const review = computed(() => props.booking.outcome?.review ?? null);
 const artifacts = computed(() => props.booking.sessionArtifacts);
 const actionItems = computed<string[]>(() => outcome.value?.actionItems ?? []);
+const outcomeMessage = ref<string | null>(null);
+const outcomeError = ref<string | null>(null);
+const isSavingOutcome = ref<boolean>(false);
+const isSavingArtifacts = ref<boolean>(false);
+
+const outcomeForm = reactive({
+  summary: "",
+  recommendations: "",
+  action_items: "",
+  follow_up_notes: "",
+});
+
+const artifactForm = reactive({
+  expert_notes: "",
+  recording_url: "",
+  transcript_url: "",
+  ai_notes_status: "" as "" | "processing" | "ready" | "failed",
+});
+
+const syncForms = (): void => {
+  outcomeForm.summary = props.booking.outcome?.summary ?? "";
+  outcomeForm.recommendations = props.booking.outcome?.recommendations ?? "";
+  outcomeForm.action_items = props.booking.outcome?.actionItems?.join("\n") ?? "";
+  outcomeForm.follow_up_notes = props.booking.outcome?.followUpNotes ?? "";
+  artifactForm.expert_notes = props.booking.sessionArtifacts?.expertNotes ?? "";
+  artifactForm.recording_url = props.booking.sessionArtifacts?.recordingUrl ?? "";
+  artifactForm.transcript_url = props.booking.sessionArtifacts?.transcriptUrl ?? "";
+  artifactForm.ai_notes_status = props.booking.sessionArtifacts?.aiNotesStatus ?? "";
+};
+
+watch(
+  () => [props.booking.outcome, props.booking.sessionArtifacts],
+  syncForms,
+  { immediate: true, deep: true },
+);
 
 const ratingStars = computed<number[]>(() => {
   const rating = review.value?.rating ?? 0;
   return Array.from({ length: 5 }, (_, i) => (i < rating ? 1 : 0));
 });
+
+const saveOutcome = async (): Promise<void> => {
+  if (!props.booking.canManageOutcome || isSavingOutcome.value) {
+    return;
+  }
+
+  isSavingOutcome.value = true;
+  outcomeMessage.value = null;
+  outcomeError.value = null;
+
+  try {
+    await axios.post(route("expert.appointments.outcome.publish", { appointment: props.booking.id }), {
+      summary: outcomeForm.summary,
+      recommendations: outcomeForm.recommendations || null,
+      action_items: outcomeForm.action_items
+        .split("\n")
+        .map((item) => item.trim())
+        .filter(Boolean),
+      follow_up_notes: outcomeForm.follow_up_notes || null,
+    });
+    outcomeMessage.value = "Outcome berhasil dipublikasikan.";
+    router.reload({ only: ["booking"] });
+  } catch (error) {
+    outcomeError.value = axios.isAxiosError(error)
+      ? error.response?.data?.message ?? "Gagal menyimpan outcome."
+      : "Gagal menyimpan outcome.";
+  } finally {
+    isSavingOutcome.value = false;
+  }
+};
+
+const saveArtifacts = async (): Promise<void> => {
+  if (!props.booking.canManageOutcome || isSavingArtifacts.value) {
+    return;
+  }
+
+  isSavingArtifacts.value = true;
+  outcomeMessage.value = null;
+  outcomeError.value = null;
+
+  try {
+    await axios.put(route("expert.appointments.session-artifacts.update", { appointment: props.booking.id }), {
+      expert_notes: artifactForm.expert_notes || null,
+      recording_url: artifactForm.recording_url || null,
+      transcript_url: artifactForm.transcript_url || null,
+      ai_notes_status: artifactForm.ai_notes_status || null,
+    });
+    outcomeMessage.value = "Session artifacts berhasil diperbarui.";
+    router.reload({ only: ["booking"] });
+  } catch (error) {
+    outcomeError.value = axios.isAxiosError(error)
+      ? error.response?.data?.message ?? "Gagal menyimpan session artifacts."
+      : "Gagal menyimpan session artifacts.";
+  } finally {
+    isSavingArtifacts.value = false;
+  }
+};
 </script>
 
 <template>
@@ -64,6 +158,113 @@ const ratingStars = computed<number[]>(() => {
           {{ isCompleted && hasOutcome ? "Tersedia" : isCompleted ? "Menunggu outcome" : "Tersedia setelah sesi" }}
         </span>
       </div>
+    </section>
+
+    <section
+      v-if="props.booking.canManageOutcome"
+      class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+          Expert Tools
+        </p>
+        <h3 class="mt-2 text-lg font-semibold text-on-surface">
+          Publish outcome & artifacts
+        </h3>
+      </div>
+
+      <div
+        v-if="outcomeMessage || outcomeError"
+        class="mt-4 rounded-lg px-4 py-3 text-sm font-medium"
+        :class="outcomeMessage ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'">
+        {{ outcomeMessage ?? outcomeError }}
+      </div>
+
+      <form
+        class="mt-5 grid gap-4"
+        @submit.prevent="saveOutcome">
+        <label class="block text-sm font-medium text-on-surface">
+          Summary
+          <textarea
+            v-model="outcomeForm.summary"
+            rows="5"
+            minlength="10"
+            required
+            class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface"></textarea>
+        </label>
+        <label class="block text-sm font-medium text-on-surface">
+          Recommendations
+          <textarea
+            v-model="outcomeForm.recommendations"
+            rows="4"
+            class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface"></textarea>
+        </label>
+        <label class="block text-sm font-medium text-on-surface">
+          Action items
+          <textarea
+            v-model="outcomeForm.action_items"
+            rows="4"
+            placeholder="Satu action item per baris"
+            class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant"></textarea>
+        </label>
+        <label class="block text-sm font-medium text-on-surface">
+          Follow-up notes
+          <textarea
+            v-model="outcomeForm.follow_up_notes"
+            rows="3"
+            class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface"></textarea>
+        </label>
+        <button
+          type="submit"
+          :disabled="isSavingOutcome"
+          class="inline-flex min-h-11 w-fit items-center justify-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-primary/45">
+          {{ isSavingOutcome ? "Menyimpan" : "Publish outcome" }}
+        </button>
+      </form>
+
+      <form
+        class="mt-6 grid gap-4 border-t border-outline-variant pt-5"
+        @submit.prevent="saveArtifacts">
+        <label class="block text-sm font-medium text-on-surface">
+          Expert notes
+          <textarea
+            v-model="artifactForm.expert_notes"
+            rows="4"
+            class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface"></textarea>
+        </label>
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="block text-sm font-medium text-on-surface">
+            Recording URL
+            <input
+              v-model="artifactForm.recording_url"
+              type="url"
+              class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface" />
+          </label>
+          <label class="block text-sm font-medium text-on-surface">
+            Transcript URL
+            <input
+              v-model="artifactForm.transcript_url"
+              type="url"
+              class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface" />
+          </label>
+        </div>
+        <label class="block text-sm font-medium text-on-surface">
+          AI notes status
+          <select
+            v-model="artifactForm.ai_notes_status"
+            class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface">
+            <option value="">Tidak ada</option>
+            <option value="processing">Diproses</option>
+            <option value="ready">Siap</option>
+            <option value="failed">Gagal</option>
+          </select>
+        </label>
+        <button
+          type="submit"
+          :disabled="isSavingArtifacts"
+          class="inline-flex min-h-11 w-fit items-center justify-center rounded-lg border border-outline-variant px-5 py-2 text-sm font-semibold text-on-surface-variant disabled:cursor-not-allowed disabled:opacity-60">
+          {{ isSavingArtifacts ? "Menyimpan" : "Simpan artifacts" }}
+        </button>
+      </form>
     </section>
 
     <!-- Pre-completion empty state -->

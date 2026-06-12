@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { reactive, ref } from "vue";
+import { router } from "@inertiajs/vue3";
+
 interface Appointment {
     id: number;
     user_name: string;
@@ -17,6 +20,50 @@ interface Appointment {
 const props = defineProps<{
     appointments: Appointment[];
 }>();
+
+const activeProposalId = ref<number | null>(null);
+const processingId = ref<number | null>(null);
+const proposalForm = reactive({
+    requested_appointment_date: "",
+    requested_start_time: "",
+    requested_end_time: "",
+    reason: "",
+});
+
+const openProposal = (appointmentId: number): void => {
+    activeProposalId.value = appointmentId;
+    proposalForm.requested_appointment_date = "";
+    proposalForm.requested_start_time = "";
+    proposalForm.requested_end_time = "";
+    proposalForm.reason = "";
+};
+
+const submitProposal = (appointmentId: number): void => {
+    if (
+        !proposalForm.requested_appointment_date ||
+        !proposalForm.requested_start_time ||
+        !proposalForm.requested_end_time ||
+        proposalForm.reason.trim().length < 10
+    ) {
+        return;
+    }
+
+    processingId.value = appointmentId;
+    router.post(route("expert.appointments.reschedule-proposals.store", { appointment: appointmentId }), {
+        requested_appointment_date: proposalForm.requested_appointment_date,
+        requested_start_time: proposalForm.requested_start_time,
+        requested_end_time: proposalForm.requested_end_time,
+        reason: proposalForm.reason.trim(),
+    }, {
+        preserveScroll: true,
+        onSuccess: () => {
+            activeProposalId.value = null;
+        },
+        onFinish: () => {
+            processingId.value = null;
+        },
+    });
+};
 
 const getStatusLabel = (status: string | undefined) => {
     const labels: Record<string, string> = {
@@ -120,6 +167,52 @@ const getStatusColor = (status: string | undefined) => {
                             >
                                 Detail
                             </a>
+                            <button
+                                type="button"
+                                class="inline-flex items-center gap-1 px-3 py-1 text-xs border border-gray-300 text-gray-600 rounded-lg hover:bg-gray-50 transition-colors"
+                                @click="openProposal(apt.id)">
+                                Propose Reschedule
+                            </button>
+                        </div>
+
+                        <div
+                            v-if="activeProposalId === apt.id"
+                            class="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                            <div class="grid gap-2 sm:grid-cols-3">
+                                <input
+                                    v-model="proposalForm.requested_appointment_date"
+                                    type="date"
+                                    class="rounded-md border-gray-300 text-xs" />
+                                <input
+                                    v-model="proposalForm.requested_start_time"
+                                    type="time"
+                                    class="rounded-md border-gray-300 text-xs" />
+                                <input
+                                    v-model="proposalForm.requested_end_time"
+                                    type="time"
+                                    class="rounded-md border-gray-300 text-xs" />
+                            </div>
+                            <textarea
+                                v-model="proposalForm.reason"
+                                rows="3"
+                                minlength="10"
+                                placeholder="Alasan proposal reschedule"
+                                class="mt-2 w-full rounded-md border-gray-300 text-xs"></textarea>
+                            <div class="mt-2 flex gap-2">
+                                <button
+                                    type="button"
+                                    :disabled="processingId === apt.id"
+                                    class="rounded-lg bg-purple-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-60"
+                                    @click="submitProposal(apt.id)">
+                                    {{ processingId === apt.id ? "Mengirim" : "Kirim proposal" }}
+                                </button>
+                                <button
+                                    type="button"
+                                    class="rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold text-gray-600"
+                                    @click="activeProposalId = null">
+                                    Batal
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

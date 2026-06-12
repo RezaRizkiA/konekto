@@ -84,6 +84,7 @@ final class BookingShowResource extends JsonResource
             'availableActions' => $availableActions,
             'preparationProgress' => $preparationProgress,
             'canEditPreparation' => $viewer?->id === $this->user_id && ! $this->status?->isFinal(),
+            'canManageOutcome' => $viewer?->id === $this->expert?->user_id && $this->status === AppointmentStatus::Completed,
             'preparation' => [
                 'id' => $preparation?->id,
                 'brief' => $preparation?->brief ?? $this->description,

@@ -138,6 +138,8 @@ const {
   refundDisabledReason,
   createSupportCase,
   requestReschedule,
+  approveReschedule,
+  declineReschedule,
   requestRefund,
 } = useBookingWorkflow(props.booking);
 
@@ -473,6 +475,8 @@ onUnmounted(() => {
           :is-submitting-workflow="isSubmittingWorkflow"
           :workflow-success="rescheduleSuccess"
           :workflow-error="rescheduleError"
+          @approve-reschedule="approveReschedule"
+          @decline-reschedule="declineReschedule"
           @reschedule="requestReschedule" />
 
         <BookingOutcomesTab

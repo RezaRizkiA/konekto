@@ -110,6 +110,12 @@ final readonly class DecideAppointmentRescheduleRequestAction
             return;
         }
 
+        if ($request->appointment->user_id === $actor->id) {
+            abort_unless($request->waiting_on === 'user', 422, 'Request reschedule tidak sedang menunggu user.');
+
+            return;
+        }
+
         abort_unless($request->appointment->expert?->user_id === $actor->id, 403);
         abort_unless($request->waiting_on === 'expert', 422, 'Request reschedule tidak sedang menunggu expert.');
     }
@@ -117,7 +123,7 @@ final readonly class DecideAppointmentRescheduleRequestAction
     private function assertActionable(AppointmentRescheduleRequest $request): void
     {
         abort_unless(
-            in_array($request->status, ['open', 'in_review', 'pending_expert', 'pending_counterparty'], true),
+            in_array($request->status, ['open', 'in_review', 'pending_expert', 'pending_counterparty', 'pending_user'], true),
             422,
             'Request reschedule sudah memiliki keputusan.',
         );

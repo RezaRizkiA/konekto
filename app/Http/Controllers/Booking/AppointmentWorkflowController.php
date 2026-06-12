@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Booking;
 
 use App\Actions\Bookings\CreateAppointmentSupportCaseAction;
+use App\Actions\Bookings\DecideAppointmentRescheduleRequestAction;
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
 use App\Events\RefundRequestUpdated;
@@ -200,6 +201,38 @@ final class AppointmentWorkflowController extends Controller
         );
 
         return response()->json(['refundRequest' => ['id' => $refundRequest->id]], 201);
+    }
+
+    public function approveReschedule(
+        Request $request,
+        AppointmentRescheduleRequest $rescheduleRequest,
+        DecideAppointmentRescheduleRequestAction $action,
+    ): JsonResponse {
+        abort_unless($rescheduleRequest->appointment?->user_id === $request->user()?->id, 403);
+
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $action->approve($rescheduleRequest, $request->user(), false, $validated['note'] ?? null);
+
+        return response()->json(['rescheduleRequest' => ['id' => $rescheduleRequest->id]]);
+    }
+
+    public function declineReschedule(
+        Request $request,
+        AppointmentRescheduleRequest $rescheduleRequest,
+        DecideAppointmentRescheduleRequestAction $action,
+    ): JsonResponse {
+        abort_unless($rescheduleRequest->appointment?->user_id === $request->user()?->id, 403);
+
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $action->decline($rescheduleRequest, $request->user(), false, $validated['note'] ?? null);
+
+        return response()->json(['rescheduleRequest' => ['id' => $rescheduleRequest->id]]);
     }
 
     private function authorizePaidAppointment(Appointment $appointment): void

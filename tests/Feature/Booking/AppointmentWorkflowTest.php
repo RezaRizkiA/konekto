@@ -239,7 +239,7 @@ final class AppointmentWorkflowTest extends TestCase
                 ->where('booking.availableActions.1.key', 'request_reschedule')
                 ->where('booking.availableActions.1.available', false)
                 ->where('booking.availableActions.1.disabledReason', 'Request reschedule aktif sedang diproses.')
-                ->where('booking.rescheduleRequests.0.statusLabel', 'Menunggu review')
+                ->where('booking.rescheduleRequests.0.statusLabel', 'Menunggu persetujuan expert')
             );
     }
 
