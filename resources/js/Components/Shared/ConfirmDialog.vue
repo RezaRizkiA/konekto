@@ -27,19 +27,19 @@ const emit = defineEmits<{
 const iconName = computed<string>(() => (
   props.variant === "danger"
     ? "solar:danger-triangle-bold-duotone"
-    : "solar:question-circle-bold-duotone"
+    : "solar:info-circle-bold-duotone"
 ));
 
 const iconClass = computed<string>(() => (
   props.variant === "danger"
-    ? "bg-error-container text-on-error-container"
-    : "bg-tertiary-container text-on-tertiary-container"
+    ? "border-error/20 bg-error-container text-error"
+    : "border-primary/15 bg-primary/10 text-primary"
 ));
 
 const confirmButtonClass = computed<string>(() => (
   props.variant === "danger"
-    ? "bg-error text-on-error hover:bg-red-700"
-    : "bg-primary text-on-primary hover:bg-tertiary"
+    ? "bg-error text-on-error hover:bg-error/90"
+    : "bg-tertiary text-on-tertiary hover:bg-tertiary/90"
 ));
 
 const titleId = computed<string>(() => (
@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
       leave-to-class="opacity-0">
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-end justify-center bg-black/45 px-4 py-4 backdrop-blur-sm sm:items-center sm:py-6"
         role="presentation"
         @click.self="closeDialog">
         <Transition
@@ -106,29 +106,31 @@ onBeforeUnmount(() => {
           leave-from-class="translate-y-0 scale-100 opacity-100"
           leave-to-class="translate-y-3 scale-95 opacity-0">
           <section
-            class="w-full max-w-md rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-lg"
+            class="w-full max-w-md overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-lg"
             role="dialog"
             aria-modal="true"
             :aria-labelledby="titleId">
-            <div class="flex items-start gap-4">
-              <div :class="['flex h-11 w-11 shrink-0 items-center justify-center rounded-full', iconClass]">
-                <Icon :icon="iconName" class="h-6 w-6" />
-              </div>
+            <div class="p-5 sm:p-6">
+              <div class="flex items-start gap-4">
+                <div :class="['flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border sm:h-11 sm:w-11', iconClass]">
+                  <Icon :icon="iconName" class="h-5 w-5 sm:h-5.5 sm:w-5.5" />
+                </div>
 
-              <div class="min-w-0 flex-1">
-                <h2 :id="titleId" class="text-lg font-black leading-6 text-primary">
-                  {{ title }}
-                </h2>
-                <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-                  {{ message }}
-                </p>
+                <div class="min-w-0 flex-1">
+                  <h2 :id="titleId" class="text-base font-bold leading-6 text-on-surface sm:text-lg">
+                    {{ title }}
+                  </h2>
+                  <p class="mt-1.5 text-sm leading-6 text-on-surface-variant">
+                    {{ message }}
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <div class="flex flex-col-reverse gap-2 border-t border-outline-variant bg-surface-container-low px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
               <button
                 type="button"
-                class="inline-flex items-center justify-center rounded-lg border border-outline-variant bg-transparent px-4 py-2.5 text-sm font-bold text-on-surface-variant transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                class="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
                 :disabled="loading"
                 @click="closeDialog">
                 {{ cancelLabel }}
@@ -136,7 +138,7 @@ onBeforeUnmount(() => {
 
               <button
                 type="button"
-                :class="['inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-black shadow-modern-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60', confirmButtonClass]"
+                :class="['inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-modern-sm transition-colors disabled:cursor-not-allowed disabled:opacity-60', confirmButtonClass]"
                 :disabled="loading"
                 @click="emit('confirm')">
                 <Icon

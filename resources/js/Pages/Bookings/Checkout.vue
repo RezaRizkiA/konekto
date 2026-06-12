@@ -5,9 +5,11 @@ import { Icon } from "@iconify/vue";
 import axios from "axios";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import ConfirmDialog from "@/Components/Shared/ConfirmDialog.vue";
-import type { BookingShow, MidtransSnapCallbacks, MidtransSnapResponse } from "@/types";
-
-
+import type {
+  BookingShow,
+  MidtransSnapCallbacks,
+  MidtransSnapResponse,
+} from "@/types";
 
 declare global {
   interface Window {
@@ -26,6 +28,8 @@ const props = defineProps<{
 const isPaying = ref<boolean>(false);
 const isCancelling = ref<boolean>(false);
 const isCancelConfirmOpen = ref<boolean>(false);
+const isLeaveCheckoutConfirmOpen = ref<boolean>(false);
+const pendingCheckoutDestination = ref<"booking-detail" | "expert" | null>(null);
 const paymentError = ref<string | null>(null);
 const paymentNotice = ref<string | null>(null);
 const serverMarkedExpired = ref<boolean>(false);
@@ -91,10 +95,15 @@ const paymentStateTitle = computed<string>(() => {
 });
 const paymentStateMessage = computed<string>(() => {
   if (canPayNow.value) {
-    return "Selesaikan pembayaran sebelum waktu habis. Jika tidak dibayar, slot akan dilepas otomatis.";
+    return "Selesaikan pembayaran sebelum waktu habis. Jika tidak dibayar, slot jadwal akan dilepas otomatis.";
   }
 
   return "Pesanan ini tidak bisa dibayar lagi. Slot jadwal sudah dilepas kembali, jadi Anda tidak perlu membatalkan pesanan ini.";
+});
+const leaveCheckoutConfirmLabel = computed<string>(() => {
+  return pendingCheckoutDestination.value === "booking-detail"
+    ? "Lihat Status Booking"
+    : "Lanjut ke Expert";
 });
 
 const visitBookingDetail = (): void => {
@@ -108,6 +117,41 @@ const visitExpertSchedule = (): void => {
   }
 
   router.visit(route("dashboard"));
+};
+
+const requestLeaveCheckout = (
+  destination: "booking-detail" | "expert",
+): void => {
+  if (!canPayNow.value) {
+    if (destination === "booking-detail") {
+      visitBookingDetail();
+      return;
+    }
+
+    visitExpertSchedule();
+    return;
+  }
+
+  pendingCheckoutDestination.value = destination;
+  isLeaveCheckoutConfirmOpen.value = true;
+};
+
+const closeLeaveCheckoutConfirm = (): void => {
+  isLeaveCheckoutConfirmOpen.value = false;
+  pendingCheckoutDestination.value = null;
+};
+
+const confirmLeaveCheckout = (): void => {
+  const destination = pendingCheckoutDestination.value;
+
+  closeLeaveCheckoutConfirm();
+
+  if (destination === "booking-detail") {
+    visitBookingDetail();
+    return;
+  }
+
+  visitExpertSchedule();
 };
 
 const syncPaymentStatus = async (): Promise<void> => {
@@ -247,13 +291,13 @@ onUnmounted(() => {
     <div class="w-full max-w-5xl overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest shadow-modern-sm">
       <div class="border-b border-outline-variant bg-surface-container-low p-6">
         <div class="flex flex-col items-center gap-2 text-center">
-          <div class="mb-2 rounded-full bg-tertiary-container p-2 text-on-tertiary-container">
-            <Icon icon="solar:verified-check-bold-duotone" class="h-8 w-8" />
+          <div class="mb-2 rounded-full bg-primary/10 p-2.5 text-primary">
+            <Icon icon="solar:verified-check-bold-duotone" class="h-7 w-7" />
           </div>
-          <h1 class="text-2xl font-black tracking-tight text-primary md:text-3xl">
+          <h1 class="text-xl font-bold tracking-normal text-on-surface md:text-2xl">
             {{ canPayNow ? "Selesaikan Pembayaran" : "Pembayaran Kedaluwarsa" }}
           </h1>
-          <p class="text-sm font-medium text-on-surface-variant">
+          <p class="max-w-xl text-sm leading-6 text-on-surface-variant">
             {{ canPayNow ? "Jadwal Anda ditahan sementara sampai pembayaran selesai." : "Waktu pembayaran untuk pesanan ini sudah lewat." }}
           </p>
         </div>
@@ -262,7 +306,7 @@ onUnmounted(() => {
       <div class="grid grid-cols-1 gap-6 p-5 md:grid-cols-2 md:p-6">
         <div class="flex flex-col gap-6">
           <section>
-            <h2 class="mb-3 text-xs font-black uppercase tracking-widest text-on-surface-variant">Expert</h2>
+            <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Expert</h2>
             <div class="flex items-center gap-4 rounded-xl border border-outline-variant p-4 transition-colors hover:border-tertiary/30">
               <div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-surface-container">
                 <img
@@ -275,38 +319,38 @@ onUnmounted(() => {
                 </div>
               </div>
               <div class="min-w-0">
-                <p class="truncate text-xl font-black leading-tight text-primary">{{ expertName }}</p>
-                <p class="mt-1 text-sm font-medium text-on-surface-variant">{{ expertTitle }}</p>
+                <p class="truncate text-lg font-bold leading-tight text-on-surface">{{ expertName }}</p>
+                <p class="mt-1 text-sm text-on-surface-variant">{{ expertTitle }}</p>
               </div>
             </div>
           </section>
 
           <section>
-            <h2 class="mb-3 text-xs font-black uppercase tracking-widest text-on-surface-variant">Detail Sesi</h2>
+            <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Detail Sesi</h2>
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div class="flex items-start gap-3 rounded-lg bg-surface-container-low p-4">
                 <Icon icon="solar:calendar-bold-duotone" class="h-5 w-5 shrink-0 text-primary" />
                 <div>
-                  <p class="text-xs font-bold text-on-surface-variant">Tanggal</p>
-                  <p class="mt-1 text-sm font-bold text-primary">{{ props.booking.formattedDate ?? props.booking.appointmentDate }}</p>
+                  <p class="text-xs font-medium text-on-surface-variant">Tanggal</p>
+                  <p class="mt-1 text-sm font-semibold text-on-surface">{{ props.booking.formattedDate ?? props.booking.appointmentDate }}</p>
                 </div>
               </div>
               <div class="flex items-start gap-3 rounded-lg bg-surface-container-low p-4">
                 <Icon icon="solar:clock-circle-bold-duotone" class="h-5 w-5 shrink-0 text-primary" />
                 <div>
-                  <p class="text-xs font-bold text-on-surface-variant">Waktu</p>
-                  <p class="mt-1 text-sm font-bold text-primary">{{ sessionTime }}</p>
+                  <p class="text-xs font-medium text-on-surface-variant">Waktu</p>
+                  <p class="mt-1 text-sm font-semibold text-on-surface">{{ sessionTime }}</p>
                 </div>
               </div>
             </div>
 
             <div class="mt-4 rounded-lg border border-dashed border-outline-variant p-4">
-              <p class="text-xs font-bold text-on-surface-variant">Tipe Konsultasi</p>
-              <p class="mt-1 text-sm font-semibold text-primary">{{ sessionType }}</p>
+              <p class="text-xs font-medium text-on-surface-variant">Tipe Konsultasi</p>
+              <p class="mt-1 text-sm font-semibold text-on-surface">{{ sessionType }}</p>
             </div>
 
             <div class="mt-4 rounded-lg border border-outline-variant/60 bg-surface-container-highest/30 p-4">
-              <p class="mb-1 text-xs font-bold italic text-on-surface-variant">Catatan Tambahan:</p>
+              <p class="mb-1 text-xs font-medium text-on-surface-variant">Catatan Tambahan</p>
               <p class="text-sm leading-relaxed text-on-surface-variant">{{ noteText }}</p>
             </div>
           </section>
@@ -314,19 +358,19 @@ onUnmounted(() => {
 
         <div class="flex flex-col gap-6 border-t border-outline-variant pt-6 md:border-l md:border-t-0 md:pl-6 md:pt-0">
           <section>
-            <h2 class="mb-3 text-xs font-black uppercase tracking-widest text-on-surface-variant">Ringkasan Pembayaran</h2>
+            <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Ringkasan Pembayaran</h2>
             <div class="flex flex-col gap-2">
               <div class="flex items-center justify-between gap-4">
-                <span class="text-sm font-medium text-on-surface-variant">Subtotal Sesi</span>
-                <span class="text-sm font-semibold text-primary">{{ props.booking.formattedPrice }}</span>
+                <span class="text-sm text-on-surface-variant">Subtotal Sesi</span>
+                <span class="text-sm font-medium text-on-surface">{{ props.booking.formattedPrice }}</span>
               </div>
               <div class="flex items-center justify-between gap-4">
-                <span class="text-sm font-medium text-on-surface-variant">Biaya Layanan</span>
-                <span class="text-sm font-semibold text-primary">{{ props.booking.formattedServiceFee }}</span>
+                <span class="text-sm text-on-surface-variant">Biaya Layanan</span>
+                <span class="text-sm font-medium text-on-surface">{{ props.booking.formattedServiceFee }}</span>
               </div>
               <div class="mt-2 flex items-center justify-between gap-4 border-t border-outline-variant/60 pt-3">
-                <span class="text-xl font-black text-primary">Total</span>
-                <span class="text-xl font-black text-tertiary">{{ props.booking.formattedTotalPayment }}</span>
+                <span class="text-base font-semibold text-on-surface">Total</span>
+                <span class="text-lg font-bold text-primary">{{ props.booking.formattedTotalPayment }}</span>
               </div>
             </div>
           </section>
@@ -334,23 +378,27 @@ onUnmounted(() => {
           <div>
             <div
               class="mb-4 rounded-lg border px-4 py-3"
-              :class="canPayNow ? 'border-outline-variant bg-surface-container-low' : 'border-error-container bg-error-container/40'">
+              :class="canPayNow ? 'border-primary/20 bg-primary/5' : 'border-error-container bg-error-container/40'">
               <div class="flex items-start gap-3">
                 <Icon
                   :icon="canPayNow ? 'solar:hourglass-line-duotone' : 'solar:danger-triangle-bold-duotone'"
                   class="mt-0.5 h-5 w-5 shrink-0"
                   :class="canPayNow ? 'text-primary' : 'text-error'" />
                 <div>
-                  <p class="text-sm font-black text-primary">{{ paymentStateTitle }}</p>
-                  <p class="mt-1 text-xs font-semibold leading-relaxed text-on-surface-variant">{{ paymentStateMessage }}</p>
+                  <p
+                    class="text-sm font-semibold"
+                    :class="canPayNow ? 'text-on-surface' : 'text-error'">
+                    {{ paymentStateTitle }}
+                  </p>
+                  <p class="mt-1 text-xs leading-relaxed text-on-surface-variant">{{ paymentStateMessage }}</p>
                   <div v-if="canPayNow" class="mt-3 rounded-lg bg-surface-container-lowest px-3 py-2">
-                    <p class="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">Sisa waktu pembayaran</p>
-                    <p class="mt-1 font-mono text-2xl font-black text-primary">{{ remainingPaymentLabel }}</p>
-                    <p v-if="formattedPaymentExpiresAt" class="mt-1 text-[11px] font-semibold text-on-surface-variant">
+                    <p class="text-[11px] font-medium uppercase tracking-wider text-on-surface-variant">Sisa waktu pembayaran</p>
+                    <p class="mt-1 font-mono text-xl font-bold text-primary">{{ remainingPaymentLabel }}</p>
+                    <p v-if="formattedPaymentExpiresAt" class="mt-1 text-[11px] text-on-surface-variant">
                       Berlaku sampai {{ formattedPaymentExpiresAt }} WIB.
                     </p>
                   </div>
-                  <p v-else-if="formattedPaymentExpiresAt" class="mt-2 text-xs font-bold text-on-surface-variant">
+                  <p v-else-if="formattedPaymentExpiresAt" class="mt-2 text-xs font-medium text-on-surface-variant">
                     Batas pembayaran: {{ formattedPaymentExpiresAt }} WIB.
                   </p>
                 </div>
@@ -360,19 +408,19 @@ onUnmounted(() => {
             <p v-if="paymentError" class="mb-4 rounded-lg bg-error-container px-3 py-2 text-xs font-semibold text-on-error-container">
               {{ paymentError }}
             </p>
-            <p v-if="paymentNotice" class="mb-4 rounded-lg bg-surface-container px-3 py-2 text-xs font-semibold text-on-surface-variant">
+            <p v-if="paymentNotice" class="mb-4 rounded-lg bg-surface-container px-3 py-2 text-xs font-medium text-on-surface-variant">
               {{ paymentNotice }}
             </p>
 
             <div class="mb-4 flex items-center justify-center gap-2">
               <Icon icon="solar:lock-keyhole-bold-duotone" class="h-4 w-4 text-on-surface-variant" />
-              <p class="text-xs font-semibold text-on-surface-variant">Pembayaran diproses secara aman.</p>
+              <p class="text-xs text-on-surface-variant">Pembayaran diproses secara aman.</p>
             </div>
 
             <button
               type="button"
               :disabled="isPaying || isCancelling || !canPayNow"
-              class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-4 text-base font-black text-on-primary shadow-modern-sm transition-all hover:bg-tertiary hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              class="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-semibold text-on-primary shadow-modern-sm transition-all hover:bg-tertiary hover:text-white active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               @click="openSnapPopup">
               <span>{{ payButtonLabel }}</span>
               <Icon icon="solar:arrow-right-linear" class="h-5 w-5" />
@@ -381,17 +429,17 @@ onUnmounted(() => {
             <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button
                 type="button"
-                class="flex items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary hover:bg-surface-container-low"
-                @click="visitBookingDetail">
+                class="flex items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container-low hover:text-primary"
+                @click="requestLeaveCheckout('booking-detail')">
                 <Icon icon="solar:document-text-bold-duotone" class="h-4 w-4" />
-                <span>Lihat Detail</span>
+                <span>Lihat Status Booking</span>
               </button>
               <button
                 type="button"
-                class="flex items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm font-bold text-primary transition-colors hover:border-primary hover:bg-surface-container-low"
-                @click="visitExpertSchedule">
+                class="flex items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container-low hover:text-primary"
+                @click="requestLeaveCheckout('expert')">
                 <Icon icon="solar:calendar-add-bold-duotone" class="h-4 w-4" />
-                <span>{{ canPayNow ? "Kembali ke Expert" : "Pilih Jadwal Baru" }}</span>
+                <span>{{ canPayNow ? "Lihat Expert" : "Pilih Jadwal Baru" }}</span>
               </button>
             </div>
 
@@ -399,7 +447,7 @@ onUnmounted(() => {
               v-if="canPayNow"
               type="button"
               :disabled="isPaying || isCancelling"
-              class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-transparent px-6 py-3 text-sm font-bold text-red-700 transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+              class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-transparent px-6 py-3 text-sm font-semibold text-error transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
               @click="isCancelConfirmOpen = true">
               <Icon
                 v-if="isCancelling"
@@ -423,4 +471,14 @@ onUnmounted(() => {
     :loading="isCancelling"
     @close="isCancelConfirmOpen = false"
     @confirm="cancelBooking" />
+
+  <ConfirmDialog
+    :open="isLeaveCheckoutConfirmOpen"
+    title="Tinggalkan checkout?"
+    :message="`Booking Anda tetap tersimpan dan slot jadwal masih ditahan selama ${remainingPaymentLabel}. Anda bisa melanjutkan pembayaran dari detail booking atau dashboard sebelum waktu habis.`"
+    :confirm-label="leaveCheckoutConfirmLabel"
+    cancel-label="Tetap di Checkout"
+    variant="primary"
+    @close="closeLeaveCheckoutConfirm"
+    @confirm="confirmLeaveCheckout" />
 </template>
