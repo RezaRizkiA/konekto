@@ -17,6 +17,7 @@ use App\Support\AppointmentAuditLogger;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -32,6 +33,8 @@ final class AppointmentDecisionOperationsTest extends TestCase
         $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->seed(RolePermissionSeeder::class);
         Config::set('scout.driver', 'null');
+        Config::set('services.midtrans.server_key', 'SB-Mid-server-test');
+        Config::set('services.midtrans.base_url', 'https://api.sandbox.midtrans.com');
     }
 
     #[Test]
@@ -120,6 +123,7 @@ final class AppointmentDecisionOperationsTest extends TestCase
         [$appointment, $user] = $this->createPaidAppointment();
         $admin = User::factory()->create();
         $admin->assignRole('admin');
+        $transaction = $appointment->transaction()->firstOrFail();
 
         $this
             ->actingAs($user)
@@ -130,6 +134,16 @@ final class AppointmentDecisionOperationsTest extends TestCase
 
         $refundRequest = AppointmentRefundRequest::query()->firstOrFail();
 
+        Http::fake([
+            "api.sandbox.midtrans.com/v2/KONEKTO-{$transaction->id}-{$appointment->id}/refund" => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'refund',
+                'refund_chargeback_id' => 77,
+                'refund_amount' => '504440.00',
+                'refund_key' => 'refund-'.$refundRequest->id,
+            ]),
+        ]);
+
         $this
             ->actingAs($admin)
             ->post(route('admin.refund-requests.approve', $refundRequest), [
@@ -138,16 +152,135 @@ final class AppointmentDecisionOperationsTest extends TestCase
             ->assertRedirect();
 
         $refundRequest->refresh();
-        $transaction = $appointment->transaction()->firstOrFail();
+        $transaction->refresh();
 
         $this->assertSame('processing_gateway', $refundRequest->status);
         $this->assertNull($refundRequest->waiting_on);
+        $this->assertSame('refund-'.$refundRequest->id, $refundRequest->refund_key);
+        $this->assertSame('77', $refundRequest->gateway_refund_id);
         $this->assertSame('504440.00', (string) $transaction->refund_amount);
         $this->assertSame($refundRequest->reason, $transaction->refund_reason);
         $this->assertDatabaseHas('appointment_audit_events', [
             'appointment_id' => $appointment->id,
             'event_type' => AppointmentAuditLogger::REFUND_APPROVED,
             'actor_role' => 'admin',
+        ]);
+    }
+
+    #[Test]
+    public function failed_refund_gateway_can_be_retried_with_same_refund_key(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment();
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $transaction = $appointment->transaction()->firstOrFail();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.refund-requests.store', $appointment), [
+                'reason' => 'Saya ingin refund karena booking belum mendapatkan konfirmasi expert.',
+            ])
+            ->assertCreated();
+
+        $refundRequest = AppointmentRefundRequest::query()->firstOrFail();
+
+        Http::fake([
+            'api.sandbox.midtrans.com/v2/*/refund' => Http::sequence()
+                ->push([
+                'status_code' => '412',
+                'status_message' => 'Merchant cannot modify the status of the transaction',
+                ])
+                ->push([
+                    'status_code' => '200',
+                    'transaction_status' => 'refund',
+                    'refund_chargeback_id' => 88,
+                    'refund_key' => 'refund-'.$refundRequest->id,
+                ]),
+        ]);
+
+        $this
+            ->actingAs($admin)
+            ->post(route('admin.refund-requests.approve', $refundRequest), [
+                'note' => 'Eligible sesuai policy.',
+            ])
+            ->assertRedirect();
+
+        $refundRequest->refresh();
+
+        $this->assertSame('failed_gateway', $refundRequest->status);
+        $this->assertSame('admin', $refundRequest->waiting_on);
+        $this->assertSame('refund-'.$refundRequest->id, $refundRequest->refund_key);
+
+        $this
+            ->actingAs($admin)
+            ->post(route('admin.refund-requests.retry-gateway', $refundRequest))
+            ->assertRedirect();
+
+        $refundRequest->refresh();
+
+        $this->assertSame('processing_gateway', $refundRequest->status);
+        $this->assertSame('refund-'.$refundRequest->id, $refundRequest->refund_key);
+        $this->assertSame('88', $refundRequest->gateway_refund_id);
+    }
+
+    #[Test]
+    public function midtrans_refund_notification_finalizes_refund_request_and_transaction(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment();
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        $transaction = $appointment->transaction()->firstOrFail();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.refund-requests.store', $appointment), [
+                'reason' => 'Saya ingin refund karena booking belum mendapatkan konfirmasi expert.',
+            ])
+            ->assertCreated();
+
+        $refundRequest = AppointmentRefundRequest::query()->firstOrFail();
+
+        Http::fake([
+            "api.sandbox.midtrans.com/v2/KONEKTO-{$transaction->id}-{$appointment->id}/refund" => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'refund',
+                'refund_chargeback_id' => 77,
+                'refund_amount' => '504440.00',
+                'refund_key' => 'refund-'.$refundRequest->id,
+            ]),
+        ]);
+
+        $this
+            ->actingAs($admin)
+            ->post(route('admin.refund-requests.approve', $refundRequest), [
+                'note' => 'Eligible sesuai policy.',
+            ])
+            ->assertRedirect();
+
+        $payload = $this->signedPayload($transaction, $appointment, 'refund') + [
+            'refund_key' => 'refund-'.$refundRequest->id,
+            'refund_chargeback_id' => 77,
+            'refund_amount' => '504440.00',
+            'bank_confirmed_at' => '2026-06-12 10:00:00',
+        ];
+
+        $this
+            ->postJson(route('payments.midtrans.notification'), $payload)
+            ->assertOk();
+
+        $refundRequest->refresh();
+        $transaction->refresh();
+
+        $this->assertSame('refunded', $refundRequest->status);
+        $this->assertNull($refundRequest->waiting_on);
+        $this->assertNotNull($refundRequest->bank_confirmed_at);
+        $this->assertSame(PaymentStatus::Refunded, $transaction->payment_status);
+        $this->assertNotNull($transaction->refunded_at);
+        $this->assertSame('resolved', $refundRequest->supportCase()->firstOrFail()->status);
+        $this->assertDatabaseHas('appointment_audit_events', [
+            'appointment_id' => $appointment->id,
+            'event_type' => AppointmentAuditLogger::REFUND_PROCESSED,
+            'actor_role' => 'system',
         ]);
     }
 
@@ -180,6 +313,92 @@ final class AppointmentDecisionOperationsTest extends TestCase
             ->assertJsonPath('props.supportCases.0.appointmentId', $appointment->id);
     }
 
+    #[Test]
+    public function admin_can_add_internal_support_note_and_resolve_case(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed);
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.support-cases.store', $appointment), [
+                'type' => 'manual_support',
+                'category' => 'meeting_access',
+                'description' => 'Saya butuh bantuan untuk akses meeting konsultasi.',
+            ])
+            ->assertCreated();
+
+        $supportCase = $appointment->supportCases()->firstOrFail();
+
+        $this
+            ->actingAs($admin)
+            ->post(route('admin.support-cases.notes.store', $supportCase), [
+                'body' => 'User perlu dikirim ulang link meeting.',
+            ])
+            ->assertRedirect();
+
+        $this
+            ->actingAs($admin)
+            ->post(route('admin.support-cases.resolve', $supportCase), [
+                'reason' => 'Link meeting sudah dikirim ulang.',
+            ])
+            ->assertRedirect();
+
+        $supportCase->refresh();
+
+        $this->assertSame('resolved', $supportCase->status);
+        $this->assertSame(2, $supportCase->notes()->count());
+        $this->assertDatabaseHas('appointment_audit_events', [
+            'appointment_id' => $appointment->id,
+            'event_type' => AppointmentAuditLogger::SUPPORT_RESOLVED,
+            'actor_role' => 'admin',
+        ]);
+    }
+
+    #[Test]
+    public function reschedule_cutoffs_and_admin_override_note_are_enforced(): void
+    {
+        [$appointment, $user, $expert] = $this->createPaidAppointment(
+            status: AppointmentStatus::Confirmed,
+            appointmentDate: now()->addHours(12)->toDateString(),
+        );
+        $expert->user->assignRole('expert');
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+                'requested_appointment_date' => now()->addDays(4)->toDateString(),
+                'requested_start_time' => '09:00',
+                'requested_end_time' => '10:00',
+                'reason' => 'Saya perlu reschedule karena jadwal internal berubah mendadak.',
+            ])
+            ->assertUnprocessable()
+            ->assertSee('Reschedule user hanya tersedia maksimal H-24 sebelum sesi.');
+
+        [$futureAppointment, $futureUser] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed, appointmentDate: now()->addDays(3)->toDateString());
+
+        $this
+            ->actingAs($futureUser)
+            ->postJson(route('bookings.reschedule-requests.store', $futureAppointment), [
+                'requested_appointment_date' => now()->addDays(5)->toDateString(),
+                'requested_start_time' => '09:00',
+                'requested_end_time' => '10:00',
+                'reason' => 'Saya perlu reschedule karena jadwal internal berubah mendadak.',
+            ])
+            ->assertCreated();
+
+        $rescheduleRequest = AppointmentRescheduleRequest::query()->latest()->firstOrFail();
+
+        $this
+            ->actingAs($admin)
+            ->post(route('admin.reschedule-requests.approve', $rescheduleRequest))
+            ->assertUnprocessable()
+            ->assertSee('Catatan keputusan wajib diisi untuk admin override.');
+    }
+
     /**
      * @return array{0: Appointment, 1: User, 2: Expert}
      */
@@ -196,7 +415,7 @@ final class AppointmentDecisionOperationsTest extends TestCase
             'expert_id' => $expert->id,
             'type' => AppointmentType::Consultation,
             'title' => 'Standard Consultation',
-            'appointment_date' => $appointmentDate ?? now()->addDay()->toDateString(),
+            'appointment_date' => $appointmentDate ?? now()->addDays(3)->toDateString(),
             'start_time' => '10:00',
             'end_time' => '11:00',
             'duration_minutes' => 60,
@@ -226,5 +445,26 @@ final class AppointmentDecisionOperationsTest extends TestCase
         $manifest = public_path('build/manifest.json');
 
         return file_exists($manifest) ? hash_file('xxh128', $manifest) : '';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function signedPayload(Transaction $transaction, Appointment $appointment, string $status): array
+    {
+        $payload = [
+            'order_id' => "KONEKTO-{$transaction->id}-{$appointment->id}",
+            'status_code' => '200',
+            'gross_amount' => '504440.00',
+            'payment_type' => 'qris',
+            'transaction_status' => $status,
+        ];
+
+        $payload['signature_key'] = hash(
+            'sha512',
+            $payload['order_id'].$payload['status_code'].$payload['gross_amount'].'SB-Mid-server-test',
+        );
+
+        return $payload;
     }
 }

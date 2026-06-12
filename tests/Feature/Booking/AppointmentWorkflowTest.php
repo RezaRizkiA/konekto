@@ -283,7 +283,7 @@ final class AppointmentWorkflowTest extends TestCase
             'expert_id' => $expert->id,
             'type' => AppointmentType::Consultation,
             'title' => 'Standard Consultation',
-            'appointment_date' => $appointmentDate ?? now()->addDay()->toDateString(),
+            'appointment_date' => $appointmentDate ?? now()->addDays(3)->toDateString(),
             'start_time' => $startTime,
             'end_time' => $endTime,
             'duration_minutes' => 60,

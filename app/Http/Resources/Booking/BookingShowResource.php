@@ -85,6 +85,7 @@ final class BookingShowResource extends JsonResource
             'preparationProgress' => $preparationProgress,
             'canEditPreparation' => $viewer?->id === $this->user_id && ! $this->status?->isFinal(),
             'canManageOutcome' => $viewer?->id === $this->expert?->user_id && $this->status === AppointmentStatus::Completed,
+            'canSubmitReview' => $viewer?->id === $this->user_id && $this->status === AppointmentStatus::Completed,
             'preparation' => [
                 'id' => $preparation?->id,
                 'brief' => $preparation?->brief ?? $this->description,
@@ -188,6 +189,10 @@ final class BookingShowResource extends JsonResource
                 'waitingOn' => $refundRequest->waiting_on,
                 'waitingOnLabel' => AppointmentWorkflowStatus::waitingOnLabel($refundRequest->waiting_on),
                 'amount' => $refundRequest->amount === null ? null : (float) $refundRequest->amount,
+                'gatewayStatus' => $refundRequest->gateway_status,
+                'gatewayError' => $refundRequest->gateway_error,
+                'bankConfirmedAtLabel' => $refundRequest->bank_confirmed_at?->diffForHumans(),
+                'canRetryGateway' => in_array($refundRequest->status, ['processing_gateway', 'failed_gateway'], true),
                 'createdAtLabel' => $refundRequest->created_at?->diffForHumans(),
             ])->values(),
             'rescheduleRequests' => $this->rescheduleRequests->map(fn ($rescheduleRequest): array => [
@@ -210,6 +215,7 @@ final class BookingShowResource extends JsonResource
             ],
             'outcome' => $this->buildOutcome(),
             'sessionArtifacts' => $this->buildSessionArtifacts(),
+            'deliverables' => $this->buildDeliverables(),
             'activityTimeline' => $this->buildActivityTimeline(),
         ];
     }
@@ -250,7 +256,7 @@ final class BookingShowResource extends JsonResource
                 'waitingOn' => $refundRequest->waiting_on,
                 'label' => AppointmentWorkflowStatus::waitingOnLabel($refundRequest->waiting_on)
                     ?? AppointmentWorkflowStatus::label($refundRequest->status),
-                'severity' => 'warning',
+                'severity' => $refundRequest->status === 'failed_gateway' ? 'danger' : 'warning',
             ];
         }
 
@@ -314,6 +320,29 @@ final class BookingShowResource extends JsonResource
             'aiNotesStatus' => $artifact->ai_notes_status,
             'updatedAtLabel' => $artifact->updated_at?->diffForHumans(),
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function buildDeliverables(): array
+    {
+        if (! $this->resource->relationLoaded('deliverables')) {
+            return [];
+        }
+
+        return $this->deliverables->map(fn ($deliverable): array => [
+            'id' => $deliverable->id,
+            'name' => $deliverable->original_name,
+            'mimeType' => $deliverable->mime_type,
+            'sizeBytes' => $deliverable->size_bytes,
+            'sizeLabel' => $this->formatBytes((int) $deliverable->size_bytes),
+            'downloadUrl' => route('bookings.deliverables.download', [
+                'appointment' => $this->id,
+                'deliverable' => $deliverable->id,
+            ], false),
+            'createdAtLabel' => $deliverable->created_at?->diffForHumans(),
+        ])->values()->all();
     }
 
     /**

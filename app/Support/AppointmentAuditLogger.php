@@ -31,6 +31,7 @@ final class AppointmentAuditLogger
     public const DOCUMENT_UPLOADED = 'document_uploaded';
     public const DOCUMENT_DELETED = 'document_deleted';
     public const SUPPORT_OPENED = 'support_opened';
+    public const SUPPORT_NOTE_ADDED = 'support_note_added';
     public const SUPPORT_RESOLVED = 'support_resolved';
     public const RESCHEDULE_REQUESTED = 'reschedule_requested';
     public const RESCHEDULE_APPROVED = 'reschedule_approved';
@@ -44,6 +45,8 @@ final class AppointmentAuditLogger
     public const MEETING_COMPLETED = 'meeting_completed';
     public const OUTCOME_PUBLISHED = 'outcome_published';
     public const SESSION_ARTIFACTS_UPDATED = 'session_artifacts_updated';
+    public const DELIVERABLE_UPLOADED = 'deliverable_uploaded';
+    public const DELIVERABLE_DELETED = 'deliverable_deleted';
     public const REVIEW_SUBMITTED = 'review_submitted';
     public const PAYMENT_EXPIRED = 'payment_expired';
 
@@ -67,6 +70,7 @@ final class AppointmentAuditLogger
             self::DOCUMENT_UPLOADED => 'Dokumen diupload',
             self::DOCUMENT_DELETED => 'Dokumen dihapus',
             self::SUPPORT_OPENED => 'Support case dibuka',
+            self::SUPPORT_NOTE_ADDED => 'Catatan support ditambahkan',
             self::SUPPORT_RESOLVED => 'Support case selesai',
             self::RESCHEDULE_REQUESTED => 'Reschedule diajukan',
             self::RESCHEDULE_APPROVED => 'Reschedule disetujui',
@@ -80,6 +84,8 @@ final class AppointmentAuditLogger
             self::MEETING_COMPLETED => 'Sesi selesai',
             self::OUTCOME_PUBLISHED => 'Outcome dipublikasikan',
             self::SESSION_ARTIFACTS_UPDATED => 'Session artifacts diperbarui',
+            self::DELIVERABLE_UPLOADED => 'Deliverable diupload',
+            self::DELIVERABLE_DELETED => 'Deliverable dihapus',
             self::REVIEW_SUBMITTED => 'Review dikirim',
             default => str($eventType)->replace(['_', '-'], ' ')->title()->toString(),
         };
@@ -100,11 +106,11 @@ final class AppointmentAuditLogger
             self::BOOKING_CANCELLED => 'x-circle',
             self::PREPARATION_UPDATED, self::PREPARATION_SUBMITTED => 'clipboard',
             self::DOCUMENT_UPLOADED, self::DOCUMENT_DELETED => 'file',
-            self::SUPPORT_OPENED, self::SUPPORT_RESOLVED => 'headphones',
+            self::SUPPORT_OPENED, self::SUPPORT_NOTE_ADDED, self::SUPPORT_RESOLVED => 'headphones',
             self::RESCHEDULE_REQUESTED, self::RESCHEDULE_APPROVED, self::RESCHEDULE_DECLINED, self::RESCHEDULE_APPLIED => 'refresh-cw',
             self::REFUND_REQUESTED, self::REFUND_APPROVED, self::REFUND_DECLINED, self::REFUND_PROCESSED => 'receipt',
             self::MEETING_STARTED, self::MEETING_COMPLETED => 'video',
-            self::OUTCOME_PUBLISHED, self::SESSION_ARTIFACTS_UPDATED => 'file-text',
+            self::OUTCOME_PUBLISHED, self::SESSION_ARTIFACTS_UPDATED, self::DELIVERABLE_UPLOADED, self::DELIVERABLE_DELETED => 'file-text',
             self::REVIEW_SUBMITTED => 'star',
             default => 'clock',
         };

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExpertController;
 use App\Http\Controllers\Admin\AppointmentWorkflowController;
 use App\Http\Controllers\Admin\SupportQueueController;
+use App\Http\Controllers\Admin\SupportCaseOperationsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -45,6 +46,12 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 
     Route::get('/support-queue', [SupportQueueController::class, 'index'])->name('support-queue.index');
 
+    Route::post('/support-cases/{supportCase}/notes', [SupportCaseOperationsController::class, 'storeNote'])
+        ->name('support-cases.notes.store');
+
+    Route::post('/support-cases/{supportCase}/resolve', [SupportCaseOperationsController::class, 'resolve'])
+        ->name('support-cases.resolve');
+
     Route::post('/reschedule-requests/{rescheduleRequest}/approve', [AppointmentWorkflowController::class, 'approveReschedule'])
         ->name('reschedule-requests.approve');
 
@@ -53,6 +60,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 
     Route::post('/refund-requests/{refundRequest}/approve', [AppointmentWorkflowController::class, 'approveRefund'])
         ->name('refund-requests.approve');
+
+    Route::post('/refund-requests/{refundRequest}/retry-gateway', [AppointmentWorkflowController::class, 'retryRefundGateway'])
+        ->name('refund-requests.retry-gateway');
 
     Route::post('/refund-requests/{refundRequest}/decline', [AppointmentWorkflowController::class, 'declineRefund'])
         ->name('refund-requests.decline');

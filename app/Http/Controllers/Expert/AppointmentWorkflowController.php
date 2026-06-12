@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AppointmentRescheduleRequest;
 use App\Support\AppointmentAuditLogger;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,6 +82,7 @@ final class AppointmentWorkflowController extends Controller
 
         abort_unless($appointment->expert?->user_id === $request->user()?->id, 403);
         abort_unless(! $appointment->status?->isFinal(), 422, 'Booking final tidak bisa di-reschedule.');
+        abort_unless($this->startsAt($appointment)->subDays(2)->isFuture(), 422, 'Proposal reschedule expert hanya tersedia maksimal H-2 sebelum sesi. Gunakan support/admin override.');
         abort_unless(
             ! $appointment->rescheduleRequests()
                 ->whereIn('status', ['open', 'in_review', 'pending_counterparty', 'pending_expert', 'pending_user'])
@@ -139,5 +141,10 @@ final class AppointmentWorkflowController extends Controller
         }
 
         return back()->with('success', 'Proposal reschedule dikirim ke user.');
+    }
+
+    private function startsAt(Appointment $appointment): Carbon
+    {
+        return Carbon::parse($appointment->appointment_date?->toDateString().' '.$appointment->start_time, config('app.timezone'));
     }
 }

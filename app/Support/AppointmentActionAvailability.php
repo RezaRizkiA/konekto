@@ -8,6 +8,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Appointment;
 use App\Models\User;
+use Carbon\Carbon;
 
 final class AppointmentActionAvailability
 {
@@ -52,7 +53,7 @@ final class AppointmentActionAvailability
             ),
             self::action(
                 self::REQUEST_RESCHEDULE,
-                ! $appointment->status?->isFinal() && ! $hasActiveRescheduleRequest,
+                ! $appointment->status?->isFinal() && ! $hasActiveRescheduleRequest && self::isBeforeUserRescheduleCutoff($appointment),
                 self::rescheduleDisabledReason($appointment, $hasActiveRescheduleRequest),
                 'Reschedule akan ditinjau sebelum jadwal booking berubah.',
             ),
@@ -140,6 +141,10 @@ final class AppointmentActionAvailability
             return 'Booking final tidak bisa di-reschedule.';
         }
 
+        if (! self::isBeforeUserRescheduleCutoff($appointment)) {
+            return 'Reschedule user hanya tersedia maksimal H-24 sebelum sesi.';
+        }
+
         return null;
     }
 
@@ -154,5 +159,13 @@ final class AppointmentActionAvailability
         }
 
         return null;
+    }
+
+    private static function isBeforeUserRescheduleCutoff(Appointment $appointment): bool
+    {
+        return Carbon::parse(
+            $appointment->appointment_date?->toDateString().' '.$appointment->start_time,
+            config('app.timezone'),
+        )->subDay()->isFuture();
     }
 }

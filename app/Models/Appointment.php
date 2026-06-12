@@ -170,6 +170,11 @@ class Appointment extends Model
         return $this->hasMany(AppointmentAuditEvent::class)->orderBy('occurred_at');
     }
 
+    public function deliverables(): HasMany
+    {
+        return $this->hasMany(AppointmentDeliverable::class);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Scopes

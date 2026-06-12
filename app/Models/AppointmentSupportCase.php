@@ -63,4 +63,9 @@ final class AppointmentSupportCase extends Model
     {
         return $this->hasMany(AppointmentRescheduleRequest::class, 'support_case_id');
     }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(AppointmentSupportCaseNote::class, 'appointment_support_case_id');
+    }
 }

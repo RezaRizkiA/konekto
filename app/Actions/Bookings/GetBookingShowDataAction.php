@@ -27,6 +27,7 @@ final class GetBookingShowDataAction
             'rescheduleRequests' => fn ($query) => $query->latest()->limit(5),
             'outcome.publishedBy:id,name',
             'sessionArtifact',
+            'deliverables' => fn ($query) => $query->latest(),
             'auditEvents.actor:id,name',
             'review',
         ]);

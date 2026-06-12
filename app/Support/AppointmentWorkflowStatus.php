@@ -18,6 +18,7 @@ final class AppointmentWorkflowStatus
             'pending_expert',
             'pending_user',
             'processing_gateway',
+            'failed_gateway',
         ];
     }
 
@@ -29,12 +30,14 @@ final class AppointmentWorkflowStatus
             'closed' => 'Ditutup',
             'declined' => 'Ditolak',
             'failed' => 'Gagal',
+            'failed_gateway' => 'Refund gagal di payment gateway',
             'in_review' => 'Sedang ditinjau',
             'open' => 'Menunggu review',
             'pending_counterparty' => 'Menunggu persetujuan',
             'pending_expert' => 'Menunggu persetujuan expert',
             'pending_user' => 'Menunggu persetujuan user',
             'processing_gateway' => 'Diproses payment gateway',
+            'partial_refunded' => 'Refund sebagian selesai',
             'refunded' => 'Refund selesai',
             'resolved' => 'Selesai',
             default => $status ? str($status)->replace(['_', '-'], ' ')->title()->toString() : 'Status belum tersedia',

@@ -21,6 +21,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Carbon\Carbon;
 
 final class AppointmentWorkflowController extends Controller
 {
@@ -68,6 +69,7 @@ final class AppointmentWorkflowController extends Controller
         abort_unless($appointment->user_id === $request->user()->id, 403);
         $this->authorizePaidAppointment($appointment);
         abort_unless(! $appointment->status?->isFinal(), 422, 'Booking final tidak bisa di-reschedule dari flow ini.');
+        abort_unless($this->startsAt($appointment)->subDay()->isFuture(), 422, 'Reschedule user hanya tersedia maksimal H-24 sebelum sesi.');
         abort_unless(
             ! $this->hasActiveRescheduleRequest($appointment),
             422,
@@ -240,6 +242,11 @@ final class AppointmentWorkflowController extends Controller
         $appointment->loadMissing('transaction');
 
         abort_unless($appointment->transaction?->payment_status === PaymentStatus::Paid, 403);
+    }
+
+    private function startsAt(Appointment $appointment): Carbon
+    {
+        return Carbon::parse($appointment->appointment_date?->toDateString().' '.$appointment->start_time, config('app.timezone'));
     }
 
     private function hasActiveSupportCase(Appointment $appointment): bool

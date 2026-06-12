@@ -8,6 +8,8 @@ use App\Enums\AppointmentStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Events\AppointmentUpdated;
+use App\Events\RefundRequestUpdated;
+use App\Models\AppointmentRefundRequest;
 use App\Models\Transaction;
 use App\Services\Notifications\NotificationService;
 use App\Support\AppointmentAuditLogger;
@@ -45,20 +47,25 @@ final class HandleMidtransNotificationAction
 
         $transaction->refresh();
 
+        $status = (string) ($payload['transaction_status'] ?? '');
+
+        if (in_array($status, ['refund', 'partial_refund'], true)) {
+            $this->markRefunded($transaction, $payload);
+
+            return;
+        }
+
         if ($transaction->payment_status !== PaymentStatus::Pending) {
             $this->mergeMetadata($transaction, $payload, $metadataKey.'_ignored');
 
             return;
         }
 
-        $status = (string) ($payload['transaction_status'] ?? '');
-
         match ($status) {
             'settlement', 'capture' => $this->markPaid($transaction, $payload, $metadataKey),
             'expire' => $this->markExpired($transaction),
             'cancel' => $this->markCancelled($transaction),
             'deny', 'failure' => $this->markFailed($transaction),
-            'refund', 'partial_refund' => $this->markRefunded($transaction),
             default => null,
         };
     }
@@ -212,9 +219,54 @@ final class HandleMidtransNotificationAction
         $transaction->update(['payment_status' => PaymentStatus::Failed]);
     }
 
-    private function markRefunded(Transaction $transaction): void
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function markRefunded(Transaction $transaction, array $payload): void
     {
-        $transaction->update(['payment_status' => PaymentStatus::Refunded]);
+        $bankConfirmedAt = $this->bankConfirmedAt($payload);
+        $refundAmount = isset($payload['refund_amount']) ? (float) $payload['refund_amount'] : (float) ($transaction->refund_amount ?? 0);
+        $isFullRefund = (int) round($refundAmount) >= (int) round((float) $transaction->amount);
+
+        $transaction->update([
+            'payment_status' => PaymentStatus::Refunded,
+            'refund_amount' => $refundAmount > 0 ? $refundAmount : $transaction->refund_amount,
+            'refunded_at' => $bankConfirmedAt ?? now(),
+        ]);
+
+        $refundRequest = $this->findRefundRequest($transaction, $payload);
+
+        if ($refundRequest instanceof AppointmentRefundRequest) {
+            $refundRequest->loadMissing('supportCase');
+            $refundRequest->forceFill([
+                'status' => $isFullRefund ? 'refunded' : 'partial_refunded',
+                'waiting_on' => null,
+                'gateway_refund_id' => isset($payload['refund_chargeback_id']) ? (string) $payload['refund_chargeback_id'] : $refundRequest->gateway_refund_id,
+                'gateway_status' => (string) ($payload['transaction_status'] ?? 'refund'),
+                'gateway_response' => $payload,
+                'gateway_error' => null,
+                'gateway_processed_at' => now(),
+                'bank_confirmed_at' => $bankConfirmedAt,
+            ])->save();
+
+            $refundRequest->supportCase?->forceFill([
+                'status' => 'resolved',
+                'resolved_at' => now(),
+            ])->save();
+
+            broadcast(new RefundRequestUpdated($refundRequest, 'refunded'));
+
+            AppointmentAuditLogger::log(
+                appointment: $refundRequest->appointment_id,
+                eventType: AppointmentAuditLogger::REFUND_PROCESSED,
+                actorRole: 'system',
+                metadata: [
+                    'refund_request_id' => $refundRequest->id,
+                    'refund_amount' => $refundAmount,
+                    'bank_confirmed_at' => $bankConfirmedAt?->toISOString(),
+                ],
+            );
+        }
 
         if (
             $transaction->appointment !== null &&
@@ -226,6 +278,50 @@ final class HandleMidtransNotificationAction
         ) {
             $transaction->appointment->update(['status' => AppointmentStatus::Cancelled]);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function findRefundRequest(Transaction $transaction, array $payload): ?AppointmentRefundRequest
+    {
+        $refundKey = $payload['refund_key'] ?? null;
+
+        if (is_string($refundKey) && $refundKey !== '') {
+            $request = AppointmentRefundRequest::query()
+                ->where('transaction_id', $transaction->id)
+                ->where('refund_key', $refundKey)
+                ->latest()
+                ->first();
+
+            if ($request instanceof AppointmentRefundRequest) {
+                return $request;
+            }
+        }
+
+        return AppointmentRefundRequest::query()
+            ->where('transaction_id', $transaction->id)
+            ->whereIn('status', ['processing_gateway', 'failed_gateway'])
+            ->latest()
+            ->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function bankConfirmedAt(array $payload): ?Carbon
+    {
+        if (isset($payload['bank_confirmed_at']) && is_string($payload['bank_confirmed_at']) && $payload['bank_confirmed_at'] !== '') {
+            return Carbon::parse($payload['bank_confirmed_at']);
+        }
+
+        foreach (($payload['refunds'] ?? []) as $refund) {
+            if (is_array($refund) && isset($refund['bank_confirmed_at']) && is_string($refund['bank_confirmed_at']) && $refund['bank_confirmed_at'] !== '') {
+                return Carbon::parse($refund['bank_confirmed_at']);
+            }
+        }
+
+        return null;
     }
 
     /**

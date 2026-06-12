@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Bookings\DecideAppointmentRefundRequestAction;
 use App\Actions\Bookings\DecideAppointmentRescheduleRequestAction;
+use App\Actions\Bookings\ExecuteApprovedRefundRequestAction;
 use App\Http\Controllers\Controller;
 use App\Models\AppointmentRefundRequest;
 use App\Models\AppointmentRescheduleRequest;
@@ -46,14 +47,33 @@ final class AppointmentWorkflowController extends Controller
         Request $request,
         AppointmentRefundRequest $refundRequest,
         DecideAppointmentRefundRequestAction $action,
+        ExecuteApprovedRefundRequestAction $executeRefund,
     ): RedirectResponse {
         $validated = $request->validate([
             'note' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $action->approve($refundRequest, $request->user(), $validated['note'] ?? null);
+        $refundRequest = $action->approve($refundRequest, $request->user(), $validated['note'] ?? null);
+        $refundRequest = $executeRefund->handle($refundRequest);
 
-        return back()->with('success', 'Refund request disetujui dan siap diproses gateway.');
+        if ($refundRequest->status === 'failed_gateway') {
+            return back()->withErrors(['refund' => $refundRequest->gateway_error ?? 'Refund gateway gagal diproses.']);
+        }
+
+        return back()->with('success', 'Refund request disetujui dan sedang diproses payment gateway.');
+    }
+
+    public function retryRefundGateway(
+        AppointmentRefundRequest $refundRequest,
+        ExecuteApprovedRefundRequestAction $executeRefund,
+    ): RedirectResponse {
+        $refundRequest = $executeRefund->handle($refundRequest);
+
+        if ($refundRequest->status === 'failed_gateway') {
+            return back()->withErrors(['refund' => $refundRequest->gateway_error ?? 'Refund gateway gagal diproses.']);
+        }
+
+        return back()->with('success', 'Refund gateway retry sedang diproses.');
     }
 
     public function declineRefund(

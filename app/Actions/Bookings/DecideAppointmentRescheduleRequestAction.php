@@ -15,6 +15,7 @@ final readonly class DecideAppointmentRescheduleRequestAction
 {
     public function approve(AppointmentRescheduleRequest $request, User $actor, bool $adminOverride = false, ?string $note = null): AppointmentRescheduleRequest
     {
+        $this->assertAdminOverrideNote($adminOverride, $note);
         $this->authorize($request, $actor, $adminOverride);
         $this->assertActionable($request);
         $this->assertRequestedScheduleIsComplete($request);
@@ -69,6 +70,7 @@ final readonly class DecideAppointmentRescheduleRequestAction
 
     public function decline(AppointmentRescheduleRequest $request, User $actor, bool $adminOverride = false, ?string $note = null): AppointmentRescheduleRequest
     {
+        $this->assertAdminOverrideNote($adminOverride, $note);
         $this->authorize($request, $actor, $adminOverride);
         $this->assertActionable($request);
 
@@ -118,6 +120,11 @@ final readonly class DecideAppointmentRescheduleRequestAction
 
         abort_unless($request->appointment->expert?->user_id === $actor->id, 403);
         abort_unless($request->waiting_on === 'expert', 422, 'Request reschedule tidak sedang menunggu expert.');
+    }
+
+    private function assertAdminOverrideNote(bool $adminOverride, ?string $note): void
+    {
+        abort_if($adminOverride && blank($note), 422, 'Catatan keputusan wajib diisi untuk admin override.');
     }
 
     private function assertActionable(AppointmentRescheduleRequest $request): void

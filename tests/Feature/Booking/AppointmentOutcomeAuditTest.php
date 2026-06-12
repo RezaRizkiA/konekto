@@ -8,15 +8,19 @@ use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Enums\PaymentStatus;
 use App\Models\Appointment;
+use App\Models\AppointmentDeliverable;
 use App\Models\AppointmentOutcome;
 use App\Models\AppointmentSessionArtifact;
 use App\Models\Expert;
+use App\Models\Review;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Support\AppointmentAuditLogger;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -129,6 +133,68 @@ final class AppointmentOutcomeAuditTest extends TestCase
             ->postJson(route('expert.appointments.outcome.publish', $appointment), $payload)
             ->assertUnprocessable()
             ->assertSee('Outcome hanya bisa dipublikasikan setelah sesi selesai.');
+    }
+
+    #[Test]
+    public function expert_can_upload_deliverable_and_user_can_download_it(): void
+    {
+        Storage::fake('local');
+        [$appointment, $user, $expert] = $this->createPaidAppointment();
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($expert->user)
+            ->postJson(route('bookings.deliverables.store', $appointment), [
+                'file' => UploadedFile::fake()->create('summary.pdf', 128, 'application/pdf'),
+            ])
+            ->assertCreated()
+            ->assertJsonPath('deliverable.name', 'summary.pdf');
+
+        $deliverable = AppointmentDeliverable::query()->firstOrFail();
+
+        Storage::disk('local')->assertExists($deliverable->path);
+        $this->assertDatabaseHas('appointment_audit_events', [
+            'appointment_id' => $appointment->id,
+            'event_type' => AppointmentAuditLogger::DELIVERABLE_UPLOADED,
+            'actor_role' => 'expert',
+        ]);
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.deliverables.download', [$appointment, $deliverable]))
+            ->assertOk();
+    }
+
+    #[Test]
+    public function user_can_review_completed_booking_and_activity_records_it(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.review.store', $appointment), [
+                'rating' => 5,
+                'comment' => 'Sesi sangat membantu dan actionable.',
+                'is_anonymous' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('review.id', fn ($id): bool => is_int($id));
+
+        $this->assertSame(1, Review::query()->count());
+        $this->assertDatabaseHas('appointment_audit_events', [
+            'appointment_id' => $appointment->id,
+            'event_type' => AppointmentAuditLogger::REVIEW_SUBMITTED,
+            'actor_role' => 'user',
+        ]);
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.outcome.review.rating', 5)
+                ->where('booking.canSubmitReview', true)
+            );
     }
 
     /**

@@ -33,6 +33,9 @@ const outcomeMessage = ref<string | null>(null);
 const outcomeError = ref<string | null>(null);
 const isSavingOutcome = ref<boolean>(false);
 const isSavingArtifacts = ref<boolean>(false);
+const isUploadingDeliverable = ref<boolean>(false);
+const isSavingReview = ref<boolean>(false);
+const deliverableInput = ref<HTMLInputElement | null>(null);
 
 const outcomeForm = reactive({
   summary: "",
@@ -48,6 +51,12 @@ const artifactForm = reactive({
   ai_notes_status: "" as "" | "processing" | "ready" | "failed",
 });
 
+const reviewForm = reactive({
+  rating: 5,
+  comment: "",
+  is_anonymous: false,
+});
+
 const syncForms = (): void => {
   outcomeForm.summary = props.booking.outcome?.summary ?? "";
   outcomeForm.recommendations = props.booking.outcome?.recommendations ?? "";
@@ -57,6 +66,9 @@ const syncForms = (): void => {
   artifactForm.recording_url = props.booking.sessionArtifacts?.recordingUrl ?? "";
   artifactForm.transcript_url = props.booking.sessionArtifacts?.transcriptUrl ?? "";
   artifactForm.ai_notes_status = props.booking.sessionArtifacts?.aiNotesStatus ?? "";
+  reviewForm.rating = props.booking.outcome?.review?.rating ?? 5;
+  reviewForm.comment = props.booking.outcome?.review?.comment ?? "";
+  reviewForm.is_anonymous = props.booking.outcome?.review?.isAnonymous ?? false;
 };
 
 watch(
@@ -124,6 +136,81 @@ const saveArtifacts = async (): Promise<void> => {
       : "Gagal menyimpan session artifacts.";
   } finally {
     isSavingArtifacts.value = false;
+  }
+};
+
+const uploadDeliverable = async (): Promise<void> => {
+  const file = deliverableInput.value?.files?.[0] ?? null;
+
+  if (!props.booking.canManageOutcome || file === null || isUploadingDeliverable.value) {
+    return;
+  }
+
+  const payload = new FormData();
+  payload.append("file", file);
+  isUploadingDeliverable.value = true;
+  outcomeMessage.value = null;
+  outcomeError.value = null;
+
+  try {
+    await axios.post(route("bookings.deliverables.store", { appointment: props.booking.id }), payload);
+    outcomeMessage.value = "Deliverable berhasil diupload.";
+    if (deliverableInput.value) {
+      deliverableInput.value.value = "";
+    }
+    router.reload({ only: ["booking"] });
+  } catch (error) {
+    outcomeError.value = axios.isAxiosError(error)
+      ? error.response?.data?.message ?? "Gagal mengupload deliverable."
+      : "Gagal mengupload deliverable.";
+  } finally {
+    isUploadingDeliverable.value = false;
+  }
+};
+
+const deleteDeliverable = async (deliverableId: number): Promise<void> => {
+  if (!props.booking.canManageOutcome || !window.confirm("Hapus deliverable ini?")) {
+    return;
+  }
+
+  try {
+    await axios.delete(route("bookings.deliverables.destroy", {
+      appointment: props.booking.id,
+      deliverable: deliverableId,
+    }));
+    outcomeMessage.value = "Deliverable dihapus.";
+    outcomeError.value = null;
+    router.reload({ only: ["booking"] });
+  } catch (error) {
+    outcomeError.value = axios.isAxiosError(error)
+      ? error.response?.data?.message ?? "Gagal menghapus deliverable."
+      : "Gagal menghapus deliverable.";
+  }
+};
+
+const saveReview = async (): Promise<void> => {
+  if (!props.booking.canSubmitReview || isSavingReview.value) {
+    return;
+  }
+
+  isSavingReview.value = true;
+  outcomeMessage.value = null;
+  outcomeError.value = null;
+
+  try {
+    await axios.post(route("bookings.review.store", { appointment: props.booking.id }), {
+      rating: reviewForm.rating,
+      comment: reviewForm.comment || null,
+      is_anonymous: reviewForm.is_anonymous,
+    });
+    outcomeMessage.value = "Review berhasil dikirim.";
+    router.reload({ only: ["booking"] });
+  } catch (error) {
+    outcomeError.value = axios.isAxiosError(error)
+      ? error.response?.data?.message ?? "Gagal mengirim review."
+      : "Gagal mengirim review.";
+  } finally {
+    isSavingReview.value = false;
   }
 };
 </script>
@@ -498,6 +585,72 @@ const saveArtifacts = async (): Promise<void> => {
         </p>
       </section>
 
+      <section
+        class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div class="flex items-center gap-3">
+            <span
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Paperclip class="h-5 w-5" />
+            </span>
+            <h3 class="text-lg font-semibold text-on-surface">Deliverables</h3>
+          </div>
+
+          <form
+            v-if="props.booking.canManageOutcome"
+            class="flex flex-col gap-2 sm:flex-row sm:items-center"
+            @submit.prevent="uploadDeliverable">
+            <input
+              ref="deliverableInput"
+              type="file"
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip"
+              class="max-w-xs text-sm text-on-surface-variant" />
+            <button
+              type="submit"
+              :disabled="isUploadingDeliverable"
+              class="inline-flex min-h-10 w-fit items-center justify-center rounded-lg border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface-variant disabled:cursor-not-allowed disabled:opacity-60">
+              {{ isUploadingDeliverable ? "Mengupload" : "Upload" }}
+            </button>
+          </form>
+        </div>
+
+        <div
+          v-if="props.booking.deliverables.length > 0"
+          class="mt-4 grid gap-3 md:grid-cols-2">
+          <article
+            v-for="deliverable in props.booking.deliverables"
+            :key="deliverable.id"
+            class="flex items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-low p-4">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-on-surface">{{ deliverable.name }}</p>
+              <p class="mt-1 text-xs text-on-surface-variant">
+                {{ deliverable.sizeLabel }}<span v-if="deliverable.createdAtLabel"> · {{ deliverable.createdAtLabel }}</span>
+              </p>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <a
+                :href="deliverable.downloadUrl"
+                class="rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">
+                Download
+              </a>
+              <button
+                v-if="props.booking.canManageOutcome"
+                type="button"
+                class="rounded-lg border border-outline-variant px-3 py-2 text-xs font-semibold text-on-surface-variant"
+                @click="deleteDeliverable(deliverable.id)">
+                Hapus
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <p
+          v-else
+          class="mt-4 text-sm text-on-surface-variant italic">
+          Belum ada deliverables dari sesi ini.
+        </p>
+      </section>
+
       <!-- Rating & Review -->
       <section
         class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
@@ -508,6 +661,44 @@ const saveArtifacts = async (): Promise<void> => {
           </span>
           <h3 class="text-lg font-semibold text-on-surface">Rating & Review</h3>
         </div>
+
+        <form
+          v-if="props.booking.canSubmitReview"
+          class="mt-5 grid gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-4"
+          @submit.prevent="saveReview">
+          <label class="block text-sm font-medium text-on-surface">
+            Rating
+            <select
+              v-model.number="reviewForm.rating"
+              class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface">
+              <option :value="5">5 - Sangat puas</option>
+              <option :value="4">4 - Puas</option>
+              <option :value="3">3 - Cukup</option>
+              <option :value="2">2 - Kurang</option>
+              <option :value="1">1 - Tidak puas</option>
+            </select>
+          </label>
+          <label class="block text-sm font-medium text-on-surface">
+            Review
+            <textarea
+              v-model="reviewForm.comment"
+              rows="3"
+              class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface"></textarea>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-on-surface-variant">
+            <input
+              v-model="reviewForm.is_anonymous"
+              type="checkbox"
+              class="rounded border-outline-variant" />
+            Kirim sebagai anonim
+          </label>
+          <button
+            type="submit"
+            :disabled="isSavingReview"
+            class="inline-flex min-h-10 w-fit items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-primary/45">
+            {{ isSavingReview ? "Mengirim" : review ? "Update review" : "Kirim review" }}
+          </button>
+        </form>
 
         <div
           v-if="review"

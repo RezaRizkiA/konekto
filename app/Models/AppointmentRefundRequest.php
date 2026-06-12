@@ -23,6 +23,13 @@ final class AppointmentRefundRequest extends Model
         'waiting_on',
         'decided_by_user_id',
         'decision_note',
+        'refund_key',
+        'gateway_refund_id',
+        'gateway_status',
+        'gateway_response',
+        'gateway_error',
+        'gateway_processed_at',
+        'bank_confirmed_at',
         'decided_at',
     ];
 
@@ -30,6 +37,9 @@ final class AppointmentRefundRequest extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'gateway_response' => 'array',
+            'gateway_processed_at' => 'datetime',
+            'bank_confirmed_at' => 'datetime',
             'decided_at' => 'datetime',
         ];
     }

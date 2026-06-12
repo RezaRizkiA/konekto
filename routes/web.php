@@ -3,7 +3,9 @@
 use App\Enums\ExpertStatus;
 use App\Http\Controllers\Auth\ExpertRegisterController;
 use App\Http\Controllers\Booking\AppointmentMessageController;
+use App\Http\Controllers\Booking\AppointmentDeliverableController;
 use App\Http\Controllers\Booking\AppointmentPreparationController;
+use App\Http\Controllers\Booking\AppointmentReviewController;
 use App\Http\Controllers\Booking\AppointmentWorkflowController as BookingAppointmentWorkflow;
 use App\Http\Controllers\Booking\BookingController;
 use App\Http\Controllers\Expert\AppointmentWorkflowController as ExpertAppointmentWorkflow;
@@ -112,6 +114,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::delete('/bookings/{appointment}/preparation/documents/{document}', [AppointmentPreparationController::class, 'destroy'])
         ->name('bookings.preparation-documents.destroy');
+
+    Route::post('/bookings/{appointment}/deliverables', [AppointmentDeliverableController::class, 'store'])
+        ->name('bookings.deliverables.store');
+
+    Route::get('/bookings/{appointment}/deliverables/{deliverable}/download', [AppointmentDeliverableController::class, 'download'])
+        ->name('bookings.deliverables.download');
+
+    Route::delete('/bookings/{appointment}/deliverables/{deliverable}', [AppointmentDeliverableController::class, 'destroy'])
+        ->name('bookings.deliverables.destroy');
+
+    Route::post('/bookings/{appointment}/review', [AppointmentReviewController::class, 'store'])
+        ->name('bookings.review.store');
 
     Route::post('/bookings/{appointment}/support-cases', [BookingAppointmentWorkflow::class, 'support'])
         ->name('bookings.support-cases.store');

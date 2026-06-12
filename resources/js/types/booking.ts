@@ -119,6 +119,7 @@ export interface BookingShow {
   availableActions: BookingAvailableAction[];
   canEditPreparation: boolean;
   canManageOutcome: boolean;
+  canSubmitReview: boolean;
   preparationProgress: {
     completed: number;
     total: number;
@@ -180,6 +181,10 @@ export interface BookingShow {
     waitingOn: string | null;
     waitingOnLabel: string | null;
     amount: number | null;
+    gatewayStatus: string | null;
+    gatewayError: string | null;
+    bankConfirmedAtLabel: string | null;
+    canRetryGateway: boolean;
     createdAtLabel: string | null;
   }>;
   rescheduleRequests: Array<{
@@ -197,6 +202,15 @@ export interface BookingShow {
   }>;
   outcome: BookingOutcome | null;
   sessionArtifacts: BookingSessionArtifacts | null;
+  deliverables: Array<{
+    id: number;
+    name: string;
+    mimeType: string | null;
+    sizeBytes: number;
+    sizeLabel: string;
+    downloadUrl: string;
+    createdAtLabel: string | null;
+  }>;
   activityTimeline: BookingAuditTimelineEvent[];
 }
 
