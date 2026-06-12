@@ -50,7 +50,7 @@ class DashboardController extends Controller
             'upcomingSession' => $upcomingSession
                 ? $this->formatUpcomingSession($upcomingSession)
                 : null,
-            'recentBookings' => array_slice($bookingIndexData->handle($user)['bookings'], 0, 3),
+            'recentBookings' => array_slice($bookingIndexData->handle($user)['bookings'], 0, 5),
         ]);
     }
 

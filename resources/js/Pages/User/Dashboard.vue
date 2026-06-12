@@ -238,7 +238,8 @@ const activityTone = (
 ): DashboardActivityItem["tone"] => {
   if (
     booking.requiresSupportReview ||
-    booking.expertResponseState === "overdue"
+    booking.expertResponseState === "overdue" ||
+    booking.paymentStatus === "expired"
   ) {
     return "danger";
   }
@@ -273,7 +274,7 @@ const accountActivityDotClasses = (
 };
 
 const activityItems = computed<DashboardActivityItem[]>(() =>
-  props.recentBookings.slice(0, 3).map(booking => ({
+  props.recentBookings.slice(0, 5).map(booking => ({
     id: String(booking.id),
     title: booking.statusLabel ?? t("dashboard.bookingList.unknownStatus"),
     description: `${booking.code} • ${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")}`,
@@ -281,9 +282,7 @@ const activityItems = computed<DashboardActivityItem[]>(() =>
   })),
 );
 
-const accountActivityItems = computed<DashboardActivityItem[]>(() =>
-  activityItems.value.slice(0, 2),
-);
+console.log(activityItems.value);
 
 const logout = (): void => {
   router.post(route("logout"));
@@ -477,7 +476,7 @@ onUnmounted(() => {
               </div>
               <Link
                 :href="route('bookings.index')"
-                class="inline-flex items-center gap-2 text-sm font-semibold text-primary/80 hover:text-primary active:text-primary">
+                class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-tertiary active:text-tertiary">
                 {{ t("dashboard.actions.viewAllBookings") }}
               </Link>
             </div>
@@ -583,7 +582,7 @@ onUnmounted(() => {
 
               <p
                 v-else
-                class="flex min-h-16 items-center rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 text-sm leading-6 text-on-surface-variant shadow-modern-sm">
+                class="flex min-h-16 items-center rounded-lg bg-surface-container-low p-3 text-sm leading-6 text-on-surface-variant">
                 {{ t("dashboard.bento.actionCenter.empty") }}
               </p>
             </div>
@@ -644,7 +643,7 @@ onUnmounted(() => {
 
             <div class="mt-3 flex flex-1 flex-col gap-3">
               <div
-                v-for="item in accountActivityItems"
+                v-for="item in activityItems"
                 :key="item.id"
                 class="flex min-h-11 gap-3">
                 <span
@@ -665,7 +664,7 @@ onUnmounted(() => {
               </div>
 
               <p
-                v-if="accountActivityItems.length === 0"
+                v-if="activityItems.length === 0"
                 class="flex min-h-16 items-center rounded-lg bg-surface-container-low p-3 text-sm leading-6 text-on-surface-variant">
                 {{ t("dashboard.bento.accountStatus.emptyUpdates") }}
               </p>
@@ -673,9 +672,8 @@ onUnmounted(() => {
 
             <Link
               :href="route('bookings.index')"
-              class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+              class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-tertiary active:text-tertiary">
               {{ t("dashboard.bento.accountStatus.action") }}
-              <ArrowRight class="h-4 w-4" />
             </Link>
           </section>
         </aside>
