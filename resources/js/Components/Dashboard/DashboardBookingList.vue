@@ -126,11 +126,11 @@ const displayStatus = (booking: BookingListItem): { status: string | null; label
               <BookingStatusPill
                 :status="displayStatus(booking).status"
                 :label="displayStatus(booking).label" />
-              <BookingStatusPill
+              <!-- <BookingStatusPill
                 v-if="booking.paymentStatusLabel && booking.paymentStatusLabel !== booking.statusLabel"
                 :status="booking.paymentStatus"
                 :label="booking.paymentStatusLabel"
-                kind="payment" />
+                kind="payment" /> -->
             </div>
 
             <div
