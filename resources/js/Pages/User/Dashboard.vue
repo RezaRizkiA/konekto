@@ -282,8 +282,6 @@ const activityItems = computed<DashboardActivityItem[]>(() =>
   })),
 );
 
-console.log(activityItems.value);
-
 const logout = (): void => {
   router.post(route("logout"));
 };

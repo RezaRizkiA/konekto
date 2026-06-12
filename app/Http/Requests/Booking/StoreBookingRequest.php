@@ -20,9 +20,22 @@ final class StoreBookingRequest extends FormRequest
     {
         return [
             'consultation_package_id' => ['required', 'integer', 'exists:consultation_packages,id'],
-            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:'.now()->addDays(30)->format('Y-m-d')],
             'start_time' => ['required', 'date_format:H:i'],
             'description' => ['nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'date.after_or_equal' => 'Tanggal booking tidak boleh di masa lalu.',
+            'date.before_or_equal' => 'Booking hanya tersedia untuk 30 hari ke depan.',
+            'start_time.date_format' => 'Format waktu booking tidak valid.',
+            'description.max' => 'Catatan booking maksimal 2000 karakter.',
         ];
     }
 }

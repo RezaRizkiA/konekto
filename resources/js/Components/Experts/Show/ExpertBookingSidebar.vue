@@ -44,6 +44,8 @@ const bookingNote = ref<string>("");
 const isBooking = ref<boolean>(false);
 const availableSlots = ref<AvailableSlot[]>([]);
 const isLoadingSlots = ref<boolean>(false);
+const slotLoadError = ref<string | null>(null);
+const slotFetchRequestId = ref<number>(0);
 const showCalendarModal = ref<boolean>(false);
 const isLoginModalOpen = ref<boolean>(false);
 const isMobileBookingOpen = ref<boolean>(false);
@@ -111,7 +113,10 @@ const handleKeydown = (event: KeyboardEvent): void => {
 };
 
 const fetchAvailableSlots = async (pkg: ConsultationPackage): Promise<void> => {
+  const requestId = slotFetchRequestId.value + 1;
+  slotFetchRequestId.value = requestId;
   isLoadingSlots.value = true;
+  slotLoadError.value = null;
   availableSlots.value = [];
   selectedSlotIndex.value = null;
 
@@ -126,12 +131,28 @@ const fetchAvailableSlots = async (pkg: ConsultationPackage): Promise<void> => {
       },
     );
 
-    availableSlots.value = response.data.slots;
+    if (slotFetchRequestId.value === requestId) {
+      availableSlots.value = response.data.slots;
+    }
   } catch {
-    availableSlots.value = [];
+    if (slotFetchRequestId.value === requestId) {
+      availableSlots.value = [];
+      slotLoadError.value =
+        "Koneksi ke server jadwal bermasalah. Silakan coba lagi sebentar.";
+    }
   } finally {
-    isLoadingSlots.value = false;
+    if (slotFetchRequestId.value === requestId) {
+      isLoadingSlots.value = false;
+    }
   }
+};
+
+const retryLoadSlots = (): void => {
+  if (selectedPackage.value === null) {
+    return;
+  }
+
+  void fetchAvailableSlots(selectedPackage.value);
 };
 
 const selectPackage = async (pkg: ConsultationPackage): Promise<void> => {
@@ -147,6 +168,7 @@ const clearPackage = (): void => {
   selectedSlotIndex.value = null;
   bookingNote.value = "";
   availableSlots.value = [];
+  slotLoadError.value = null;
 };
 
 const handleSelectCalendarSlot = (slot: AvailableSlot): void => {
@@ -184,6 +206,10 @@ const openVerificationPage = (): void => {
 };
 
 const handleConfirmBooking = (): void => {
+  if (isBooking.value) {
+    return;
+  }
+
   if (authUser.value === null) {
     isLoginModalOpen.value = true;
     return;
@@ -193,10 +219,13 @@ const handleConfirmBooking = (): void => {
     return;
   }
 
+  const packageToBook = selectedPackage.value;
+  const slotToBook = selectedSlot.value;
+
   if (
-    selectedPackage.value === null ||
-    selectedSlot.value === null ||
-    !selectedSlot.value.isAvailable
+    packageToBook === null ||
+    slotToBook === null ||
+    !slotToBook.isAvailable
   ) {
     return;
   }
@@ -204,21 +233,29 @@ const handleConfirmBooking = (): void => {
   isBooking.value = true;
 
   const cleanTime =
-    selectedSlot.value.startTime ||
-    selectedSlot.value.time.replace("WIB", "").trim();
+    slotToBook.startTime ||
+    slotToBook.time.replace("WIB", "").trim();
 
   router.post(
     route("experts.bookings.store", { expert: props.expert.slug }),
     {
-      consultation_package_id: selectedPackage.value.id,
-      date: selectedSlot.value.dateIso,
+      consultation_package_id: packageToBook.id,
+      date: slotToBook.dateIso,
       start_time: cleanTime,
       description:
         bookingNote.value ||
-        `Konsultasi ${selectedPackage.value.name} dengan ${props.expert.name}`,
+        `Konsultasi ${packageToBook.name} dengan ${props.expert.name}`,
     },
     {
       preserveScroll: true,
+      onError: (formErrors) => {
+        if (
+          formErrors.start_time !== undefined ||
+          formErrors.date !== undefined
+        ) {
+          void fetchAvailableSlots(packageToBook);
+        }
+      },
       onFinish: () => {
         isBooking.value = false;
       },
@@ -264,6 +301,7 @@ onBeforeUnmount(() => {
       :is-booking="isBooking"
       :available-slots="availableSlots"
       :is-loading-slots="isLoadingSlots"
+      :slot-load-error="slotLoadError"
       :visible-slots="visibleSlots"
       :hidden-slot-count="hiddenSlotCount"
       :selected-schedule-summary="selectedScheduleSummary"
@@ -277,6 +315,7 @@ onBeforeUnmount(() => {
       @clear-package="clearPackage"
       @select-slot-index="selectedSlotIndex = $event"
       @open-calendar="showCalendarModal = true"
+      @retry-load-slots="retryLoadSlots"
       @update:booking-note="bookingNote = $event"
       @resend-verification="resendVerificationEmail"
       @open-verification-page="openVerificationPage"
@@ -318,7 +357,7 @@ onBeforeUnmount(() => {
           leave-from-class="translate-y-0 opacity-100"
           leave-to-class="translate-y-6 opacity-0">
           <section
-            class="flex h-[100dvh] w-full flex-col overflow-hidden bg-surface-container-lowest text-on-surface shadow-modern-lg"
+            class="flex h-dvh w-full flex-col overflow-hidden bg-surface-container-lowest text-on-surface shadow-modern-lg"
             role="dialog"
             aria-modal="true"
             :aria-labelledby="mobileTitleId">
@@ -360,6 +399,7 @@ onBeforeUnmount(() => {
                 :is-booking="isBooking"
                 :available-slots="availableSlots"
                 :is-loading-slots="isLoadingSlots"
+                :slot-load-error="slotLoadError"
                 :visible-slots="visibleSlots"
                 :hidden-slot-count="hiddenSlotCount"
                 :selected-schedule-summary="selectedScheduleSummary"
@@ -373,6 +413,7 @@ onBeforeUnmount(() => {
                 @clear-package="clearPackage"
                 @select-slot-index="selectedSlotIndex = $event"
                 @open-calendar="showCalendarModal = true"
+                @retry-load-slots="retryLoadSlots"
                 @update:booking-note="bookingNote = $event"
                 @resend-verification="resendVerificationEmail"
                 @open-verification-page="openVerificationPage"

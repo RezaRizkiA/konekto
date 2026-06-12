@@ -25,6 +25,7 @@ const props = defineProps<{
   isBooking: boolean;
   availableSlots: AvailableSlot[];
   isLoadingSlots: boolean;
+  slotLoadError: string | null;
   visibleSlots: AvailableSlot[];
   hiddenSlotCount: number;
   selectedScheduleSummary: ScheduleSummary | null;
@@ -41,6 +42,7 @@ const emit = defineEmits<{
   "clear-package": [];
   "select-slot-index": [index: number];
   "open-calendar": [];
+  "retry-load-slots": [];
   "update:booking-note": [note: string];
   "resend-verification": [];
   "open-verification-page": [];
@@ -265,6 +267,26 @@ const updateBookingNote = (event: Event): void => {
           </div>
 
           <div
+            v-else-if="props.slotLoadError !== null"
+            class="flex flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
+            <Icon
+              icon="solar:danger-triangle-bold-duotone"
+              class="mb-2 h-8 w-8 text-red-500" />
+            <p class="text-sm font-bold text-red-600">
+              Jadwal gagal dimuat
+            </p>
+            <p class="mt-1 text-xs leading-relaxed text-red-500">
+              {{ props.slotLoadError }}
+            </p>
+            <button
+              type="button"
+              class="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-on-primary transition-all hover:opacity-90 active:scale-95"
+              @click="emit('retry-load-slots')">
+              Coba Lagi
+            </button>
+          </div>
+
+          <div
             v-else-if="props.availableSlots.length === 0"
             class="flex flex-col items-center justify-center rounded-xl border border-outline-variant bg-surface-container py-6 text-center">
             <Icon
@@ -278,11 +300,18 @@ const updateBookingNote = (event: Event): void => {
             </p>
           </div>
 
-          <div v-else class="grid grid-cols-2 gap-2.5">
+          <div
+            v-else
+            class="grid grid-cols-2 gap-2.5"
+            role="radiogroup"
+            aria-label="Pilih waktu konsultasi">
             <button
               v-for="(slot, index) in props.visibleSlots"
               :key="`${slot.dateIso}-${slot.startTime}-${slot.endTime}`"
               type="button"
+              role="radio"
+              :aria-checked="props.selectedSlotIndex === index"
+              :aria-label="`${slot.day}, ${slot.date}, pukul ${slot.startTime} sampai ${slot.endTime} WIB${slot.isAvailable ? '' : ', tidak tersedia'}`"
               :disabled="!slot.isAvailable"
               class="flex flex-col items-center justify-center rounded-xl border p-3 text-center transition-all"
               :class="

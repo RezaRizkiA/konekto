@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -387,6 +388,86 @@ class AvailableSlotsTest extends TestCase
             $slot['isAvailable'] === true &&
             $slot['isSoldOut'] === false
         )));
+    }
+
+    #[Test]
+    public function direct_booking_for_past_time_today_is_rejected(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 10:30:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create([
+            'slug' => 'past-time-coach',
+        ]);
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'standard',
+            'name' => 'Standard Consultation',
+            'difficulty_level' => 'standard',
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        try {
+            app(CreateBookingAction::class)->handle(
+                user: User::factory()->create(),
+                expert: $expert,
+                data: [
+                    'consultation_package_id' => $package->id,
+                    'date' => '2026-06-01',
+                    'start_time' => '10:00',
+                ],
+            );
+
+            $this->fail('Expected a validation exception for a past booking time.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('start_time', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('appointments', [
+            'expert_id' => $expert->id,
+            'consultation_package_id' => $package->id,
+            'appointment_date' => '2026-06-01',
+            'start_time' => '10:00',
+        ]);
+    }
+
+    #[Test]
+    public function available_slots_request_is_limited_to_thirty_days(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 09:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create([
+            'slug' => 'thirty-day-window',
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'standard',
+            'name' => 'Standard Consultation',
+            'difficulty_level' => 'standard',
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        $response = $this->getJson(route('experts.available-slots', [
+            'expert' => $expert,
+            'consultation_package_id' => $package->id,
+            'days' => 31,
+        ]));
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('days');
     }
 
     #[Test]

@@ -22,6 +22,7 @@ use Illuminate\Validation\ValidationException;
 final readonly class CreateBookingAction
 {
     private const PAYMENT_GATEWAY_FEE_BASE = 4000.0;
+
     private const PAYMENT_GATEWAY_FEE_VAT_RATE = 11.0;
 
     public function __construct(
@@ -60,6 +61,7 @@ final readonly class CreateBookingAction
             $endTime = $startTime->copy()->addMinutes($durationMinutes);
             $paymentExpiresAt = now()->addMinutes((int) config('services.midtrans.payment_expiry_minutes', 15));
 
+            $this->ensureStartsInFuture($appointmentDate, $startTime);
             $this->ensureWithinAvailability($lockedExpert, $appointmentDate, $startTime, $endTime);
             $this->ensureNoScheduleConflict($lockedExpert, $appointmentDate, $startTime, $endTime);
 
@@ -121,6 +123,22 @@ final readonly class CreateBookingAction
 
             return $appointment;
         }, 3);
+    }
+
+    private function ensureStartsInFuture(Carbon $date, Carbon $startTime): void
+    {
+        $timezone = config('app.timezone', 'Asia/Jakarta');
+        $appointmentStartsAt = Carbon::createFromFormat(
+            'Y-m-d H:i',
+            $date->toDateString().' '.$startTime->format('H:i'),
+            $timezone,
+        );
+
+        if ($appointmentStartsAt->lessThanOrEqualTo(now($timezone))) {
+            throw ValidationException::withMessages([
+                'start_time' => 'Waktu booking harus lebih besar dari waktu saat ini.',
+            ]);
+        }
     }
 
     private function ensureWithinAvailability(Expert $expert, Carbon $date, Carbon $startTime, Carbon $endTime): void

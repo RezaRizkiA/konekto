@@ -70,20 +70,18 @@ final readonly class GetAvailableSlotsAction
                 $now->toDateString(),
                 $now->copy()->addDays($days)->toDateString(),
             ])
-            ->whereIn('status', [
-                AppointmentStatus::PendingExpert,
-                AppointmentStatus::Confirmed,
-                AppointmentStatus::InProgress,
-            ])
-            ->orWhere(function ($query) use ($expert, $now, $days): void {
+            ->where(function ($query) use ($now): void {
                 $query
-                    ->where('expert_id', $expert->id)
-                    ->whereBetween('appointment_date', [
-                        $now->toDateString(),
-                        $now->copy()->addDays($days)->toDateString(),
+                    ->whereIn('status', [
+                        AppointmentStatus::PendingExpert,
+                        AppointmentStatus::Confirmed,
+                        AppointmentStatus::InProgress,
                     ])
-                    ->where('status', AppointmentStatus::PendingPayment)
-                    ->where('payment_expires_at', '>', $now);
+                    ->orWhere(function ($query) use ($now): void {
+                        $query
+                            ->where('status', AppointmentStatus::PendingPayment)
+                            ->where('payment_expires_at', '>', $now);
+                    });
             })
             ->get(['appointment_date', 'start_time', 'end_time']);
 
