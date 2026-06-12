@@ -301,7 +301,7 @@ onUnmounted(() => {
 <template>
   <article
     :class="[
-      'flex h-full min-h-[18rem] flex-col',
+      'flex h-full min-h-72 flex-col',
       props.embedded
         ? ''
         : 'rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm sm:p-6',

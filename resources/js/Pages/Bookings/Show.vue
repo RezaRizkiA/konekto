@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { Head, router, usePage } from "@inertiajs/vue3";
 import { useI18n } from "vue-i18n";
 import axios from "axios";
 import { Calendar, Grid2X2, Plus, Settings, UserCircle } from "lucide-vue-next";
 import BookingActivityTab from "@/Components/Bookings/Detail/BookingActivityTab.vue";
 import BookingDetailHeader from "@/Components/Bookings/Detail/BookingDetailHeader.vue";
+import BookingMessagesTab from "@/Components/Bookings/Detail/BookingMessagesTab.vue";
 import BookingOutcomesTab from "@/Components/Bookings/Detail/BookingOutcomesTab.vue";
 import BookingOverviewTab from "@/Components/Bookings/Detail/BookingOverviewTab.vue";
 import BookingPreparationTab from "@/Components/Bookings/Detail/BookingPreparationTab.vue";
@@ -15,6 +16,7 @@ import BookingWorkspaceTabs, {
 } from "@/Components/Bookings/Detail/BookingWorkspaceTabs.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import { useBookingCountdown } from "@/composables/bookings/useBookingCountdown";
+import { useBookingMessages } from "@/composables/bookings/useBookingMessages";
 import { useBookingWorkflow } from "@/composables/bookings/useBookingWorkflow";
 import type { BookingShow, PageProps, User } from "@/types";
 import type {
@@ -57,6 +59,7 @@ const isSyncingPayment = ref<boolean>(false);
 const workspaceTabs: BookingWorkspaceTab[] = [
   { key: "overview", label: t("bookingDetails.tabs.overview") },
   { key: "preparation", label: t("bookingDetails.tabs.preparation") },
+  { key: "messages", label: t("bookingDetails.tabs.messages") },
   { key: "session", label: t("bookingDetails.tabs.session") },
   { key: "outcomes", label: t("bookingDetails.tabs.outcomes") },
   { key: "activity", label: t("bookingDetails.tabs.activity") },
@@ -110,8 +113,12 @@ const canShowSupportShortcut = computed<boolean>(() => (
     || ["urgent_h1", "overdue"].includes(props.booking.expertResponseState)
     || props.booking.supportCase !== null
 ));
-const canUseAppointmentChat = computed<boolean>(() => (
+const canReadAppointmentChat = computed<boolean>(() => (
   props.booking.transaction?.paymentStatus === "paid"
+));
+const canWriteAppointmentChat = computed<boolean>(() => (
+  canReadAppointmentChat.value
+    && ["pending_expert", "confirmed", "in_progress"].includes(props.booking.status ?? "")
 ));
 const noteText = computed<string>(() => (
   props.booking.description?.trim() || t("bookingDetails.fallbacks.noBrief")
@@ -143,6 +150,23 @@ const {
   requestRefund,
 } = useBookingWorkflow(props.booking);
 
+const {
+  appointmentMessages,
+  messageBody,
+  isLoadingMessages,
+  isSendingMessage,
+  chatError,
+  isRealtimeConnected,
+  appendIncomingMessage,
+  fetchMessages,
+  sendMessage,
+} = useBookingMessages(
+  props.booking.id,
+  userId,
+  canReadAppointmentChat,
+  canWriteAppointmentChat,
+);
+
 const joinMeetingHelper = computed<string>(() => {
   if (props.booking.canJoinMeeting) {
     return t("bookingDetails.session.joinReady");
@@ -168,7 +192,7 @@ const actionRequiredTitle = computed<string>(() => {
     return t("bookingDetails.currentState.closed.title");
   }
 
-  if (!canUseAppointmentChat.value) {
+  if (!canReadAppointmentChat.value) {
     return t("bookingDetails.currentState.payment.title");
   }
 
@@ -208,7 +232,7 @@ const actionRequiredMessage = computed<string>(() => {
     return t("bookingDetails.currentState.closed.message");
   }
 
-  if (!canUseAppointmentChat.value) {
+  if (!canReadAppointmentChat.value) {
     return t("bookingDetails.currentState.payment.message");
   }
 
@@ -240,7 +264,7 @@ const milestoneTone = computed<OverviewTone>(() => {
     return "danger";
   }
 
-  if (!canUseAppointmentChat.value || props.booking.expertResponseState === "urgent_h1" || isPendingExpert.value || props.booking.showCountdown) {
+  if (!canReadAppointmentChat.value || props.booking.expertResponseState === "urgent_h1" || isPendingExpert.value || props.booking.showCountdown) {
     return "warning";
   }
 
@@ -298,7 +322,7 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
     };
   }
 
-  if (isPendingExpert.value && canUseAppointmentChat.value) {
+  if (isPendingExpert.value && canReadAppointmentChat.value) {
     return {
       id: "preparation",
       label: t("bookingDetails.actions.completePreparation"),
@@ -407,6 +431,15 @@ const logout = (): void => {
   router.post(route("logout"));
 };
 
+watch(
+  () => activeTab.value,
+  async (tab) => {
+    if (tab === "messages") {
+      await fetchMessages();
+    }
+  },
+);
+
 onMounted(async () => {
   window.Echo
     ?.private(`appointments.${props.booking.id}`)
@@ -415,7 +448,12 @@ onMounted(async () => {
     .listen(".appointment.escalated", reloadBookingFromRealtime)
     .listen(".support-case.updated", reloadBookingFromRealtime)
     .listen(".refund-request.updated", reloadBookingFromRealtime)
-    .listen(".reschedule-request.updated", reloadBookingFromRealtime);
+    .listen(".reschedule-request.updated", reloadBookingFromRealtime)
+    .listen(".appointment.message.sent", (payload: { message?: unknown }) => {
+      if (payload.message) {
+        appendIncomingMessage(payload.message as Parameters<typeof appendIncomingMessage>[0]);
+      }
+    });
 
   await syncMidtransPayment();
 });
@@ -462,6 +500,18 @@ onUnmounted(() => {
           v-else-if="activeTab === 'preparation'"
           :booking="props.booking"
           :note-text="noteText" />
+
+        <BookingMessagesTab
+          v-else-if="activeTab === 'messages'"
+          v-model:message-body="messageBody"
+          :messages="appointmentMessages"
+          :can-read-appointment-chat="canReadAppointmentChat"
+          :can-write-appointment-chat="canWriteAppointmentChat"
+          :is-realtime-connected="isRealtimeConnected"
+          :is-loading-messages="isLoadingMessages"
+          :is-sending-message="isSendingMessage"
+          :chat-error="chatError"
+          @send="sendMessage" />
 
         <BookingSessionTab
           v-else-if="activeTab === 'session'"

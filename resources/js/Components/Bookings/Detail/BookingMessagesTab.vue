@@ -5,7 +5,8 @@ import type { AppointmentMessage } from "@/composables/bookings/useBookingMessag
 const props = defineProps<{
   messages: AppointmentMessage[];
   messageBody: string;
-  canUseAppointmentChat: boolean;
+  canReadAppointmentChat: boolean;
+  canWriteAppointmentChat: boolean;
   isRealtimeConnected: boolean;
   isLoadingMessages: boolean;
   isSendingMessage: boolean;
@@ -35,12 +36,12 @@ const updateMessageBody = (event: Event): void => {
       </div>
       <span class="inline-flex w-fit items-center gap-2 rounded-lg bg-surface-container-low px-4 py-2 text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
         <MessageCircle class="h-4 w-4" />
-        {{ props.canUseAppointmentChat ? (props.isRealtimeConnected ? "Realtime aktif" : "Reconnecting") : "Aktif setelah paid" }}
+        {{ props.canReadAppointmentChat ? (props.isRealtimeConnected ? "Realtime aktif" : "Reconnecting") : "Aktif setelah paid" }}
       </span>
     </div>
 
     <div
-      v-if="props.canUseAppointmentChat"
+      v-if="props.canReadAppointmentChat"
       class="mt-5 flex max-h-96 flex-col gap-3 overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-low p-4">
       <p
         v-if="props.isLoadingMessages && props.messages.length === 0"
@@ -70,8 +71,14 @@ const updateMessageBody = (event: Event): void => {
       </article>
     </div>
 
+    <p
+      v-else
+      class="mt-5 rounded-lg border border-outline-variant bg-surface-container-low p-4 text-sm font-medium text-on-surface-variant">
+      Chat expert akan tersedia setelah pembayaran berhasil.
+    </p>
+
     <form
-      v-if="props.canUseAppointmentChat"
+      v-if="props.canWriteAppointmentChat"
       class="mt-4 flex flex-col gap-3 md:flex-row"
       @submit.prevent="emit('send')">
       <textarea
@@ -89,6 +96,12 @@ const updateMessageBody = (event: Event): void => {
         {{ props.isSendingMessage ? "Mengirim" : "Kirim" }}
       </button>
     </form>
+
+    <p
+      v-else-if="props.canReadAppointmentChat"
+      class="mt-4 rounded-lg bg-surface-container-low px-4 py-3 text-sm font-medium text-on-surface-variant">
+      Riwayat chat masih bisa dibaca, tetapi pesan baru hanya bisa dikirim saat booking masih aktif.
+    </p>
 
     <p
       v-if="props.chatError"

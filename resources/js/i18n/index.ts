@@ -117,7 +117,7 @@ const messages = {
           paid: "Sudah dibayar",
           updates: "Update terbaru",
           emptyUpdates: "Belum ada update booking terbaru.",
-          action: "Lihat booking",
+          action: "Lihat semua booking",
         },
       },
       support: {
@@ -390,7 +390,7 @@ const messages = {
           paid: "Paid",
           updates: "Recent updates",
           emptyUpdates: "There are no recent booking updates yet.",
-          action: "View bookings",
+          action: "View all bookings",
         },
       },
       support: {

@@ -16,7 +16,8 @@ export interface AppointmentMessage {
 export const useBookingMessages = (
   bookingId: number,
   userId: Ref<number | null>,
-  canUseAppointmentChat: Ref<boolean>,
+  canReadAppointmentChat: Ref<boolean>,
+  canWriteAppointmentChat: Ref<boolean>,
 ) => {
   const appointmentMessages = ref<AppointmentMessage[]>([]);
   const messageBody = ref<string>("");
@@ -31,7 +32,7 @@ export const useBookingMessages = (
   });
 
   const fetchMessages = async (): Promise<void> => {
-    if (!canUseAppointmentChat.value) {
+    if (!canReadAppointmentChat.value) {
       return;
     }
 
@@ -53,7 +54,7 @@ export const useBookingMessages = (
   const sendMessage = async (): Promise<void> => {
     const body = messageBody.value.trim();
 
-    if (!body || isSendingMessage.value || !canUseAppointmentChat.value) {
+    if (!body || isSendingMessage.value || !canWriteAppointmentChat.value) {
       return;
     }
 
@@ -68,7 +69,7 @@ export const useBookingMessages = (
       messageBody.value = "";
       chatError.value = null;
     } catch {
-      chatError.value = "Pesan gagal dikirim. Pastikan booking sudah paid dan coba lagi.";
+      chatError.value = "Pesan gagal dikirim. Pastikan booking sudah paid dan masih aktif, lalu coba lagi.";
     } finally {
       isSendingMessage.value = false;
     }
