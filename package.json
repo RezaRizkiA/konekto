@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vue-tsc && vite build && vite build --ssr",
     "dev": "vite",
-    "start": "concurrently \"php artisan serve\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan schedule:work\" \"php artisan reverb:start --host=0.0.0.0 --port=8080\" \"npm run dev\""
+    "start": "concurrently \"php artisan serve\" \"php artisan queue:listen --tries=1 --timeout=0\" \"php artisan schedule:work\" \"php artisan reverb:start --host=0.0.0.0 --port=8080\" \"npm run dev\" \"meilisearch --http-addr 127.0.0.1:7700 --db-path ~/meili-data --no-analytics\""
   },
   "devDependencies": {
     "@iconify/vue": "^5.0.0",
