@@ -5,6 +5,7 @@ import axios from "axios";
 import {
   CheckCircle2,
   ClipboardList,
+  CreditCard,
   Download,
   FileText,
   LoaderCircle,
@@ -44,6 +45,13 @@ const successMessage = ref<string | null>(null);
 const errorMessage = ref<string | null>(null);
 
 const canEdit = computed<boolean>(() => props.booking.canEditPreparation);
+const preparationLockMessage = computed<string>(() => {
+  if (props.booking.transaction?.paymentStatus !== "paid") {
+    return "Preparation akan terbuka setelah pembayaran berhasil.";
+  }
+
+  return "Preparation tersedia dalam mode read-only untuk booking ini.";
+});
 const progressPercent = computed<number>(() => {
   if (props.booking.preparationProgress.total === 0) {
     return 0;
@@ -196,8 +204,15 @@ const deleteDocument = async (documentId: number): Promise<void> => {
 
     <p
       v-if="!canEdit"
-      class="mt-5 rounded-lg bg-surface-container-low px-4 py-3 text-sm font-medium text-on-surface-variant">
-      Preparation tersedia dalam mode read-only untuk booking ini.
+      class="mt-5 flex flex-col gap-3 rounded-lg bg-surface-container-low px-4 py-3 text-sm font-medium text-on-surface-variant sm:flex-row sm:items-center sm:justify-between">
+      <span>{{ preparationLockMessage }}</span>
+      <a
+        v-if="props.booking.canContinuePayment"
+        :href="route('bookings.checkout', { appointment: props.booking.id })"
+        class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">
+        <CreditCard class="h-4 w-4" />
+        Lanjutkan pembayaran
+      </a>
     </p>
 
     <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">

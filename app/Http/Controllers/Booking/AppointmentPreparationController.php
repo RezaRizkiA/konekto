@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Booking;
 
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AppointmentPreparation;
@@ -171,6 +172,13 @@ final class AppointmentPreparationController extends Controller
         Gate::authorize('view', $appointment);
         abort_unless($appointment->user_id === $request->user()?->id, 403);
         abort_unless(! $appointment->status?->isFinal(), 422, 'Booking final tidak bisa mengubah preparation.');
+        abort_unless(
+            $appointment->transaction()
+                ->where('payment_status', PaymentStatus::Paid)
+                ->exists(),
+            403,
+            'Preparation tersedia setelah pembayaran berhasil.',
+        );
     }
 
     private function cleanText(?string $value): ?string

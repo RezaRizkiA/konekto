@@ -41,6 +41,7 @@ interface DashboardActivityItem {
   id: string;
   title: string;
   description: string;
+  tone: "danger" | "warning" | "success" | "primary";
 }
 
 const props = defineProps<{
@@ -146,7 +147,7 @@ const dashboardActions = computed<DashboardActionItem[]>(() => {
       description: `${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")} • ${booking.title}`,
       href: booking.checkoutUrl,
       icon: CreditCard,
-      tone: "primary",
+      tone: "warning",
     });
   });
 
@@ -182,9 +183,9 @@ const internalDashboardActions = computed<DashboardActionItem[]>(() => (
 
 const dashboardActionClasses = (tone: DashboardActionItem["tone"] = "primary"): string => {
   const classes = {
-    danger: "border-error/20 bg-error-container text-on-error-container hover:bg-error-container/80",
-    warning: "border-warning/25 bg-warning/15 text-warning hover:bg-warning/20",
-    success: "border-success/20 bg-success/15 text-success hover:bg-success/20",
+    danger: "border-2 border-error/75 bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest",
+    warning: "border-2 border-warning/75 bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest",
+    success: "border-2 border-success/55 bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest",
     primary: "border-primary/10 bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest",
   };
 
@@ -202,15 +203,55 @@ const dashboardActionIconClasses = (tone: DashboardActionItem["tone"] = "primary
   return classes[tone];
 };
 
-const dashboardActionMetaClasses = (tone: DashboardActionItem["tone"] = "primary"): string => (
-  tone === "primary" ? "text-on-surface-variant" : "text-current/75"
-);
+const dashboardActionMetaClasses = (_tone: DashboardActionItem["tone"] = "primary"): string => "text-on-surface-variant";
+
+const accountMetricClasses = (tone: "warning" | "success"): string => {
+  const classes = {
+    warning: "border-warning/35 bg-surface-container-lowest/80",
+    success: "border-success/25 bg-surface-container-lowest/80",
+  };
+
+  return classes[tone];
+};
+
+const activityTone = (booking: BookingListItem): DashboardActivityItem["tone"] => {
+  if (booking.requiresSupportReview || booking.expertResponseState === "overdue") {
+    return "danger";
+  }
+
+  if (
+    booking.canContinuePayment ||
+    booking.expertResponseState === "urgent_h1" ||
+    booking.status === "pending_payment" ||
+    booking.paymentStatus === "pending"
+  ) {
+    return "warning";
+  }
+
+  if (booking.paymentStatus === "paid" || booking.canJoinMeeting) {
+    return "success";
+  }
+
+  return "primary";
+};
+
+const accountActivityDotClasses = (tone: DashboardActivityItem["tone"]): string => {
+  const classes = {
+    danger: "bg-error",
+    warning: "bg-warning",
+    success: "bg-success",
+    primary: "bg-primary",
+  };
+
+  return classes[tone];
+};
 
 const activityItems = computed<DashboardActivityItem[]>(() => (
   props.recentBookings.slice(0, 3).map((booking) => ({
     id: String(booking.id),
     title: booking.statusLabel ?? t("dashboard.bookingList.unknownStatus"),
     description: `${booking.code} • ${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")}`,
+    tone: activityTone(booking),
   }))
 ));
 
@@ -408,17 +449,17 @@ onUnmounted(() => {
         </div>
 
         <aside class="grid gap-5">
-          <section class="flex min-h-76 flex-col rounded-lg border border-primary/20 bg-primary-container/60 p-4 shadow-modern-sm">
+          <section class="flex min-h-76 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
             <div class="flex items-center justify-between gap-3">
               <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-on-primary-container/70">
+                <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
                   {{ t("dashboard.bento.actionCenter.title") }}
                 </p>
-                <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-primary-container">
+                <h2 class="mt-1 text-lg font-semibold tracking-normal text-on-surface">
                   {{ t("dashboard.bento.actionCenter.heading") }}
                 </h2>
               </div>
-              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Bell class="h-4 w-4" />
               </div>
             </div>
@@ -514,11 +555,19 @@ onUnmounted(() => {
             </div>
 
             <div class="mt-4 grid grid-cols-2 gap-3">
-              <div class="rounded-lg bg-surface-container-low p-3">
+              <div
+                :class="[
+                  'rounded-lg border p-3',
+                  accountMetricClasses('warning'),
+                ]">
                 <p class="text-2xl font-semibold text-on-surface">{{ pendingPaymentBookings.length }}</p>
                 <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.accountStatus.pending") }}</p>
               </div>
-              <div class="rounded-lg bg-surface-container-low p-3">
+              <div
+                :class="[
+                  'rounded-lg border p-3',
+                  accountMetricClasses('success'),
+                ]">
                 <p class="text-2xl font-semibold text-on-surface">{{ paidBookings.length }}</p>
                 <p class="mt-1 text-sm text-on-surface-variant">{{ t("dashboard.bento.accountStatus.paid") }}</p>
               </div>
@@ -535,7 +584,11 @@ onUnmounted(() => {
                 v-for="item in accountActivityItems"
                 :key="item.id"
                 class="flex min-h-11 gap-3">
-                <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary"></span>
+                <span
+                  :class="[
+                    'mt-1 h-2 w-2 shrink-0 rounded-full',
+                    accountActivityDotClasses(item.tone),
+                  ]"></span>
                 <span class="min-w-0">
                   <span class="block truncate text-sm font-semibold text-on-surface">{{ item.title }}</span>
                   <span class="mt-0.5 block truncate text-sm text-on-surface-variant">{{ item.description }}</span>

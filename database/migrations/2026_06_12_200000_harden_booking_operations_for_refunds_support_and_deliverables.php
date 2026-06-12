@@ -23,19 +23,27 @@ return new class extends Migration
 
         Schema::create('appointment_support_case_notes', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('appointment_support_case_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('author_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('appointment_support_case_id');
+            $table->foreignId('author_user_id')->nullable();
             $table->string('visibility')->default('internal');
             $table->text('body');
             $table->timestamps();
 
-            $table->index(['appointment_support_case_id', 'visibility']);
+            $table->foreign('appointment_support_case_id', 'ascn_case_fk')
+                ->references('id')
+                ->on('appointment_support_cases')
+                ->cascadeOnDelete();
+            $table->foreign('author_user_id', 'ascn_author_fk')
+                ->references('id')
+                ->on('users')
+                ->nullOnDelete();
+            $table->index(['appointment_support_case_id', 'visibility'], 'ascn_case_visibility_idx');
         });
 
         Schema::create('appointment_deliverables', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('appointment_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('uploaded_by_user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('appointment_id');
+            $table->foreignId('uploaded_by_user_id')->nullable();
             $table->string('disk')->default('local');
             $table->string('path');
             $table->string('original_name');
@@ -43,6 +51,14 @@ return new class extends Migration
             $table->unsignedBigInteger('size_bytes')->default(0);
             $table->timestamps();
 
+            $table->foreign('appointment_id', 'ad_appointment_fk')
+                ->references('id')
+                ->on('appointments')
+                ->cascadeOnDelete();
+            $table->foreign('uploaded_by_user_id', 'ad_uploader_fk')
+                ->references('id')
+                ->on('users')
+                ->nullOnDelete();
             $table->index('appointment_id');
         });
     }

@@ -8,6 +8,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Enums\PaymentStatus;
 use App\Models\Appointment;
+use App\Models\AppointmentPreparation;
 use App\Models\AppointmentPreparationDocument;
 use App\Models\Expert;
 use App\Models\Transaction;
@@ -101,6 +102,72 @@ final class AppointmentPreparationTest extends TestCase
                 'brief' => 'Expert should not edit this.',
             ])
             ->assertForbidden();
+    }
+
+    #[Test]
+    public function pending_payment_booking_cannot_modify_preparation(): void
+    {
+        Storage::fake('local');
+        [$appointment, $user] = $this->createPendingPaymentAppointment(description: 'Initial booking brief.');
+        $preparation = AppointmentPreparation::query()->create([
+            'appointment_id' => $appointment->id,
+            'brief' => 'Existing brief.',
+            'checklist' => [],
+        ]);
+        Storage::disk('local')->put('appointment-preparations/pending-brief.pdf', 'pending');
+        $document = $preparation->documents()->create([
+            'appointment_id' => $appointment->id,
+            'uploaded_by_user_id' => $user->id,
+            'disk' => 'local',
+            'path' => 'appointment-preparations/pending-brief.pdf',
+            'original_name' => 'pending-brief.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 7,
+        ]);
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.status', AppointmentStatus::PendingPayment->value)
+                ->where('booking.transaction.paymentStatus', PaymentStatus::Pending->value)
+                ->where('booking.canEditPreparation', false)
+            );
+
+        $this
+            ->actingAs($user)
+            ->putJson(route('bookings.preparation.update', $appointment), [
+                'brief' => 'Should not be saved.',
+            ])
+            ->assertForbidden()
+            ->assertSee('Preparation tersedia setelah pembayaran berhasil.');
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.preparation-documents.store', $appointment), [
+                'file' => UploadedFile::fake()->create('new-brief.pdf', 64, 'application/pdf'),
+            ])
+            ->assertForbidden()
+            ->assertSee('Preparation tersedia setelah pembayaran berhasil.');
+
+        $this
+            ->actingAs($user)
+            ->deleteJson(route('bookings.preparation-documents.destroy', [
+                'appointment' => $appointment,
+                'document' => $document,
+            ]))
+            ->assertForbidden()
+            ->assertSee('Preparation tersedia setelah pembayaran berhasil.');
+
+        $this->assertDatabaseHas('appointment_preparations', [
+            'appointment_id' => $appointment->id,
+            'brief' => 'Existing brief.',
+        ]);
+        $this->assertDatabaseHas('appointment_preparation_documents', [
+            'id' => $document->id,
+        ]);
+        Storage::disk('local')->assertExists('appointment-preparations/pending-brief.pdf');
     }
 
     #[Test]
@@ -210,6 +277,48 @@ final class AppointmentPreparationTest extends TestCase
             'expert_earning' => 500000,
             'currency' => 'IDR',
             'payment_status' => PaymentStatus::Paid,
+        ]);
+
+        return [$appointment, $user, $expert];
+    }
+
+    /**
+     * @return array{0: Appointment, 1: User, 2: Expert}
+     */
+    private function createPendingPaymentAppointment(?string $description = null): array
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+        $expert = Expert::factory()->approved()->create();
+
+        $appointment = Appointment::query()->create([
+            'user_id' => $user->id,
+            'expert_id' => $expert->id,
+            'type' => AppointmentType::Consultation,
+            'title' => 'Standard Consultation',
+            'description' => $description,
+            'appointment_date' => now()->addDay()->toDateString(),
+            'start_time' => '10:00',
+            'end_time' => '11:00',
+            'duration_minutes' => 60,
+            'status' => AppointmentStatus::PendingPayment,
+            'payment_expires_at' => now()->addMinutes(15),
+            'price' => 500000,
+            'currency' => 'IDR',
+        ]);
+
+        Transaction::query()->create([
+            'appointment_id' => $appointment->id,
+            'user_id' => $user->id,
+            'expert_id' => $expert->id,
+            'amount' => 504440,
+            'platform_fee_percentage' => 0,
+            'platform_fee_amount' => 0,
+            'payment_gateway_fee' => 4440,
+            'expert_earning' => 500000,
+            'currency' => 'IDR',
+            'payment_status' => PaymentStatus::Pending,
+            'expires_at' => now()->addMinutes(15),
         ]);
 
         return [$appointment, $user, $expert];
