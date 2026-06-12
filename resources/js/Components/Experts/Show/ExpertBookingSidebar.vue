@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { router, useForm, usePage } from "@inertiajs/vue3";
 import { Icon } from "@iconify/vue";
 import type {
@@ -53,6 +53,7 @@ const verificationLinkSent = ref<boolean>(false);
 const verificationForm = useForm({});
 
 const mobileTitleId = "expert-booking-mobile-modal-title";
+const packageQueryKey = "package";
 
 const errors = computed<PageErrors>(() => {
   return page.props.errors ?? {};
@@ -112,6 +113,34 @@ const handleKeydown = (event: KeyboardEvent): void => {
   }
 };
 
+const readPackageIdFromUrl = (): number | null => {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const packageId = Number(
+    new URL(window.location.href).searchParams.get(packageQueryKey),
+  );
+
+  return Number.isInteger(packageId) && packageId > 0 ? packageId : null;
+};
+
+const replacePackageQuery = (packageId: number | null): void => {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const url = new URL(window.location.href);
+
+  if (packageId === null) {
+    url.searchParams.delete(packageQueryKey);
+  } else {
+    url.searchParams.set(packageQueryKey, String(packageId));
+  }
+
+  window.history.replaceState(window.history.state, "", url);
+};
+
 const fetchAvailableSlots = async (pkg: ConsultationPackage): Promise<void> => {
   const requestId = slotFetchRequestId.value + 1;
   slotFetchRequestId.value = requestId;
@@ -159,6 +188,7 @@ const selectPackage = async (pkg: ConsultationPackage): Promise<void> => {
   selectedPackage.value = pkg;
   selectedSlotIndex.value = null;
   bookingNote.value = "";
+  replacePackageQuery(pkg.id);
 
   await fetchAvailableSlots(pkg);
 };
@@ -169,6 +199,7 @@ const clearPackage = (): void => {
   bookingNote.value = "";
   availableSlots.value = [];
   slotLoadError.value = null;
+  replacePackageQuery(null);
 };
 
 const handleSelectCalendarSlot = (slot: AvailableSlot): void => {
@@ -273,6 +304,23 @@ watch(
     document.body.style.overflow = isOpen ? "hidden" : "";
   },
 );
+
+onMounted(() => {
+  const packageId = readPackageIdFromUrl();
+
+  if (packageId === null) {
+    return;
+  }
+
+  const packageFromUrl = props.packages.find(pkg => pkg.id === packageId);
+
+  if (packageFromUrl === undefined) {
+    replacePackageQuery(null);
+    return;
+  }
+
+  void selectPackage(packageFromUrl);
+});
 
 if (typeof window !== "undefined") {
   window.addEventListener("keydown", handleKeydown);

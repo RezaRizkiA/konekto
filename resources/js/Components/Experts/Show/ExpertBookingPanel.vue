@@ -57,13 +57,15 @@ const updateBookingNote = (event: Event): void => {
 <template>
   <div
     class="rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-sm"
-    :class="props.mode === 'desktop' ? 'max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain scrollbar-thin' : ''">
+    :class="
+      props.mode === 'desktop'
+        ? 'max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain scrollbar-thin'
+        : ''
+    ">
     <template v-if="props.selectedPackage === null">
       <div class="space-y-4 p-6">
         <div>
-          <h3 class="text-lg font-bold text-primary">
-            Pilih Paket Konsultasi
-          </h3>
+          <h3 class="text-lg font-bold text-primary">Pilih Paket Konsultasi</h3>
           <p class="mt-1 text-xs text-secondary">
             Pilih layanan berdasarkan tingkat kebutuhan dan kompleksitas
             masalah.
@@ -87,13 +89,12 @@ const updateBookingNote = (event: Event): void => {
             </div>
 
             <div :class="pkg.popular ? 'mb-3 mt-1' : 'mb-3'">
-              <h4 class="font-label-md font-bold text-primary transition-colors group-hover:text-primary">
+              <h4
+                class="font-label-md font-bold text-primary transition-colors group-hover:text-primary">
                 {{ pkg.name }}
               </h4>
 
-              <p
-                v-if="pkg.subtitle"
-                class="mt-0.5 text-[11px] text-secondary">
+              <p v-if="pkg.subtitle" class="mt-0.5 text-[11px] text-secondary">
                 {{ pkg.subtitle }}
               </p>
             </div>
@@ -174,8 +175,10 @@ const updateBookingNote = (event: Event): void => {
           Kembali ke paket
         </button>
 
-        <div class="rounded-xl border border-outline-variant bg-surface-container-low p-4">
-          <p class="mb-1 text-[10px] font-bold uppercase tracking-widest text-secondary">
+        <div
+          class="rounded-xl border border-outline-variant bg-surface-container-low p-4">
+          <p
+            class="mb-1 text-[10px] font-bold uppercase tracking-widest text-secondary">
             Paket Terpilih
           </p>
 
@@ -251,9 +254,7 @@ const updateBookingNote = (event: Event): void => {
         </div>
 
         <div class="space-y-3">
-          <h4 class="text-base font-bold text-primary">
-            Waktu & Tanggal
-          </h4>
+          <h4 class="text-base font-bold text-primary">Waktu & Tanggal</h4>
 
           <div
             v-if="props.isLoadingSlots"
@@ -272,9 +273,7 @@ const updateBookingNote = (event: Event): void => {
             <Icon
               icon="solar:danger-triangle-bold-duotone"
               class="mb-2 h-8 w-8 text-red-500" />
-            <p class="text-sm font-bold text-red-600">
-              Jadwal gagal dimuat
-            </p>
+            <p class="text-sm font-bold text-red-600">Jadwal gagal dimuat</p>
             <p class="mt-1 text-xs leading-relaxed text-red-500">
               {{ props.slotLoadError }}
             </p>
@@ -318,8 +317,8 @@ const updateBookingNote = (event: Event): void => {
                 !slot.isAvailable
                   ? 'border-outline-variant bg-surface-container text-outline cursor-not-allowed opacity-70'
                   : props.selectedSlotIndex === index
-                  ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                  : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'
+                    ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                    : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'
               "
               @click="emit('select-slot-index', index)">
               <span
@@ -347,7 +346,9 @@ const updateBookingNote = (event: Event): void => {
             Lihat kalender lengkap
           </button>
 
-          <p v-if="props.hiddenSlotCount > 0" class="text-[11px] text-secondary">
+          <p
+            v-if="props.hiddenSlotCount > 0"
+            class="text-[11px] text-secondary">
             +{{ props.hiddenSlotCount }} slot lainnya di kalender lengkap.
           </p>
 
@@ -372,9 +373,14 @@ const updateBookingNote = (event: Event): void => {
           <textarea
             :value="props.bookingNote"
             rows="4"
+            maxlength="2000"
             placeholder="Ceritakan singkat kebutuhan konsultasi Anda..."
             class="w-full resize-none rounded-xl border border-outline-variant bg-surface-container-lowest p-3.5 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/20"
             @input="updateBookingNote" />
+
+          <p class="text-right text-[11px] text-secondary">
+            {{ props.bookingNote.length }}/2000
+          </p>
 
           <p
             v-if="props.errors.description"
@@ -388,7 +394,8 @@ const updateBookingNote = (event: Event): void => {
           v-if="props.selectedScheduleSummary"
           class="mb-4 border-y border-outline-variant/30 py-4">
           <div class="mb-1 flex items-center justify-between">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-secondary">
+            <span
+              class="text-[10px] font-bold uppercase tracking-wider text-secondary">
               Ringkasan Jadwal
             </span>
           </div>
@@ -404,9 +411,7 @@ const updateBookingNote = (event: Event): void => {
             </div>
 
             <div class="shrink-0 text-right">
-              <p class="text-[10px] font-medium text-secondary">
-                Total Biaya
-              </p>
+              <p class="text-[10px] font-medium text-secondary">Total Biaya</p>
               <p class="text-lg font-bold text-primary">
                 {{ props.selectedScheduleSummary.price }}
               </p>
@@ -434,9 +439,9 @@ const updateBookingNote = (event: Event): void => {
                 ? "Login untuk Booking"
                 : props.requiresEmailVerification
                   ? "Verifikasi Email untuk Booking"
-                : props.isBooking
-                  ? "Memproses booking..."
-                  : "Konfirmasi Jadwal"
+                  : props.isBooking
+                    ? "Memproses booking..."
+                    : "Konfirmasi Jadwal"
             }}
           </span>
         </button>
