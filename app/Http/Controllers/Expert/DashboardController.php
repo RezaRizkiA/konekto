@@ -39,15 +39,16 @@ class DashboardController extends Controller
         // Get earnings summary (using transactions)
         $earningsSummary = $this->getEarningsSummary($expert);
 
-        return Inertia::render('Expert/Dashboard', [
+        return Inertia::render('Experts/Dashboard', [
             'expert' => [
                 'name' => $user->name,
                 'avatar' => $user->avatar ? "/storage/{$user->avatar}" : null,
                 'hourly_rate' => $expert->hourly_rate,
                 'rating' => $expert->rating,
                 'total_reviews' => $expert->total_reviews,
-                'is_verified' => $expert->is_verified,
-                'status' => $expert->status,
+                'isTrusted' => (bool) $expert->is_trusted,
+                'status' => $expert->status?->value,
+                'statusLabel' => $expert->status?->label() ?? 'Status belum tersedia',
             ],
             'stats' => $stats,
             'pendingAppointments' => $pendingAppointments,
