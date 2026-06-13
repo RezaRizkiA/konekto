@@ -21,6 +21,7 @@ export interface DashboardPrimaryAction {
 interface Props {
   brandName: string;
   portalLabel: string;
+  brandHref?: string;
   navItems: DashboardNavItem[];
   primaryAction?: DashboardPrimaryAction;
   collapsed?: boolean;
@@ -49,7 +50,7 @@ const emit = defineEmits<{
         props.collapsed ? 'items-center px-0' : 'px-5',
       ]">
       <BrandLogo
-        :href="route('user.dashboard')"
+        :href="props.brandHref ?? route('user.dashboard')"
         compact
         :icon-only="props.collapsed"
         @click="emit('close')" />

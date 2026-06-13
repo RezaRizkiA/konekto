@@ -10,6 +10,7 @@ import type { User } from "@/types";
 interface Props {
   brandName: string;
   portalLabel: string;
+  brandHref?: string;
   navItems: DashboardNavItem[];
   primaryAction?: DashboardPrimaryAction;
   user: User;
@@ -78,6 +79,7 @@ watch(isDesktopSidebarHidden, (isHidden) => {
       <DashboardSidebar
         :brand-name="brandName"
         :portal-label="portalLabel"
+        :brand-href="brandHref"
         :nav-items="navItems"
         :primary-action="primaryAction"
         :collapsed="isDesktopSidebarHidden"
@@ -98,6 +100,7 @@ watch(isDesktopSidebarHidden, (isHidden) => {
         <DashboardSidebar
           :brand-name="brandName"
           :portal-label="portalLabel"
+          :brand-href="brandHref"
           :nav-items="navItems"
           :primary-action="primaryAction"
           :collapsed="false"
