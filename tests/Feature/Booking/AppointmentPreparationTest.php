@@ -69,6 +69,7 @@ final class AppointmentPreparationTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->where('booking.preparation.brief', 'Saya butuh validasi strategi peluncuran produk.')
                 ->where('booking.preparation.checklist.0.completed', true)
+                ->where('booking.canEditPreparation', false)
                 ->where('booking.preparationProgress.completed', 7)
             );
     }
@@ -102,6 +103,106 @@ final class AppointmentPreparationTest extends TestCase
                 'brief' => 'Expert should not edit this.',
             ])
             ->assertForbidden();
+    }
+
+    #[Test]
+    public function submitted_preparation_cannot_be_modified_by_owner(): void
+    {
+        Storage::fake('local');
+        [$appointment, $user] = $this->createPaidAppointment(description: 'Initial booking brief.');
+        $preparation = AppointmentPreparation::query()->create([
+            'appointment_id' => $appointment->id,
+            'brief' => 'Submitted brief.',
+            'goals' => 'Submitted goals.',
+            'context' => 'Submitted context.',
+            'questions_for_expert' => 'Submitted questions.',
+            'constraints' => 'Submitted constraints.',
+            'checklist' => [
+                'brief_reviewed' => true,
+            ],
+            'submitted_at' => now(),
+        ]);
+        Storage::disk('local')->put('appointment-preparations/submitted-brief.pdf', 'submitted');
+        $document = $preparation->documents()->create([
+            'appointment_id' => $appointment->id,
+            'uploaded_by_user_id' => $user->id,
+            'disk' => 'local',
+            'path' => 'appointment-preparations/submitted-brief.pdf',
+            'original_name' => 'submitted-brief.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 9,
+        ]);
+
+        $this
+            ->actingAs($user)
+            ->putJson(route('bookings.preparation.update', $appointment), [
+                'brief' => 'Should not be changed.',
+            ])
+            ->assertUnprocessable()
+            ->assertSee('Preparation yang sudah disubmit tidak bisa diubah.');
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.preparation-documents.store', $appointment), [
+                'file' => UploadedFile::fake()->create('new-brief.pdf', 64, 'application/pdf'),
+            ])
+            ->assertUnprocessable()
+            ->assertSee('Preparation yang sudah disubmit tidak bisa diubah.');
+
+        $this
+            ->actingAs($user)
+            ->deleteJson(route('bookings.preparation-documents.destroy', [
+                'appointment' => $appointment,
+                'document' => $document,
+            ]))
+            ->assertUnprocessable()
+            ->assertSee('Preparation yang sudah disubmit tidak bisa diubah.');
+
+        $this->assertDatabaseHas('appointment_preparations', [
+            'appointment_id' => $appointment->id,
+            'brief' => 'Submitted brief.',
+        ]);
+        $this->assertDatabaseHas('appointment_preparation_documents', [
+            'id' => $document->id,
+        ]);
+        Storage::disk('local')->assertExists('appointment-preparations/submitted-brief.pdf');
+    }
+
+    #[Test]
+    public function rich_text_preparation_is_sanitized_before_it_is_saved_and_rendered(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment(description: 'Initial booking brief.');
+
+        $this
+            ->actingAs($user)
+            ->putJson(route('bookings.preparation.update', $appointment), [
+                'brief' => '<h3 style="text-align: center;" onclick="alert(1)">Strategy</h3><script>alert(1)</script><p><strong>Launch</strong> plan</p>',
+                'goals' => '<p>Goal <em>valid</em></p>',
+                'context' => '<p style="text-align: justify;">Context</p>',
+                'questions_for_expert' => '<p>Questions</p>',
+                'constraints' => '<p>Constraints</p>',
+                'checklist' => [
+                    'brief_reviewed' => true,
+                ],
+            ])
+            ->assertOk();
+
+        $preparation = AppointmentPreparation::query()
+            ->where('appointment_id', $appointment->id)
+            ->firstOrFail();
+
+        $this->assertStringContainsString('<strong>Launch</strong>', $preparation->brief);
+        $this->assertStringContainsString('text-align: center;', $preparation->brief);
+        $this->assertStringNotContainsString('<script', $preparation->brief);
+        $this->assertStringNotContainsString('onclick', $preparation->brief);
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.preparation.brief', $preparation->brief)
+            );
     }
 
     #[Test]

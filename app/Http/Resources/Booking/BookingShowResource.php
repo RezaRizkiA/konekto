@@ -11,6 +11,7 @@ use App\Support\AppointmentAuditLogger;
 use App\Support\AppointmentPreparationStatus;
 use App\Support\AppointmentSessionWindow;
 use App\Support\AppointmentWorkflowStatus;
+use App\Support\RichTextSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -53,6 +54,7 @@ final class BookingShowResource extends JsonResource
             ? $preparation->documents
             : collect();
         $preparationProgress = AppointmentPreparationStatus::progress($this->resource);
+        $preparationIsSubmitted = $preparation?->submitted_at !== null;
         $activeWorkflow = $this->activeWorkflow();
 
         return [
@@ -83,16 +85,16 @@ final class BookingShowResource extends JsonResource
             'activeWorkflow' => $activeWorkflow,
             'availableActions' => $availableActions,
             'preparationProgress' => $preparationProgress,
-            'canEditPreparation' => $viewer?->id === $this->user_id && $paymentIsPaid && ! $this->status?->isFinal(),
+            'canEditPreparation' => $viewer?->id === $this->user_id && $paymentIsPaid && ! $preparationIsSubmitted && ! $this->status?->isFinal(),
             'canManageOutcome' => $viewer?->id === $this->expert?->user_id && $this->status === AppointmentStatus::Completed,
             'canSubmitReview' => $viewer?->id === $this->user_id && $this->status === AppointmentStatus::Completed,
             'preparation' => [
                 'id' => $preparation?->id,
-                'brief' => $preparation?->brief ?? $this->description,
-                'goals' => $preparation?->goals,
-                'context' => $preparation?->context,
-                'questionsForExpert' => $preparation?->questions_for_expert,
-                'constraints' => $preparation?->constraints,
+                'brief' => RichTextSanitizer::clean($preparation?->brief ?? $this->description),
+                'goals' => RichTextSanitizer::clean($preparation?->goals),
+                'context' => RichTextSanitizer::clean($preparation?->context),
+                'questionsForExpert' => RichTextSanitizer::clean($preparation?->questions_for_expert),
+                'constraints' => RichTextSanitizer::clean($preparation?->constraints),
                 'checklist' => AppointmentPreparationStatus::checklistItems($preparation),
                 'submittedAt' => $preparation?->submitted_at?->toISOString(),
                 'submittedAtLabel' => $preparation?->submitted_at?->diffForHumans(),

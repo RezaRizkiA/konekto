@@ -55,6 +55,8 @@ const user = computed<User | null>(() => page.props.auth.user);
 const userId = computed<number | null>(() => user.value?.id ?? null);
 const activeTab = ref<string>("overview");
 const isSyncingPayment = ref<boolean>(false);
+const preparationNotice = ref<string | null>(null);
+let preparationNoticeTimer: number | null = null;
 
 const workspaceTabs: BookingWorkspaceTab[] = [
   { key: "overview", label: t("bookingDetails.tabs.overview") },
@@ -410,6 +412,20 @@ const reloadBookingFromRealtime = (): void => {
   });
 };
 
+const handlePreparationSubmitted = (message: string): void => {
+  preparationNotice.value = message;
+  activeTab.value = "overview";
+
+  if (preparationNoticeTimer !== null) {
+    window.clearTimeout(preparationNoticeTimer);
+  }
+
+  preparationNoticeTimer = window.setTimeout(() => {
+    preparationNotice.value = null;
+    preparationNoticeTimer = null;
+  }, 6000);
+};
+
 const syncMidtransPayment = async (): Promise<void> => {
   if (!shouldSyncMidtransPayment.value) {
     return;
@@ -460,6 +476,10 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.Echo?.leave(`appointments.${props.booking.id}`);
+
+  if (preparationNoticeTimer !== null) {
+    window.clearTimeout(preparationNoticeTimer);
+  }
 });
 </script>
 
@@ -482,6 +502,12 @@ onUnmounted(() => {
         v-model:active-tab="activeTab"
         :tabs="workspaceTabs" />
 
+      <div
+        v-if="preparationNotice"
+        class="mt-6 rounded-lg border border-success/25 bg-success-container px-4 py-3 text-sm font-medium text-on-success-container">
+        {{ preparationNotice }}
+      </div>
+
       <main class="mt-8">
         <BookingOverviewTab
           v-if="activeTab === 'overview'"
@@ -499,7 +525,8 @@ onUnmounted(() => {
         <BookingPreparationTab
           v-else-if="activeTab === 'preparation'"
           :booking="props.booking"
-          :note-text="noteText" />
+          :note-text="noteText"
+          @submitted="handlePreparationSubmitted" />
 
         <BookingMessagesTab
           v-else-if="activeTab === 'messages'"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, reactive, ref, watch } from "vue";
+import type { Component } from "vue";
 import { router } from "@inertiajs/vue3";
 import axios from "axios";
 import {
@@ -7,16 +8,29 @@ import {
   ClipboardList,
   CreditCard,
   Download,
+  FileArchive,
+  FileImage,
+  FileSpreadsheet,
   FileText,
+  FileType,
   LoaderCircle,
   Trash2,
   UploadCloud,
 } from "lucide-vue-next";
+import ConfirmDialog from "@/Components/Shared/ConfirmDialog.vue";
 import type { BookingShow } from "@/types";
+
+const RichTextEditor = defineAsyncComponent(
+  () => import("@/Components/Shared/RichTextEditor.vue"),
+);
 
 const props = defineProps<{
   booking: BookingShow;
   noteText: string;
+}>();
+
+const emit = defineEmits<{
+  submitted: [message: string];
 }>();
 
 type PreparationForm = {
@@ -27,6 +41,8 @@ type PreparationForm = {
   constraints: string;
   checklist: Record<string, boolean>;
 };
+
+type PreparationDocument = BookingShow["preparation"]["documents"][number];
 
 const form = reactive<PreparationForm>({
   brief: "",
@@ -43,9 +59,20 @@ const isUploading = ref<boolean>(false);
 const deletingDocumentId = ref<number | null>(null);
 const successMessage = ref<string | null>(null);
 const errorMessage = ref<string | null>(null);
+const isBriefEditorOpen = ref<boolean>(false);
+const isDraggingDocument = ref<boolean>(false);
+const uploadProgress = ref<number | null>(null);
+const pendingDeleteDocument = ref<PreparationDocument | null>(null);
 
 const canEdit = computed<boolean>(() => props.booking.canEditPreparation);
+const isPreparationSubmitted = computed<boolean>(() => props.booking.preparation.submittedAt !== null);
+const canModifyPreparation = computed<boolean>(() => canEdit.value && !isPreparationSubmitted.value);
+const shouldShowReadablePreparation = computed<boolean>(() => isPreparationSubmitted.value || !canEdit.value);
 const preparationLockMessage = computed<string>(() => {
+  if (isPreparationSubmitted.value) {
+    return "Preparation sudah dikirim ke expert dan ditampilkan dalam mode read-only.";
+  }
+
   if (props.booking.transaction?.paymentStatus !== "paid") {
     return "Preparation akan terbuka setelah pembayaran berhasil.";
   }
@@ -61,6 +88,107 @@ const progressPercent = computed<number>(() => {
     (props.booking.preparationProgress.completed / props.booking.preparationProgress.total) * 100,
   );
 });
+const richTextToPlainText = (value: string): string => {
+  if (typeof document === "undefined") {
+    return value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  const element = document.createElement("div");
+  element.innerHTML = value;
+
+  return (element.textContent ?? "").replace(/\s+/g, " ").trim();
+};
+
+const briefPreview = computed<string>(() => (
+  richTextToPlainText(form.brief) || "Belum ada brief kebutuhan. Tambahkan konteks utama agar expert bisa mempersiapkan sesi dengan lebih tepat."
+));
+const preparationSections = computed<Array<{ label: string; value: string }>>(() => [
+  { label: "Goals sesi", value: form.goals },
+  { label: "Konteks", value: form.context },
+  { label: "Pertanyaan untuk expert", value: form.questions_for_expert },
+  { label: "Constraints", value: form.constraints },
+]);
+const filledPreparationSectionCount = computed<number>(() => (
+  preparationSections.value.filter(section => richTextToPlainText(section.value) !== "").length
+));
+const checklistCompletedCount = computed<number>(() => (
+  props.booking.preparation.checklist.filter(item => form.checklist[item.key]).length
+));
+const checklistProgressPercent = computed<number>(() => {
+  if (props.booking.preparation.checklist.length === 0) {
+    return 0;
+  }
+
+  return Math.round((checklistCompletedCount.value / props.booking.preparation.checklist.length) * 100);
+});
+const documentLimitReached = computed<boolean>(() => props.booking.preparation.documents.length >= 5);
+const canUploadDocuments = computed<boolean>(() => canModifyPreparation.value && !documentLimitReached.value);
+const readablePreparationSections = computed<Array<{ label: string; value: string; fallback: string }>>(() => [
+  {
+    label: "Brief kebutuhan",
+    value: form.brief,
+    fallback: "Belum ada brief kebutuhan yang dikirim.",
+  },
+  {
+    label: "Goals sesi",
+    value: form.goals,
+    fallback: "Goals sesi belum diisi.",
+  },
+  {
+    label: "Konteks",
+    value: form.context,
+    fallback: "Konteks belum diisi.",
+  },
+  {
+    label: "Pertanyaan untuk expert",
+    value: form.questions_for_expert,
+    fallback: "Pertanyaan untuk expert belum diisi.",
+  },
+  {
+    label: "Constraints",
+    value: form.constraints,
+    fallback: "Constraints belum diisi.",
+  },
+]);
+
+const checklistHelperText: Record<string, string> = {
+  brief_reviewed: "Pastikan brief, tujuan, dan batasan sesi sudah cukup jelas untuk dibaca expert.",
+  questions_ready: "Tuliskan pertanyaan prioritas agar sesi tidak habis untuk menggali hal dasar.",
+  documents_attached: "Upload dokumen, screenshot, atau data pendukung jika ada konteks yang perlu dilihat.",
+  schedule_confirmed: "Cek kembali tanggal, jam, dan zona waktu agar tidak ada miskomunikasi jadwal.",
+  meeting_ready: "Pastikan koneksi, audio, kamera, dan tempat meeting sudah siap sebelum sesi mulai.",
+};
+
+const checklistHelper = (key: string): string => (
+  checklistHelperText[key] ?? "Pastikan item ini sudah siap sebelum sesi dimulai."
+);
+
+const documentIcon = (document: PreparationDocument): Component => {
+  const mimeType = document.mimeType ?? "";
+  const extension = document.name.split(".").pop()?.toLowerCase() ?? "";
+
+  if (mimeType.startsWith("image/") || ["jpg", "jpeg", "png", "webp"].includes(extension)) {
+    return FileImage;
+  }
+
+  if (
+    mimeType.includes("spreadsheet") ||
+    mimeType.includes("excel") ||
+    ["xls", "xlsx", "csv"].includes(extension)
+  ) {
+    return FileSpreadsheet;
+  }
+
+  if (["zip", "rar", "7z"].includes(extension)) {
+    return FileArchive;
+  }
+
+  if (mimeType.includes("pdf") || ["pdf", "doc", "docx", "ppt", "pptx"].includes(extension)) {
+    return FileText;
+  }
+
+  return FileType;
+};
 
 const syncForm = (): void => {
   form.brief = props.booking.preparation.brief ?? props.noteText;
@@ -83,8 +211,20 @@ const reloadBooking = (): void => {
   router.reload({ only: ["booking"] });
 };
 
+const openBriefEditor = (): void => {
+  isBriefEditorOpen.value = true;
+};
+
+const closeBriefEditor = (): void => {
+  if (isSaving.value) {
+    return;
+  }
+
+  isBriefEditorOpen.value = false;
+};
+
 const savePreparation = async (submitted = false): Promise<void> => {
-  if (!canEdit.value || isSaving.value) {
+  if (!canModifyPreparation.value || isSaving.value) {
     return;
   }
 
@@ -100,6 +240,10 @@ const savePreparation = async (submitted = false): Promise<void> => {
     successMessage.value = submitted
       ? "Preparation sudah ditandai siap untuk expert."
       : "Draft preparation tersimpan.";
+    if (submitted) {
+      emit("submitted", successMessage.value);
+      isBriefEditorOpen.value = false;
+    }
     reloadBooking();
   } catch (error) {
     errorMessage.value = axios.isAxiosError(error)
@@ -110,19 +254,13 @@ const savePreparation = async (submitted = false): Promise<void> => {
   }
 };
 
-const uploadDocument = async (event: Event): Promise<void> => {
-  if (!canEdit.value || isUploading.value) {
-    return;
-  }
-
-  const target = event.target as HTMLInputElement;
-  const file = target.files?.[0];
-
-  if (!file) {
+const uploadSelectedDocument = async (file: File | null): Promise<void> => {
+  if (!canUploadDocuments.value || isUploading.value || !file) {
     return;
   }
 
   isUploading.value = true;
+  uploadProgress.value = 0;
   successMessage.value = null;
   errorMessage.value = null;
 
@@ -133,7 +271,17 @@ const uploadDocument = async (event: Event): Promise<void> => {
     await axios.post(
       route("bookings.preparation-documents.store", { appointment: props.booking.id }),
       payload,
-      { headers: { "Content-Type": "multipart/form-data" } },
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: (progressEvent) => {
+          if (!progressEvent.total) {
+            uploadProgress.value = null;
+            return;
+          }
+
+          uploadProgress.value = Math.round((progressEvent.loaded / progressEvent.total) * 100);
+        },
+      },
     );
     successMessage.value = "Dokumen preparation berhasil diupload.";
     reloadBooking();
@@ -143,12 +291,39 @@ const uploadDocument = async (event: Event): Promise<void> => {
       : "Gagal upload dokumen.";
   } finally {
     isUploading.value = false;
-    target.value = "";
+    uploadProgress.value = null;
   }
 };
 
+const uploadDocument = async (event: Event): Promise<void> => {
+  const target = event.target as HTMLInputElement;
+  await uploadSelectedDocument(target.files?.[0] ?? null);
+  target.value = "";
+};
+
+const handleDocumentDrop = async (event: DragEvent): Promise<void> => {
+  isDraggingDocument.value = false;
+  await uploadSelectedDocument(event.dataTransfer?.files?.[0] ?? null);
+};
+
+const requestDeleteDocument = (document: PreparationDocument): void => {
+  if (!canModifyPreparation.value || deletingDocumentId.value !== null) {
+    return;
+  }
+
+  pendingDeleteDocument.value = document;
+};
+
+const closeDeleteDocumentConfirm = (): void => {
+  if (deletingDocumentId.value !== null) {
+    return;
+  }
+
+  pendingDeleteDocument.value = null;
+};
+
 const deleteDocument = async (documentId: number): Promise<void> => {
-  if (!canEdit.value || deletingDocumentId.value !== null) {
+  if (!canModifyPreparation.value || deletingDocumentId.value !== null) {
     return;
   }
 
@@ -171,41 +346,85 @@ const deleteDocument = async (documentId: number): Promise<void> => {
     deletingDocumentId.value = null;
   }
 };
+
+const confirmDeleteDocument = async (): Promise<void> => {
+  if (!pendingDeleteDocument.value) {
+    return;
+  }
+
+  await deleteDocument(pendingDeleteDocument.value.id);
+  pendingDeleteDocument.value = null;
+};
+
+watch(
+  () => isBriefEditorOpen.value,
+  (isOpen) => {
+    if (typeof document === "undefined") {
+      return;
+    }
+
+    document.body.style.overflow = isOpen ? "hidden" : "";
+  },
+);
+
+onBeforeUnmount(() => {
+  if (typeof document !== "undefined") {
+    document.body.style.overflow = "";
+  }
+});
 </script>
 
 <template>
-  <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
-    <div class="flex flex-col gap-4 border-b border-outline-variant pb-5 lg:flex-row lg:items-start lg:justify-between">
-      <div>
-        <h2 class="text-2xl font-semibold text-on-surface">Persiapan Sesi</h2>
-        <p class="mt-1 text-sm text-on-surface-variant">
-          Lengkapi brief, konteks, pertanyaan, checklist, dan dokumen sebelum sesi.
-        </p>
-      </div>
-      <div class="w-full max-w-sm rounded-lg bg-surface-container-low p-4">
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-sm font-semibold text-on-surface">Progress</span>
-          <span class="text-sm font-semibold text-primary">
-            {{ props.booking.preparationProgress.completed }}/{{ props.booking.preparationProgress.total }}
-          </span>
+  <section class="overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest shadow-modern-sm">
+    <div class="border-b border-outline-variant bg-surface-container-low px-5 py-5 sm:px-6">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div class="max-w-2xl">
+          <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+            Preparation
+          </p>
+          <h2 class="mt-1 text-xl font-bold tracking-normal text-on-surface sm:text-2xl">
+            Persiapan Sesi
+          </h2>
+          <p class="mt-2 text-sm leading-6 text-on-surface-variant">
+            Lengkapi brief, konteks, pertanyaan, checklist, dan dokumen sebelum sesi.
+          </p>
         </div>
-        <div class="mt-3 h-2 overflow-hidden rounded-full bg-surface-container-high">
-          <div
-            class="h-full rounded-full bg-primary"
-            :style="{ width: `${progressPercent}%` }"></div>
+
+        <div class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest p-4 lg:max-w-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-on-surface">Progress preparation</p>
+              <p class="mt-0.5 text-xs text-on-surface-variant">
+                {{ progressPercent }}% selesai
+              </p>
+            </div>
+            <span class="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+              {{ props.booking.preparationProgress.completed }}/{{ props.booking.preparationProgress.total }}
+            </span>
+          </div>
+          <div class="mt-3 h-2 overflow-hidden rounded-full bg-surface-container-high">
+            <div
+              class="h-full rounded-full bg-primary transition-[width]"
+              :style="{ width: `${progressPercent}%` }"></div>
+          </div>
+          <p
+            v-if="props.booking.preparation.submittedAtLabel"
+            class="mt-3 text-xs font-medium text-success">
+            Submitted {{ props.booking.preparation.submittedAtLabel }}
+          </p>
+          <p
+            v-else
+            class="mt-3 text-xs text-on-surface-variant">
+            Simpan draft kapan saja, lalu submit saat siap dibaca expert.
+          </p>
         </div>
-        <p
-          v-if="props.booking.preparation.submittedAtLabel"
-          class="mt-3 text-xs font-medium text-on-surface-variant">
-          Submitted {{ props.booking.preparation.submittedAtLabel }}
-        </p>
       </div>
     </div>
 
     <p
-      v-if="!canEdit"
-      class="mt-5 flex flex-col gap-3 rounded-lg bg-surface-container-low px-4 py-3 text-sm font-medium text-on-surface-variant sm:flex-row sm:items-center sm:justify-between">
-      <span>{{ preparationLockMessage }}</span>
+      v-if="shouldShowReadablePreparation"
+      class="mx-5 mt-5 flex flex-col gap-3 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant sm:mx-6 sm:flex-row sm:items-center sm:justify-between">
+      <span class="font-medium">{{ preparationLockMessage }}</span>
       <a
         v-if="props.booking.canContinuePayment"
         :href="route('bookings.checkout', { appointment: props.booking.id })"
@@ -215,85 +434,224 @@ const deleteDocument = async (documentId: number): Promise<void> => {
       </a>
     </p>
 
-    <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="grid gap-6 px-5 py-5 sm:px-6 sm:py-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <form
-        class="space-y-5"
+        class="space-y-4"
         @submit.prevent="savePreparation(false)">
-        <article class="rounded-lg border border-outline-variant p-5">
-          <div class="flex items-start gap-4">
-            <ClipboardList class="mt-1 h-5 w-5 shrink-0 text-primary" />
+        <article
+          v-if="shouldShowReadablePreparation"
+          class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <ClipboardList class="h-5 w-5" />
+            </span>
             <div class="min-w-0 flex-1">
-              <h3 class="text-lg font-semibold text-on-surface">Consultation Brief</h3>
-              <div class="mt-4 grid gap-4">
-                <label class="block text-sm font-medium text-on-surface">
-                  Brief kebutuhan
-                  <textarea
-                    v-model="form.brief"
-                    rows="5"
-                    :disabled="!canEdit || isSaving"
-                    class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface disabled:opacity-60"></textarea>
-                </label>
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 class="text-base font-bold text-on-surface">Preparation yang dikirim</h3>
+                  <p class="mt-1 text-sm leading-6 text-on-surface-variant">
+                    Format ini dibuat untuk dibaca ulang sebelum sesi, baik oleh Anda maupun expert.
+                  </p>
+                </div>
+                <span
+                  v-if="props.booking.preparation.submittedAtLabel"
+                  class="inline-flex shrink-0 rounded-full bg-success-container px-3 py-1 text-xs font-semibold text-on-success-container">
+                  Submitted {{ props.booking.preparation.submittedAtLabel }}
+                </span>
+              </div>
 
-                <label class="block text-sm font-medium text-on-surface">
-                  Goals sesi
-                  <textarea
-                    v-model="form.goals"
-                    rows="4"
-                    :disabled="!canEdit || isSaving"
-                    placeholder="Contoh: mendapatkan prioritas strategi, validasi keputusan, atau rencana eksekusi."
-                    class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant disabled:opacity-60"></textarea>
-                </label>
-
-                <label class="block text-sm font-medium text-on-surface">
-                  Konteks
-                  <textarea
-                    v-model="form.context"
-                    rows="4"
-                    :disabled="!canEdit || isSaving"
-                    placeholder="Ceritakan background, kondisi saat ini, dan hal yang sudah dicoba."
-                    class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant disabled:opacity-60"></textarea>
-                </label>
-
-                <label class="block text-sm font-medium text-on-surface">
-                  Pertanyaan untuk expert
-                  <textarea
-                    v-model="form.questions_for_expert"
-                    rows="4"
-                    :disabled="!canEdit || isSaving"
-                    placeholder="Tulis pertanyaan spesifik yang ingin dijawab saat konsultasi."
-                    class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant disabled:opacity-60"></textarea>
-                </label>
-
-                <label class="block text-sm font-medium text-on-surface">
-                  Constraints
-                  <textarea
-                    v-model="form.constraints"
-                    rows="3"
-                    :disabled="!canEdit || isSaving"
-                    placeholder="Contoh: budget, timeline, tools, regulasi, atau batasan keputusan."
-                    class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant disabled:opacity-60"></textarea>
-                </label>
+              <div class="mt-5 space-y-4">
+                <section
+                  v-for="section in readablePreparationSections"
+                  :key="section.label"
+                  class="rounded-lg border border-outline-variant bg-surface-container-low px-4 py-4">
+                  <h4 class="text-sm font-semibold text-on-surface">
+                    {{ section.label }}
+                  </h4>
+                  <div
+                    v-if="richTextToPlainText(section.value)"
+                    class="preparation-rich-document mt-2 text-sm leading-7 text-on-surface"
+                    v-html="section.value"></div>
+                  <p
+                    v-else
+                    class="mt-2 text-sm leading-6 text-on-surface-variant">
+                    {{ section.fallback }}
+                  </p>
+                </section>
               </div>
             </div>
           </div>
         </article>
 
-        <article class="rounded-lg border border-outline-variant p-5">
-          <div class="flex items-start gap-4">
-            <CheckCircle2 class="mt-1 h-5 w-5 shrink-0 text-success" />
+        <article
+          v-else
+          class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <ClipboardList class="h-5 w-5" />
+            </span>
             <div class="min-w-0 flex-1">
-              <h3 class="text-lg font-semibold text-on-surface">Meeting Checklist</h3>
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 class="text-base font-bold text-on-surface">Consultation Brief</h3>
+                  <p class="mt-1 text-sm leading-6 text-on-surface-variant">
+                    Ringkasan kebutuhan, tujuan, konteks, pertanyaan, dan batasan sesi.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  :disabled="!canModifyPreparation || isSaving"
+                  class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container-low hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  @click="openBriefEditor">
+                  {{ form.brief.trim() ? "Edit Brief" : "Tambah Brief" }}
+                </button>
+              </div>
+
+              <div class="mt-5 rounded-lg border border-outline-variant bg-surface-container-low p-4">
+                <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                  Brief kebutuhan
+                </p>
+                <div
+                  v-if="richTextToPlainText(form.brief)"
+                  class="preparation-rich-preview mt-2 line-clamp-4 text-sm leading-6 text-on-surface"
+                  v-html="form.brief"></div>
+                <p
+                  v-else
+                  class="mt-2 text-sm leading-6 text-on-surface-variant">
+                  {{ briefPreview }}
+                </p>
+              </div>
+
+              <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                <div
+                  v-for="section in preparationSections"
+                  :key="section.label"
+                  class="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5">
+                  <p class="text-xs font-medium text-on-surface-variant">
+                    {{ section.label }}
+                  </p>
+                  <p
+                    class="mt-1 truncate text-sm font-semibold"
+                    :class="richTextToPlainText(section.value) ? 'text-on-surface' : 'text-on-surface-variant'">
+                    {{ richTextToPlainText(section.value) || "Belum diisi" }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="mt-4 flex flex-wrap gap-2">
+                <span class="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                  {{ filledPreparationSectionCount }}/4 section terisi
+                </span>
+                <span
+                  v-if="props.booking.preparation.updatedAtLabel"
+                  class="rounded-full bg-surface-container px-3 py-1 text-xs font-medium text-on-surface-variant">
+                  Updated {{ props.booking.preparation.updatedAtLabel }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article
+          v-if="shouldShowReadablePreparation"
+          class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+          <div class="flex items-start gap-3 sm:gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success">
+              <CheckCircle2 class="h-5 w-5" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 class="text-base font-bold text-on-surface">Kesiapan Sebelum Sesi</h3>
+                  <p class="mt-1 text-sm leading-6 text-on-surface-variant">
+                    Ringkasan kesiapan praktis yang akan membantu sesi berjalan fokus.
+                  </p>
+                </div>
+                <span class="inline-flex shrink-0 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
+                  {{ checklistCompletedCount }}/{{ props.booking.preparation.checklist.length }} siap
+                </span>
+              </div>
+
+              <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                <div
+                  v-for="item in props.booking.preparation.checklist"
+                  :key="item.key"
+                  class="rounded-lg border px-3 py-3"
+                  :class="
+                    form.checklist[item.key]
+                      ? 'border-primary/25 bg-primary/5'
+                      : 'border-outline-variant bg-surface-container-low'
+                  ">
+                  <div class="flex items-start gap-3">
+                    <CheckCircle2
+                      class="mt-0.5 h-4 w-4 shrink-0"
+                      :class="form.checklist[item.key] ? 'text-success' : 'text-on-surface-variant'" />
+                    <div>
+                      <p
+                        class="text-sm font-semibold"
+                        :class="form.checklist[item.key] ? 'text-on-surface' : 'text-on-surface-variant'">
+                        {{ item.label }}
+                      </p>
+                      <p class="mt-1 text-xs leading-5 text-on-surface-variant">
+                        {{ checklistHelper(item.key) }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article
+          v-else
+          class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+          <div class="flex items-start gap-3 sm:gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success">
+              <CheckCircle2 class="h-5 w-5" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 class="text-base font-bold text-on-surface">Kesiapan Sebelum Sesi</h3>
+                  <p class="mt-1 text-sm leading-6 text-on-surface-variant">
+                    Checklist ini memastikan hal praktis sudah siap sebelum meeting dimulai.
+                  </p>
+                </div>
+                <div class="shrink-0 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
+                  {{ checklistCompletedCount }}/{{ props.booking.preparation.checklist.length }} siap
+                </div>
+              </div>
+              <p class="mt-1 text-sm leading-6 text-on-surface-variant">
+                {{ checklistProgressPercent }}% readiness. Lengkapi yang relevan agar expert bisa langsung masuk ke inti masalah.
+              </p>
+              <div class="mt-3 h-2 overflow-hidden rounded-full bg-surface-container-high">
+                <div
+                  class="h-full rounded-full bg-success transition-[width]"
+                  :style="{ width: `${checklistProgressPercent}%` }"></div>
+              </div>
               <div class="mt-4 grid gap-3 sm:grid-cols-2">
                 <label
                   v-for="item in props.booking.preparation.checklist"
                   :key="item.key"
-                  class="flex items-start gap-3 rounded-lg bg-surface-container-low p-3 text-sm font-medium text-on-surface">
+                  class="flex items-start gap-3 rounded-lg border p-3 text-sm font-medium transition-colors"
+                  :class="
+                    form.checklist[item.key]
+                      ? 'border-primary/25 bg-primary/5 text-on-surface'
+                      : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-primary/40'
+                  ">
                   <input
                     v-model="form.checklist[item.key]"
                     type="checkbox"
-                    :disabled="!canEdit || isSaving"
-                    class="mt-1 rounded border-outline-variant text-primary focus:ring-primary disabled:opacity-60" />
-                  <span>{{ item.label }}</span>
+                    :disabled="!canModifyPreparation || isSaving"
+                    class="mt-1 rounded border-outline-variant text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60" />
+                  <span>
+                    <span class="block leading-5">{{ item.label }}</span>
+                    <span class="mt-1 block text-xs font-normal leading-5 text-on-surface-variant">
+                      {{ checklistHelper(item.key) }}
+                    </span>
+                  </span>
                 </label>
               </div>
             </div>
@@ -308,12 +666,12 @@ const deleteDocument = async (documentId: number): Promise<void> => {
         </div>
 
         <div
-          v-if="canEdit"
-          class="flex flex-wrap gap-3">
+          v-if="canModifyPreparation"
+          class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             type="submit"
             :disabled="isSaving"
-            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-outline-variant px-5 py-2 text-sm font-semibold text-on-surface-variant disabled:cursor-not-allowed disabled:opacity-60">
+            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container-low hover:text-primary disabled:cursor-not-allowed disabled:opacity-60">
             <LoaderCircle
               v-if="isSaving"
               class="h-4 w-4 animate-spin" />
@@ -322,7 +680,7 @@ const deleteDocument = async (documentId: number): Promise<void> => {
           <button
             type="button"
             :disabled="isSaving"
-            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:bg-primary/45"
+            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:bg-primary/45"
             @click="savePreparation(true)">
             <CheckCircle2 class="h-5 w-5" />
             Submit preparation
@@ -330,12 +688,21 @@ const deleteDocument = async (documentId: number): Promise<void> => {
         </div>
       </form>
 
-      <aside class="space-y-5">
-        <article class="rounded-lg border border-outline-variant p-5">
-          <div class="flex items-start gap-4">
-            <UploadCloud class="mt-1 h-5 w-5 shrink-0 text-primary" />
+      <aside class="space-y-4 xl:sticky xl:top-24 xl:self-start">
+        <article class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+          <div class="flex items-start gap-3">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <UploadCloud class="h-5 w-5" />
+            </span>
             <div class="min-w-0 flex-1">
-              <h3 class="text-lg font-semibold text-on-surface">Dokumen Pendukung</h3>
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="text-base font-bold text-on-surface">Dokumen Pendukung</h3>
+                  <p class="mt-1 text-xs font-medium text-on-surface-variant">
+                    {{ props.booking.preparation.documents.length }}/5 dokumen
+                  </p>
+                </div>
+              </div>
               <p class="mt-1 text-sm leading-6 text-on-surface-variant">
                 PDF, Office, atau gambar. Maksimal 5 dokumen, 10 MB per file.
               </p>
@@ -347,35 +714,86 @@ const deleteDocument = async (documentId: number): Promise<void> => {
                 accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png"
                 @change="uploadDocument" />
 
-              <button
-                v-if="canEdit"
-                type="button"
-                :disabled="isUploading || props.booking.preparation.documents.length >= 5"
-                class="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-outline-variant bg-surface-container-low px-4 py-3 text-sm font-semibold text-on-surface disabled:cursor-not-allowed disabled:opacity-60"
-                @click="fileInput?.click()">
-                <LoaderCircle
+              <div
+                v-if="canModifyPreparation"
+                class="mt-4 rounded-lg border border-dashed p-4 text-center transition-colors"
+                :class="
+                  isDraggingDocument
+                    ? 'border-primary bg-primary/5'
+                    : 'border-outline-variant bg-surface-container-low'
+                "
+                @dragenter.prevent="isDraggingDocument = canUploadDocuments"
+                @dragover.prevent="isDraggingDocument = canUploadDocuments"
+                @dragleave.prevent="isDraggingDocument = false"
+                @drop.prevent="handleDocumentDrop">
+                <button
+                  type="button"
+                  :disabled="isUploading || !canUploadDocuments"
+                  class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  @click="fileInput?.click()">
+                  <LoaderCircle
+                    v-if="isUploading"
+                    class="h-4 w-4 animate-spin" />
+                  <UploadCloud
+                    v-else
+                    class="h-5 w-5" />
+                  {{ documentLimitReached ? "Batas dokumen tercapai" : "Pilih dokumen" }}
+                </button>
+
+                <p class="mt-2 text-xs leading-5 text-on-surface-variant">
+                  Drag-and-drop file ke area ini, atau pilih dari perangkat Anda.
+                </p>
+
+                <div
                   v-if="isUploading"
-                  class="h-4 w-4 animate-spin" />
-                <UploadCloud
-                  v-else
-                  class="h-5 w-5" />
-                Upload dokumen
+                  class="mt-3 text-left">
+                  <div class="flex items-center justify-between text-xs font-medium text-on-surface-variant">
+                    <span>Mengupload dokumen...</span>
+                    <span v-if="uploadProgress !== null">{{ uploadProgress }}%</span>
+                  </div>
+                  <div class="mt-2 h-2 overflow-hidden rounded-full bg-surface-container-high">
+                    <div
+                      class="h-full rounded-full bg-primary transition-[width]"
+                      :style="{ width: `${uploadProgress ?? 35}%` }"></div>
+                  </div>
+                </div>
+              </div>
+
+              <p
+                v-else-if="isPreparationSubmitted"
+                class="mt-4 rounded-lg bg-surface-container-low px-4 py-3 text-sm leading-6 text-on-surface-variant">
+                Dokumen sudah dikunci bersama preparation yang dikirim.
+              </p>
+
+              <button
+                v-else-if="canEdit"
+                type="button"
+                :disabled="true"
+                class="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-outline-variant bg-surface-container-low px-4 py-3 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                aria-disabled="true">
+                Upload dokumen tidak tersedia
               </button>
             </div>
           </div>
         </article>
 
-        <article class="rounded-lg bg-surface-container-low p-5">
-          <h3 class="font-semibold text-on-surface">Daftar dokumen</h3>
+        <article class="rounded-lg border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+          <h3 class="text-sm font-semibold uppercase tracking-wider text-on-surface-variant">
+            Daftar dokumen
+          </h3>
           <div
             v-if="props.booking.preparation.documents.length > 0"
             class="mt-4 space-y-3">
             <div
               v-for="document in props.booking.preparation.documents"
               :key="document.id"
-              class="rounded-lg bg-surface-container-lowest p-3">
+              class="rounded-lg border border-outline-variant bg-surface-container-lowest p-3">
               <div class="flex items-start gap-3">
-                <FileText class="mt-1 h-5 w-5 shrink-0 text-primary" />
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <component
+                    :is="documentIcon(document)"
+                    class="h-4 w-4" />
+                </span>
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-semibold text-on-surface">
                     {{ document.name }}
@@ -388,16 +806,16 @@ const deleteDocument = async (documentId: number): Promise<void> => {
               <div class="mt-3 flex gap-2">
                 <a
                   :href="document.downloadUrl"
-                  class="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-lg border border-outline-variant px-3 py-2 text-xs font-semibold text-on-surface-variant">
+                  class="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-lg border border-outline-variant px-3 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container-low hover:text-primary">
                   <Download class="h-4 w-4" />
                   Download
                 </a>
                 <button
-                  v-if="canEdit"
+                  v-if="canModifyPreparation"
                   type="button"
                   :disabled="deletingDocumentId !== null"
-                  class="inline-flex min-h-9 items-center justify-center rounded-lg bg-error-container px-3 py-2 text-error disabled:cursor-not-allowed disabled:opacity-60"
-                  @click="deleteDocument(document.id)">
+                  class="inline-flex min-h-9 items-center justify-center rounded-lg bg-error-container px-3 py-2 text-error transition-colors hover:bg-error-container/80 disabled:cursor-not-allowed disabled:opacity-60"
+                  @click="requestDeleteDocument(document)">
                   <LoaderCircle
                     v-if="deletingDocumentId === document.id"
                     class="h-4 w-4 animate-spin" />
@@ -410,11 +828,224 @@ const deleteDocument = async (documentId: number): Promise<void> => {
           </div>
           <p
             v-else
-            class="mt-4 rounded-lg bg-surface-container-lowest px-4 py-3 text-sm text-on-surface-variant">
-            Belum ada dokumen preparation.
+            class="mt-4 rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest px-4 py-6 text-center">
+            <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-surface-container text-on-surface-variant">
+              <FileText class="h-5 w-5" />
+            </span>
+            <span class="mt-3 block text-sm font-semibold text-on-surface">
+              Belum ada dokumen pendukung
+            </span>
+            <span class="mt-1 block text-xs leading-5 text-on-surface-variant">
+              Tambahkan proposal, screenshot, data, atau file lain jika expert perlu membaca konteks tambahan.
+            </span>
           </p>
         </article>
       </aside>
     </div>
+
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0">
+        <div
+          v-if="isBriefEditorOpen"
+          class="fixed inset-0 z-50 flex items-end justify-center bg-black/45 px-4 py-4 backdrop-blur-sm lg:items-center lg:py-6"
+          role="presentation"
+          @click.self="closeBriefEditor">
+          <Transition
+            appear
+            enter-active-class="transition duration-200 ease-out"
+            enter-from-class="translate-y-4 opacity-0 lg:scale-95"
+            enter-to-class="translate-y-0 opacity-100 lg:scale-100"
+            leave-active-class="transition duration-150 ease-in"
+            leave-from-class="translate-y-0 opacity-100 lg:scale-100"
+            leave-to-class="translate-y-4 opacity-0 lg:scale-95">
+            <section
+              class="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-lg"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="preparation-brief-editor-title">
+              <header class="flex shrink-0 items-start justify-between gap-4 border-b border-outline-variant bg-surface-container-low px-5 py-4 sm:px-6">
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                    Preparation Brief
+                  </p>
+                  <h2
+                    id="preparation-brief-editor-title"
+                    class="mt-1 text-lg font-bold text-on-surface">
+                    Edit brief konsultasi
+                  </h2>
+                  <p class="mt-1 text-sm leading-6 text-on-surface-variant">
+                    Susun informasi utama agar expert bisa membaca konteks sebelum sesi.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  :disabled="isSaving"
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  aria-label="Tutup editor brief"
+                  @click="closeBriefEditor">
+                  ×
+                </button>
+              </header>
+
+              <form
+                class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6"
+                @submit.prevent="savePreparation(false)">
+                <div class="grid gap-5">
+                  <label class="block">
+                    <span class="text-sm font-semibold text-on-surface">Brief kebutuhan</span>
+                    <RichTextEditor
+                      v-model="form.brief"
+                      class="mt-2"
+                      :disabled="!canModifyPreparation || isSaving"
+                      placeholder="Jelaskan kebutuhan utama yang ingin dibahas bersama expert."
+                      :character-limit="2000" />
+                  </label>
+
+                  <div class="grid gap-5 lg:grid-cols-2">
+                    <label class="block">
+                      <span class="text-sm font-semibold text-on-surface">Goals sesi</span>
+                      <RichTextEditor
+                        v-model="form.goals"
+                        class="mt-2"
+                        :disabled="!canModifyPreparation || isSaving"
+                        placeholder="Contoh: mendapatkan prioritas strategi, validasi keputusan, atau rencana eksekusi."
+                        :character-limit="2000" />
+                    </label>
+
+                    <label class="block">
+                      <span class="text-sm font-semibold text-on-surface">Konteks</span>
+                      <RichTextEditor
+                        v-model="form.context"
+                        class="mt-2"
+                        :disabled="!canModifyPreparation || isSaving"
+                        placeholder="Ceritakan background, kondisi saat ini, dan hal yang sudah dicoba."
+                        :character-limit="2000" />
+                    </label>
+
+                    <label class="block">
+                      <span class="text-sm font-semibold text-on-surface">Pertanyaan untuk expert</span>
+                      <RichTextEditor
+                        v-model="form.questions_for_expert"
+                        class="mt-2"
+                        :disabled="!canModifyPreparation || isSaving"
+                        placeholder="Tulis pertanyaan spesifik yang ingin dijawab saat konsultasi."
+                        :character-limit="2000" />
+                    </label>
+
+                    <label class="block">
+                      <span class="text-sm font-semibold text-on-surface">Constraints</span>
+                      <RichTextEditor
+                        v-model="form.constraints"
+                        class="mt-2"
+                        :disabled="!canModifyPreparation || isSaving"
+                        placeholder="Contoh: budget, timeline, tools, regulasi, atau batasan keputusan."
+                        :character-limit="2000" />
+                    </label>
+                  </div>
+                </div>
+              </form>
+
+              <footer class="flex shrink-0 flex-col-reverse gap-3 border-t border-outline-variant bg-surface-container-low px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+                <button
+                  type="button"
+                  :disabled="isSaving"
+                  class="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  @click="closeBriefEditor">
+                  Tutup
+                </button>
+
+                <button
+                  type="button"
+                  :disabled="isSaving || !canModifyPreparation"
+                  class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-2 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  @click="savePreparation(false)">
+                  <LoaderCircle
+                    v-if="isSaving"
+                    class="h-4 w-4 animate-spin" />
+                  Simpan draft
+                </button>
+
+                <button
+                  type="button"
+                  :disabled="isSaving || !canModifyPreparation"
+                  class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:bg-primary/45"
+                  @click="savePreparation(true)">
+                  <CheckCircle2 class="h-5 w-5" />
+                  Submit preparation
+                </button>
+              </footer>
+            </section>
+          </Transition>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <ConfirmDialog
+      :open="pendingDeleteDocument !== null"
+      title="Hapus dokumen?"
+      :message="`Dokumen ${pendingDeleteDocument?.name ?? 'ini'} akan dihapus dari preparation. Tindakan ini tidak bisa dibatalkan.`"
+      confirm-label="Hapus Dokumen"
+      cancel-label="Tetap Simpan"
+      variant="danger"
+      :loading="deletingDocumentId !== null"
+      @close="closeDeleteDocumentConfirm"
+      @confirm="confirmDeleteDocument" />
   </section>
 </template>
+
+<style scoped>
+:deep(.preparation-rich-preview p) {
+  margin: 0.25rem 0;
+}
+
+:deep(.preparation-rich-preview ul),
+:deep(.preparation-rich-preview ol) {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+:deep(.preparation-rich-preview ul) {
+  list-style: disc;
+}
+
+:deep(.preparation-rich-preview ol) {
+  list-style: decimal;
+}
+
+:deep(.preparation-rich-preview h3),
+:deep(.preparation-rich-preview h4) {
+  margin: 0.35rem 0;
+  font-weight: 700;
+}
+
+:deep(.preparation-rich-document p) {
+  margin: 0.4rem 0;
+}
+
+:deep(.preparation-rich-document ul),
+:deep(.preparation-rich-document ol) {
+  margin: 0.4rem 0;
+  padding-left: 1.25rem;
+}
+
+:deep(.preparation-rich-document ul) {
+  list-style: disc;
+}
+
+:deep(.preparation-rich-document ol) {
+  list-style: decimal;
+}
+
+:deep(.preparation-rich-document h3),
+:deep(.preparation-rich-document h4) {
+  margin: 0.6rem 0 0.35rem;
+  font-weight: 700;
+}
+</style>

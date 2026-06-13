@@ -15,16 +15,16 @@ final class AppointmentPreparationStatus
     public static function checklistLabels(): array
     {
         return [
-            'brief_reviewed' => 'Brief sudah ditinjau',
-            'questions_ready' => 'Pertanyaan utama siap',
-            'documents_attached' => 'Dokumen pendukung dicek',
-            'schedule_confirmed' => 'Jadwal dan zona waktu dicek',
-            'meeting_ready' => 'Perangkat dan koneksi siap',
+            'brief_reviewed' => 'Brief dan tujuan sudah jelas',
+            'questions_ready' => 'Pertanyaan prioritas sudah disiapkan',
+            'documents_attached' => 'Dokumen pendukung sudah dicek',
+            'schedule_confirmed' => 'Jadwal dan zona waktu sudah dikonfirmasi',
+            'meeting_ready' => 'Perangkat meeting sudah dites',
         ];
     }
 
     /**
-     * @param array<string, mixed>|null $checklist
+     * @param  array<string, mixed>|null  $checklist
      * @return array<string, bool>
      */
     public static function normalizeChecklist(?array $checklist): array
@@ -65,11 +65,11 @@ final class AppointmentPreparationStatus
         $checklist = self::normalizeChecklist($preparation?->checklist);
 
         $items = [
-            filled($brief),
-            filled($preparation?->goals),
-            filled($preparation?->context),
-            filled($preparation?->questions_for_expert),
-            filled($preparation?->constraints),
+            RichTextSanitizer::filled($brief),
+            RichTextSanitizer::filled($preparation?->goals),
+            RichTextSanitizer::filled($preparation?->context),
+            RichTextSanitizer::filled($preparation?->questions_for_expert),
+            RichTextSanitizer::filled($preparation?->constraints),
             in_array(true, $checklist, true),
             $preparation?->submitted_at !== null,
         ];

@@ -11,24 +11,28 @@ use App\Models\AppointmentPreparation;
 use App\Models\AppointmentPreparationDocument;
 use App\Support\AppointmentAuditLogger;
 use App\Support\AppointmentPreparationStatus;
+use App\Support\RichTextSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class AppointmentPreparationController extends Controller
 {
+    private const RICH_TEXT_MAX_PLAIN_LENGTH = 2000;
+
     public function update(Request $request, Appointment $appointment): JsonResponse
     {
         $this->authorizeOwner($request, $appointment);
 
         $validated = $request->validate([
-            'brief' => ['nullable', 'string', 'max:2000'],
-            'goals' => ['nullable', 'string', 'max:2000'],
-            'context' => ['nullable', 'string', 'max:2000'],
-            'questions_for_expert' => ['nullable', 'string', 'max:2000'],
-            'constraints' => ['nullable', 'string', 'max:2000'],
+            'brief' => ['nullable', 'string', 'max:15000'],
+            'goals' => ['nullable', 'string', 'max:15000'],
+            'context' => ['nullable', 'string', 'max:15000'],
+            'questions_for_expert' => ['nullable', 'string', 'max:15000'],
+            'constraints' => ['nullable', 'string', 'max:15000'],
             'checklist' => ['nullable', 'array'],
             'checklist.*' => ['boolean'],
             'submitted' => ['nullable', 'boolean'],
@@ -36,23 +40,18 @@ final class AppointmentPreparationController extends Controller
 
         $submitted = (bool) ($validated['submitted'] ?? false);
         $payload = [
-            'brief' => $this->cleanText($validated['brief'] ?? null),
-            'goals' => $this->cleanText($validated['goals'] ?? null),
-            'context' => $this->cleanText($validated['context'] ?? null),
-            'questions_for_expert' => $this->cleanText($validated['questions_for_expert'] ?? null),
-            'constraints' => $this->cleanText($validated['constraints'] ?? null),
+            'brief' => RichTextSanitizer::clean($validated['brief'] ?? null),
+            'goals' => RichTextSanitizer::clean($validated['goals'] ?? null),
+            'context' => RichTextSanitizer::clean($validated['context'] ?? null),
+            'questions_for_expert' => RichTextSanitizer::clean($validated['questions_for_expert'] ?? null),
+            'constraints' => RichTextSanitizer::clean($validated['constraints'] ?? null),
             'checklist' => AppointmentPreparationStatus::normalizeChecklist($validated['checklist'] ?? null),
         ];
 
-        if ($submitted) {
-            validator($payload, [
-                'brief' => ['required', 'string', 'min:5'],
-                'goals' => ['required', 'string', 'min:5'],
-                'context' => ['required', 'string', 'min:5'],
-                'questions_for_expert' => ['required', 'string', 'min:5'],
-                'constraints' => ['required', 'string', 'min:3'],
-            ])->validate();
+        $this->ensureRichTextLengthsAreValid($payload);
 
+        if ($submitted) {
+            $this->ensureSubmittedPreparationIsComplete($payload);
             abort_unless(
                 in_array(true, $payload['checklist'], true),
                 422,
@@ -80,6 +79,51 @@ final class AppointmentPreparationController extends Controller
                 'submittedAt' => $preparation->submitted_at?->toISOString(),
             ],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function ensureRichTextLengthsAreValid(array $payload): void
+    {
+        $errors = [];
+
+        foreach (['brief', 'goals', 'context', 'questions_for_expert', 'constraints'] as $field) {
+            $plainText = RichTextSanitizer::plainText($payload[$field] ?? null);
+
+            if (mb_strlen($plainText) > self::RICH_TEXT_MAX_PLAIN_LENGTH) {
+                $errors[$field] = 'Maksimal '.self::RICH_TEXT_MAX_PLAIN_LENGTH.' karakter.';
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function ensureSubmittedPreparationIsComplete(array $payload): void
+    {
+        $rules = [
+            'brief' => 5,
+            'goals' => 5,
+            'context' => 5,
+            'questions_for_expert' => 5,
+            'constraints' => 3,
+        ];
+        $errors = [];
+
+        foreach ($rules as $field => $minimumLength) {
+            if (mb_strlen(RichTextSanitizer::plainText($payload[$field] ?? null)) < $minimumLength) {
+                $errors[$field] = 'Field ini wajib diisi sebelum submit preparation.';
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     public function storeDocument(Request $request, Appointment $appointment): JsonResponse
@@ -179,12 +223,12 @@ final class AppointmentPreparationController extends Controller
             403,
             'Preparation tersedia setelah pembayaran berhasil.',
         );
-    }
-
-    private function cleanText(?string $value): ?string
-    {
-        $value = $value === null ? null : trim($value);
-
-        return $value === '' ? null : $value;
+        abort_unless(
+            ! $appointment->preparation()
+                ->whereNotNull('submitted_at')
+                ->exists(),
+            422,
+            'Preparation yang sudah disubmit tidak bisa diubah.',
+        );
     }
 }
