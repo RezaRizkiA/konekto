@@ -3,7 +3,19 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { Head, router, usePage } from "@inertiajs/vue3";
 import { useI18n } from "vue-i18n";
 import axios from "axios";
-import { Calendar, Grid2X2, Plus, Settings, UserCircle } from "lucide-vue-next";
+import {
+  Calendar,
+  CalendarCheck,
+  ClipboardList,
+  Grid2X2,
+  LifeBuoy,
+  Plus,
+  Settings,
+  ShieldCheck,
+  Star,
+  UserCircle,
+  Users,
+} from "lucide-vue-next";
 import BookingActivityTab from "@/Components/Bookings/Detail/BookingActivityTab.vue";
 import BookingDetailHeader from "@/Components/Bookings/Detail/BookingDetailHeader.vue";
 import BookingMessagesTab from "@/Components/Bookings/Detail/BookingMessagesTab.vue";
@@ -53,6 +65,9 @@ const page = usePage<PageProps>();
 const { t } = useI18n();
 const user = computed<User | null>(() => page.props.auth.user);
 const userId = computed<number | null>(() => user.value?.id ?? null);
+const hasRole = (role: string): boolean => user.value?.roles.includes(role) ?? false;
+const isAdmin = computed<boolean>(() => hasRole("admin"));
+const isExpert = computed<boolean>(() => hasRole("expert"));
 const activeTab = ref<string>("overview");
 const isSyncingPayment = ref<boolean>(false);
 const preparationNotice = ref<string | null>(null);
@@ -67,36 +82,156 @@ const workspaceTabs: BookingWorkspaceTab[] = [
   { key: "activity", label: t("bookingDetails.tabs.activity") },
 ];
 
-const navItems = computed<DashboardNavItem[]>(() => [
-  {
-    label: t("dashboard.nav.overview"),
-    href: route("user.dashboard"),
-    icon: Grid2X2,
-    active: route().current("user.dashboard"),
-  },
-  {
-    label: t("dashboard.nav.myBookings"),
-    href: route("bookings.index"),
-    icon: Calendar,
-    active: route().current("bookings.*"),
-  },
-  {
-    label: t("dashboard.nav.profile"),
-    href: route("profile.edit"),
-    icon: UserCircle,
-  },
-  {
-    label: t("dashboard.nav.settings"),
-    href: route("profile.edit"),
-    icon: Settings,
-  },
-]);
+const portalLabel = computed<string>(() => {
+  if (isAdmin.value) {
+    return "Admin Portal";
+  }
 
-const primaryAction = computed<DashboardPrimaryAction>(() => ({
-  label: t("dashboard.actions.newConsultation"),
-  href: route("experts.index"),
-  icon: Plus,
-}));
+  if (isExpert.value) {
+    return "Expert Portal";
+  }
+
+  return "Client Portal";
+});
+
+const brandHref = computed<string>(() => {
+  if (isAdmin.value) {
+    return route("admin.dashboard");
+  }
+
+  if (isExpert.value) {
+    return route("expert.dashboard");
+  }
+
+  return route("user.dashboard");
+});
+
+const navItems = computed<DashboardNavItem[]>(() => {
+  if (isAdmin.value) {
+    return [
+      {
+        label: "Dashboard",
+        href: route("admin.dashboard"),
+        icon: Grid2X2,
+        active: route().current("admin.dashboard"),
+      },
+      {
+        label: "Appointments",
+        href: route("admin.appointments.index"),
+        icon: ClipboardList,
+        active: route().current("admin.appointments.*") || route().current("bookings.show"),
+      },
+      {
+        label: "Support Queue",
+        href: route("admin.support-queue.index"),
+        icon: LifeBuoy,
+        active: route().current("admin.support-queue.*"),
+      },
+      {
+        label: "Experts",
+        href: route("admin.experts.index"),
+        icon: ShieldCheck,
+        active: route().current("admin.experts.*"),
+      },
+      {
+        label: "Users",
+        href: route("admin.users.index"),
+        icon: Users,
+        active: route().current("admin.users.*"),
+      },
+      {
+        label: "Settings",
+        href: route("admin.settings.index"),
+        icon: Settings,
+        active: route().current("admin.settings.*"),
+      },
+    ];
+  }
+
+  if (isExpert.value) {
+    return [
+      {
+        label: "Overview",
+        href: route("expert.dashboard"),
+        icon: Grid2X2,
+        active: route().current("expert.dashboard"),
+      },
+      {
+        label: "Daftar Konsultasi",
+        href: route("expert.appointments.index"),
+        icon: ClipboardList,
+        active: route().current("expert.appointments.*") || route().current("bookings.show"),
+      },
+      {
+        label: "Availability",
+        href: route("expert.availability.index"),
+        icon: CalendarCheck,
+        active: route().current("expert.availability.*"),
+      },
+      {
+        label: "Reviews",
+        href: route("expert.reviews.index"),
+        icon: Star,
+        active: route().current("expert.reviews.*"),
+      },
+      {
+        label: "Profil Expert",
+        href: route("expert.profile.edit"),
+        icon: UserCircle,
+        active: route().current("expert.profile.*"),
+      },
+    ];
+  }
+
+  return [
+    {
+      label: t("dashboard.nav.overview"),
+      href: route("user.dashboard"),
+      icon: Grid2X2,
+      active: route().current("user.dashboard"),
+    },
+    {
+      label: t("dashboard.nav.myBookings"),
+      href: route("bookings.index"),
+      icon: Calendar,
+      active: route().current("bookings.*"),
+    },
+    {
+      label: t("dashboard.nav.profile"),
+      href: route("profile.edit"),
+      icon: UserCircle,
+    },
+    {
+      label: t("dashboard.nav.settings"),
+      href: route("profile.edit"),
+      icon: Settings,
+    },
+  ];
+});
+
+const primaryAction = computed<DashboardPrimaryAction>(() => {
+  if (isAdmin.value) {
+    return {
+      label: "Support Queue",
+      href: route("admin.support-queue.index"),
+      icon: LifeBuoy,
+    };
+  }
+
+  if (isExpert.value) {
+    return {
+      label: "Atur Jadwal",
+      href: route("expert.availability.index"),
+      icon: CalendarCheck,
+    };
+  }
+
+  return {
+    label: t("dashboard.actions.newConsultation"),
+    href: route("experts.index"),
+    icon: Plus,
+  };
+});
 
 const shouldSyncMidtransPayment = computed<boolean>(() => (
   props.booking.canContinuePayment && props.booking.transaction?.paymentGateway === "midtrans"
@@ -489,7 +624,8 @@ onUnmounted(() => {
   <DashboardShell
     v-if="user"
     brand-name="Konekto"
-    portal-label="Client Portal"
+    :portal-label="portalLabel"
+    :brand-href="brandHref"
     :nav-items="navItems"
     :primary-action="primaryAction"
     :user="user"

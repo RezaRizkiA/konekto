@@ -42,6 +42,7 @@ final class AppointmentAuditLogger
     public const REFUND_DECLINED = 'refund_declined';
     public const REFUND_PROCESSED = 'refund_processed';
     public const MEETING_STARTED = 'meeting_started';
+    public const MEETING_LINK_UPDATED = 'meeting_link_updated';
     public const MEETING_COMPLETED = 'meeting_completed';
     public const OUTCOME_PUBLISHED = 'outcome_published';
     public const SESSION_ARTIFACTS_UPDATED = 'session_artifacts_updated';
@@ -81,6 +82,7 @@ final class AppointmentAuditLogger
             self::REFUND_DECLINED => 'Refund ditolak',
             self::REFUND_PROCESSED => 'Refund diproses gateway',
             self::MEETING_STARTED => 'Sesi dimulai',
+            self::MEETING_LINK_UPDATED => 'Link meeting diperbarui',
             self::MEETING_COMPLETED => 'Sesi selesai',
             self::OUTCOME_PUBLISHED => 'Outcome dipublikasikan',
             self::SESSION_ARTIFACTS_UPDATED => 'Session artifacts diperbarui',
@@ -109,7 +111,7 @@ final class AppointmentAuditLogger
             self::SUPPORT_OPENED, self::SUPPORT_NOTE_ADDED, self::SUPPORT_RESOLVED => 'headphones',
             self::RESCHEDULE_REQUESTED, self::RESCHEDULE_APPROVED, self::RESCHEDULE_DECLINED, self::RESCHEDULE_APPLIED => 'refresh-cw',
             self::REFUND_REQUESTED, self::REFUND_APPROVED, self::REFUND_DECLINED, self::REFUND_PROCESSED => 'receipt',
-            self::MEETING_STARTED, self::MEETING_COMPLETED => 'video',
+            self::MEETING_STARTED, self::MEETING_LINK_UPDATED, self::MEETING_COMPLETED => 'video',
             self::OUTCOME_PUBLISHED, self::SESSION_ARTIFACTS_UPDATED, self::DELIVERABLE_UPLOADED, self::DELIVERABLE_DELETED => 'file-text',
             self::REVIEW_SUBMITTED => 'star',
             default => 'clock',

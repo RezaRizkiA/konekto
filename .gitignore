@@ -33,6 +33,9 @@ Thumbs.db
 # SQLite database
 /database/*.sqlite
 /rules.md
+/visual.md
 /data.ms
 .agents
 .codex
+/docs
+/dumps

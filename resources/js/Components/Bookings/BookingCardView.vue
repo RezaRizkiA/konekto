@@ -13,6 +13,11 @@ const props = defineProps<{
   hasActiveDate: boolean;
   hasActiveSearch: boolean;
   hasActiveStatus: boolean;
+  allHref?: string;
+  emptyActionLabel?: string;
+  emptyFallbackHref?: string;
+  emptyFallbackLabel?: string;
+  itemLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -51,8 +56,8 @@ const emit = defineEmits<{
       :message="props.emptyMessage"
       :icon="Search"
       :action="{
-        label: props.hasActiveDate || props.hasActiveSearch || props.hasActiveStatus ? 'Lihat Semua Booking' : 'Cari Expert',
-        href: props.hasActiveDate || props.hasActiveSearch || props.hasActiveStatus ? route('bookings.index') : route('experts.index'),
+        label: props.hasActiveDate || props.hasActiveSearch || props.hasActiveStatus ? (props.emptyActionLabel ?? 'Lihat Semua Booking') : (props.emptyFallbackLabel ?? 'Cari Expert'),
+        href: props.hasActiveDate || props.hasActiveSearch || props.hasActiveStatus ? (props.allHref ?? route('bookings.index')) : (props.emptyFallbackHref ?? route('experts.index')),
         icon: props.hasActiveDate || props.hasActiveSearch || props.hasActiveStatus ? Calendar : Search,
       }" />
 
@@ -66,7 +71,7 @@ const emit = defineEmits<{
         :total="props.pagination.total"
         :previous-page-url="props.pagination.previousPageUrl"
         :next-page-url="props.pagination.nextPageUrl"
-        item-label="booking" />
+        :item-label="props.itemLabel ?? 'booking'" />
     </div>
   </section>
 </template>

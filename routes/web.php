@@ -9,6 +9,7 @@ use App\Http\Controllers\Booking\AppointmentReviewController;
 use App\Http\Controllers\Booking\AppointmentWorkflowController as BookingAppointmentWorkflow;
 use App\Http\Controllers\Booking\BookingController;
 use App\Http\Controllers\Expert\AppointmentWorkflowController as ExpertAppointmentWorkflow;
+use App\Http\Controllers\Expert\AppointmentController as ExpertAppointment;
 use App\Http\Controllers\Expert\AppointmentOutcomeController as ExpertAppointmentOutcome;
 use App\Http\Controllers\Expert\AvailabilityController as ExpertAvailability;
 use App\Http\Controllers\Expert\BankAccountController as ExpertBankAccount;
@@ -194,6 +195,9 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
 
     Route::get('/dashboard', [ExpertDashboard::class, 'index'])->name('dashboard');
 
+    Route::get('/appointments', [ExpertAppointment::class, 'index'])
+        ->name('appointments.index');
+
     Route::post('/appointments/{appointment}/approve', [ExpertAppointmentWorkflow::class, 'approve'])
         ->name('appointments.approve');
 
@@ -202,6 +206,12 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
 
     Route::post('/appointments/{appointment}/reschedule-proposals', [ExpertAppointmentWorkflow::class, 'proposeReschedule'])
         ->name('appointments.reschedule-proposals.store');
+
+    Route::put('/appointments/{appointment}/meeting-link', [ExpertAppointmentWorkflow::class, 'updateMeetingLink'])
+        ->name('appointments.meeting-link.update');
+
+    Route::post('/appointments/{appointment}/complete', [ExpertAppointmentWorkflow::class, 'complete'])
+        ->name('appointments.complete');
 
     Route::post('/appointments/{appointment}/outcome', [ExpertAppointmentOutcome::class, 'publish'])
         ->name('appointments.outcome.publish');

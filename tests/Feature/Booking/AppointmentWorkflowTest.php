@@ -50,11 +50,219 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this->assertSame(AppointmentStatus::Confirmed, $appointment->status);
         $this->assertNotNull($appointment->expert_responded_at);
-        $this->assertNotNull($appointment->meeting_link);
+        $this->assertNull($appointment->meeting_link);
         $this->assertDatabaseHas('notifications', [
             'user_id' => $user->id,
             'type' => 'appointment_confirmed',
         ]);
+    }
+
+    #[Test]
+    public function assigned_expert_can_set_and_update_meeting_link_for_confirmed_appointment(): void
+    {
+        [$appointment, , $expert] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed);
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($expert->user)
+            ->put(route('expert.appointments.meeting-link.update', $appointment), [
+                'meeting_link' => 'https://meet.google.com/abc-defg-hij',
+                'meeting_platform' => 'google_meet',
+            ])
+            ->assertRedirect();
+
+        $appointment->refresh();
+
+        $this->assertSame('https://meet.google.com/abc-defg-hij', $appointment->meeting_link);
+        $this->assertSame('google_meet', $appointment->meeting_platform->value);
+
+        $this
+            ->actingAs($expert->user)
+            ->put(route('expert.appointments.meeting-link.update', $appointment), [
+                'meeting_link' => 'https://zoom.us/j/123456789',
+                'meeting_platform' => 'zoom',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('https://zoom.us/j/123456789', $appointment->refresh()->meeting_link);
+    }
+
+    #[Test]
+    public function meeting_link_update_requires_assigned_expert_and_valid_url(): void
+    {
+        [$appointment, $user, $expert] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed);
+        $expert->user->assignRole('expert');
+        $otherExpert = Expert::factory()->approved()->create();
+        $otherExpert->user->assignRole('expert');
+
+        $this
+            ->actingAs($otherExpert->user)
+            ->put(route('expert.appointments.meeting-link.update', $appointment), [
+                'meeting_link' => 'https://meet.google.com/abc-defg-hij',
+                'meeting_platform' => 'google_meet',
+            ])
+            ->assertForbidden();
+
+        $this
+            ->actingAs($user)
+            ->put(route('expert.appointments.meeting-link.update', $appointment), [
+                'meeting_link' => 'https://meet.google.com/abc-defg-hij',
+                'meeting_platform' => 'google_meet',
+            ])
+            ->assertForbidden();
+
+        $this
+            ->actingAs($expert->user)
+            ->put(route('expert.appointments.meeting-link.update', $appointment), [
+                'meeting_link' => 'not-a-url',
+                'meeting_platform' => 'google_meet',
+            ])
+            ->assertSessionHasErrors('meeting_link');
+    }
+
+    #[Test]
+    public function expert_dashboard_upcoming_exposes_join_window_and_missing_meeting_link_state(): void
+    {
+        [$earlyAppointment, , $expert] = $this->createPaidAppointment(
+            status: AppointmentStatus::Confirmed,
+            appointmentDate: now()->addHour()->toDateString(),
+            startTime: now()->addHour()->format('H:i'),
+            endTime: now()->addHours(2)->format('H:i'),
+            meetingLink: 'https://meet.google.com/early-session',
+        );
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($expert->user)
+            ->get(route('expert.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('upcomingAppointments.0.id', $earlyAppointment->id)
+                ->where('upcomingAppointments.0.can_join_meeting', false)
+                ->where('upcomingAppointments.0.meeting_link', 'https://meet.google.com/early-session')
+            );
+
+        $earlyAppointment->delete();
+
+        [$joinableAppointment] = $this->createPaidAppointment(
+            status: AppointmentStatus::Confirmed,
+            appointmentDate: now()->toDateString(),
+            startTime: now()->addMinutes(3)->format('H:i'),
+            endTime: now()->addHour()->format('H:i'),
+            meetingLink: 'https://meet.google.com/live-session',
+        );
+        $joinableAppointment->forceFill(['expert_id' => $expert->id])->save();
+
+        $this
+            ->actingAs($expert->user)
+            ->get(route('expert.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('upcomingAppointments.0.id', $joinableAppointment->id)
+                ->where('upcomingAppointments.0.can_join_meeting', true)
+            );
+
+        $joinableAppointment->delete();
+
+        [$missingLinkAppointment] = $this->createPaidAppointment(
+            status: AppointmentStatus::Confirmed,
+            appointmentDate: now()->toDateString(),
+            startTime: now()->addMinutes(3)->format('H:i'),
+            endTime: now()->addHour()->format('H:i'),
+        );
+        $missingLinkAppointment->forceFill(['expert_id' => $expert->id])->save();
+
+        $this
+            ->actingAs($expert->user)
+            ->get(route('expert.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('upcomingAppointments.0.id', $missingLinkAppointment->id)
+                ->where('upcomingAppointments.0.meeting_link', null)
+                ->where('upcomingAppointments.0.can_join_meeting', false)
+                ->where('upcomingAppointments.0.can_manage_meeting_link', true)
+            );
+    }
+
+    #[Test]
+    public function expert_can_complete_appointment_after_session_starts(): void
+    {
+        [$appointment, , $expert] = $this->createPaidAppointment(
+            status: AppointmentStatus::Confirmed,
+            appointmentDate: now()->toDateString(),
+            startTime: now()->subMinutes(5)->format('H:i'),
+            endTime: now()->addHour()->format('H:i'),
+            meetingLink: 'https://meet.google.com/live-session',
+        );
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($expert->user)
+            ->post(route('expert.appointments.complete', $appointment))
+            ->assertRedirect();
+
+        $appointment->refresh();
+
+        $this->assertSame(AppointmentStatus::Completed, $appointment->status);
+        $this->assertNotNull($appointment->completed_at);
+        $this->assertNotNull($appointment->post_session_checked_at);
+        $this->assertSame(2, Notification::query()->where('type', 'appointment_completed')->count());
+    }
+
+    #[Test]
+    public function expert_cannot_complete_invalid_appointment_states(): void
+    {
+        [$futureAppointment, , $expert] = $this->createPaidAppointment(
+            status: AppointmentStatus::Confirmed,
+            appointmentDate: now()->addDay()->toDateString(),
+            startTime: '10:00',
+            endTime: '11:00',
+        );
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($expert->user)
+            ->post(route('expert.appointments.complete', $futureAppointment))
+            ->assertUnprocessable();
+
+        [$unpaidAppointment] = $this->createPaidAppointment(
+            status: AppointmentStatus::Confirmed,
+            paymentStatus: PaymentStatus::Pending,
+            appointmentDate: now()->toDateString(),
+            startTime: now()->subMinutes(5)->format('H:i'),
+            endTime: now()->addHour()->format('H:i'),
+        );
+        $unpaidAppointment->forceFill(['expert_id' => $expert->id])->save();
+
+        $this
+            ->actingAs($expert->user)
+            ->post(route('expert.appointments.complete', $unpaidAppointment))
+            ->assertUnprocessable();
+
+        [$otherAppointment] = $this->createPaidAppointment(
+            status: AppointmentStatus::Confirmed,
+            appointmentDate: now()->toDateString(),
+            startTime: now()->subMinutes(5)->format('H:i'),
+            endTime: now()->addHour()->format('H:i'),
+        );
+
+        $this
+            ->actingAs($expert->user)
+            ->post(route('expert.appointments.complete', $otherAppointment))
+            ->assertForbidden();
+
+        [$completedAppointment] = $this->createPaidAppointment(
+            status: AppointmentStatus::Completed,
+            appointmentDate: now()->toDateString(),
+            startTime: now()->subMinutes(5)->format('H:i'),
+            endTime: now()->addHour()->format('H:i'),
+        );
+        $completedAppointment->forceFill(['expert_id' => $expert->id])->save();
+
+        $this
+            ->actingAs($expert->user)
+            ->post(route('expert.appointments.complete', $completedAppointment))
+            ->assertUnprocessable();
     }
 
     #[Test]

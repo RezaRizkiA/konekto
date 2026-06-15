@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Bookings;
 
 use App\Enums\AppointmentStatus;
-use App\Enums\MeetingPlatform;
 use App\Enums\PaymentStatus;
 use App\Events\AppointmentUpdated;
 use App\Models\Appointment;
@@ -34,15 +33,13 @@ final readonly class ApproveAppointmentByExpertAction
             $appointment->forceFill([
                 'status' => AppointmentStatus::Confirmed,
                 'expert_responded_at' => now(),
-                'meeting_platform' => $appointment->meeting_platform ?? MeetingPlatform::Other,
-                'meeting_link' => $appointment->meeting_link ?? route('bookings.show', ['appointment' => $appointment->id], false).'#appointment-chat',
             ])->save();
 
             $this->notifications->create(
                 user: $appointment->user_id,
                 type: 'appointment_confirmed',
                 title: 'Booking dikonfirmasi expert',
-                message: 'Expert sudah mengonfirmasi sesi Anda. Meeting akan aktif pada H-5 menit.',
+                message: 'Expert sudah mengonfirmasi sesi Anda. Link meeting akan tersedia setelah expert menambahkannya.',
                 actionUrl: route('bookings.show', ['appointment' => $appointment->id], false),
                 actionText: 'Lihat Booking',
                 data: ['appointment_id' => $appointment->id],

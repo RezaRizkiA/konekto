@@ -15,6 +15,7 @@ const props = defineProps<{
   activeStatus: string;
   activeSort: string;
   mode: "filters" | "sort";
+  resourceLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -39,13 +40,13 @@ const resetCount = computed<number>(() => {
 });
 
 const modalTitle = computed<string>(() => (
-  props.mode === "sort" ? "Urutkan Booking" : "Filter Booking"
+  props.mode === "sort" ? `Urutkan ${props.resourceLabel ?? "Booking"}` : `Filter ${props.resourceLabel ?? "Booking"}`
 ));
 
 const modalDescription = computed<string>(() => (
   props.mode === "sort"
-    ? "Pilih urutan daftar booking Anda."
-    : "Pilih status booking yang ingin ditampilkan."
+    ? `Pilih urutan daftar ${(props.resourceLabel ?? "booking").toLowerCase()} Anda.`
+    : `Pilih status ${(props.resourceLabel ?? "booking").toLowerCase()} yang ingin ditampilkan.`
 ));
 
 const syncDraftFromProps = (): void => {
@@ -169,7 +170,7 @@ onBeforeUnmount(() => {
                 v-if="props.mode === 'filters'"
                 class="space-y-4">
                 <h3 class="text-sm font-semibold uppercase tracking-wider text-primary">
-                  Status Booking
+                  Status {{ props.resourceLabel ?? "Booking" }}
                 </h3>
 
                 <div class="grid gap-2">

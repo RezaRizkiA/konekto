@@ -137,28 +137,65 @@ class DashboardController extends Controller
     {
         return Appointment::where('expert_id', $expert->id)
             ->whereIn('status', [AppointmentStatus::Confirmed, AppointmentStatus::InProgress])
-            ->where('appointment_date', '>=', Carbon::now()->toDateString())
-            ->with(['user:id,name,avatar', 'skill:id,name'])
+            ->where('appointment_date', '>=', Carbon::now()->subDay()->toDateString())
+            ->whereHas('transaction', fn ($query) => $query->where('payment_status', PaymentStatus::Paid))
+            ->with(['user:id,name,avatar', 'skill:id,name', 'transaction'])
             ->orderBy('appointment_date')
             ->orderBy('start_time')
             ->limit(5)
             ->get()
-            ->map(fn ($apt) => [
-                'id' => $apt->id,
-                'user_name' => $apt->user->name,
-                'user_avatar' => $apt->user->avatar
-                    ? "/storage/{$apt->user->avatar}"
-                    : null,
-                'skill' => $apt->skill?->name ?? 'Konsultasi Umum',
-                'title' => $apt->title,
-                'appointment_date' => Carbon::parse($apt->appointment_date)->format('d M Y'),
-                'start_time' => Carbon::parse($apt->start_time)->format('H:i'),
-                'end_time' => Carbon::parse($apt->end_time)->format('H:i'),
-                'status' => $apt->status,
-                'meeting_link' => $apt->meeting_link,
-                'detail_url' => route('bookings.show', ['appointment' => $apt->id], false),
-                'chat_url' => route('bookings.show', ['appointment' => $apt->id], false).'#appointment-chat',
-            ])
+            ->map(function ($apt): array {
+                $sessionWindow = AppointmentSessionWindow::for($apt);
+                $paymentIsPaid = $apt->transaction?->payment_status === PaymentStatus::Paid;
+                $hasActiveRescheduleRequest = $apt->rescheduleRequests()
+                    ->whereIn('status', ['open', 'in_review', 'pending_counterparty', 'pending_expert', 'pending_user'])
+                    ->exists();
+                $canProposeReschedule = ! $hasActiveRescheduleRequest
+                    && $sessionWindow->startsAt->copy()->subDays(2)->isFuture()
+                    && ! $apt->status?->isFinal();
+                $rescheduleDisabledReason = null;
+
+                if ($hasActiveRescheduleRequest) {
+                    $rescheduleDisabledReason = 'Request reschedule aktif sedang diproses.';
+                } elseif (! $sessionWindow->startsAt->copy()->subDays(2)->isFuture()) {
+                    $rescheduleDisabledReason = 'Proposal reschedule hanya tersedia maksimal H-2 sebelum sesi.';
+                }
+
+                return [
+                    'id' => $apt->id,
+                    'user_name' => $apt->user->name,
+                    'user_avatar' => $apt->user->avatar
+                        ? "/storage/{$apt->user->avatar}"
+                        : null,
+                    'skill' => $apt->skill?->name ?? 'Konsultasi Umum',
+                    'title' => $apt->title,
+                    'appointment_date' => Carbon::parse($apt->appointment_date)->format('d M Y'),
+                    'start_time' => Carbon::parse($apt->start_time)->format('H:i'),
+                    'end_time' => Carbon::parse($apt->end_time)->format('H:i'),
+                    'starts_at' => $sessionWindow->startsAt->toISOString(),
+                    'ends_at' => $sessionWindow->endsAt->toISOString(),
+                    'server_now' => $sessionWindow->serverNow->toISOString(),
+                    'join_available_at' => $sessionWindow->joinAvailableAt->toISOString(),
+                    'show_countdown' => $sessionWindow->showCountdown($apt->status),
+                    'countdown_target' => $sessionWindow->showCountdown($apt->status)
+                        ? $sessionWindow->startsAt->toISOString()
+                        : null,
+                    'status' => $apt->status?->value,
+                    'status_label' => $apt->status?->label(),
+                    'meeting_link' => $apt->meeting_link,
+                    'meeting_platform' => $apt->meeting_platform?->value,
+                    'meeting_platform_label' => $apt->meeting_platform?->label(),
+                    'can_join_meeting' => $sessionWindow->canJoin($apt->status, $apt->meeting_link, $paymentIsPaid),
+                    'can_manage_meeting_link' => in_array($apt->status, [AppointmentStatus::Confirmed, AppointmentStatus::InProgress], true),
+                    'can_complete' => $paymentIsPaid
+                        && in_array($apt->status, [AppointmentStatus::Confirmed, AppointmentStatus::InProgress], true)
+                        && $sessionWindow->serverNow->greaterThanOrEqualTo($sessionWindow->startsAt),
+                    'can_propose_reschedule' => $canProposeReschedule,
+                    'reschedule_disabled_reason' => $rescheduleDisabledReason,
+                    'detail_url' => route('bookings.show', ['appointment' => $apt->id], false),
+                    'chat_url' => route('bookings.show', ['appointment' => $apt->id], false).'#appointment-chat',
+                ];
+            })
             ->toArray();
     }
 

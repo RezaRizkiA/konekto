@@ -25,6 +25,12 @@ const props = defineProps<{
   calendarView: BookingCalendarViewMode;
   anchorDate: string;
   calendarRange: BookingCalendarRange;
+  allHref?: string;
+  emptyActionLabel?: string;
+  emptyFallbackHref?: string;
+  emptyFallbackLabel?: string;
+  itemLabel?: string;
+  searchPlaceholder?: string;
 }>();
 
 const emit = defineEmits<{
@@ -52,6 +58,12 @@ const emit = defineEmits<{
       :empty-title="props.emptyTitle"
       :empty-message="props.emptyMessage"
       :has-active-date="props.hasActiveDate"
+      :all-href="props.allHref"
+      :empty-action-label="props.emptyActionLabel"
+      :empty-fallback-href="props.emptyFallbackHref"
+      :empty-fallback-label="props.emptyFallbackLabel"
+      :item-label="props.itemLabel"
+      :search-placeholder="props.searchPlaceholder"
       @search="emit('search', $event)"
       @open-filters="emit('open-filters')"
       @open-sort="emit('open-sort')"

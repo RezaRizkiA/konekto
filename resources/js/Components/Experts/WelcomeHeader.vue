@@ -2,22 +2,11 @@
 import { BadgeCheck, CircleDot, MessageSquareText, Star, Wallet } from "lucide-vue-next";
 import { computed } from "vue";
 import type { Component } from "vue";
-
-interface Expert {
-  name: string;
-  avatar: string | null;
-  hourly_rate: number | null;
-  rating: number | string | null;
-  total_reviews: number;
-  isTrusted: boolean;
-  status: string | null;
-  statusLabel: string;
-}
-
-interface Stats {
-  total_completed: number;
-  rating: number | string | null;
-}
+import type {
+  ExpertDashboardMoney,
+  ExpertDashboardStats,
+  ExpertDashboardSummary,
+} from "@/types/expert-dashboard";
 
 interface HeaderStat {
   id: string;
@@ -28,12 +17,15 @@ interface HeaderStat {
 }
 
 const props = defineProps<{
-  expert: Expert;
-  stats: Stats;
+  expert: ExpertDashboardSummary;
+  stats: ExpertDashboardStats;
 }>();
 
-const formatPrice = (price: number | null): string => {
-  if (!price) {
+const formatPrice = (price: ExpertDashboardMoney): string => {
+  const numericValue =
+    typeof price === "string" ? Number.parseFloat(price) : price;
+
+  if (!numericValue) {
     return "Rp 0";
   }
 
@@ -41,7 +33,7 @@ const formatPrice = (price: number | null): string => {
     style: "currency",
     currency: "IDR",
     minimumFractionDigits: 0,
-  }).format(price);
+  }).format(numericValue);
 };
 
 const formatRating = (rating: number | string | null): string => {

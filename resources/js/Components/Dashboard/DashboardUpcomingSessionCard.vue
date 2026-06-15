@@ -78,6 +78,9 @@ const canJoin = computed<boolean>(
     props.session.canJoinMeeting &&
     Boolean(props.session.meetingLink),
 );
+const isMissingMeetingLink = computed<boolean>(
+  () => isConfirmedOrLive.value && !props.session.meetingLink,
+);
 const shouldShowDisabledPrimary = computed<boolean>(
   () =>
     props.session.primaryAction === "disabled" ||
@@ -187,6 +190,15 @@ const displayState = computed<DisplayState>(() => {
       label: t("dashboard.upcoming.status.ready"),
       description: t("dashboard.upcoming.helper.ready"),
       tone: "success",
+    };
+  }
+
+  if (isMissingMeetingLink.value) {
+    return {
+      label:
+        props.session.statusLabel ?? t("dashboard.upcoming.status.confirmed"),
+      description: t("dashboard.upcoming.helper.missingMeetingLink"),
+      tone: "info",
     };
   }
 
@@ -374,7 +386,7 @@ onUnmounted(() => {
 
         <div class="mt-auto flex flex-col gap-3 lg:min-w-68 lg:items-end lg:self-end">
           <div
-            v-if="session.showCountdown"
+            v-if="session.showCountdown && !isMissingMeetingLink"
             class="flex w-full items-center justify-between gap-4 rounded-lg bg-surface-container-low px-4 py-3 lg:w-auto lg:min-w-60">
             <span
               class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
