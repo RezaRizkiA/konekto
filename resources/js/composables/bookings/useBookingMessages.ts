@@ -3,12 +3,32 @@ import axios from "axios";
 
 export interface AppointmentMessage {
   id: number;
+  type: "user" | "system";
   body: string;
-  authorId: number;
+  authorId: number | null;
   authorName: string;
   authorAvatar: string | null;
-  authorRole: "user" | "expert";
+  authorRole: "user" | "expert" | "system";
   isMine: boolean;
+  metadata: Record<string, unknown> | null;
+  rescheduleRequest?: {
+    id: number;
+    appointmentId: number;
+    requestedAppointmentDate: string | null;
+    requestedStartTime: string | null;
+    requestedEndTime: string | null;
+    reason: string;
+    status: string;
+    statusLabel: string;
+    requestedByRole: string;
+    waitingOn: string | null;
+    waitingOnLabel: string | null;
+    expiresAt: string | null;
+    expiredAt: string | null;
+    decidedAt: string | null;
+    decisionNote: string | null;
+    systemReason: string | null;
+  } | null;
   createdAt: string | null;
   createdAtLabel: string | null;
 }

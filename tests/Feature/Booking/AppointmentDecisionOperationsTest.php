@@ -11,6 +11,7 @@ use App\Models\Appointment;
 use App\Models\AppointmentRefundRequest;
 use App\Models\AppointmentRescheduleRequest;
 use App\Models\Expert;
+use App\Models\ExpertAvailability;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Support\AppointmentAuditLogger;
@@ -98,6 +99,8 @@ final class AppointmentDecisionOperationsTest extends TestCase
         $this->assertSame('expert', $rescheduleRequest->requested_by_role);
         $this->assertSame('pending_user', $rescheduleRequest->status);
         $this->assertSame('user', $rescheduleRequest->waiting_on);
+        $this->assertNotNull($rescheduleRequest->expires_at);
+        $this->assertSame(1, $appointment->messages()->where('type', 'system')->count());
 
         $this
             ->actingAs($user)
@@ -115,6 +118,112 @@ final class AppointmentDecisionOperationsTest extends TestCase
             'event_type' => AppointmentAuditLogger::RESCHEDULE_REQUESTED,
             'actor_role' => 'expert',
         ]);
+    }
+
+    #[Test]
+    public function expert_cannot_propose_reschedule_after_h24_cutoff(): void
+    {
+        [$appointment, , $expert] = $this->createPaidAppointment(
+            status: AppointmentStatus::PendingExpert,
+            appointmentDate: now()->subDay()->toDateString(),
+        );
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($expert->user)
+            ->postJson(route('expert.appointments.reschedule-proposals.store', $appointment), [
+                'requested_appointment_date' => now()->addDays(2)->toDateString(),
+                'requested_start_time' => '15:00',
+                'requested_end_time' => '16:00',
+                'reason' => 'Expert mengajukan jadwal baru karena jadwal booking sebelumnya sudah lewat.',
+            ])
+            ->assertUnprocessable()
+            ->assertSee('Reschedule hanya tersedia maksimal H-24 sebelum sesi.');
+
+        $this->assertDatabaseCount('appointment_reschedule_requests', 0);
+    }
+
+    #[Test]
+    public function approved_reschedule_quota_is_limited_per_requesting_role(): void
+    {
+        [$appointment, $user, $expert] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed);
+        $expert->user->assignRole('expert');
+
+        foreach ([1, 2] as $offset) {
+            AppointmentRescheduleRequest::query()->create([
+                'appointment_id' => $appointment->id,
+                'requested_by_user_id' => $user->id,
+                'requested_by_role' => 'user',
+                'old_appointment_date' => now()->addDays(3)->toDateString(),
+                'old_start_time' => '10:00',
+                'old_end_time' => '11:00',
+                'requested_appointment_date' => now()->addDays(3 + $offset)->toDateString(),
+                'requested_start_time' => '13:00',
+                'requested_end_time' => '14:00',
+                'reason' => 'Approved user reschedule history.',
+                'status' => 'approved',
+                'waiting_on' => null,
+                'decided_at' => now(),
+            ]);
+        }
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+                'requested_appointment_date' => now()->addDays(6)->toDateString(),
+                'requested_start_time' => '14:00',
+                'requested_end_time' => '15:00',
+                'reason' => 'Saya perlu reschedule lagi karena ada konflik mendadak.',
+            ])
+            ->assertUnprocessable()
+            ->assertSee('Kuota reschedule untuk pihak ini sudah habis.');
+
+        $this
+            ->actingAs($expert->user)
+            ->postJson(route('expert.appointments.reschedule-proposals.store', $appointment), [
+                'requested_appointment_date' => now()->addDays(6)->toDateString(),
+                'requested_start_time' => '15:00',
+                'requested_end_time' => '16:00',
+                'reason' => 'Expert masih memiliki kuota reschedule sendiri.',
+            ])
+            ->assertCreated();
+    }
+
+    #[Test]
+    public function pending_reschedule_requests_expire_after_two_hours_without_spending_quota(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed);
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+                'requested_appointment_date' => now()->addDays(4)->toDateString(),
+                'requested_start_time' => '13:00',
+                'requested_end_time' => '14:00',
+                'reason' => 'Saya perlu reschedule karena jadwal internal berubah mendadak.',
+            ])
+            ->assertCreated();
+
+        $rescheduleRequest = AppointmentRescheduleRequest::query()->firstOrFail();
+        $rescheduleRequest->forceFill(['expires_at' => now()->subMinute()])->save();
+
+        $this->artisan('bookings:expire-reschedule-requests')->assertSuccessful();
+
+        $rescheduleRequest->refresh();
+
+        $this->assertSame('expired', $rescheduleRequest->status);
+        $this->assertNull($rescheduleRequest->waiting_on);
+        $this->assertNotNull($rescheduleRequest->expired_at);
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+                'requested_appointment_date' => now()->addDays(5)->toDateString(),
+                'requested_start_time' => '14:00',
+                'requested_end_time' => '15:00',
+                'reason' => 'Saya memilih slot lain setelah request sebelumnya timeout.',
+            ])
+            ->assertCreated();
     }
 
     #[Test]
@@ -310,7 +419,7 @@ final class AppointmentDecisionOperationsTest extends TestCase
             ->assertJsonPath('component', 'Admin/SupportQueue/Index')
             ->assertJsonPath('props.rescheduleRequests.0.appointmentId', $appointment->id)
             ->assertJsonPath('props.rescheduleRequests.0.waitingOnLabel', 'Menunggu expert')
-            ->assertJsonPath('props.supportCases.0.appointmentId', $appointment->id);
+            ->assertJsonCount(0, 'props.supportCases');
     }
 
     #[Test]
@@ -376,7 +485,7 @@ final class AppointmentDecisionOperationsTest extends TestCase
                 'reason' => 'Saya perlu reschedule karena jadwal internal berubah mendadak.',
             ])
             ->assertUnprocessable()
-            ->assertSee('Reschedule user hanya tersedia maksimal H-24 sebelum sesi.');
+            ->assertSee('Reschedule hanya tersedia maksimal H-24 sebelum sesi.');
 
         [$futureAppointment, $futureUser] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed, appointmentDate: now()->addDays(3)->toDateString());
 
@@ -409,6 +518,16 @@ final class AppointmentDecisionOperationsTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole('user');
         $expert = Expert::factory()->approved()->create();
+
+        foreach (range(0, 6) as $dayOfWeek) {
+            ExpertAvailability::query()->create([
+                'expert_id' => $expert->id,
+                'day_of_week' => $dayOfWeek,
+                'start_time' => '08:00',
+                'end_time' => '18:00',
+                'is_available' => true,
+            ]);
+        }
 
         $appointment = Appointment::query()->create([
             'user_id' => $user->id,

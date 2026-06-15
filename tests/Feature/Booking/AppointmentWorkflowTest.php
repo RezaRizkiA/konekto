@@ -12,6 +12,7 @@ use App\Models\AppointmentRefundRequest;
 use App\Models\AppointmentRescheduleRequest;
 use App\Models\AppointmentSupportCase;
 use App\Models\Expert;
+use App\Models\ExpertAvailability;
 use App\Models\Notification;
 use App\Models\Transaction;
 use App\Models\User;
@@ -55,6 +56,25 @@ final class AppointmentWorkflowTest extends TestCase
             'user_id' => $user->id,
             'type' => 'appointment_confirmed',
         ]);
+    }
+
+    #[Test]
+    public function expert_cannot_approve_past_pending_booking_without_reschedule(): void
+    {
+        [$appointment, , $expert] = $this->createPaidAppointment(
+            appointmentDate: now()->subDay()->toDateString(),
+            startTime: '10:00',
+            endTime: '11:00',
+        );
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($expert->user)
+            ->post(route('expert.appointments.approve', $appointment))
+            ->assertUnprocessable()
+            ->assertSee('Jadwal booking sudah lewat. Koordinasikan jadwal baru melalui chat sebelum booking dikonfirmasi.');
+
+        $this->assertSame(AppointmentStatus::PendingExpert, $appointment->refresh()->status);
     }
 
     #[Test]
@@ -323,9 +343,9 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), $this->reschedulePayload([
                 'reason' => 'Saya perlu mengubah jadwal karena ada konflik jadwal internal.',
-            ])
+            ]))
             ->assertCreated();
 
         $appointment->forceFill([
@@ -346,7 +366,8 @@ final class AppointmentWorkflowTest extends TestCase
             'type' => 'manual_support',
             'category' => 'meeting_access',
         ]);
-        $this->assertGreaterThanOrEqual(2, AppointmentSupportCase::query()->count());
+        $this->assertSame(2, AppointmentSupportCase::query()->count());
+        $this->assertSame(1, $appointment->messages()->where('type', 'system')->count());
     }
 
     #[Test]
@@ -388,22 +409,166 @@ final class AppointmentWorkflowTest extends TestCase
     }
 
     #[Test]
+    public function booking_show_exposes_user_viewer_role_and_user_capabilities(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment();
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.viewerRole', 'user')
+                ->where('booking.canViewPaymentActions', true)
+                ->where('booking.canUseSupportAssistant', true)
+                ->where('booking.canApproveBooking', false)
+                ->where('booking.canManageMeetingLink', false)
+            );
+    }
+
+    #[Test]
+    public function booking_show_exposes_expert_viewer_role_and_expert_capabilities(): void
+    {
+        [$pendingAppointment, , $expert] = $this->createPaidAppointment();
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($expert->user)
+            ->get(route('bookings.show', $pendingAppointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.viewerRole', 'expert')
+                ->where('booking.canApproveBooking', true)
+                ->where('booking.canRejectBooking', true)
+                ->where('booking.canProposeReschedule', true)
+                ->where('booking.canUseSupportAssistant', false)
+            );
+
+        [$pastPendingAppointment] = $this->createPaidAppointment(
+            appointmentDate: now()->subDay()->toDateString(),
+            startTime: '10:00',
+            endTime: '11:00',
+        );
+        $pastPendingAppointment->forceFill(['expert_id' => $expert->id])->save();
+
+        $this
+            ->actingAs($expert->user)
+            ->get(route('bookings.show', $pastPendingAppointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.viewerRole', 'expert')
+                ->where('booking.canApproveBooking', false)
+                ->where('booking.canRejectBooking', true)
+                ->where('booking.canProposeReschedule', false)
+            );
+
+        [$confirmedAppointment] = $this->createPaidAppointment(
+            status: AppointmentStatus::Confirmed,
+            appointmentDate: now()->toDateString(),
+            startTime: now()->subMinutes(5)->format('H:i'),
+            endTime: now()->addHour()->format('H:i'),
+        );
+        $confirmedAppointment->forceFill(['expert_id' => $expert->id])->save();
+
+        $this
+            ->actingAs($expert->user)
+            ->get(route('bookings.show', $confirmedAppointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.viewerRole', 'expert')
+                ->where('booking.canManageMeetingLink', true)
+                ->where('booking.canCompleteSession', true)
+            );
+    }
+
+    #[Test]
+    public function admin_can_open_booking_show_with_admin_review_capability(): void
+    {
+        [$appointment] = $this->createPaidAppointment();
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        AppointmentSupportCase::query()->create([
+            'appointment_id' => $appointment->id,
+            'user_id' => $appointment->user_id,
+            'expert_id' => $appointment->expert_id,
+            'opened_by_user_id' => $appointment->user_id,
+            'type' => 'manual_support',
+            'category' => 'other',
+            'subject' => 'Bantuan booking',
+            'description' => 'Saya membutuhkan bantuan dari admin.',
+            'status' => 'open',
+        ]);
+
+        $this
+            ->actingAs($admin)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.viewerRole', 'admin')
+                ->where('booking.canAdminReviewWorkflow', true)
+                ->where('booking.canUseSupportAssistant', false)
+                ->where('booking.canManageOutcome', false)
+            );
+    }
+
+    #[Test]
+    public function booking_show_decide_reschedule_capability_matches_waiting_role(): void
+    {
+        [$appointment, $user, $expert] = $this->createPaidAppointment();
+        $expert->user->assignRole('expert');
+
+        AppointmentRescheduleRequest::query()->create([
+            'appointment_id' => $appointment->id,
+            'requested_by_user_id' => $expert->user_id,
+            'requested_by_role' => 'expert',
+            'old_appointment_date' => $appointment->appointment_date,
+            'old_start_time' => $appointment->start_time,
+            'old_end_time' => $appointment->end_time,
+            'requested_appointment_date' => now()->addDays(4)->toDateString(),
+            'requested_start_time' => '13:00',
+            'requested_end_time' => '14:00',
+            'reason' => 'Expert meminta perubahan jadwal konsultasi.',
+            'status' => 'pending_user',
+            'waiting_on' => 'user',
+        ]);
+
+        $this
+            ->actingAs($user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.viewerRole', 'user')
+                ->where('booking.canDecideReschedule', true)
+            );
+
+        $this
+            ->actingAs($expert->user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.viewerRole', 'expert')
+                ->where('booking.canDecideReschedule', false)
+            );
+    }
+
+    #[Test]
     public function duplicate_active_reschedule_and_refund_requests_are_blocked(): void
     {
         [$appointment, $user] = $this->createPaidAppointment();
 
         $this
             ->actingAs($user)
-            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), $this->reschedulePayload([
                 'reason' => 'Saya perlu mengubah jadwal karena ada konflik jadwal internal.',
-            ])
+            ]))
             ->assertCreated();
 
         $this
             ->actingAs($user)
-            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), $this->reschedulePayload([
                 'reason' => 'Saya ingin mengirim request reschedule kedua untuk jadwal ini.',
-            ])
+            ]))
             ->assertUnprocessable()
             ->assertSee('Request reschedule aktif sedang diproses.');
 
@@ -434,9 +599,9 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), $this->reschedulePayload([
                 'reason' => 'Saya perlu mengubah jadwal karena ada konflik jadwal internal.',
-            ])
+            ]))
             ->assertCreated();
 
         $this
@@ -486,6 +651,14 @@ final class AppointmentWorkflowTest extends TestCase
         $user->assignRole('user');
         $expert = Expert::factory()->approved()->create();
 
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => now()->addDays(4)->dayOfWeek,
+            'start_time' => '08:00',
+            'end_time' => '18:00',
+            'is_available' => true,
+        ]);
+
         $appointment = Appointment::query()->create([
             'user_id' => $user->id,
             'expert_id' => $expert->id,
@@ -516,5 +689,19 @@ final class AppointmentWorkflowTest extends TestCase
         ]);
 
         return [$appointment, $user, $expert];
+    }
+
+    /**
+     * @param array<string, string> $overrides
+     * @return array<string, string>
+     */
+    private function reschedulePayload(array $overrides = []): array
+    {
+        return array_merge([
+            'requested_appointment_date' => now()->addDays(4)->toDateString(),
+            'requested_start_time' => '13:00',
+            'requested_end_time' => '14:00',
+            'reason' => 'Saya perlu mengubah jadwal karena ada konflik jadwal internal.',
+        ], $overrides);
     }
 }

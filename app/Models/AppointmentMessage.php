@@ -12,8 +12,17 @@ final class AppointmentMessage extends Model
     protected $fillable = [
         'appointment_id',
         'user_id',
+        'type',
         'body',
+        'metadata',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'metadata' => 'array',
+        ];
+    }
 
     public function appointment(): BelongsTo
     {

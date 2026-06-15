@@ -32,12 +32,6 @@ final class GetBookingShowDataAction
             'review',
         ]);
 
-        abort_unless(
-            $appointment->user_id === $user->id ||
-              $appointment->expert?->user_id === $user->id,
-            403
-        );
-
         return [
             'booking' => BookingShowResource::make($appointment)->resolve(),
         ];

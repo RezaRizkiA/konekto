@@ -6,6 +6,7 @@ use App\Actions\Bookings\CreateBookingAction;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Models\Appointment;
+use App\Models\AppointmentRescheduleRequest;
 use App\Models\ConsultationPackage;
 use App\Models\Expert;
 use App\Models\ExpertAvailability;
@@ -106,6 +107,82 @@ class AvailableSlotsTest extends TestCase
             $slot['startTime'] === '11:00' &&
             $slot['isAvailable'] === true &&
             $slot['isSoldOut'] === false
+        )));
+    }
+
+    #[Test]
+    public function pending_reschedule_requested_slots_are_returned_as_sold_out(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create([
+            'slug' => 'reschedule-hold',
+        ]);
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'key' => 'standard',
+            'name' => 'Standard Consultation',
+            'difficulty_level' => 'standard',
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        $appointment = Appointment::query()->create([
+            'user_id' => User::factory()->create()->id,
+            'expert_id' => $expert->id,
+            'consultation_package_id' => $package->id,
+            'type' => AppointmentType::Consultation,
+            'title' => 'Existing booking',
+            'appointment_date' => '2026-06-01',
+            'start_time' => '08:00',
+            'end_time' => '09:00',
+            'duration_minutes' => 60,
+            'status' => AppointmentStatus::Confirmed,
+            'price' => 500000,
+            'currency' => 'IDR',
+        ]);
+
+        AppointmentRescheduleRequest::query()->create([
+            'appointment_id' => $appointment->id,
+            'requested_by_user_id' => $appointment->user_id,
+            'requested_by_role' => 'user',
+            'old_appointment_date' => '2026-06-01',
+            'old_start_time' => '08:00',
+            'old_end_time' => '09:00',
+            'requested_appointment_date' => '2026-06-01',
+            'requested_start_time' => '10:00',
+            'requested_end_time' => '11:00',
+            'reason' => 'Hold slot for two-way consent.',
+            'status' => 'pending_expert',
+            'waiting_on' => 'expert',
+            'expires_at' => now()->addHours(2),
+        ]);
+
+        $response = $this->getJson(route('experts.available-slots', [
+            'expert' => $expert,
+            'consultation_package_id' => $package->id,
+            'days' => 7,
+        ]));
+
+        $response->assertOk();
+
+        $slots = collect($response->json('slots'));
+
+        $this->assertTrue($slots->contains(fn (array $slot): bool => (
+            $slot['dateIso'] === '2026-06-01' &&
+            $slot['startTime'] === '10:00' &&
+            $slot['isAvailable'] === false &&
+            $slot['isSoldOut'] === true
         )));
     }
 

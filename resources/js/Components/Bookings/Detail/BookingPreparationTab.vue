@@ -68,7 +68,12 @@ const canEdit = computed<boolean>(() => props.booking.canEditPreparation);
 const isPreparationSubmitted = computed<boolean>(() => props.booking.preparation.submittedAt !== null);
 const canModifyPreparation = computed<boolean>(() => canEdit.value && !isPreparationSubmitted.value);
 const shouldShowReadablePreparation = computed<boolean>(() => isPreparationSubmitted.value || !canEdit.value);
+const isViewerUser = computed<boolean>(() => props.booking.viewerRole === "user");
 const preparationLockMessage = computed<string>(() => {
+  if (!isViewerUser.value) {
+    return "Preparation dari user ditampilkan dalam mode read-only.";
+  }
+
   if (isPreparationSubmitted.value) {
     return "Preparation sudah dikirim ke expert dan ditampilkan dalam mode read-only.";
   }
@@ -100,7 +105,7 @@ const richTextToPlainText = (value: string): string => {
 };
 
 const briefPreview = computed<string>(() => (
-  richTextToPlainText(form.brief) || "Belum ada brief kebutuhan. Tambahkan konteks utama agar expert bisa mempersiapkan sesi dengan lebih tepat."
+  richTextToPlainText(form.brief) || "Belum ada brief kebutuhan."
 ));
 const preparationSections = computed<Array<{ label: string; value: string }>>(() => [
   { label: "Goals sesi", value: form.goals },
@@ -448,9 +453,13 @@ onBeforeUnmount(() => {
             <div class="min-w-0 flex-1">
               <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <h3 class="text-base font-bold text-on-surface">Preparation yang dikirim</h3>
+                  <h3 class="text-base font-bold text-on-surface">
+                    {{ isViewerUser ? "Preparation yang dikirim" : "Preparation dari user" }}
+                  </h3>
                   <p class="mt-1 text-sm leading-6 text-on-surface-variant">
-                    Format ini dibuat untuk dibaca ulang sebelum sesi, baik oleh Anda maupun expert.
+                    {{ isViewerUser
+                      ? "Format ini dibuat untuk dibaca ulang sebelum sesi, baik oleh Anda maupun expert."
+                      : "Gunakan konteks ini untuk memahami kebutuhan, tujuan, dan batasan sesi." }}
                   </p>
                 </div>
                 <span
@@ -624,7 +633,7 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <p class="mt-1 text-sm leading-6 text-on-surface-variant">
-                {{ checklistProgressPercent }}% readiness. Lengkapi yang relevan agar expert bisa langsung masuk ke inti masalah.
+                {{ checklistProgressPercent }}% readiness. Lengkapi yang relevan agar sesi bisa langsung masuk ke inti masalah.
               </p>
               <div class="mt-3 h-2 overflow-hidden rounded-full bg-surface-container-high">
                 <div
@@ -836,7 +845,7 @@ onBeforeUnmount(() => {
               Belum ada dokumen pendukung
             </span>
             <span class="mt-1 block text-xs leading-5 text-on-surface-variant">
-              Tambahkan proposal, screenshot, data, atau file lain jika expert perlu membaca konteks tambahan.
+              Tambahkan proposal, screenshot, data, atau file lain jika perlu konteks tambahan.
             </span>
           </p>
         </article>

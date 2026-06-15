@@ -26,8 +26,11 @@ final class AppointmentRescheduleRequest extends Model
         'reason',
         'status',
         'waiting_on',
+        'expires_at',
+        'expired_at',
         'decided_by_user_id',
         'decision_note',
+        'system_reason',
         'decided_at',
     ];
 
@@ -36,6 +39,8 @@ final class AppointmentRescheduleRequest extends Model
         return [
             'old_appointment_date' => 'date',
             'requested_appointment_date' => 'date',
+            'expires_at' => 'datetime',
+            'expired_at' => 'datetime',
             'decided_at' => 'datetime',
         ];
     }

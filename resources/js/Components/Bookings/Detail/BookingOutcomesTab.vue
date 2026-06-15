@@ -17,6 +17,7 @@ import {
   Star,
   Video,
 } from "lucide-vue-next";
+import ConfirmDialog from "@/Components/Shared/ConfirmDialog.vue";
 import type { BookingShow } from "@/types";
 
 const props = defineProps<{
@@ -36,6 +37,7 @@ const isSavingArtifacts = ref<boolean>(false);
 const isUploadingDeliverable = ref<boolean>(false);
 const isSavingReview = ref<boolean>(false);
 const deliverableInput = ref<HTMLInputElement | null>(null);
+const pendingDeleteDeliverableId = ref<number | null>(null);
 
 const outcomeForm = reactive({
   summary: "",
@@ -169,7 +171,7 @@ const uploadDeliverable = async (): Promise<void> => {
 };
 
 const deleteDeliverable = async (deliverableId: number): Promise<void> => {
-  if (!props.booking.canManageOutcome || !window.confirm("Hapus deliverable ini?")) {
+  if (!props.booking.canManageOutcome) {
     return;
   }
 
@@ -186,6 +188,21 @@ const deleteDeliverable = async (deliverableId: number): Promise<void> => {
       ? error.response?.data?.message ?? "Gagal menghapus deliverable."
       : "Gagal menghapus deliverable.";
   }
+};
+
+const requestDeleteDeliverable = (deliverableId: number): void => {
+  pendingDeleteDeliverableId.value = deliverableId;
+};
+
+const confirmDeleteDeliverable = async (): Promise<void> => {
+  const deliverableId = pendingDeleteDeliverableId.value;
+
+  if (deliverableId === null) {
+    return;
+  }
+
+  pendingDeleteDeliverableId.value = null;
+  await deleteDeliverable(deliverableId);
 };
 
 const saveReview = async (): Promise<void> => {
@@ -633,13 +650,13 @@ const saveReview = async (): Promise<void> => {
                 class="rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">
                 Download
               </a>
-              <button
-                v-if="props.booking.canManageOutcome"
-                type="button"
-                class="rounded-lg border border-outline-variant px-3 py-2 text-xs font-semibold text-on-surface-variant"
-                @click="deleteDeliverable(deliverable.id)">
-                Hapus
-              </button>
+                <button
+                  v-if="props.booking.canManageOutcome"
+                  type="button"
+                  class="rounded-lg border border-outline-variant px-3 py-2 text-xs font-semibold text-on-surface-variant"
+                  @click="requestDeleteDeliverable(deliverable.id)">
+                  Hapus
+                </button>
             </div>
           </article>
         </div>
@@ -750,5 +767,14 @@ const saveReview = async (): Promise<void> => {
         </p>
       </section>
     </template>
+
+    <ConfirmDialog
+      :open="pendingDeleteDeliverableId !== null"
+      title="Hapus deliverable?"
+      message="Deliverable akan dihapus dari booking ini. File tidak akan tampil lagi untuk user."
+      confirm-label="Hapus"
+      variant="danger"
+      @close="pendingDeleteDeliverableId = null"
+      @confirm="confirmDeleteDeliverable" />
   </div>
 </template>

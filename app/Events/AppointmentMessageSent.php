@@ -38,7 +38,7 @@ final class AppointmentMessageSent implements ShouldBroadcast
     public function broadcastWith(): array
     {
         return [
-            'message' => AppointmentRealtimePayload::message($this->message, $this->message->user_id),
+            'message' => AppointmentRealtimePayload::message($this->message, $this->message->user_id ?? 0),
         ];
     }
 }

@@ -38,6 +38,7 @@ final class BookingShowResource extends JsonResource
         $paymentIsPaid = $transaction?->payment_status === PaymentStatus::Paid;
         $sessionWindow = AppointmentSessionWindow::for($this->resource);
         $viewer = $request->user();
+        $viewerRole = $this->viewerRole($request);
         $availableActions = AppointmentActionAvailability::availableActions($this->resource, $viewer);
         $requiresSupportReview = AppointmentActionAvailability::requiresSupportReview(
             $this->resource,
@@ -56,18 +57,22 @@ final class BookingShowResource extends JsonResource
         $preparationProgress = AppointmentPreparationStatus::progress($this->resource);
         $preparationIsSubmitted = $preparation?->submitted_at !== null;
         $activeWorkflow = $this->activeWorkflow();
+        $userReschedulesUsed = $this->approvedReschedulesUsed('user');
+        $expertReschedulesUsed = $this->approvedReschedulesUsed('expert');
 
         return [
             'id' => $this->id,
             'code' => 'BK-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT),
+            'viewerRole' => $viewerRole,
             'title' => $this->title,
             'description' => $this->description,
             'status' => $this->status?->value,
             'statusLabel' => $this->status?->label(),
             'type' => $this->type?->value,
             'paymentExpiresAt' => $this->payment_expires_at?->toISOString(),
-            'canRetryPayment' => $canContinuePayment,
-            'canContinuePayment' => $canContinuePayment,
+            'canRetryPayment' => $viewerRole === 'user' && $canContinuePayment,
+            'canContinuePayment' => $viewerRole === 'user' && $canContinuePayment,
+            'canViewPaymentActions' => $viewerRole === 'user',
             'canJoinMeeting' => $canJoinMeeting,
             'canReschedule' => AppointmentActionAvailability::actionIsAvailable(
                 $availableActions,
@@ -84,8 +89,47 @@ final class BookingShowResource extends JsonResource
             'requiresSupportReview' => $requiresSupportReview,
             'activeWorkflow' => $activeWorkflow,
             'availableActions' => $availableActions,
+            'userReschedulesUsed' => $userReschedulesUsed,
+            'expertReschedulesUsed' => $expertReschedulesUsed,
+            'maxReschedulesPerRole' => 2,
             'preparationProgress' => $preparationProgress,
             'canEditPreparation' => $viewer?->id === $this->user_id && $paymentIsPaid && ! $preparationIsSubmitted && ! $this->status?->isFinal(),
+            'canManageMeetingLink' => AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::MANAGE_MEETING_LINK,
+            ),
+            'canCompleteSession' => AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::COMPLETE_SESSION,
+            ),
+            'canProposeReschedule' => AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::PROPOSE_RESCHEDULE,
+            ),
+            'canDecideReschedule' => AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::DECIDE_RESCHEDULE,
+            ),
+            'canUseSupportAssistant' => $viewerRole === 'user' && AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::CONTACT_SUPPORT,
+            ),
+            'canRequestRefund' => AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::REQUEST_REFUND,
+            ),
+            'canAdminReviewWorkflow' => AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::ADMIN_REVIEW_WORKFLOW,
+            ),
+            'canApproveBooking' => AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::APPROVE_BOOKING,
+            ),
+            'canRejectBooking' => AppointmentActionAvailability::actionIsAvailable(
+                $availableActions,
+                AppointmentActionAvailability::REJECT_BOOKING,
+            ),
             'canManageOutcome' => $viewer?->id === $this->expert?->user_id && $this->status === AppointmentStatus::Completed,
             'canSubmitReview' => $viewer?->id === $this->user_id && $this->status === AppointmentStatus::Completed,
             'preparation' => [
@@ -208,6 +252,11 @@ final class BookingShowResource extends JsonResource
                 'requestedAppointmentDate' => $rescheduleRequest->requested_appointment_date?->toDateString(),
                 'requestedStartTime' => $rescheduleRequest->requested_start_time,
                 'requestedEndTime' => $rescheduleRequest->requested_end_time,
+                'expiresAt' => $rescheduleRequest->expires_at?->toISOString(),
+                'expiredAt' => $rescheduleRequest->expired_at?->toISOString(),
+                'decidedAt' => $rescheduleRequest->decided_at?->toISOString(),
+                'decisionNote' => $rescheduleRequest->decision_note,
+                'systemReason' => $rescheduleRequest->system_reason,
                 'createdAtLabel' => $rescheduleRequest->created_at?->diffForHumans(),
             ])->values(),
             'user' => [
@@ -220,6 +269,29 @@ final class BookingShowResource extends JsonResource
             'deliverables' => $this->buildDeliverables(),
             'activityTimeline' => $this->buildActivityTimeline(),
         ];
+    }
+
+    private function viewerRole(Request $request): string
+    {
+        $viewer = $request->user();
+
+        if ($viewer?->hasRole('admin')) {
+            return 'admin';
+        }
+
+        if ($viewer?->id === $this->expert?->user_id) {
+            return 'expert';
+        }
+
+        return 'user';
+    }
+
+    private function approvedReschedulesUsed(string $role): int
+    {
+        return $this->rescheduleRequests()
+            ->where('requested_by_role', $role)
+            ->where('status', 'approved')
+            ->count();
     }
 
     private function formatBytes(int $bytes): string

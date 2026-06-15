@@ -150,15 +150,24 @@ class DashboardController extends Controller
                 $hasActiveRescheduleRequest = $apt->rescheduleRequests()
                     ->whereIn('status', ['open', 'in_review', 'pending_counterparty', 'pending_expert', 'pending_user'])
                     ->exists();
+                $approvedExpertReschedules = $apt->rescheduleRequests()
+                    ->where('requested_by_role', 'expert')
+                    ->where('status', 'approved')
+                    ->count();
                 $canProposeReschedule = ! $hasActiveRescheduleRequest
-                    && $sessionWindow->startsAt->copy()->subDays(2)->isFuture()
+                    && $sessionWindow->startsAt->copy()->subDay()->isFuture()
+                    && $approvedExpertReschedules < 2
                     && ! $apt->status?->isFinal();
                 $rescheduleDisabledReason = null;
 
                 if ($hasActiveRescheduleRequest) {
                     $rescheduleDisabledReason = 'Request reschedule aktif sedang diproses.';
-                } elseif (! $sessionWindow->startsAt->copy()->subDays(2)->isFuture()) {
-                    $rescheduleDisabledReason = 'Proposal reschedule hanya tersedia maksimal H-2 sebelum sesi.';
+                } elseif ($approvedExpertReschedules >= 2) {
+                    $rescheduleDisabledReason = 'Kuota reschedule expert sudah habis.';
+                } elseif ($apt->status?->isFinal()) {
+                    $rescheduleDisabledReason = 'Booking final tidak bisa di-reschedule.';
+                } elseif (! $sessionWindow->startsAt->copy()->subDay()->isFuture()) {
+                    $rescheduleDisabledReason = 'Proposal reschedule hanya tersedia maksimal H-24 sebelum sesi. Gunakan chat untuk koordinasi jadwal.';
                 }
 
                 return [

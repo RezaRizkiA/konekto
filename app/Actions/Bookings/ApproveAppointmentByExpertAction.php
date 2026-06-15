@@ -11,6 +11,7 @@ use App\Models\Appointment;
 use App\Models\User;
 use App\Services\Notifications\NotificationService;
 use App\Support\AppointmentAuditLogger;
+use App\Support\AppointmentSessionWindow;
 use Illuminate\Support\Facades\DB;
 
 final readonly class ApproveAppointmentByExpertAction
@@ -23,6 +24,11 @@ final readonly class ApproveAppointmentByExpertAction
     {
         abort_unless($appointment->expert?->user_id === $expertUser->id, 403);
         abort_unless($appointment->status === AppointmentStatus::PendingExpert, 422, 'Appointment tidak bisa dikonfirmasi.');
+        abort_unless(
+            AppointmentSessionWindow::for($appointment)->startsAt->isFuture(),
+            422,
+            'Jadwal booking sudah lewat. Koordinasikan jadwal baru melalui chat sebelum booking dikonfirmasi.',
+        );
         abort_unless(
             $appointment->transaction()->where('payment_status', PaymentStatus::Paid)->exists(),
             422,

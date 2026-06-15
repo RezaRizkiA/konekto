@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Bookings\ExpirePendingPaymentAppointmentsAction;
+use App\Actions\Bookings\ExpireAppointmentRescheduleRequestsAction;
 use App\Actions\Bookings\ProcessSessionLifecycleAction;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -20,6 +21,18 @@ Artisan::command('bookings:expire-pending-payments', function (ExpirePendingPaym
 })->purpose('Expire unpaid consultation bookings whose payment window has passed');
 
 Schedule::command('bookings:expire-pending-payments')
+    ->everyMinute()
+    ->withoutOverlapping();
+
+Artisan::command('bookings:expire-reschedule-requests', function (ExpireAppointmentRescheduleRequestsAction $action): int {
+    $stats = $action->handle();
+
+    $this->info('Expired reschedule requests: '.json_encode($stats));
+
+    return Command::SUCCESS;
+})->purpose('Expire pending two-way reschedule requests whose confirmation window has passed');
+
+Schedule::command('bookings:expire-reschedule-requests')
     ->everyMinute()
     ->withoutOverlapping();
 

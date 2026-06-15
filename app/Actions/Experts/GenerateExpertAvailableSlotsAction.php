@@ -7,6 +7,7 @@ namespace App\Actions\Experts;
 use App\Actions\Bookings\ExpirePendingPaymentAppointmentsAction;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
+use App\Models\AppointmentRescheduleRequest;
 use App\Models\Expert;
 use Carbon\Carbon;
 
@@ -53,6 +54,15 @@ final readonly class GenerateExpertAvailableSlotsAction
             })
             ->get(['appointment_date', 'start_time', 'end_time']);
 
+        $heldRescheduleSlots = AppointmentRescheduleRequest::query()
+            ->whereIn('status', ['pending_expert', 'pending_user'])
+            ->whereHas('appointment', fn ($query) => $query->where('expert_id', $expert->id))
+            ->whereBetween('requested_appointment_date', [
+                $now->toDateString(),
+                $now->copy()->addDays($days)->toDateString(),
+            ])
+            ->get(['requested_appointment_date', 'requested_start_time', 'requested_end_time']);
+
         for ($dayOffset = 1; $dayOffset <= $days; $dayOffset++) {
             $date = $now->copy()->addDays($dayOffset);
             $dayAvailabilities = $availabilityByDay->get($date->dayOfWeek);
@@ -80,6 +90,15 @@ final readonly class GenerateExpertAvailableSlotsAction
                         $bookingEnd = Carbon::parse($booking->end_time)->format('H:i');
 
                         return $slotStartLabel < $bookingEnd && $slotEndLabel > $bookingStart;
+                    }) || $heldRescheduleSlots->contains(function (AppointmentRescheduleRequest $request) use ($date, $slotStartLabel, $slotEndLabel): bool {
+                        if ($request->requested_appointment_date?->format('Y-m-d') !== $date->format('Y-m-d')) {
+                            return false;
+                        }
+
+                        $heldStart = Carbon::parse($request->requested_start_time)->format('H:i');
+                        $heldEnd = Carbon::parse($request->requested_end_time)->format('H:i');
+
+                        return $slotStartLabel < $heldEnd && $slotEndLabel > $heldStart;
                     });
 
                     $dayLabel = $dayNames[$date->dayOfWeek];

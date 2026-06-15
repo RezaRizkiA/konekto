@@ -17,6 +17,11 @@ import type { BookingShow } from "@/types";
 type OverviewTone = "danger" | "warning" | "success" | "neutral";
 type OverviewActionVariant = "primary" | "secondary" | "danger";
 type OverviewLifecycleState = "complete" | "active" | "pending" | "blocked";
+type OverviewActionEvent =
+  | "contact-support"
+  | "approve-booking"
+  | "reject-booking"
+  | "complete-session";
 type BookingSupportCase = NonNullable<BookingShow["supportCase"]>;
 
 interface OverviewAction {
@@ -25,7 +30,7 @@ interface OverviewAction {
   href?: string;
   tab?: string;
   external?: boolean;
-  event?: "contact-support";
+  event?: OverviewActionEvent;
   variant?: OverviewActionVariant;
 }
 
@@ -45,10 +50,12 @@ const props = defineProps<{
   supportAction: OverviewAction | null;
   lifecycleSteps: OverviewLifecycleStep[];
   isSubmittingWorkflow: boolean;
+  workflowSuccess?: string | null;
+  workflowError?: string | null;
 }>();
 
 const emit = defineEmits<{
-  "contact-support": [type?: string];
+  action: [event: OverviewActionEvent];
   "open-tab": [tab: string];
 }>();
 const { t } = useI18n();
@@ -141,13 +148,8 @@ const lifecycleLabelClasses: Record<OverviewLifecycleState, string> = {
 };
 
 const handleActionClick = (action: OverviewAction): void => {
-  if (action.event === "contact-support") {
-    emit(
-      "contact-support",
-      props.booking.expertResponseState === "overdue"
-        ? "expert_no_response"
-        : "manual_support",
-    );
+  if (action.event) {
+    emit("action", action.event);
     return;
   }
 
@@ -155,6 +157,35 @@ const handleActionClick = (action: OverviewAction): void => {
     emit("open-tab", action.tab);
   }
 };
+
+const counterparty = computed<{
+  label: string;
+  name: string;
+  avatar: string | null;
+  description: string;
+  meta: string;
+  tone: OverviewTone;
+}>(() => {
+  if (props.booking.viewerRole === "expert") {
+    return {
+      label: "User",
+      name: props.booking.user.name ?? "User",
+      avatar: props.booking.user.avatar,
+      description: "Client yang mengikuti sesi konsultasi ini.",
+      meta: props.booking.packageName,
+      tone: "neutral",
+    };
+  }
+
+  return {
+    label: t("bookingDetails.overview.expert"),
+    name: props.booking.expert.name ?? t("bookingDetails.expert.defaultProfession"),
+    avatar: props.booking.expert.avatar,
+    description: expertDescription.value,
+    meta: expertMeta.value,
+    tone: expertTone.value,
+  };
+});
 
 const paymentTone = computed<OverviewTone>(() => {
   const status = props.booking.transaction?.paymentStatus;
@@ -536,6 +567,13 @@ const latestActivityItems = computed<
       </div>
     </section>
 
+    <p
+      v-if="props.workflowSuccess || props.workflowError"
+      class="rounded-lg px-4 py-3 text-sm font-medium"
+      :class="props.workflowSuccess ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'">
+      {{ props.workflowSuccess ?? props.workflowError }}
+    </p>
+
     <section
       class="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
       <p
@@ -706,9 +744,9 @@ const latestActivityItems = computed<
                 <div
                   class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-surface-container-low text-primary">
                   <img
-                    v-if="props.booking.expert.avatar"
-                    :src="props.booking.expert.avatar"
-                    :alt="props.booking.expert.name ?? t('bookingDetails.expert.defaultProfession')"
+                    v-if="counterparty.avatar"
+                    :src="counterparty.avatar"
+                    :alt="counterparty.name"
                     class="h-full w-full object-cover" />
                   <UserCircle
                     v-else
@@ -716,25 +754,25 @@ const latestActivityItems = computed<
                 </div>
                 <p
                   class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-                  {{ t("bookingDetails.overview.expert") }}
+                  {{ counterparty.label }}
                 </p>
               </div>
 
               <div class="mt-5">
                 <h4 class="truncate text-lg font-semibold leading-7 text-on-surface">
-                  {{ props.booking.expert.name ?? t("bookingDetails.expert.defaultProfession") }}
+                  {{ counterparty.name }}
                 </h4>
                 <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-                  {{ expertDescription }}
+                  {{ counterparty.description }}
                 </p>
               </div>
 
               <p
                 :class="[
                   'mt-auto pt-4 truncate text-xs font-semibold',
-                  accentTextClasses[expertTone],
+                  accentTextClasses[counterparty.tone],
                 ]">
-                {{ expertMeta }}
+                {{ counterparty.meta }}
               </p>
             </div>
           </article>

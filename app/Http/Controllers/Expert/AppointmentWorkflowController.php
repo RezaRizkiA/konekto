@@ -5,25 +5,22 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Expert;
 
 use App\Actions\Bookings\ApproveAppointmentByExpertAction;
-use App\Actions\Bookings\CreateAppointmentSupportCaseAction;
+use App\Actions\Bookings\CreateAppointmentRescheduleRequestAction;
 use App\Actions\Bookings\DecideAppointmentRescheduleRequestAction;
 use App\Actions\Bookings\RejectAppointmentByExpertAction;
 use App\Enums\AppointmentStatus;
 use App\Enums\MeetingPlatform;
 use App\Enums\PaymentStatus;
 use App\Events\AppointmentUpdated;
-use App\Events\RescheduleRequestUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AppointmentRescheduleRequest;
 use App\Services\Notifications\NotificationService;
 use App\Support\AppointmentAuditLogger;
 use App\Support\AppointmentSessionWindow;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 final class AppointmentWorkflowController extends Controller
@@ -83,20 +80,11 @@ final class AppointmentWorkflowController extends Controller
     public function proposeReschedule(
         Request $request,
         Appointment $appointment,
-        CreateAppointmentSupportCaseAction $supportCases,
+        CreateAppointmentRescheduleRequestAction $action,
     ): JsonResponse|RedirectResponse {
         $appointment->loadMissing('expert');
 
         abort_unless($appointment->expert?->user_id === $request->user()?->id, 403);
-        abort_unless(! $appointment->status?->isFinal(), 422, 'Booking final tidak bisa di-reschedule.');
-        abort_unless($this->startsAt($appointment)->subDays(2)->isFuture(), 422, 'Proposal reschedule expert hanya tersedia maksimal H-2 sebelum sesi. Gunakan support/admin override.');
-        abort_unless(
-            ! $appointment->rescheduleRequests()
-                ->whereIn('status', ['open', 'in_review', 'pending_counterparty', 'pending_expert', 'pending_user'])
-                ->exists(),
-            422,
-            'Request reschedule aktif sedang diproses.',
-        );
 
         $validated = $request->validate([
             'requested_appointment_date' => ['required', 'date', 'after_or_equal:today'],
@@ -105,46 +93,11 @@ final class AppointmentWorkflowController extends Controller
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
         ]);
 
-        $rescheduleRequest = DB::transaction(function () use ($appointment, $request, $supportCases, $validated): AppointmentRescheduleRequest {
-            $supportCase = $supportCases->handle(
-                appointment: $appointment,
-                type: 'reschedule_request',
-                openedBy: $request->user(),
-                description: trim($validated['reason']),
-            );
-
-            return AppointmentRescheduleRequest::query()->create([
-                'appointment_id' => $appointment->id,
-                'support_case_id' => $supportCase->id,
-                'requested_by_user_id' => $request->user()->id,
-                'requested_by_role' => 'expert',
-                'old_appointment_date' => $appointment->appointment_date,
-                'old_start_time' => $appointment->start_time,
-                'old_end_time' => $appointment->end_time,
-                'requested_appointment_date' => $validated['requested_appointment_date'],
-                'requested_start_time' => $validated['requested_start_time'],
-                'requested_end_time' => $validated['requested_end_time'],
-                'reason' => trim($validated['reason']),
-                'status' => 'pending_user',
-                'waiting_on' => 'user',
-            ]);
-        });
-
-        broadcast(new RescheduleRequestUpdated($rescheduleRequest, 'proposed'));
-
-        AppointmentAuditLogger::log(
-            appointment: $appointment,
-            eventType: AppointmentAuditLogger::RESCHEDULE_REQUESTED,
-            actor: $request->user(),
-            actorRole: 'expert',
-            metadata: [
-                'reschedule_request_id' => $rescheduleRequest->id,
-                'reason' => trim($validated['reason']),
-            ],
-        );
+        $result = $action->handle($appointment, $request->user(), 'expert', $validated);
+        $action->dispatchEvents($result['request'], $result['message'], 'proposed');
 
         if ($request->expectsJson()) {
-            return response()->json(['rescheduleRequest' => ['id' => $rescheduleRequest->id]], 201);
+            return response()->json(['rescheduleRequest' => ['id' => $result['request']->id]], 201);
         }
 
         return back()->with('success', 'Proposal reschedule dikirim ke user.');
@@ -257,8 +210,4 @@ final class AppointmentWorkflowController extends Controller
         return back()->with('success', 'Sesi berhasil diselesaikan.');
     }
 
-    private function startsAt(Appointment $appointment): Carbon
-    {
-        return Carbon::parse($appointment->appointment_date?->toDateString().' '.$appointment->start_time, config('app.timezone'));
-    }
 }

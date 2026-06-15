@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { Link } from "@inertiajs/vue3";
 import {
   CalendarPlus,
   Clipboard,
@@ -63,6 +64,7 @@ const isReviewingAssistantRequest = ref<boolean>(false);
 
 const latestRefund = computed(() => props.booking.refundRequests[0]);
 const latestReschedule = computed(() => props.booking.rescheduleRequests[0]);
+const showSupportAssistant = computed<boolean>(() => props.booking.viewerRole === "user");
 
 const supportAssistantOptions: SupportAssistantOption[] = [
   {
@@ -264,6 +266,12 @@ const activityItems = (): Array<{
             tab Session karena berkaitan langsung dengan jadwal sesi.
           </p>
         </div>
+        <Link
+          v-if="props.booking.viewerRole === 'admin'"
+          :href="route('admin.support-queue.index')"
+          class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary">
+          Open Support Queue
+        </Link>
       </div>
 
       <div class="mt-5 grid gap-4 md:grid-cols-2">
@@ -300,7 +308,17 @@ const activityItems = (): Array<{
       </div>
 
       <div class="mt-5 rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
-        <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div
+          v-if="!showSupportAssistant"
+          class="rounded-lg bg-surface-container-low px-4 py-3 text-sm leading-6 text-on-surface-variant">
+          {{ props.booking.viewerRole === "admin"
+            ? "Admin memproses support, refund, dan reschedule melalui Support Queue."
+            : "Expert dapat memantau workflow booking di sini. Support assistant hanya tersedia untuk user." }}
+        </div>
+
+        <div
+          v-else
+          class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
             <h3 class="font-semibold text-on-surface">Support assistant</h3>
             <p class="mt-1 text-sm leading-6 text-on-surface-variant">
@@ -316,7 +334,9 @@ const activityItems = (): Array<{
           </button>
         </div>
 
-        <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div
+          v-if="showSupportAssistant"
+          class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <button
             v-for="option in supportAssistantOptions"
             :key="option.key"
@@ -334,7 +354,7 @@ const activityItems = (): Array<{
         </div>
 
         <div
-          v-if="selectedIntentOption"
+          v-if="showSupportAssistant && selectedIntentOption"
           class="mt-5 rounded-lg bg-surface-container-low p-4">
           <div class="flex gap-3">
             <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest text-primary">
@@ -565,4 +585,3 @@ const activityItems = (): Array<{
     </section>
   </div>
 </template>
-

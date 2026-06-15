@@ -29,7 +29,14 @@ export interface BookingTransaction {
 export type BookingAvailableActionKey =
   | "contact_support"
   | "request_reschedule"
-  | "request_refund";
+  | "request_refund"
+  | "approve_booking"
+  | "reject_booking"
+  | "manage_meeting_link"
+  | "complete_session"
+  | "propose_reschedule"
+  | "decide_reschedule"
+  | "admin_review_workflow";
 
 export interface BookingAvailableAction {
   key: BookingAvailableActionKey;
@@ -89,6 +96,7 @@ export interface BookingAuditTimelineEvent {
 export interface BookingShow {
   id: number;
   code: string;
+  viewerRole: "user" | "expert" | "admin";
   title: string | null;
   description: string | null;
   status: string | null;
@@ -99,6 +107,7 @@ export interface BookingShow {
   paymentExpiresAt: string | null;
   canRetryPayment: boolean;
   canContinuePayment: boolean;
+  canViewPaymentActions: boolean;
   canJoinMeeting: boolean;
   canReschedule: boolean;
   startsAt: string;
@@ -117,7 +126,19 @@ export interface BookingShow {
     severity: string;
   } | null;
   availableActions: BookingAvailableAction[];
+  userReschedulesUsed: number;
+  expertReschedulesUsed: number;
+  maxReschedulesPerRole: number;
   canEditPreparation: boolean;
+  canManageMeetingLink: boolean;
+  canCompleteSession: boolean;
+  canProposeReschedule: boolean;
+  canDecideReschedule: boolean;
+  canUseSupportAssistant: boolean;
+  canRequestRefund: boolean;
+  canAdminReviewWorkflow: boolean;
+  canApproveBooking: boolean;
+  canRejectBooking: boolean;
   canManageOutcome: boolean;
   canSubmitReview: boolean;
   preparationProgress: {
@@ -160,7 +181,18 @@ export interface BookingShow {
   formattedServiceFee: string;
   formattedTotalPayment: string;
   packageName: string;
+  package: {
+    id: number;
+    name: string;
+    key: string;
+    difficultyLevel: string | null;
+  } | null;
   expert: BookingExpert;
+  user: {
+    id: number | null;
+    name: string | null;
+    avatar: string | null;
+  };
   transaction: BookingTransaction | null;
   supportCase: {
     id: number;
@@ -198,6 +230,11 @@ export interface BookingShow {
     requestedAppointmentDate: string | null;
     requestedStartTime: string | null;
     requestedEndTime: string | null;
+    expiresAt: string | null;
+    expiredAt: string | null;
+    decidedAt: string | null;
+    decisionNote: string | null;
+    systemReason: string | null;
     createdAtLabel: string | null;
   }>;
   outcome: BookingOutcome | null;

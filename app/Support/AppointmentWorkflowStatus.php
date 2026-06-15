@@ -29,6 +29,7 @@ final class AppointmentWorkflowStatus
             'cancelled' => 'Dibatalkan',
             'closed' => 'Ditutup',
             'declined' => 'Ditolak',
+            'expired' => 'Kedaluwarsa',
             'failed' => 'Gagal',
             'failed_gateway' => 'Refund gagal di payment gateway',
             'in_review' => 'Sedang ditinjau',

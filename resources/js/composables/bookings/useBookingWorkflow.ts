@@ -20,6 +20,11 @@ export interface BookingRefundRequestPayload {
   reason: string;
 }
 
+export interface BookingMeetingLinkPayload {
+  meeting_link: string;
+  meeting_platform?: string | null;
+}
+
 export const useBookingWorkflow = (booking: BookingShow) => {
   const workflowError = ref<string | null>(null);
   const workflowSuccess = ref<string | null>(null);
@@ -29,6 +34,8 @@ export const useBookingWorkflow = (booking: BookingShow) => {
   const rescheduleSuccess = ref<string | null>(null);
   const refundError = ref<string | null>(null);
   const refundSuccess = ref<string | null>(null);
+  const expertActionError = ref<string | null>(null);
+  const expertActionSuccess = ref<string | null>(null);
   const isSubmittingWorkflow = ref<boolean>(false);
 
   const actionByKey = (action: BookingAvailableActionKey): BookingAvailableAction | undefined => (
@@ -42,9 +49,20 @@ export const useBookingWorkflow = (booking: BookingShow) => {
   const canContactSupport = computed<boolean>(() => hasAvailableAction("contact_support"));
   const canRequestReschedule = computed<boolean>(() => hasAvailableAction("request_reschedule"));
   const canRequestRefund = computed<boolean>(() => hasAvailableAction("request_refund"));
+  const canApproveBooking = computed<boolean>(() => hasAvailableAction("approve_booking"));
+  const canRejectBooking = computed<boolean>(() => hasAvailableAction("reject_booking"));
+  const canManageMeetingLink = computed<boolean>(() => hasAvailableAction("manage_meeting_link"));
+  const canCompleteSession = computed<boolean>(() => hasAvailableAction("complete_session"));
+  const canProposeReschedule = computed<boolean>(() => hasAvailableAction("propose_reschedule"));
+  const canDecideReschedule = computed<boolean>(() => hasAvailableAction("decide_reschedule"));
+  const canAdminReviewWorkflow = computed<boolean>(() => hasAvailableAction("admin_review_workflow"));
   const contactSupportDisabledReason = computed<string | null>(() => actionByKey("contact_support")?.disabledReason ?? null);
   const rescheduleDisabledReason = computed<string | null>(() => actionByKey("request_reschedule")?.disabledReason ?? null);
   const refundDisabledReason = computed<string | null>(() => actionByKey("request_refund")?.disabledReason ?? null);
+  const meetingLinkDisabledReason = computed<string | null>(() => actionByKey("manage_meeting_link")?.disabledReason ?? null);
+  const completeSessionDisabledReason = computed<string | null>(() => actionByKey("complete_session")?.disabledReason ?? null);
+  const proposeRescheduleDisabledReason = computed<string | null>(() => actionByKey("propose_reschedule")?.disabledReason ?? null);
+  const decideRescheduleDisabledReason = computed<string | null>(() => actionByKey("decide_reschedule")?.disabledReason ?? null);
 
   const workflowErrorMessage = (fallback: string, error: unknown): string => {
     if (!axios.isAxiosError(error)) {
@@ -107,8 +125,13 @@ export const useBookingWorkflow = (booking: BookingShow) => {
       return;
     }
 
-    if (payload.reason.trim().length < 10) {
-      rescheduleError.value = "Alasan reschedule minimal 10 karakter.";
+    if (
+      payload.reason.trim().length < 10 ||
+      !payload.requested_appointment_date ||
+      !payload.requested_start_time ||
+      !payload.requested_end_time
+    ) {
+      rescheduleError.value = "Tanggal, jam, dan alasan reschedule wajib diisi.";
       rescheduleSuccess.value = null;
       workflowError.value = rescheduleError.value;
       workflowSuccess.value = null;
@@ -185,7 +208,11 @@ export const useBookingWorkflow = (booking: BookingShow) => {
     isSubmittingWorkflow.value = true;
 
     try {
-      await axios.post(route("bookings.reschedule-requests.approve", { rescheduleRequest: rescheduleRequestId }));
+      const routeName = booking.viewerRole === "expert"
+        ? "expert.reschedule-requests.approve"
+        : "bookings.reschedule-requests.approve";
+
+      await axios.post(route(routeName, { rescheduleRequest: rescheduleRequestId }));
       rescheduleSuccess.value = "Proposal reschedule disetujui. Jadwal booking sudah diperbarui.";
       rescheduleError.value = null;
       workflowSuccess.value = rescheduleSuccess.value;
@@ -207,7 +234,11 @@ export const useBookingWorkflow = (booking: BookingShow) => {
     isSubmittingWorkflow.value = true;
 
     try {
-      await axios.post(route("bookings.reschedule-requests.decline", { rescheduleRequest: rescheduleRequestId }), {
+      const routeName = booking.viewerRole === "expert"
+        ? "expert.reschedule-requests.decline"
+        : "bookings.reschedule-requests.decline";
+
+      await axios.post(route(routeName, { rescheduleRequest: rescheduleRequestId }), {
         note,
       });
       rescheduleSuccess.value = "Proposal reschedule ditolak.";
@@ -223,6 +254,149 @@ export const useBookingWorkflow = (booking: BookingShow) => {
     }
   };
 
+  const submitExpertRedirectAction = (
+    routeName: string,
+    data: Record<string, string | number | boolean | null | undefined>,
+    successMessage: string,
+    fallbackError: string,
+    method: "post" | "put" = "post",
+  ): Promise<void> =>
+    new Promise((resolve) => {
+      if (isSubmittingWorkflow.value) {
+        resolve();
+        return;
+      }
+
+      isSubmittingWorkflow.value = true;
+      expertActionError.value = null;
+      expertActionSuccess.value = null;
+
+      router[method](route(routeName, { appointment: booking.id }), data, {
+        preserveScroll: true,
+        onSuccess: () => {
+          expertActionSuccess.value = successMessage;
+          workflowSuccess.value = successMessage;
+          workflowError.value = null;
+          router.reload({ only: ["booking"] });
+        },
+        onError: (errors) => {
+          const firstError = Object.values(errors)[0];
+          expertActionError.value = typeof firstError === "string"
+            ? firstError
+            : fallbackError;
+          workflowError.value = expertActionError.value;
+        },
+        onFinish: () => {
+          isSubmittingWorkflow.value = false;
+          resolve();
+        },
+      });
+    });
+
+  const approveBooking = async (): Promise<void> => {
+    if (!canApproveBooking.value) {
+      return;
+    }
+
+    await submitExpertRedirectAction(
+      "expert.appointments.approve",
+      {},
+      "Booking berhasil dikonfirmasi.",
+      "Gagal mengonfirmasi booking.",
+    );
+  };
+
+  const rejectBooking = async (reason: string): Promise<void> => {
+    if (!canRejectBooking.value) {
+      return;
+    }
+
+    if (reason.trim().length < 10) {
+      expertActionError.value = "Alasan penolakan minimal 10 karakter.";
+      return;
+    }
+
+    await submitExpertRedirectAction(
+      "expert.appointments.reject",
+      { reason: reason.trim() },
+      "Booking ditolak dan support case dibuka.",
+      "Gagal menolak booking.",
+    );
+  };
+
+  const updateMeetingLink = async (payload: BookingMeetingLinkPayload): Promise<void> => {
+    if (!canManageMeetingLink.value) {
+      return;
+    }
+
+    await submitExpertRedirectAction(
+      "expert.appointments.meeting-link.update",
+      {
+        meeting_link: payload.meeting_link,
+        meeting_platform: payload.meeting_platform ?? null,
+      },
+      "Link meeting berhasil disimpan.",
+      "Gagal menyimpan link meeting.",
+      "put",
+    );
+  };
+
+  const completeSession = async (): Promise<void> => {
+    if (!canCompleteSession.value) {
+      return;
+    }
+
+    await submitExpertRedirectAction(
+      "expert.appointments.complete",
+      {},
+      "Sesi berhasil diselesaikan.",
+      "Gagal menyelesaikan sesi.",
+    );
+  };
+
+  const proposeReschedule = async (
+    payload: BookingRescheduleRequestPayload,
+  ): Promise<void> => {
+    if (!canProposeReschedule.value || isSubmittingWorkflow.value) {
+      return;
+    }
+
+    if (
+      payload.reason.trim().length < 10 ||
+      !payload.requested_appointment_date ||
+      !payload.requested_start_time ||
+      !payload.requested_end_time
+    ) {
+      rescheduleError.value = "Tanggal, jam, dan alasan proposal reschedule wajib diisi.";
+      workflowError.value = rescheduleError.value;
+      return;
+    }
+
+    isSubmittingWorkflow.value = true;
+
+    try {
+      await axios.post(route("expert.appointments.reschedule-proposals.store", { appointment: booking.id }), {
+        reason: payload.reason.trim(),
+        requested_appointment_date: payload.requested_appointment_date,
+        requested_start_time: payload.requested_start_time,
+        requested_end_time: payload.requested_end_time,
+      });
+      rescheduleSuccess.value = "Proposal reschedule dikirim ke user.";
+      rescheduleError.value = null;
+      workflowSuccess.value = rescheduleSuccess.value;
+      workflowError.value = null;
+      router.reload({ only: ["booking"] });
+    } catch (error) {
+      rescheduleError.value = workflowErrorMessage(
+        "Gagal mengirim proposal reschedule.",
+        error,
+      );
+      workflowError.value = rescheduleError.value;
+    } finally {
+      isSubmittingWorkflow.value = false;
+    }
+  };
+
   return {
     workflowError,
     workflowSuccess,
@@ -232,17 +406,35 @@ export const useBookingWorkflow = (booking: BookingShow) => {
     rescheduleSuccess,
     refundError,
     refundSuccess,
+    expertActionError,
+    expertActionSuccess,
     isSubmittingWorkflow,
     canContactSupport,
     canRequestReschedule,
     canRequestRefund,
+    canApproveBooking,
+    canRejectBooking,
+    canManageMeetingLink,
+    canCompleteSession,
+    canProposeReschedule,
+    canDecideReschedule,
+    canAdminReviewWorkflow,
     contactSupportDisabledReason,
     rescheduleDisabledReason,
     refundDisabledReason,
+    meetingLinkDisabledReason,
+    completeSessionDisabledReason,
+    proposeRescheduleDisabledReason,
+    decideRescheduleDisabledReason,
     createSupportCase,
     requestReschedule,
+    proposeReschedule,
     approveReschedule,
     declineReschedule,
     requestRefund,
+    approveBooking,
+    rejectBooking,
+    updateMeetingLink,
+    completeSession,
   };
 };

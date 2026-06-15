@@ -70,15 +70,23 @@ final class AppointmentRealtimePayload
     public static function message(AppointmentMessage $message, int $viewerId): array
     {
         $message->loadMissing('user:id,name,avatar');
+        $metadata = $message->metadata ?? [];
 
         return [
             'id' => $message->id,
+            'type' => $message->type ?? 'user',
             'body' => $message->body,
             'authorId' => $message->user_id,
-            'authorName' => $message->user?->name ?? 'Konekto User',
+            'authorName' => $message->type === 'system'
+                ? 'Sistem'
+                : ($message->user?->name ?? 'Konekto User'),
             'authorAvatar' => $message->user?->avatar,
-            'authorRole' => $message->user?->hasRole('expert') ? 'expert' : 'user',
+            'authorRole' => $message->type === 'system'
+                ? 'system'
+                : ($message->user?->hasRole('expert') ? 'expert' : 'user'),
             'isMine' => $message->user_id === $viewerId,
+            'metadata' => $metadata,
+            'rescheduleRequest' => $metadata['rescheduleRequest'] ?? null,
             'createdAt' => $message->created_at?->toISOString(),
             'createdAtLabel' => $message->created_at?->diffForHumans(),
         ];

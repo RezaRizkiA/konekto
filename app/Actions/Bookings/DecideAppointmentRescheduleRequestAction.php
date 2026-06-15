@@ -82,6 +82,7 @@ final readonly class DecideAppointmentRescheduleRequestAction
                 'waiting_on' => null,
                 'decided_by_user_id' => $actor->id,
                 'decision_note' => $note,
+                'system_reason' => null,
                 'decided_at' => now(),
             ])->save();
 
@@ -133,6 +134,12 @@ final readonly class DecideAppointmentRescheduleRequestAction
             in_array($request->status, ['open', 'in_review', 'pending_expert', 'pending_counterparty', 'pending_user'], true),
             422,
             'Request reschedule sudah memiliki keputusan.',
+        );
+
+        abort_if(
+            $request->expires_at !== null && $request->expires_at->isPast(),
+            422,
+            'Request reschedule sudah melewati batas waktu konfirmasi.',
         );
     }
 

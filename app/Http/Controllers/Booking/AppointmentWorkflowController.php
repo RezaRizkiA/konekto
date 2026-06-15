@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Booking;
 
 use App\Actions\Bookings\CreateAppointmentSupportCaseAction;
+use App\Actions\Bookings\CreateAppointmentRescheduleRequestAction;
 use App\Actions\Bookings\DecideAppointmentRescheduleRequestAction;
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
 use App\Events\RefundRequestUpdated;
-use App\Events\RescheduleRequestUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AppointmentRefundRequest;
@@ -21,7 +21,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Carbon\Carbon;
 
 final class AppointmentWorkflowController extends Controller
 {
@@ -63,65 +62,27 @@ final class AppointmentWorkflowController extends Controller
         ], $supportCase->wasRecentlyCreated ? 201 : 200);
     }
 
-    public function reschedule(Request $request, Appointment $appointment, CreateAppointmentSupportCaseAction $supportCases): JsonResponse
+    public function reschedule(
+        Request $request,
+        Appointment $appointment,
+        CreateAppointmentRescheduleRequestAction $action,
+    ): JsonResponse
     {
         Gate::authorize('view', $appointment);
         abort_unless($appointment->user_id === $request->user()->id, 403);
         $this->authorizePaidAppointment($appointment);
-        abort_unless(! $appointment->status?->isFinal(), 422, 'Booking final tidak bisa di-reschedule dari flow ini.');
-        abort_unless($this->startsAt($appointment)->subDay()->isFuture(), 422, 'Reschedule user hanya tersedia maksimal H-24 sebelum sesi.');
-        abort_unless(
-            ! $this->hasActiveRescheduleRequest($appointment),
-            422,
-            'Request reschedule aktif sedang diproses.',
-        );
 
         $validated = $request->validate([
-            'requested_appointment_date' => ['nullable', 'date', 'after_or_equal:today'],
-            'requested_start_time' => ['nullable', 'date_format:H:i'],
-            'requested_end_time' => ['nullable', 'date_format:H:i', 'after:requested_start_time'],
+            'requested_appointment_date' => ['required', 'date', 'after_or_equal:today'],
+            'requested_start_time' => ['required', 'date_format:H:i'],
+            'requested_end_time' => ['required', 'date_format:H:i', 'after:requested_start_time'],
             'reason' => ['required', 'string', 'min:10', 'max:1000'],
         ]);
 
-        $rescheduleRequest = DB::transaction(function () use ($appointment, $request, $supportCases, $validated): AppointmentRescheduleRequest {
-            $supportCase = $supportCases->handle(
-                appointment: $appointment,
-                type: 'reschedule_request',
-                openedBy: $request->user(),
-                description: trim($validated['reason']),
-            );
+        $result = $action->handle($appointment, $request->user(), 'user', $validated);
+        $action->dispatchEvents($result['request'], $result['message'], 'created');
 
-            return AppointmentRescheduleRequest::query()->create([
-                'appointment_id' => $appointment->id,
-                'support_case_id' => $supportCase->id,
-                'requested_by_user_id' => $request->user()->id,
-                'requested_by_role' => 'user',
-                'old_appointment_date' => $appointment->appointment_date,
-                'old_start_time' => $appointment->start_time,
-                'old_end_time' => $appointment->end_time,
-                'requested_appointment_date' => $validated['requested_appointment_date'] ?? null,
-                'requested_start_time' => $validated['requested_start_time'] ?? null,
-                'requested_end_time' => $validated['requested_end_time'] ?? null,
-                'reason' => trim($validated['reason']),
-                'status' => 'pending_expert',
-                'waiting_on' => 'expert',
-            ]);
-        });
-
-        broadcast(new RescheduleRequestUpdated($rescheduleRequest, 'created'));
-
-        AppointmentAuditLogger::log(
-            appointment: $appointment,
-            eventType: AppointmentAuditLogger::RESCHEDULE_REQUESTED,
-            actor: $request->user(),
-            actorRole: 'user',
-            metadata: [
-                'reschedule_request_id' => $rescheduleRequest->id,
-                'reason' => trim($validated['reason']),
-            ],
-        );
-
-        return response()->json(['rescheduleRequest' => ['id' => $rescheduleRequest->id]], 201);
+        return response()->json(['rescheduleRequest' => ['id' => $result['request']->id]], 201);
     }
 
     public function refund(
@@ -244,21 +205,9 @@ final class AppointmentWorkflowController extends Controller
         abort_unless($appointment->transaction?->payment_status === PaymentStatus::Paid, 403);
     }
 
-    private function startsAt(Appointment $appointment): Carbon
-    {
-        return Carbon::parse($appointment->appointment_date?->toDateString().' '.$appointment->start_time, config('app.timezone'));
-    }
-
     private function hasActiveSupportCase(Appointment $appointment): bool
     {
         return $appointment->supportCases()
-            ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
-            ->exists();
-    }
-
-    private function hasActiveRescheduleRequest(Appointment $appointment): bool
-    {
-        return $appointment->rescheduleRequests()
             ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
             ->exists();
     }

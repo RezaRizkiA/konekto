@@ -9,6 +9,7 @@ use App\Enums\AppointmentType;
 use App\Enums\ExpertStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Appointment;
+use App\Models\AppointmentRescheduleRequest;
 use App\Models\ConsultationPackage;
 use App\Models\Expert;
 use App\Models\Transaction;
@@ -189,6 +190,20 @@ final readonly class CreateBookingAction
         if ($hasConflict) {
             throw ValidationException::withMessages([
                 'start_time' => 'Slot waktu ini sudah dibooking. Silakan pilih waktu lain.',
+            ]);
+        }
+
+        $hasHeldRescheduleSlot = AppointmentRescheduleRequest::query()
+            ->whereIn('status', ['pending_expert', 'pending_user'])
+            ->whereDate('requested_appointment_date', $date->toDateString())
+            ->where('requested_start_time', '<', $endTime->format('H:i'))
+            ->where('requested_end_time', '>', $startTime->format('H:i'))
+            ->whereHas('appointment', fn ($query) => $query->where('expert_id', $expert->id))
+            ->exists();
+
+        if ($hasHeldRescheduleSlot) {
+            throw ValidationException::withMessages([
+                'start_time' => 'Slot waktu ini sedang di-hold untuk reschedule. Silakan pilih waktu lain.',
             ]);
         }
     }

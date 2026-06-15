@@ -521,7 +521,7 @@ onUnmounted(() => {
                   Batal
                 </button>
                 <span class="text-xs text-on-surface-variant">
-                  Tersedia maksimal H-2 sebelum sesi.
+                  Tersedia maksimal H-24 sebelum sesi. Setelah itu gunakan chat.
                 </span>
               </div>
             </div>
