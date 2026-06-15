@@ -397,19 +397,25 @@ onUnmounted(() => {
     :user="user"
     @logout="logout">
     <div class="p-4 md:p-6 xl:p-8">
-      <section>
-        <h1
-          class="text-3xl font-semibold tracking-normal text-primary md:text-4xl">
-          {{ t("dashboard.hero.greeting", { name: greetingName }) }}
-        </h1>
-        <p class="mt-2 text-base leading-7 text-on-surface md:text-lg">
-          {{ t("dashboard.hero.snapshot") }}
-        </p>
-      </section>
+      <header class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+        <div>
+          <p
+            class="text-xs font-medium uppercase tracking-wider text-on-surface-variant">
+            {{ t("dashboard.portalLabel") }}
+          </p>
+          <h1
+            class="mt-1 text-2xl font-semibold tracking-normal text-on-surface md:text-3xl">
+            {{ t("dashboard.hero.greeting", { name: greetingName }) }}
+          </h1>
+          <p class="mt-2 max-w-2xl text-sm leading-6 text-on-surface-variant">
+            {{ t("dashboard.hero.snapshot") }}
+          </p>
+        </div>
+      </header>
 
       <section
-        class="mt-8 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(22rem,1fr)] xl:items-start">
-        <div class="grid min-w-0 gap-5">
+        class="mt-6 grid gap-5 xl:grid-cols-12 xl:items-start">
+        <div class="grid min-w-0 gap-5 xl:col-span-8">
           <section
             class="flex min-h-92 min-w-0 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
             <div class="flex items-center justify-between gap-4">
@@ -485,7 +491,7 @@ onUnmounted(() => {
           </section>
         </div>
 
-        <aside class="grid gap-5">
+        <aside class="grid gap-5 xl:col-span-4">
           <section
             class="flex min-h-76 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
             <div class="flex items-center justify-between gap-3">

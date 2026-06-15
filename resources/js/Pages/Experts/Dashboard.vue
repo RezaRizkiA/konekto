@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted } from "vue";
 import type { Component } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import {
+  ArrowRight,
   Banknote,
   CalendarCheck,
   CheckCircle2,
@@ -19,7 +20,6 @@ import {
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DashboardStats from "@/Components/Experts/DashboardStats.vue";
 import PendingRequests from "@/Components/Experts/PendingRequests.vue";
-import QuickActions from "@/Components/Experts/QuickActions.vue";
 import RescheduleRequests from "@/Components/Experts/RescheduleRequests.vue";
 import UpcomingAppointments from "@/Components/Experts/UpcomingAppointments.vue";
 import WelcomeHeader from "@/Components/Experts/WelcomeHeader.vue";
@@ -30,7 +30,6 @@ import type {
 import type { PageProps, User } from "@/types";
 import type {
   ExpertDashboardEarningsSummary,
-  ExpertDashboardMoney,
   ExpertDashboardPendingAppointment,
   ExpertDashboardRescheduleRequest,
   ExpertDashboardStats,
@@ -47,11 +46,6 @@ interface ExpertActionItem {
   icon: Component;
   external?: boolean;
   tone: "warning" | "success" | "primary";
-}
-
-interface EarningsRow {
-  label: string;
-  value: string;
 }
 
 const props = defineProps<{
@@ -123,21 +117,6 @@ const primaryAction = computed<DashboardPrimaryAction>(() => ({
   href: route("expert.availability.index"),
   icon: CalendarCheck,
 }));
-
-const formatCurrency = (value: ExpertDashboardMoney): string => {
-  const numericValue =
-    typeof value === "string" ? Number.parseFloat(value) : value;
-
-  if (!numericValue) {
-    return "Rp 0";
-  }
-
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(numericValue);
-};
 
 const firstJoinableAppointment =
   computed<ExpertDashboardUpcomingAppointment | null>(
@@ -263,29 +242,24 @@ const externalPriorityActions = computed<ExpertActionItem[]>(() =>
   priorityActions.value.filter(action => action.external),
 );
 
-const earningsRows = computed<EarningsRow[]>(() => [
-  {
-    label: "Total",
-    value: formatCurrency(props.earningsSummary.total_earnings),
-  },
-  {
-    label: "Pending payout",
-    value: formatCurrency(props.earningsSummary.pending_balance),
-  },
-  {
-    label: "7 hari terakhir",
-    value: formatCurrency(props.earningsSummary.last_7_days),
-  },
-]);
-
 const actionClasses = (tone: ExpertActionItem["tone"]): string => {
   const classes = {
     warning:
-      "border-warning/55 bg-warning/10 text-on-surface hover:bg-warning/15",
+      "border-2 border-warning/75 bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest",
     success:
-      "border-success/45 bg-success/10 text-on-surface hover:bg-success/15",
+      "border-2 border-success/55 bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest",
     primary:
-      "border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low",
+      "border-primary/10 bg-surface-container-lowest/90 text-on-surface hover:bg-surface-container-lowest",
+  };
+
+  return classes[tone];
+};
+
+const actionIconClasses = (tone: ExpertActionItem["tone"]): string => {
+  const classes = {
+    warning: "bg-warning/15 text-warning",
+    success: "bg-success/15 text-success",
+    primary: "bg-primary/10 text-primary",
   };
 
   return classes[tone];
@@ -338,31 +312,18 @@ onUnmounted(() => {
     <div class="p-4 md:p-6 xl:p-8">
       <WelcomeHeader :expert="props.expert" :stats="props.stats" />
 
-      <div class="mt-6">
-        <DashboardStats
-          :stats="props.stats"
-          :earnings-summary="props.earningsSummary" />
-      </div>
-
-      <div
-        class="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div class="space-y-6">
-          <section id="upcoming-appointments">
-            <UpcomingAppointments :appointments="props.upcomingAppointments" />
-          </section>
-
-          <section id="pending-requests">
-            <PendingRequests
-              :appointments="props.pendingAppointments"
-              :pending-count="props.stats.pending_requests" />
-          </section>
-
-          <section id="reschedule-requests">
-            <RescheduleRequests :requests="props.rescheduleRequests" />
-          </section>
+      <section class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-12 xl:items-start">
+        <div class="xl:col-span-12">
+          <DashboardStats
+            :stats="props.stats"
+            :earnings-summary="props.earningsSummary" />
         </div>
 
-        <aside class="space-y-6">
+        <section id="upcoming-appointments" class="xl:col-span-8">
+          <UpcomingAppointments :appointments="props.upcomingAppointments" />
+        </section>
+
+        <aside class="space-y-5 xl:col-span-4 xl:row-span-3">
           <section
             class="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
             <p
@@ -381,14 +342,17 @@ onUnmounted(() => {
                 target="_blank"
                 rel="noopener noreferrer"
                 :class="[
-                  'flex items-center gap-3 rounded-lg border p-3 transition-colors',
+                  'flex min-h-16 items-center gap-3 rounded-lg border p-3 shadow-modern-sm transition-colors',
                   actionClasses(item.tone),
                 ]">
                 <span
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <component :is="item.icon" class="h-5 w-5" />
+                  :class="[
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                    actionIconClasses(item.tone),
+                  ]">
+                  <component :is="item.icon" class="h-4 w-4" />
                 </span>
-                <span class="min-w-0">
+                <span class="min-w-0 flex-1">
                   <span class="block text-sm font-semibold">
                     {{ item.label }}
                   </span>
@@ -397,10 +361,11 @@ onUnmounted(() => {
                     {{ item.value }}
                   </span>
                   <span
-                    class="mt-1 block text-xs leading-5 text-on-surface-variant">
+                    class="mt-1 line-clamp-2 block text-xs leading-5 text-on-surface-variant">
                     {{ item.description }}
                   </span>
                 </span>
+                <ArrowRight class="h-4 w-4 shrink-0 text-on-surface-variant" />
               </a>
 
               <Link
@@ -408,14 +373,17 @@ onUnmounted(() => {
                 :key="item.id"
                 :href="item.href"
                 :class="[
-                  'flex items-center gap-3 rounded-lg border p-3 transition-colors',
+                  'flex min-h-16 items-center gap-3 rounded-lg border p-3 shadow-modern-sm transition-colors',
                   actionClasses(item.tone),
                 ]">
                 <span
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <component :is="item.icon" class="h-5 w-5" />
+                  :class="[
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                    actionIconClasses(item.tone),
+                  ]">
+                  <component :is="item.icon" class="h-4 w-4" />
                 </span>
-                <span class="min-w-0">
+                <span class="min-w-0 flex-1">
                   <span class="block text-sm font-semibold">
                     {{ item.label }}
                   </span>
@@ -424,34 +392,26 @@ onUnmounted(() => {
                     {{ item.value }}
                   </span>
                   <span
-                    class="mt-1 block text-xs leading-5 text-on-surface-variant">
+                    class="mt-1 line-clamp-2 block text-xs leading-5 text-on-surface-variant">
                     {{ item.description }}
                   </span>
                 </span>
+                <ArrowRight class="h-4 w-4 shrink-0 text-on-surface-variant" />
               </Link>
             </div>
           </section>
-
-          <QuickActions />
-
-          <section
-            id="earnings-summary"
-            class="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
-            <h3 class="font-semibold text-on-surface">Ringkasan Earnings</h3>
-            <dl class="mt-4 space-y-3 text-sm">
-              <div
-                v-for="row in earningsRows"
-                :key="row.label"
-                class="flex items-center justify-between gap-4">
-                <dt class="text-on-surface-variant">{{ row.label }}</dt>
-                <dd class="font-bold text-on-surface">
-                  {{ row.value }}
-                </dd>
-              </div>
-            </dl>
-          </section>
         </aside>
-      </div>
+
+        <section id="pending-requests" class="xl:col-span-8">
+          <PendingRequests
+            :appointments="props.pendingAppointments"
+            :pending-count="props.stats.pending_requests" />
+        </section>
+
+        <section id="reschedule-requests" class="xl:col-span-8">
+          <RescheduleRequests :requests="props.rescheduleRequests" />
+        </section>
+      </section>
     </div>
   </DashboardShell>
 </template>
