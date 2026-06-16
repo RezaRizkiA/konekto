@@ -4,7 +4,7 @@ Platform konsultasi B2B yang menghubungkan perusahaan dengan para expert.
 
 ## Tech Stack
 
-- **Backend:** Laravel 12, PostgreSQL
+- **Backend:** Laravel 12, mysql
 - **Frontend:** Vue 3, Inertia.js, TypeScript
 - **Styling:** Tailwind CSS 4
 - **Auth:** Laravel Breeze, Spatie Permission
@@ -13,7 +13,7 @@ Platform konsultasi B2B yang menghubungkan perusahaan dengan para expert.
 
 - PHP 8.2+
 - Node.js 18+
-- PostgreSQL 14+
+- mysql
 - Composer 2.x
 
 ## Installation
