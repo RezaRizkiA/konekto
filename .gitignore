@@ -39,3 +39,10 @@ Thumbs.db
 /docs
 /dumps
 /context/templates
+# Agent runtime/cache files
+.codex/cache/
+.codex/tmp/
+.codex/logs/
+.agent/cache/
+.agent/tmp/
+.agent/logs/
