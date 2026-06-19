@@ -45,7 +45,7 @@ Do not guess the project architecture.
 Use this setup flow first:
 
 ```text
-workflow-router
+→ workflow-router
 → project-discovery
 → context-generator
 → adapter-generator
@@ -62,7 +62,7 @@ Do not run `project-discovery` as the first real work step. There is no project 
 Use this flow first:
 
 ```text
-workflow-router
+→ workflow-router
 → spec
 → spec-review
 → devils-advocate if risky or unclear
