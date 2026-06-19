@@ -1,6 +1,6 @@
 # Konekto
 
-Platform konsultasi B2B yang menghubungkan perusahaan dengan para expert.
+Platform konsultasi B2C yang menghubungkan pengguna individu dengan para expert.
 
 ## Tech Stack
 
@@ -32,7 +32,7 @@ cp .env.example .env
 php artisan key:generate
 
 # Configure database in .env
-# DB_CONNECTION=pgsql
+# DB_CONNECTION=mysql
 # DB_DATABASE=konekto
 # DB_USERNAME=your_username
 # DB_PASSWORD=your_password
