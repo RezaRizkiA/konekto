@@ -1,6 +1,6 @@
 # Adapter Routing
 
-Status: DRAFT
+Status: APPROVED
 
 Project-specific adapter skills have been drafted by `adapter-generator` in `.codex/skills/<adapter-name>/SKILL.md`. They still need human review before being treated as approved project rules.
 

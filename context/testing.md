@@ -1,6 +1,6 @@
 # Testing Context
 
-Status: DRAFT
+Status: APPROVED
 
 ## Commands
 

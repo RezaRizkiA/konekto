@@ -1,6 +1,6 @@
 # Security Context
 
-Status: DRAFT
+Status: APPROVED
 
 ## Auth and Authorization
 

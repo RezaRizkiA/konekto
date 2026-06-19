@@ -1,6 +1,6 @@
 # Frontend Rules
 
-Status: DRAFT
+Status: APPROVED
 
 ## Conventions
 

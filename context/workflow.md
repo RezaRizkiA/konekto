@@ -1,6 +1,6 @@
 # Workflow Context
 
-Status: DRAFT
+Status: APPROVED
 
 ## Branches
 

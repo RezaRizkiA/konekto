@@ -1,6 +1,6 @@
 # Product Context
 
-Status: DRAFT
+Status: APPROVED
 
 ## Product Purpose
 

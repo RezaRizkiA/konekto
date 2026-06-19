@@ -1,6 +1,6 @@
 # UI Visual Rules
 
-Status: DRAFT
+Status: APPROVED
 
 ## Design Direction
 

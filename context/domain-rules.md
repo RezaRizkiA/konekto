@@ -1,6 +1,6 @@
 # Domain Rules
 
-Status: DRAFT
+Status: APPROVED
 
 ## Domain Model
 

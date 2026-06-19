@@ -1,6 +1,6 @@
 # Architecture Context
 
-Status: DRAFT
+Status: APPROVED
 
 ## Stack
 
