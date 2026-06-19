@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             ExpertSeeder::class,
             ReviewSeeder::class,
+            ChatbotHelpSeeder::class,
         ]);
 
         // Create Super Admin

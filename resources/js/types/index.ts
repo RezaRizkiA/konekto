@@ -57,6 +57,15 @@ export type {
   MidtransSnapResponse,
 } from "./booking";
 
+export type {
+  AdminHelpChatbotCategory,
+  AdminHelpChatbotQuestion,
+  HelpChatbotCategory,
+  HelpChatbotCta,
+  HelpChatbotQuestion,
+  HelpChatbotResponse,
+} from "./chatbot";
+
 export type PageProps<
   T extends Record<string, unknown> = Record<string, unknown>,
 > = T & {

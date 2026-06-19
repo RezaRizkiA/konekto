@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import AppNavbar from "@/Components/Layout/App/AppNavbar.vue";
 import AppFooter from "@/Components/Layout/App/AppFooter.vue";
+import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
 import type { AppLayoutPageProps, User } from "@/types";
 
 const page = usePage<AppLayoutPageProps>();
@@ -45,5 +46,6 @@ const handleLogout = (): void => {
     </main>
 
     <AppFooter />
+    <HelpChatbotWidget v-if="user?.roles.includes('user')" />
   </div>
 </template>

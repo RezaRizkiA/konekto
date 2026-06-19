@@ -20,6 +20,7 @@ use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfile;
 use App\Http\Controllers\Expert\ReviewController as ExpertReview;
 use App\Http\Controllers\Guest\WelcomeController;
+use App\Http\Controllers\HelpChatbotController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Payment\MidtransPaymentController;
 use App\Http\Controllers\ProfileController;
@@ -77,6 +78,9 @@ Route::post('/payments/midtrans/notification', [MidtransPaymentController::class
     ->name('payments.midtrans.notification');
 
 Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
+    Route::get('/help-chatbot', [HelpChatbotController::class, 'index'])
+        ->name('help-chatbot.index');
+
     Route::post('/experts/{expert:slug}/bookings', [BookingController::class, 'store'])
         ->name('experts.bookings.store');
 

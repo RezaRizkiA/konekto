@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExpertController;
 use App\Http\Controllers\Admin\AppointmentWorkflowController;
+use App\Http\Controllers\Admin\HelpChatbotCategoryController;
+use App\Http\Controllers\Admin\HelpChatbotQuestionController;
 use App\Http\Controllers\Admin\SupportQueueController;
 use App\Http\Controllers\Admin\SupportCaseOperationsController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +45,16 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 
     // Transactions Management (placeholder)
     Route::get('/transactions', fn () => inertia('Admin/Transactions/Index'))->name('transactions.index');
+
+    Route::get('/help-chatbot', [HelpChatbotCategoryController::class, 'index'])->name('help-chatbot.index');
+    Route::post('/help-chatbot/categories', [HelpChatbotCategoryController::class, 'store'])->name('help-chatbot.categories.store');
+    Route::put('/help-chatbot/categories/{category}', [HelpChatbotCategoryController::class, 'update'])->name('help-chatbot.categories.update');
+    Route::patch('/help-chatbot/categories/{category}/toggle', [HelpChatbotCategoryController::class, 'toggle'])->name('help-chatbot.categories.toggle');
+    Route::delete('/help-chatbot/categories/{category}', [HelpChatbotCategoryController::class, 'destroy'])->name('help-chatbot.categories.destroy');
+    Route::post('/help-chatbot/questions', [HelpChatbotQuestionController::class, 'store'])->name('help-chatbot.questions.store');
+    Route::put('/help-chatbot/questions/{question}', [HelpChatbotQuestionController::class, 'update'])->name('help-chatbot.questions.update');
+    Route::patch('/help-chatbot/questions/{question}/toggle', [HelpChatbotQuestionController::class, 'toggle'])->name('help-chatbot.questions.toggle');
+    Route::delete('/help-chatbot/questions/{question}', [HelpChatbotQuestionController::class, 'destroy'])->name('help-chatbot.questions.destroy');
 
     Route::get('/support-queue', [SupportQueueController::class, 'index'])->name('support-queue.index');
 
