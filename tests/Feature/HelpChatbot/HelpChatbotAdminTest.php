@@ -97,6 +97,24 @@ class HelpChatbotAdminTest extends TestCase
                 'cta_route_params' => ['appointment' => 1],
             ])
             ->assertSessionHasErrors(['cta_route_name', 'cta_route_params']);
+
+        $this
+            ->actingAs($this->admin())
+            ->post(route('admin.help-chatbot.questions.store'), [
+                ...$payload,
+                'cta_label' => 'Buka URL',
+                'cta_route_name' => 'https://example.com/help',
+            ])
+            ->assertSessionHasErrors('cta_route_name');
+
+        $this
+            ->actingAs($this->admin())
+            ->post(route('admin.help-chatbot.questions.store'), [
+                ...$payload,
+                'cta_route_name' => 'experts.index',
+                'cta_url' => 'https://example.com/help',
+            ])
+            ->assertSessionHasErrors('cta_url');
     }
 
     #[Test]

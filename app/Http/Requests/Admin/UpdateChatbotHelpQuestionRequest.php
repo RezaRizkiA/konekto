@@ -29,6 +29,7 @@ final class UpdateChatbotHelpQuestionRequest extends FormRequest
             'cta_label' => ['nullable', 'required_with:cta_route_name', 'string', 'max:80'],
             'cta_route_name' => ['nullable', 'required_with:cta_label', Rule::in(ChatbotHelpCta::allowedRoutes())],
             'cta_route_params' => ['prohibited'],
+            'cta_url' => ['prohibited'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
         ];

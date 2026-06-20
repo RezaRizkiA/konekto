@@ -5,6 +5,7 @@ import DashboardSidebar, {
   type DashboardPrimaryAction,
 } from "@/Components/Dashboard/DashboardSidebar.vue";
 import DashboardTopbar from "@/Components/Dashboard/DashboardTopbar.vue";
+import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
 import type { User } from "@/types";
 
 interface Props {
@@ -16,7 +17,7 @@ interface Props {
   user: User;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 const emit = defineEmits<{
   logout: [];
@@ -25,6 +26,8 @@ const emit = defineEmits<{
 const isSidebarOpen = ref<boolean>(false);
 const isDesktopSidebarHidden = ref<boolean>(false);
 const desktopSidebarStorageKey = "konekto.dashboard.desktopSidebarHidden";
+const showPublicHelpChatbot = props.user.roles.includes("user")
+  && !props.user.roles.some((role) => ["admin", "expert"].includes(role));
 
 const closeSidebar = (): void => {
   isSidebarOpen.value = false;
@@ -123,5 +126,6 @@ watch(isDesktopSidebarHidden, (isHidden) => {
         <slot />
       </main>
     </div>
+    <HelpChatbotWidget v-if="showPublicHelpChatbot" />
   </div>
 </template>

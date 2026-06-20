@@ -18,11 +18,10 @@ import {
 } from "lucide-vue-next";
 import BookingActivityTab from "@/Components/Bookings/Detail/BookingActivityTab.vue";
 import BookingDetailHeader from "@/Components/Bookings/Detail/BookingDetailHeader.vue";
-import BookingMessagesTab from "@/Components/Bookings/Detail/BookingMessagesTab.vue";
 import BookingOutcomesTab from "@/Components/Bookings/Detail/BookingOutcomesTab.vue";
 import BookingOverviewTab from "@/Components/Bookings/Detail/BookingOverviewTab.vue";
 import BookingPreparationTab from "@/Components/Bookings/Detail/BookingPreparationTab.vue";
-import BookingSessionTab from "@/Components/Bookings/Detail/BookingSessionTab.vue";
+import BookingSessionRoomTab from "@/Components/Bookings/Detail/BookingSessionRoomTab.vue";
 import BookingWorkspaceTabs, {
   type BookingWorkspaceTab,
 } from "@/Components/Bookings/Detail/BookingWorkspaceTabs.vue";
@@ -82,8 +81,7 @@ let preparationNoticeTimer: number | null = null;
 const workspaceTabs: BookingWorkspaceTab[] = [
   { key: "overview", label: t("bookingDetails.tabs.overview") },
   { key: "preparation", label: t("bookingDetails.tabs.preparation") },
-  { key: "messages", label: t("bookingDetails.tabs.messages") },
-  { key: "session", label: t("bookingDetails.tabs.session") },
+  { key: "session-room", label: t("bookingDetails.tabs.sessionRoom") },
   { key: "outcomes", label: t("bookingDetails.tabs.outcomes") },
   { key: "activity", label: t("bookingDetails.tabs.activity") },
 ];
@@ -496,7 +494,7 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
       return {
         id: "messages",
         label: "Chat user",
-        tab: "messages",
+        tab: "session-room",
         variant: "primary",
       };
     }
@@ -533,7 +531,7 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
       return {
         id: "meeting-link",
         label: props.booking.meetingLink ? "Kelola link meeting" : "Siapkan link meeting",
-        tab: "session",
+        tab: "session-room",
         variant: "primary",
       };
     }
@@ -550,7 +548,7 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
     return {
       id: "session",
       label: t("bookingDetails.actions.viewSession"),
-      tab: "session",
+      tab: "session-room",
       variant: "primary",
     };
   }
@@ -614,7 +612,7 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
     return {
       id: "session",
       label: t("bookingDetails.actions.viewSession"),
-      tab: "session",
+      tab: "session-room",
       variant: "primary",
     };
   }
@@ -670,7 +668,7 @@ const handleOverviewAction = async (event: OverviewActionEvent): Promise<void> =
   }
 
   if (event === "reject-booking") {
-    activeTab.value = "session";
+    activeTab.value = "session-room";
   }
 };
 
@@ -761,7 +759,7 @@ const logout = (): void => {
 watch(
   () => activeTab.value,
   async (tab) => {
-    if (tab === "messages") {
+    if (tab === "session-room") {
       await fetchMessages();
     }
   },
@@ -842,50 +840,45 @@ onUnmounted(() => {
           :note-text="noteText"
           @submitted="handlePreparationSubmitted" />
 
-        <BookingMessagesTab
-          v-else-if="activeTab === 'messages'"
+        <BookingSessionRoomTab
+          v-else-if="activeTab === 'session-room'"
           v-model:message-body="messageBody"
           :booking="props.booking"
           :messages="appointmentMessages"
-          :can-read-appointment-chat="canReadAppointmentChat"
-          :can-write-appointment-chat="canWriteAppointmentChat"
-          :is-realtime-connected="isRealtimeConnected"
-          :is-loading-messages="isLoadingMessages"
-          :is-sending-message="isSendingMessage"
-          :is-submitting-workflow="isSubmittingWorkflow"
-          :chat-error="chatError"
-          :viewer-role="viewerRole"
-          @approve-reschedule="approveReschedule"
-          @decline-reschedule="declineReschedule"
-          @send="sendMessage" />
-
-        <BookingSessionTab
-          v-else-if="activeTab === 'session'"
-          :booking="props.booking"
           :countdown-label="countdownLabel"
           :join-available-label="joinAvailableLabel"
           :join-meeting-helper="joinMeetingHelper"
           :is-confirmed-session="isConfirmedSession"
+          :can-read-appointment-chat="canReadAppointmentChat"
+          :can-write-appointment-chat="canWriteAppointmentChat"
           :can-request-reschedule="canRequestReschedule"
           :can-propose-reschedule="canProposeReschedule"
           :can-decide-reschedule="canDecideReschedule"
+          :can-approve-booking="props.booking.canApproveBooking"
           :can-manage-meeting-link="canManageMeetingLink"
           :can-complete-session="canCompleteSession"
           :can-reject-booking="canRejectBooking"
           :reschedule-disabled-reason="rescheduleDisabledReason"
           :propose-reschedule-disabled-reason="proposeRescheduleDisabledReason"
+          :is-realtime-connected="isRealtimeConnected"
+          :is-loading-messages="isLoadingMessages"
+          :is-sending-message="isSendingMessage"
           :is-submitting-workflow="isSubmittingWorkflow"
           :workflow-success="rescheduleSuccess"
           :workflow-error="rescheduleError"
           :expert-action-success="expertActionSuccess"
           :expert-action-error="expertActionError"
+          :chat-error="chatError"
+          :viewer-role="viewerRole"
+          @approve-booking="approveBooking"
           @complete-session="completeSession"
           @reject-booking="rejectBooking"
           @update-meeting-link="updateMeetingLink"
           @approve-reschedule="approveReschedule"
           @decline-reschedule="declineReschedule"
           @reschedule="requestReschedule"
-          @propose-reschedule="proposeReschedule" />
+          @propose-reschedule="proposeReschedule"
+          @send="sendMessage" />
 
         <BookingOutcomesTab
           v-else-if="activeTab === 'outcomes'"
@@ -906,7 +899,7 @@ onUnmounted(() => {
           :refund-success="refundSuccess"
           :refund-error="refundError"
           @contact-support="createSupportCase"
-          @open-session="activeTab = 'session'"
+          @open-session="activeTab = 'session-room'"
           @refund="requestRefund" />
       </main>
     </div>

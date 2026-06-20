@@ -396,7 +396,7 @@ const updateBookingNote = (event: Event): void => {
           <div class="mb-1 flex items-center justify-between">
             <span
               class="text-[10px] font-bold uppercase tracking-wider text-secondary">
-              Ringkasan Jadwal
+              Ringkasan Jadwal Terpilih
             </span>
           </div>
 

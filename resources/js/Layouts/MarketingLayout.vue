@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import MarketingNavbar from "@/Components/Layout/Marketing/MarketingNavbar.vue";
 import GuestFooter from "@/Components/Layout/Guest/GuestFooter.vue";
+import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
 import type { MarketingLayoutPageProps } from "@/types";
 
 const page = usePage<MarketingLayoutPageProps>();
@@ -24,6 +25,6 @@ const canRegister = computed<boolean>(() => page.props.canRegister ?? false);
     </main>
 
     <GuestFooter />
+    <HelpChatbotWidget />
   </div>
 </template>
-

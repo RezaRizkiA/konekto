@@ -241,7 +241,7 @@ const submit = () => {
                   <Loader2
                     v-if="form.processing"
                     class="h-4 w-4 animate-spin" />
-                  <span v-else>Authenticate</span>
+                  <span v-else>Login</span>
                   <ArrowRight v-if="!form.processing" class="h-4 w-4" />
                 </span>
               </BaseButton>

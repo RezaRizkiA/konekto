@@ -32,18 +32,64 @@ class HelpChatbotClientTest extends TestCase
     }
 
     #[Test]
-    public function guest_cannot_access_client_help_chatbot(): void
+    public function guest_can_fetch_public_active_faq_payload(): void
     {
+        $category = ChatbotHelpCategory::query()->create([
+            'name' => 'Konsultan',
+            'slug' => 'konsultan',
+            'sort_order' => 10,
+            'is_active' => true,
+        ]);
+
+        ChatbotHelpQuestion::query()->create([
+            'chatbot_help_category_id' => $category->id,
+            'question' => 'Bagaimana cara melihat konsultan?',
+            'answer' => 'Buka daftar expert untuk melihat konsultan yang tersedia.',
+            'steps' => ['Buka halaman expert', 'Pilih kategori yang sesuai'],
+            'cta_label' => 'Lihat expert',
+            'cta_route_name' => 'experts.index',
+            'sort_order' => 10,
+            'is_active' => true,
+        ]);
+
         $this
-            ->get(route('help-chatbot.index'))
-            ->assertRedirect(route('login'));
+            ->getJson(route('help-chatbot.index'))
+            ->assertOk()
+            ->assertJsonPath('categories.0.name', 'Konsultan')
+            ->assertJsonPath('categories.0.questions.0.question', 'Bagaimana cara melihat konsultan?');
     }
 
     #[Test]
-    public function user_can_fetch_only_active_help_content(): void
+    public function authenticated_user_can_fetch_public_active_faq_payload(): void
     {
         $user = $this->user();
+        $category = ChatbotHelpCategory::query()->create([
+            'name' => 'Akun',
+            'slug' => 'akun',
+            'sort_order' => 10,
+            'is_active' => true,
+        ]);
 
+        ChatbotHelpQuestion::query()->create([
+            'chatbot_help_category_id' => $category->id,
+            'question' => 'Bagaimana cara login?',
+            'answer' => 'Gunakan menu login untuk masuk ke akun Anda.',
+            'steps' => ['Klik login', 'Isi email dan password'],
+            'sort_order' => 10,
+            'is_active' => true,
+        ]);
+
+        $this
+            ->actingAs($user)
+            ->getJson(route('help-chatbot.index'))
+            ->assertOk()
+            ->assertJsonPath('categories.0.name', 'Akun')
+            ->assertJsonPath('categories.0.questions.0.question', 'Bagaimana cara login?');
+    }
+
+    #[Test]
+    public function inactive_category_and_question_do_not_appear(): void
+    {
         $activeCategory = ChatbotHelpCategory::query()->create([
             'name' => 'Pemesanan',
             'slug' => 'pemesanan',
@@ -86,7 +132,6 @@ class HelpChatbotClientTest extends TestCase
         ]);
 
         $this
-            ->actingAs($user)
             ->getJson(route('help-chatbot.index'))
             ->assertOk()
             ->assertJsonPath('categories.0.name', 'Pemesanan')
@@ -97,21 +142,41 @@ class HelpChatbotClientTest extends TestCase
     }
 
     #[Test]
-    public function non_user_roles_cannot_access_client_help_chatbot(): void
+    public function public_payload_does_not_expose_admin_metadata(): void
     {
         $admin = $this->admin();
-        $expertUser = User::factory()->create();
-        $expertUser->assignRole('expert');
+        $category = ChatbotHelpCategory::query()->create([
+            'name' => 'Pembayaran',
+            'slug' => 'pembayaran',
+            'description' => 'Panduan publik pembayaran',
+            'sort_order' => 10,
+            'is_active' => true,
+        ]);
 
-        $this
-            ->actingAs($admin)
-            ->getJson(route('help-chatbot.index'))
-            ->assertForbidden();
+        ChatbotHelpQuestion::query()->create([
+            'chatbot_help_category_id' => $category->id,
+            'question' => 'Bagaimana cara pembayaran?',
+            'answer' => 'Pembayaran dilakukan lewat Midtrans Snap.',
+            'steps' => ['Selesaikan pemesanan', 'Ikuti instruksi pembayaran'],
+            'sort_order' => 10,
+            'is_active' => true,
+            'created_by' => $admin->id,
+            'updated_by' => $admin->id,
+        ]);
 
-        $this
-            ->actingAs($expertUser)
+        $response = $this
             ->getJson(route('help-chatbot.index'))
-            ->assertForbidden();
+            ->assertOk();
+
+        $categoryPayload = $response->json('categories.0');
+        $questionPayload = $response->json('categories.0.questions.0');
+
+        $this->assertArrayNotHasKey('sortOrder', $categoryPayload);
+        $this->assertArrayNotHasKey('isActive', $categoryPayload);
+        $this->assertArrayNotHasKey('created_by', $questionPayload);
+        $this->assertArrayNotHasKey('updated_by', $questionPayload);
+        $this->assertArrayNotHasKey('sortOrder', $questionPayload);
+        $this->assertArrayNotHasKey('isActive', $questionPayload);
     }
 
     #[Test]

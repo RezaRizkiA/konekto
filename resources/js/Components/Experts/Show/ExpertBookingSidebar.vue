@@ -49,6 +49,7 @@ const slotFetchRequestId = ref<number>(0);
 const showCalendarModal = ref<boolean>(false);
 const isLoginModalOpen = ref<boolean>(false);
 const isMobileBookingOpen = ref<boolean>(false);
+const shouldReopenMobileBookingAfterCalendar = ref<boolean>(false);
 const verificationLinkSent = ref<boolean>(false);
 const verificationForm = useForm({});
 
@@ -105,6 +106,22 @@ const mobileTriggerMeta = computed<string>(() => {
 
 const closeMobileBooking = (): void => {
   isMobileBookingOpen.value = false;
+};
+
+const openCalendarModal = (): void => {
+  shouldReopenMobileBookingAfterCalendar.value = isMobileBookingOpen.value;
+  isMobileBookingOpen.value = false;
+  showCalendarModal.value = true;
+};
+
+const closeCalendarModal = (): void => {
+  showCalendarModal.value = false;
+
+  if (shouldReopenMobileBookingAfterCalendar.value) {
+    isMobileBookingOpen.value = true;
+  }
+
+  shouldReopenMobileBookingAfterCalendar.value = false;
 };
 
 const handleKeydown = (event: KeyboardEvent): void => {
@@ -295,13 +312,14 @@ const handleConfirmBooking = (): void => {
 };
 
 watch(
-  () => isMobileBookingOpen.value,
-  (isOpen) => {
+  [() => isMobileBookingOpen.value, () => showCalendarModal.value],
+  ([isMobileOpen, isCalendarOpen]) => {
     if (typeof document === "undefined") {
       return;
     }
 
-    document.body.style.overflow = isOpen ? "hidden" : "";
+    document.body.style.overflow =
+      isMobileOpen || isCalendarOpen ? "hidden" : "";
   },
 );
 
@@ -362,7 +380,7 @@ onBeforeUnmount(() => {
       @select-package="selectPackage"
       @clear-package="clearPackage"
       @select-slot-index="selectedSlotIndex = $event"
-      @open-calendar="showCalendarModal = true"
+      @open-calendar="openCalendarModal"
       @retry-load-slots="retryLoadSlots"
       @update:booking-note="bookingNote = $event"
       @resend-verification="resendVerificationEmail"
@@ -460,7 +478,7 @@ onBeforeUnmount(() => {
                 @select-package="selectPackage"
                 @clear-package="clearPackage"
                 @select-slot-index="selectedSlotIndex = $event"
-                @open-calendar="showCalendarModal = true"
+                @open-calendar="openCalendarModal"
                 @retry-load-slots="retryLoadSlots"
                 @update:booking-note="bookingNote = $event"
                 @resend-verification="resendVerificationEmail"
@@ -476,7 +494,7 @@ onBeforeUnmount(() => {
   <CalendarModal
     :show="showCalendarModal"
     :available-slots="availableSlots"
-    @close="showCalendarModal = false"
+    @close="closeCalendarModal"
     @select="handleSelectCalendarSlot" />
 
   <LoginModal :show="isLoginModalOpen" @close="isLoginModalOpen = false" />

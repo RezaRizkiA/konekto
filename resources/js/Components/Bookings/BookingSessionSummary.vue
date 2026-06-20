@@ -4,18 +4,33 @@ import type { BookingShow } from "@/types";
 
 interface Props {
   booking: BookingShow;
+  variant?: "default" | "compact";
 }
 
 const props = defineProps<Props>();
 </script>
 
 <template>
-  <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
-    <h2 class="text-2xl font-semibold text-on-surface">Ringkasan Sesi</h2>
-    <div class="mt-5 h-px bg-outline-variant"></div>
+  <section
+    :class="[
+      'rounded-lg border border-outline-variant bg-surface-container-lowest shadow-modern-sm',
+      props.variant === 'compact' ? 'p-4' : 'p-6',
+    ]">
+    <h2
+      :class="[
+        'font-semibold text-on-surface',
+        props.variant === 'compact' ? 'text-lg' : 'text-2xl',
+      ]">
+      Ringkasan Sesi
+    </h2>
+    <div :class="props.variant === 'compact' ? 'mt-3 h-px bg-outline-variant' : 'mt-5 h-px bg-outline-variant'"></div>
 
-    <div class="mt-6 flex items-center gap-4">
-      <div class="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-outline-variant bg-surface-container text-primary">
+    <div :class="props.variant === 'compact' ? 'mt-4 flex items-center gap-3' : 'mt-6 flex items-center gap-4'">
+      <div
+        :class="[
+          'shrink-0 overflow-hidden rounded-lg border border-outline-variant bg-surface-container text-primary',
+          props.variant === 'compact' ? 'h-12 w-12' : 'h-16 w-16',
+        ]">
         <img
           v-if="props.booking.expert.avatar"
           :src="props.booking.expert.avatar"
@@ -26,12 +41,18 @@ const props = defineProps<Props>();
         </div>
       </div>
       <div class="min-w-0">
-        <h3 class="truncate text-lg font-semibold text-on-surface">{{ props.booking.expert.name ?? "Expert Konekto" }}</h3>
+        <h3
+          :class="[
+            'truncate font-semibold text-on-surface',
+            props.variant === 'compact' ? 'text-base' : 'text-lg',
+          ]">
+          {{ props.booking.expert.name ?? "Expert Konekto" }}
+        </h3>
         <p class="mt-1 text-sm leading-6 text-on-surface-variant">{{ props.booking.expert.profession ?? "Konekto Expert" }}</p>
       </div>
     </div>
 
-    <div class="mt-7 space-y-5">
+    <div :class="props.variant === 'compact' ? 'mt-5 space-y-4' : 'mt-7 space-y-5'">
       <div class="flex gap-3">
         <CalendarCheck class="mt-1 h-5 w-5 shrink-0 text-primary" />
         <div>

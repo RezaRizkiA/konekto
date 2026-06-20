@@ -14,6 +14,7 @@ use App\Support\AppointmentRealtimePayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 
 final class AppointmentMessageController extends Controller
 {
@@ -38,14 +39,21 @@ final class AppointmentMessageController extends Controller
         Gate::authorize('view', $appointment);
         $this->authorizePaidAppointment($appointment);
         $this->authorizeWritableAppointment($appointment);
+        $this->authorizeWritableParticipant($request, $appointment);
 
         $validated = $request->validate([
-            'body' => ['required', 'string', 'min:1', 'max:1000'],
+            'body' => ['required', 'string'],
         ]);
+        $body = trim($validated['body']);
+
+        Validator::make(
+            ['body' => $body],
+            ['body' => ['required', 'string', 'max:1000']],
+        )->validate();
 
         $message = $appointment->messages()->create([
             'user_id' => $request->user()->id,
-            'body' => trim($validated['body']),
+            'body' => $body,
         ]);
 
         $message->load('user:id,name,avatar');
@@ -74,6 +82,19 @@ final class AppointmentMessageController extends Controller
                 AppointmentStatus::Confirmed,
                 AppointmentStatus::InProgress,
             ], true),
+            403,
+        );
+    }
+
+    private function authorizeWritableParticipant(Request $request, Appointment $appointment): void
+    {
+        $userId = $request->user()->id;
+
+        abort_unless(
+            $appointment->user_id === $userId
+                || $appointment->expert()
+                    ->where('user_id', $userId)
+                    ->exists(),
             403,
         );
     }

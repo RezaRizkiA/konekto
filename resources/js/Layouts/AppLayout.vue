@@ -46,6 +46,6 @@ const handleLogout = (): void => {
     </main>
 
     <AppFooter />
-    <HelpChatbotWidget v-if="user?.roles.includes('user')" />
+    <HelpChatbotWidget />
   </div>
 </template>

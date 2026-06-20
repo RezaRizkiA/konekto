@@ -141,6 +141,7 @@ const messages = {
         outcomes: "Hasil",
         overview: "Ringkasan",
         preparation: "Persiapan",
+        sessionRoom: "Ruang Sesi",
         session: "Sesi",
       },
       actions: {
@@ -415,6 +416,7 @@ const messages = {
         outcomes: "Outcomes",
         overview: "Overview",
         preparation: "Preparation",
+        sessionRoom: "Session Room",
         session: "Session",
       },
       actions: {

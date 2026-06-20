@@ -77,10 +77,10 @@ Route::get('/experts/{expert:slug}/available-slots', [BookingController::class, 
 Route::post('/payments/midtrans/notification', [MidtransPaymentController::class, 'notification'])
     ->name('payments.midtrans.notification');
 
-Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
-    Route::get('/help-chatbot', [HelpChatbotController::class, 'index'])
-        ->name('help-chatbot.index');
+Route::get('/help-chatbot', [HelpChatbotController::class, 'index'])
+    ->name('help-chatbot.index');
 
+Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
     Route::post('/experts/{expert:slug}/bookings', [BookingController::class, 'store'])
         ->name('experts.bookings.store');
 
