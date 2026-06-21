@@ -40,34 +40,41 @@ const rootClasses = computed<string>(() => (
     ? "rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm"
     : ""
 ));
+
 const hasSecondaryActions = computed<boolean>(() => (
   props.accessActions.length > 0 || props.scheduleActions.length > 0
 ));
+
 const secondaryWrapperClasses = computed<string>(() => (
   props.surface === "embedded"
-    ? "mt-4 grid gap-3 border-t border-outline-variant/70 pt-4"
+    ? "grid gap-3 border-t border-outline-variant/70 pt-4 "
     : ""
 ));
+
 const secondaryGroupClasses = (groupIndex: number): string[] => [
   props.surface === "section" ? "border-t border-outline-variant/70 pt-4" : "",
   props.surface === "section" || groupIndex > 0 ? "mt-4" : "",
 ];
+
 const secondaryListClasses = computed<string>(() => (
   props.surface === "section" ? "mt-3 grid gap-2" : "mt-2 grid gap-2"
 ));
 
 const actionRowClasses = (action: SessionControlAction): string[] => [
-  "flex min-h-16 min-w-0 w-full items-center gap-3 rounded-lg border px-3 py-3 text-left text-sm transition-colors",
+  "flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg border px-3 py-3 text-left text-sm transition-colors",
   action.enabled
     ? "border-outline-variant bg-surface-container-lowest text-on-surface shadow-modern-sm hover:border-primary/35 hover:bg-surface-container-low"
     : "cursor-not-allowed border-outline-variant/70 bg-surface-container-low text-on-surface-variant",
 ];
+
 const actionStatusLabel = (action: SessionControlAction): string => (
   action.statusLabel ?? (action.enabled ? "Tersedia" : "Menunggu")
 );
+
 const actionDetailText = (action: SessionControlAction): string => (
   action.detailText ?? action.disabledReason ?? action.helperText ?? "Aksi tersedia."
 );
+
 const actionStatusClasses = (action: SessionControlAction): string[] => [
   "max-w-24 shrink-0 truncate rounded-full px-2.5 py-1 text-center text-[11px] font-bold leading-none sm:max-w-none",
   {
@@ -77,18 +84,21 @@ const actionStatusClasses = (action: SessionControlAction): string[] => [
     neutral: "bg-surface-container text-on-surface-variant",
   }[action.statusTone ?? (action.enabled ? "ready" : "waiting")],
 ];
+
 const actionIconClasses = (action: SessionControlAction): string[] => [
   "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
   action.enabled
-    ? "border-primary/20 bg-primary-container text-primary"
+    ? "border-primary/20 bg-primary-container text-on-primary-container"
     : "border-outline-variant bg-surface-container text-on-surface-variant",
 ];
+
 const helpButtonClasses = (action: SessionControlAction): string[] => [
   "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs transition-colors",
   expandedActionKey.value === action.key
-    ? "border-primary/35 bg-primary-container text-primary"
+    ? "border-primary/35 bg-primary-container text-on-primary-container"
     : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary/35 hover:text-primary",
 ];
+
 const invokeAction = (action: SessionControlAction): void => {
   if (!action.enabled || props.isSubmittingWorkflow) {
     return;
@@ -96,6 +106,7 @@ const invokeAction = (action: SessionControlAction): void => {
 
   emit("invoke", action);
 };
+
 const toggleActionDetail = (action: SessionControlAction): void => {
   expandedActionKey.value = expandedActionKey.value === action.key ? null : action.key;
 };
@@ -136,8 +147,8 @@ const toggleActionDetail = (action: SessionControlAction): void => {
           <div
             v-for="action in accessActions"
             :key="action.key"
-            class="grid gap-2">
-            <div class="flex items-stretch gap-2">
+            class="grid min-w-0 gap-2">
+            <div class="flex min-w-0 items-stretch gap-2">
               <button
                 type="button"
                 :aria-disabled="props.isSubmittingWorkflow || !action.enabled"
@@ -169,7 +180,7 @@ const toggleActionDetail = (action: SessionControlAction): void => {
             </div>
             <div
               v-if="expandedActionKey === action.key"
-              class="rounded-lg border border-outline-variant/70 bg-surface-container-low px-3 py-2 text-xs font-medium leading-5 text-on-surface-variant">
+              class="min-w-0 rounded-lg border border-outline-variant/70 bg-surface-container-low px-3 py-2 text-xs font-medium leading-5 text-on-surface-variant">
               {{ actionDetailText(action) }}
             </div>
           </div>
@@ -183,8 +194,8 @@ const toggleActionDetail = (action: SessionControlAction): void => {
           <div
             v-for="action in scheduleActions"
             :key="action.key"
-            class="grid gap-2">
-            <div class="flex items-stretch gap-2">
+            class="grid min-w-0 gap-2">
+            <div class="flex min-w-0 items-stretch gap-2">
               <button
                 type="button"
                 :aria-disabled="props.isSubmittingWorkflow || !action.enabled"
@@ -216,7 +227,7 @@ const toggleActionDetail = (action: SessionControlAction): void => {
             </div>
             <div
               v-if="expandedActionKey === action.key"
-              class="rounded-lg border border-outline-variant/70 bg-surface-container-low px-3 py-2 text-xs font-medium leading-5 text-on-surface-variant">
+              class="min-w-0 rounded-lg border border-outline-variant/70 bg-surface-container-low px-3 py-2 text-xs font-medium leading-5 text-on-surface-variant">
               {{ actionDetailText(action) }}
             </div>
           </div>

@@ -73,7 +73,6 @@ const viewerRole = computed<BookingShow["viewerRole"]>(() => props.booking.viewe
 const isClient = computed<boolean>(() => viewerRole.value === "user");
 const isAdmin = computed<boolean>(() => viewerRole.value === "admin");
 const isExpert = computed<boolean>(() => viewerRole.value === "expert");
-const activeTab = ref<string>("overview");
 const isSyncingPayment = ref<boolean>(false);
 const preparationNotice = ref<string | null>(null);
 let preparationNoticeTimer: number | null = null;
@@ -85,6 +84,33 @@ const workspaceTabs: BookingWorkspaceTab[] = [
   { key: "outcomes", label: t("bookingDetails.tabs.outcomes") },
   { key: "activity", label: t("bookingDetails.tabs.activity") },
 ];
+
+const workspaceTabKeys = workspaceTabs.map((tab) => tab.key);
+const readTabFromUrl = (): string => {
+  if (typeof window === "undefined") {
+    return "overview";
+  }
+
+  const tab = new URL(window.location.href).searchParams.get("tab");
+
+  return tab !== null && workspaceTabKeys.includes(tab) ? tab : "overview";
+};
+const replaceTabQuery = (tab: string): void => {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const url = new URL(window.location.href);
+
+  if (tab === "overview") {
+    url.searchParams.delete("tab");
+  } else {
+    url.searchParams.set("tab", tab);
+  }
+
+  window.history.replaceState(window.history.state, "", url);
+};
+const activeTab = ref<string>(readTabFromUrl());
 
 const portalLabel = computed<string>(() => {
   if (isAdmin.value) {
@@ -759,10 +785,13 @@ const logout = (): void => {
 watch(
   () => activeTab.value,
   async (tab) => {
+    replaceTabQuery(tab);
+
     if (tab === "session-room") {
       await fetchMessages();
     }
   },
+  { immediate: true },
 );
 
 onMounted(async () => {

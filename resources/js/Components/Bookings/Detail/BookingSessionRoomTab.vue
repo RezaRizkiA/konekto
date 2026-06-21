@@ -476,6 +476,23 @@ watch(
   },
 );
 
+watch(
+  () => props.workflowSuccess,
+  (success) => {
+    if (!success || !isRescheduleModalOpen.value) {
+      return;
+    }
+
+    isRescheduleModalOpen.value = false;
+    isRescheduleCalendarOpen.value = false;
+    rescheduleReason.value = "";
+    requestedAppointmentDate.value = "";
+    requestedStartTime.value = "";
+    requestedEndTime.value = "";
+    selectedSlotKey.value = "";
+  },
+);
+
 const submitReschedule = (): void => {
   if (!canSubmitRescheduleRequest.value) {
     return;
@@ -566,28 +583,6 @@ const declineLatestProposal = (): void => {
         :is-submitting-workflow="props.isSubmittingWorkflow"
         surface="section"
         @invoke="invokeAction" />
-
-      <!-- <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
-        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Meeting</p>
-        <h3 class="mt-2 text-lg font-semibold text-on-surface">
-          {{ props.booking.meetingPlatformLabel ?? "Konekto Secure Video" }}
-        </h3>
-        <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-          {{ props.joinMeetingHelper }}
-        </p>
-        <dl class="mt-4 rounded-lg bg-surface-container-low p-3">
-          <dt class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Status akses</dt>
-          <dd class="mt-2 text-sm font-semibold text-on-surface">
-            {{ props.booking.canJoinMeeting ? "Siap digunakan" : props.joinAvailableLabel }}
-          </dd>
-        </dl>
-        <div
-          v-if="props.booking.showCountdown"
-          class="mt-3 rounded-lg bg-primary px-4 py-3 text-on-primary">
-          <p class="text-xs font-semibold uppercase tracking-widest text-on-primary/75">Countdown</p>
-          <p class="mt-1 text-2xl font-semibold tabular-nums">{{ props.countdownLabel }}</p>
-        </div>
-      </section> -->
 
       <section
         v-if="isExpertViewer && props.canRejectBooking"

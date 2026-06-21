@@ -16,6 +16,7 @@ use App\Models\ExpertAvailability;
 use App\Models\Notification;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\AppointmentAuditLogger;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
@@ -55,6 +56,31 @@ final class AppointmentWorkflowTest extends TestCase
         $this->assertDatabaseHas('notifications', [
             'user_id' => $user->id,
             'type' => 'appointment_confirmed',
+        ]);
+    }
+
+    #[Test]
+    public function expert_approve_confirmed_appointment_is_idempotent(): void
+    {
+        [$appointment, , $expert] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed);
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($expert->user)
+            ->post(route('expert.appointments.approve', $appointment))
+            ->assertRedirect();
+
+        $appointment->refresh();
+
+        $this->assertSame(AppointmentStatus::Confirmed, $appointment->status);
+        $this->assertDatabaseMissing('notifications', [
+            'notifiable_type' => $appointment->getMorphClass(),
+            'notifiable_id' => $appointment->id,
+            'type' => 'appointment_confirmed',
+        ]);
+        $this->assertDatabaseMissing('appointment_audit_events', [
+            'appointment_id' => $appointment->id,
+            'event_type' => AppointmentAuditLogger::EXPERT_CONFIRMED,
         ]);
     }
 

@@ -23,6 +23,11 @@ final readonly class ApproveAppointmentByExpertAction
     public function handle(Appointment $appointment, User $expertUser): Appointment
     {
         abort_unless($appointment->expert?->user_id === $expertUser->id, 403);
+
+        if ($appointment->status === AppointmentStatus::Confirmed) {
+            return $appointment;
+        }
+
         abort_unless($appointment->status === AppointmentStatus::PendingExpert, 422, 'Appointment tidak bisa dikonfirmasi.');
         abort_unless(
             AppointmentSessionWindow::for($appointment)->startsAt->isFuture(),
