@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Link as LinkIcon,
   Video,
+  X,
   XCircle,
 } from "lucide-vue-next";
 import BookingSessionControlPanel from "@/Components/Bookings/Detail/BookingSessionControlPanel.vue";
@@ -28,6 +29,9 @@ interface SessionControlAction {
   enabled: boolean;
   disabledReason: string | null;
   statusLabel?: string;
+  statusTone?: "ready" | "waiting" | "blocked" | "neutral";
+  helperText?: string;
+  detailText?: string;
   run?: () => void;
 }
 
@@ -92,6 +96,12 @@ const isRejectingBooking = ref<boolean>(false);
 const isMeetingLinkModalOpen = ref<boolean>(false);
 const isRescheduleModalOpen = ref<boolean>(false);
 const isRescheduleCalendarOpen = ref<boolean>(false);
+const meetingPlatformOptions = [
+  { value: "zoom", label: "Zoom" },
+  { value: "google_meet", label: "Google Meet" },
+  { value: "microsoft_teams", label: "Microsoft Teams" },
+  { value: "other", label: "Other" },
+];
 
 const latestReschedule = computed(() => props.booking.rescheduleRequests[0] ?? null);
 const reschedulePolicy = computed(() => props.booking.reschedulePolicy);
@@ -180,21 +190,65 @@ const joinMeetingDisabledReason = computed<string | null>(() => {
   }
 
   if (!hasMeetingLink.value) {
-    return "Link meeting belum tersedia.";
+    return "Expert belum menyiapkan link meeting.";
   }
 
   if (!props.booking.canJoinMeeting) {
-    return `Aktif ${props.joinAvailableLabel}.`;
+    return `Bisa digunakan ${props.joinAvailableLabel}.`;
   }
 
   return null;
 });
+const joinMeetingHelperText = computed<string>(() => {
+  if (!hasMeetingLink.value) {
+    return "Expert belum menyiapkan link meeting.";
+  }
+
+  if (!props.booking.canJoinMeeting) {
+    return `Bisa digunakan ${props.joinAvailableLabel}.`;
+  }
+
+  return "Window join sedang aktif.";
+});
+const joinMeetingStatusLabel = computed<string>(() => {
+  if (props.booking.canJoinMeeting && hasMeetingLink.value) {
+    return "Aktif";
+  }
+
+  if (!hasMeetingLink.value) {
+    return "Menunggu link";
+  }
+
+  return "Aktif H-5";
+});
 const meetingLinkDisabledReason = computed<string | null>(() => {
   if (!props.canManageMeetingLink && !hasMeetingLink.value) {
-    return "Link belum dapat diatur pada status booking ini.";
+    return "Tersedia setelah booking dikonfirmasi.";
   }
 
   return null;
+});
+const meetingLinkHelperText = computed<string>(() => {
+  if (hasMeetingLink.value) {
+    return "Link meeting sudah tersimpan.";
+  }
+
+  if (props.canManageMeetingLink) {
+    return "Tambahkan link agar user bisa join saat sesi dibuka.";
+  }
+
+  return "Tersedia setelah booking dikonfirmasi.";
+});
+const meetingLinkStatusLabel = computed<string>(() => {
+  if (hasMeetingLink.value) {
+    return "Tersimpan";
+  }
+
+  if (props.canManageMeetingLink) {
+    return "Siapkan";
+  }
+
+  return "Menunggu konfirmasi";
 });
 const rescheduleActionDisabledReason = computed<string | null>(() => {
   if (isAdminViewer.value) {
@@ -207,12 +261,38 @@ const rescheduleActionDisabledReason = computed<string | null>(() => {
 
   return rescheduleUnavailableReason.value ?? "Reschedule tidak tersedia pada status ini.";
 });
+const rescheduleActionHelperText = computed<string>(() => {
+  if (canSubmitRescheduleForm.value) {
+    return `Kuota ${reschedulePolicy.value.used}/${reschedulePolicy.value.limit} digunakan.`;
+  }
+
+  return reschedulePolicy.value.disabledReason
+    ?? rescheduleActionDisabledReason.value
+    ?? reschedulePolicy.value.statusLabel;
+});
+const rescheduleActionStatusTone = computed<SessionControlAction["statusTone"]>(() => {
+  if (canSubmitRescheduleForm.value || latestReschedule.value !== null) {
+    return "ready";
+  }
+
+  if (reschedulePolicy.value.statusLabel === "Limit" || reschedulePolicy.value.statusLabel === "H-24") {
+    return "blocked";
+  }
+
+  return "waiting";
+});
 const joinAction = computed<SessionControlAction>(() => ({
   key: "join",
   label: "Join session",
   icon: Video,
   enabled: !isAdminViewer.value && props.booking.canJoinMeeting && hasMeetingLink.value,
   disabledReason: joinMeetingDisabledReason.value,
+  statusLabel: joinMeetingStatusLabel.value,
+  statusTone: props.booking.canJoinMeeting && hasMeetingLink.value ? "ready" : "waiting",
+  helperText: joinMeetingHelperText.value,
+  detailText: props.booking.canJoinMeeting && hasMeetingLink.value
+    ? "Tombol ini membuka link meeting di tab baru."
+    : joinMeetingDisabledReason.value ?? joinMeetingHelperText.value,
   run: () => {
     if (!props.booking.meetingLink) {
       return;
@@ -227,6 +307,12 @@ const meetingLinkAction = computed<SessionControlAction>(() => ({
   icon: LinkIcon,
   enabled: isExpertViewer.value && (props.canManageMeetingLink || hasMeetingLink.value),
   disabledReason: meetingLinkDisabledReason.value,
+  statusLabel: meetingLinkStatusLabel.value,
+  statusTone: hasMeetingLink.value ? "ready" : (props.canManageMeetingLink ? "neutral" : "waiting"),
+  helperText: meetingLinkHelperText.value,
+  detailText: hasMeetingLink.value
+    ? "Link meeting ini akan digunakan tombol Join session saat window sesi dibuka."
+    : meetingLinkDisabledReason.value ?? meetingLinkHelperText.value,
   run: openMeetingLinkModal,
 }));
 const rescheduleAction = computed<SessionControlAction>(() => ({
@@ -236,6 +322,11 @@ const rescheduleAction = computed<SessionControlAction>(() => ({
   enabled: !isAdminViewer.value && (canSubmitRescheduleForm.value || latestReschedule.value !== null),
   disabledReason: rescheduleActionDisabledReason.value,
   statusLabel: rescheduleActionStatusLabel.value,
+  statusTone: rescheduleActionStatusTone.value,
+  helperText: rescheduleActionHelperText.value,
+  detailText: reschedulePolicy.value.disabledReason
+    ?? rescheduleActionDisabledReason.value
+    ?? "Ajukan perubahan jadwal untuk diproses melalui persetujuan dua pihak.",
   run: openRescheduleModal,
 }));
 const primaryControlAction = computed<SessionControlAction | null>(() => {
@@ -699,7 +790,7 @@ const declineLatestProposal = (): void => {
               class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
               aria-label="Tutup modal link meeting"
               @click="closeMeetingLinkModal">
-              ×
+              <X class="h-5 w-5" />
             </button>
           </header>
 
@@ -707,28 +798,38 @@ const declineLatestProposal = (): void => {
             v-if="props.canManageMeetingLink"
             class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6"
             @submit.prevent="submitMeetingLink">
-            <div class="grid gap-4">
-              <label class="block text-sm font-medium text-on-surface">
-                Meeting link
+            <div class="grid gap-5">
+              <label class="block text-sm font-semibold text-on-surface">
+                Link meeting
                 <input
                   v-model="meetingLink"
                   type="url"
                   :disabled="props.isSubmittingWorkflow"
                   placeholder="https://..."
-                  class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant disabled:opacity-60" />
+                  class="mt-2 min-h-12 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant transition-colors focus:border-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60" />
+                <span class="mt-2 block text-xs font-medium leading-5 text-on-surface-variant">
+                  Link ini akan digunakan tombol Join session saat window sesi dibuka.
+                </span>
               </label>
-              <label class="block text-sm font-medium text-on-surface">
-                Platform
-                <select
-                  v-model="meetingPlatform"
-                  :disabled="props.isSubmittingWorkflow"
-                  class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface disabled:opacity-60">
-                  <option value="zoom">Zoom</option>
-                  <option value="google_meet">Google Meet</option>
-                  <option value="microsoft_teams">Microsoft Teams</option>
-                  <option value="other">Other</option>
-                </select>
-              </label>
+
+              <fieldset>
+                <legend class="text-sm font-semibold text-on-surface">Platform</legend>
+                <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <button
+                    v-for="option in meetingPlatformOptions"
+                    :key="option.value"
+                    type="button"
+                    :disabled="props.isSubmittingWorkflow"
+                    class="inline-flex min-h-11 items-center justify-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                    :class="meetingPlatform === option.value
+                      ? 'border-primary bg-primary-container text-on-primary-container shadow-modern-sm'
+                      : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary/40 hover:text-primary'"
+                    :aria-pressed="meetingPlatform === option.value"
+                    @click="meetingPlatform = option.value">
+                    {{ option.label }}
+                  </button>
+                </div>
+              </fieldset>
             </div>
 
             <p
@@ -776,7 +877,7 @@ const declineLatestProposal = (): void => {
               class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:bg-primary/45"
               @click="submitMeetingLink">
               <LinkIcon class="h-4 w-4" />
-              Simpan
+              Simpan link
             </button>
           </footer>
         </section>
