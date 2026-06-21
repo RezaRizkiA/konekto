@@ -147,7 +147,7 @@ export const useBookingWorkflow = (booking: BookingShow) => {
         requested_start_time: payload.requested_start_time || null,
         requested_end_time: payload.requested_end_time || null,
       });
-      rescheduleSuccess.value = "Request reschedule sudah dikirim ke support.";
+      rescheduleSuccess.value = "Request reschedule dikirim ke konsultan.";
       rescheduleError.value = null;
       workflowSuccess.value = rescheduleSuccess.value;
       workflowError.value = null;
@@ -213,7 +213,7 @@ export const useBookingWorkflow = (booking: BookingShow) => {
         : "bookings.reschedule-requests.approve";
 
       await axios.post(route(routeName, { rescheduleRequest: rescheduleRequestId }));
-      rescheduleSuccess.value = "Proposal reschedule disetujui. Jadwal booking sudah diperbarui.";
+      rescheduleSuccess.value = "Request reschedule disetujui. Jadwal sesi diperbarui.";
       rescheduleError.value = null;
       workflowSuccess.value = rescheduleSuccess.value;
       workflowError.value = null;
@@ -241,7 +241,7 @@ export const useBookingWorkflow = (booking: BookingShow) => {
       await axios.post(route(routeName, { rescheduleRequest: rescheduleRequestId }), {
         note,
       });
-      rescheduleSuccess.value = "Proposal reschedule ditolak.";
+      rescheduleSuccess.value = "Request reschedule ditolak.";
       rescheduleError.value = null;
       workflowSuccess.value = rescheduleSuccess.value;
       workflowError.value = null;

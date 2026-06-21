@@ -12,8 +12,6 @@ use Carbon\Carbon;
 
 final class AppointmentActionAvailability
 {
-    private const MAX_APPROVED_RESCHEDULES_PER_ROLE = 2;
-
     public const CONTACT_SUPPORT = 'contact_support';
 
     public const REQUEST_RESCHEDULE = 'request_reschedule';
@@ -96,7 +94,7 @@ final class AppointmentActionAvailability
         $hasActiveRescheduleRequest = self::hasActiveRescheduleRequest($appointment);
         $hasActiveRefundRequest = self::hasActiveRefundRequest($appointment);
         $activeRescheduleWaitingOn = self::activeRescheduleWaitingOn($appointment);
-        $userReschedulesRemaining = self::approvedReschedulesRemaining($appointment, 'user');
+        $userReschedulesRemaining = self::reschedulesRemaining($appointment, 'user');
 
         return [
             self::action(
@@ -152,7 +150,7 @@ final class AppointmentActionAvailability
         $sessionWindow = AppointmentSessionWindow::for($appointment);
         $activeRescheduleWaitingOn = self::activeRescheduleWaitingOn($appointment);
         $hasActiveRescheduleRequest = self::hasActiveRescheduleRequest($appointment);
-        $expertReschedulesRemaining = self::approvedReschedulesRemaining($appointment, 'expert');
+        $expertReschedulesRemaining = self::reschedulesRemaining($appointment, 'expert');
         $canApprovePendingBooking = $appointment->status === AppointmentStatus::PendingExpert
             && $sessionWindow->startsAt->isFuture();
         $isConfirmedOrInProgress = in_array($appointment->status, [
@@ -366,13 +364,10 @@ final class AppointmentActionAvailability
             ->value('waiting_on');
     }
 
-    private static function approvedReschedulesRemaining(Appointment $appointment, string $role): int
+    private static function reschedulesRemaining(Appointment $appointment, string $role): int
     {
-        $used = $appointment->rescheduleRequests()
-            ->where('requested_by_role', $role)
-            ->where('status', 'approved')
-            ->count();
+        $used = AppointmentWorkflowPayload::reschedulesUsed($appointment, $role);
 
-        return max(0, self::MAX_APPROVED_RESCHEDULES_PER_ROLE - $used);
+        return max(0, AppointmentWorkflowPayload::MAX_RESCHEDULE_REQUESTS_PER_ROLE - $used);
     }
 }

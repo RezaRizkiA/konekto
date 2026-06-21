@@ -10,6 +10,7 @@ use App\Support\AppointmentActionAvailability;
 use App\Support\AppointmentAuditLogger;
 use App\Support\AppointmentPreparationStatus;
 use App\Support\AppointmentSessionWindow;
+use App\Support\AppointmentWorkflowPayload;
 use App\Support\AppointmentWorkflowStatus;
 use App\Support\RichTextSanitizer;
 use Carbon\Carbon;
@@ -57,8 +58,8 @@ final class BookingShowResource extends JsonResource
         $preparationProgress = AppointmentPreparationStatus::progress($this->resource);
         $preparationIsSubmitted = $preparation?->submitted_at !== null;
         $activeWorkflow = $this->activeWorkflow();
-        $userReschedulesUsed = $this->approvedReschedulesUsed('user');
-        $expertReschedulesUsed = $this->approvedReschedulesUsed('expert');
+        $userReschedulesUsed = AppointmentWorkflowPayload::reschedulesUsed($this->resource, 'user');
+        $expertReschedulesUsed = AppointmentWorkflowPayload::reschedulesUsed($this->resource, 'expert');
 
         return [
             'id' => $this->id,
@@ -91,7 +92,11 @@ final class BookingShowResource extends JsonResource
             'availableActions' => $availableActions,
             'userReschedulesUsed' => $userReschedulesUsed,
             'expertReschedulesUsed' => $expertReschedulesUsed,
-            'maxReschedulesPerRole' => 2,
+            'maxReschedulesPerRole' => AppointmentWorkflowPayload::MAX_RESCHEDULE_REQUESTS_PER_ROLE,
+            'reschedulePolicy' => AppointmentWorkflowPayload::reschedulePolicy(
+                $this->resource,
+                $viewerRole === 'expert' ? 'expert' : 'user',
+            ),
             'preparationProgress' => $preparationProgress,
             'canEditPreparation' => $viewer?->id === $this->user_id && $paymentIsPaid && ! $preparationIsSubmitted && ! $this->status?->isFinal(),
             'canManageMeetingLink' => AppointmentActionAvailability::actionIsAvailable(
@@ -241,24 +246,9 @@ final class BookingShowResource extends JsonResource
                 'canRetryGateway' => in_array($refundRequest->status, ['processing_gateway', 'failed_gateway'], true),
                 'createdAtLabel' => $refundRequest->created_at?->diffForHumans(),
             ])->values(),
-            'rescheduleRequests' => $this->rescheduleRequests->map(fn ($rescheduleRequest): array => [
-                'id' => $rescheduleRequest->id,
-                'reason' => $rescheduleRequest->reason,
-                'status' => $rescheduleRequest->status,
-                'statusLabel' => AppointmentWorkflowStatus::label($rescheduleRequest->status),
-                'requestedByRole' => $rescheduleRequest->requested_by_role,
-                'waitingOn' => $rescheduleRequest->waiting_on,
-                'waitingOnLabel' => AppointmentWorkflowStatus::waitingOnLabel($rescheduleRequest->waiting_on),
-                'requestedAppointmentDate' => $rescheduleRequest->requested_appointment_date?->toDateString(),
-                'requestedStartTime' => $rescheduleRequest->requested_start_time,
-                'requestedEndTime' => $rescheduleRequest->requested_end_time,
-                'expiresAt' => $rescheduleRequest->expires_at?->toISOString(),
-                'expiredAt' => $rescheduleRequest->expired_at?->toISOString(),
-                'decidedAt' => $rescheduleRequest->decided_at?->toISOString(),
-                'decisionNote' => $rescheduleRequest->decision_note,
-                'systemReason' => $rescheduleRequest->system_reason,
-                'createdAtLabel' => $rescheduleRequest->created_at?->diffForHumans(),
-            ])->values(),
+            'rescheduleRequests' => $this->rescheduleRequests
+                ->map(fn ($rescheduleRequest): array => AppointmentWorkflowPayload::rescheduleRequest($rescheduleRequest))
+                ->values(),
             'user' => [
                 'id' => $this->user?->id,
                 'name' => $this->user?->name,
@@ -284,14 +274,6 @@ final class BookingShowResource extends JsonResource
         }
 
         return 'user';
-    }
-
-    private function approvedReschedulesUsed(string $role): int
-    {
-        return $this->rescheduleRequests()
-            ->where('requested_by_role', $role)
-            ->where('status', 'approved')
-            ->count();
     }
 
     private function formatBytes(int $bytes): string

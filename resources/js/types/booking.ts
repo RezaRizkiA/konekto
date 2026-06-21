@@ -129,6 +129,15 @@ export interface BookingShow {
   userReschedulesUsed: number;
   expertReschedulesUsed: number;
   maxReschedulesPerRole: number;
+  reschedulePolicy: {
+    used: number;
+    limit: number;
+    remaining: number;
+    deadlineAt: string;
+    deadlineLabel: string;
+    statusLabel: string;
+    disabledReason: string | null;
+  };
   canEditPreparation: boolean;
   canManageMeetingLink: boolean;
   canCompleteSession: boolean;
@@ -221,6 +230,11 @@ export interface BookingShow {
   }>;
   rescheduleRequests: Array<{
     id: number;
+    appointmentId: number;
+    supportCaseId: number | null;
+    oldAppointmentDate: string | null;
+    oldStartTime: string | null;
+    oldEndTime: string | null;
     reason: string;
     status: string;
     statusLabel: string;
@@ -235,6 +249,7 @@ export interface BookingShow {
     decidedAt: string | null;
     decisionNote: string | null;
     systemReason: string | null;
+    createdAt: string | null;
     createdAtLabel: string | null;
   }>;
   outcome: BookingOutcome | null;

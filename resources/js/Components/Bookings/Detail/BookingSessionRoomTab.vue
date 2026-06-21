@@ -6,27 +6,20 @@ import {
   AlertCircle,
   Calendar,
   CheckCircle2,
-  CircleHelp,
   Link as LinkIcon,
   Video,
   XCircle,
 } from "lucide-vue-next";
+import BookingSessionControlPanel from "@/Components/Bookings/Detail/BookingSessionControlPanel.vue";
 import BookingSessionSummary from "@/Components/Bookings/BookingSessionSummary.vue";
 import BookingMessagesTab from "@/Components/Bookings/Detail/BookingMessagesTab.vue";
+import CalendarModal from "@/Components/Layout/App/CalendarModal.vue";
 import type { AppointmentMessage } from "@/composables/bookings/useBookingMessages";
-import type { BookingShow } from "@/types";
+import type { AvailableSlot, BookingShow } from "@/types";
 import type {
   BookingMeetingLinkPayload,
   BookingRescheduleRequestPayload,
 } from "@/composables/bookings/useBookingWorkflow";
-
-interface AvailableSlot {
-  dateIso: string;
-  startTime: string;
-  endTime: string;
-  full: string;
-  isAvailable: boolean;
-}
 
 interface SessionControlAction {
   key: "approve" | "complete" | "join" | "meeting-link" | "reschedule";
@@ -34,6 +27,7 @@ interface SessionControlAction {
   icon: Component;
   enabled: boolean;
   disabledReason: string | null;
+  statusLabel?: string;
   run?: () => void;
 }
 
@@ -97,8 +91,10 @@ const rejectReason = ref<string>("");
 const isRejectingBooking = ref<boolean>(false);
 const isMeetingLinkModalOpen = ref<boolean>(false);
 const isRescheduleModalOpen = ref<boolean>(false);
+const isRescheduleCalendarOpen = ref<boolean>(false);
 
 const latestReschedule = computed(() => props.booking.rescheduleRequests[0] ?? null);
+const reschedulePolicy = computed(() => props.booking.reschedulePolicy);
 const isExpertViewer = computed<boolean>(() => props.booking.viewerRole === "expert");
 const isAdminViewer = computed<boolean>(() => props.booking.viewerRole === "admin");
 const hasMeetingLink = computed<boolean>(() => Boolean(props.booking.meetingLink));
@@ -128,12 +124,50 @@ const rescheduleSubmitLabel = computed<string>(() => (
 const rescheduleShortcutLabel = computed<string>(() => (
   canSubmitRescheduleForm.value ? "Ajukan reschedule" : "Lihat reschedule"
 ));
+const rescheduleQuotaLabel = computed<string>(() => (
+  `${reschedulePolicy.value.used}/${reschedulePolicy.value.limit} digunakan`
+));
+const rescheduleActionStatusLabel = computed<string>(() => {
+  if (canSubmitRescheduleForm.value) {
+    return `${reschedulePolicy.value.used}/${reschedulePolicy.value.limit}`;
+  }
+
+  return reschedulePolicy.value.statusLabel;
+});
+const canSubmitRescheduleRequest = computed<boolean>(() => (
+  canSubmitRescheduleForm.value &&
+  Boolean(selectedSlotKey.value) &&
+  rescheduleReason.value.trim().length >= 10
+));
 const canDecideLatestReschedule = computed<boolean>(() => (
   props.canDecideReschedule &&
   latestReschedule.value !== null &&
   latestReschedule.value.waitingOn === props.booking.viewerRole
 ));
 const selectableSlots = computed<AvailableSlot[]>(() => availableSlots.value.filter((slot) => slot.isAvailable));
+const visibleRescheduleSlots = computed<AvailableSlot[]>(() => selectableSlots.value.slice(0, 8));
+const hiddenRescheduleSlotCount = computed<number>(() => (
+  Math.max(selectableSlots.value.length - visibleRescheduleSlots.value.length, 0)
+));
+const selectedRescheduleSlot = computed<AvailableSlot | null>(() => {
+  if (!selectedSlotKey.value) {
+    return null;
+  }
+
+  return availableSlots.value.find((slot) => `${slot.dateIso}|${slot.startTime}` === selectedSlotKey.value) ?? null;
+});
+const selectedRescheduleScheduleLabel = computed<{ date: string; time: string } | null>(() => {
+  const slot = selectedRescheduleSlot.value;
+
+  if (!slot) {
+    return null;
+  }
+
+  return {
+    date: slot.day && slot.date ? `${slot.day}, ${slot.date}` : slot.dateIso,
+    time: `${slot.startTime} - ${slot.endTime} WIB`,
+  };
+});
 const canShowMeetingLinkPanel = computed<boolean>(() => (
   isExpertViewer.value && (props.canManageMeetingLink || hasMeetingLink.value)
 ));
@@ -201,6 +235,7 @@ const rescheduleAction = computed<SessionControlAction>(() => ({
   icon: Calendar,
   enabled: !isAdminViewer.value && (canSubmitRescheduleForm.value || latestReschedule.value !== null),
   disabledReason: rescheduleActionDisabledReason.value,
+  statusLabel: rescheduleActionStatusLabel.value,
   run: openRescheduleModal,
 }));
 const primaryControlAction = computed<SessionControlAction | null>(() => {
@@ -249,21 +284,6 @@ const accessActions = computed<SessionControlAction[]>(() => {
 const scheduleActions = computed<SessionControlAction[]>(() => (
   isAdminViewer.value ? [] : [rescheduleAction.value]
 ));
-const actionRowClasses = (action: SessionControlAction): string[] => [
-  "flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors",
-  action.enabled
-    ? "border-outline-variant bg-surface-container-lowest text-on-surface shadow-modern-sm hover:border-primary/35 hover:bg-surface-container-low"
-    : "cursor-not-allowed border-outline-variant bg-surface-container-low text-on-surface-variant",
-];
-const actionTooltip = (action: SessionControlAction): string | undefined => (
-  action.enabled ? undefined : action.disabledReason ?? "Aksi belum tersedia."
-);
-const helpButtonClasses = (action: SessionControlAction): string[] => [
-  "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs transition-colors",
-  action.enabled
-    ? "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary/35 hover:text-primary"
-    : "border-outline-variant bg-surface-container text-on-surface-variant",
-];
 const invokeAction = (action: SessionControlAction): void => {
   if (!action.enabled || props.isSubmittingWorkflow) {
     return;
@@ -318,6 +338,17 @@ const fetchAvailableSlots = async (): Promise<void> => {
   }
 };
 
+const selectRescheduleSlot = (slot: AvailableSlot): void => {
+  if (!slot.isAvailable) {
+    return;
+  }
+
+  selectedSlotKey.value = `${slot.dateIso}|${slot.startTime}`;
+  requestedAppointmentDate.value = slot.dateIso;
+  requestedStartTime.value = slot.startTime;
+  requestedEndTime.value = slot.endTime;
+};
+
 watch(
   () => showRescheduleForm.value,
   (canShow) => {
@@ -355,6 +386,10 @@ watch(
 );
 
 const submitReschedule = (): void => {
+  if (!canSubmitRescheduleRequest.value) {
+    return;
+  }
+
   const payload = {
     reason: rescheduleReason.value,
     requested_appointment_date: requestedAppointmentDate.value || null,
@@ -407,6 +442,7 @@ const closeRescheduleModal = (): void => {
   }
 
   isRescheduleModalOpen.value = false;
+  isRescheduleCalendarOpen.value = false;
 };
 
 const submitRejectBooking = (): void => {
@@ -431,103 +467,16 @@ const declineLatestProposal = (): void => {
         :booking="props.booking"
         variant="compact" />
 
-      <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
-        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-          {{ isExpertViewer ? "Panel kontrol konsultan" : "Panel kontrol sesi" }}
-        </p>
+      <BookingSessionControlPanel
+        :title="isExpertViewer ? 'Panel kontrol konsultan' : 'Panel kontrol sesi'"
+        :primary-action="primaryControlAction"
+        :access-actions="accessActions"
+        :schedule-actions="scheduleActions"
+        :is-submitting-workflow="props.isSubmittingWorkflow"
+        surface="section"
+        @invoke="invokeAction" />
 
-        <div
-          v-if="primaryControlAction"
-          class="mt-4 grid gap-2">
-          <button
-            type="button"
-            :disabled="props.isSubmittingWorkflow || !primaryControlAction.enabled"
-            :title="actionTooltip(primaryControlAction)"
-            class="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:bg-primary/45"
-            @click="invokeAction(primaryControlAction)">
-            <component
-              :is="primaryControlAction.icon"
-              class="h-5 w-5" />
-            {{ primaryControlAction.label }}
-          </button>
-        </div>
-
-        <div
-          v-if="accessActions.length > 0"
-          class="mt-4 border-t border-outline-variant/70 pt-4">
-          <div class="mt-3 grid gap-2">
-            <div
-              v-for="action in accessActions"
-              :key="action.key"
-              class="flex items-center gap-2">
-              <button
-                type="button"
-                :aria-disabled="props.isSubmittingWorkflow || !action.enabled"
-                :title="actionTooltip(action)"
-                :class="actionRowClasses(action)"
-                @click="invokeAction(action)">
-                <span class="flex min-w-0 flex-1 items-center gap-2">
-                  <component
-                    :is="action.icon"
-                    class="h-4 w-4 shrink-0" />
-                  <span class="min-w-0 truncate font-semibold">{{ action.label }}</span>
-                </span>
-                <span
-                  class="shrink-0 text-xs font-semibold"
-                  :class="action.enabled ? 'text-primary' : 'text-on-surface-variant'">
-                  {{ action.enabled ? "Buka" : "Belum" }}
-                </span>
-              </button>
-              <button
-                type="button"
-                :class="helpButtonClasses(action)"
-                :title="actionTooltip(action) ?? 'Aksi tersedia.'"
-                :aria-label="actionTooltip(action) ?? `${action.label} tersedia`">
-                <CircleHelp class="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div
-          v-if="scheduleActions.length > 0"
-          class="mt-4 border-t border-outline-variant/70 pt-4">
-          <div class="mt-3 grid gap-2">
-            <div
-              v-for="action in scheduleActions"
-              :key="action.key"
-              class="flex items-center gap-2">
-              <button
-                type="button"
-                :aria-disabled="props.isSubmittingWorkflow || !action.enabled"
-                :title="actionTooltip(action)"
-                :class="actionRowClasses(action)"
-                @click="invokeAction(action)">
-                <span class="flex min-w-0 flex-1 items-center gap-2">
-                  <component
-                    :is="action.icon"
-                    class="h-4 w-4 shrink-0" />
-                  <span class="min-w-0 truncate font-semibold">{{ action.label }}</span>
-                </span>
-                <span
-                  class="shrink-0 text-xs font-semibold"
-                  :class="action.enabled ? 'text-primary' : 'text-on-surface-variant'">
-                  {{ action.enabled ? "Buka" : "Belum" }}
-                </span>
-              </button>
-              <button
-                type="button"
-                :class="helpButtonClasses(action)"
-                :title="actionTooltip(action) ?? 'Aksi tersedia.'"
-                :aria-label="actionTooltip(action) ?? `${action.label} tersedia`">
-                <CircleHelp class="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
+      <!-- <section class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
         <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Meeting</p>
         <h3 class="mt-2 text-lg font-semibold text-on-surface">
           {{ props.booking.meetingPlatformLabel ?? "Konekto Secure Video" }}
@@ -547,7 +496,7 @@ const declineLatestProposal = (): void => {
           <p class="text-xs font-semibold uppercase tracking-widest text-on-primary/75">Countdown</p>
           <p class="mt-1 text-2xl font-semibold tabular-nums">{{ props.countdownLabel }}</p>
         </div>
-      </section>
+      </section> -->
 
       <section
         v-if="isExpertViewer && props.canRejectBooking"
@@ -615,84 +564,13 @@ const declineLatestProposal = (): void => {
           </div>
         </div>
 
-        <div
-          v-if="primaryControlAction"
-          class="mt-4">
-          <button
-            type="button"
-            :disabled="props.isSubmittingWorkflow || !primaryControlAction.enabled"
-            :title="actionTooltip(primaryControlAction)"
-            class="flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:bg-primary/45"
-            @click="invokeAction(primaryControlAction)">
-            <component
-              :is="primaryControlAction.icon"
-              class="h-5 w-5" />
-            {{ primaryControlAction.label }}
-          </button>
-        </div>
-
-        <div class="mt-4 grid gap-3 border-t border-outline-variant/70 pt-4">
-          <div v-if="accessActions.length > 0">
-            <div class="mt-2 grid gap-2">
-              <div
-                v-for="action in accessActions"
-                :key="action.key"
-                class="flex items-center gap-2">
-                <button
-                  type="button"
-                  :aria-disabled="props.isSubmittingWorkflow || !action.enabled"
-                  :title="actionTooltip(action)"
-                  :class="actionRowClasses(action)"
-                  @click="invokeAction(action)">
-                  <span class="flex min-w-0 flex-1 items-center gap-2">
-                    <component
-                      :is="action.icon"
-                      class="h-4 w-4 shrink-0" />
-                    <span class="min-w-0 truncate font-semibold">{{ action.label }}</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  :class="helpButtonClasses(action)"
-                  :title="actionTooltip(action) ?? 'Aksi tersedia.'"
-                  :aria-label="actionTooltip(action) ?? `${action.label} tersedia`">
-                  <CircleHelp class="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div v-if="scheduleActions.length > 0">
-            <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Jadwal</p>
-            <div class="mt-2 grid gap-2">
-              <div
-                v-for="action in scheduleActions"
-                :key="action.key"
-                class="flex items-center gap-2">
-                <button
-                  type="button"
-                  :aria-disabled="props.isSubmittingWorkflow || !action.enabled"
-                  :title="actionTooltip(action)"
-                  :class="actionRowClasses(action)"
-                  @click="invokeAction(action)">
-                  <span class="flex min-w-0 flex-1 items-center gap-2">
-                    <component
-                      :is="action.icon"
-                      class="h-4 w-4 shrink-0" />
-                    <span class="min-w-0 truncate font-semibold">{{ action.label }}</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  :class="helpButtonClasses(action)"
-                  :title="actionTooltip(action) ?? 'Aksi tersedia.'"
-                  :aria-label="actionTooltip(action) ?? `${action.label} tersedia`">
-                  <CircleHelp class="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <BookingSessionControlPanel
+          :primary-action="primaryControlAction"
+          :access-actions="accessActions"
+          :schedule-actions="scheduleActions"
+          :is-submitting-workflow="props.isSubmittingWorkflow"
+          surface="embedded"
+          @invoke="invokeAction" />
       </section>
 
       <div class="grid gap-2 lg:hidden">
@@ -949,58 +827,149 @@ const declineLatestProposal = (): void => {
           </header>
 
           <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+            <dl class="grid gap-3 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3 sm:grid-cols-3">
+              <div>
+                <dt class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Kuota</dt>
+                <dd class="mt-1 text-sm font-semibold text-on-surface">{{ rescheduleQuotaLabel }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Batas pengajuan</dt>
+                <dd class="mt-1 text-sm font-semibold text-on-surface">{{ reschedulePolicy.deadlineLabel }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Status</dt>
+                <dd
+                  class="mt-1 text-sm font-semibold"
+                  :class="canSubmitRescheduleForm ? 'text-primary' : 'text-on-surface-variant'">
+                  {{ reschedulePolicy.statusLabel }}
+                </dd>
+              </div>
+            </dl>
+            <p
+              v-if="!showRescheduleForm && reschedulePolicy.disabledReason"
+              class="mt-3 rounded-lg bg-surface-container-low px-3 py-2 text-sm font-medium leading-6 text-on-surface-variant">
+              {{ reschedulePolicy.disabledReason }}
+            </p>
+
             <form
               v-if="showRescheduleForm"
+              id="booking-reschedule-form"
+              class="mt-5"
               @submit.prevent="submitReschedule">
-              <div class="grid gap-3 sm:grid-cols-3">
-                <label class="block text-sm font-medium text-on-surface sm:col-span-3">
-                  Pilih slot tersedia expert
-                  <select
-                    v-model="selectedSlotKey"
-                    required
-                    :disabled="!canSubmitRescheduleForm || props.isSubmittingWorkflow || isLoadingSlots"
-                    class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface disabled:opacity-60">
-                    <option value="">{{ isLoadingSlots ? "Memuat slot..." : "Pilih jadwal baru" }}</option>
-                    <option
-                      v-for="slot in selectableSlots"
-                      :key="`${slot.dateIso}-${slot.startTime}`"
-                      :value="`${slot.dateIso}|${slot.startTime}`">
-                      {{ slot.full }}
-                    </option>
-                  </select>
-                  <span
-                    v-if="slotsError"
-                    class="mt-1 block text-xs font-medium text-error">
-                    {{ slotsError }}
-                  </span>
-                </label>
-                <label class="block text-sm font-medium text-on-surface">
-                  Tanggal
-                  <input
-                    v-model="requestedAppointmentDate"
-                    type="date"
-                    :required="isExpertViewer"
-                    :disabled="true"
-                    class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface disabled:opacity-60" />
-                </label>
-                <label class="block text-sm font-medium text-on-surface">
-                  Mulai
-                  <input
-                    v-model="requestedStartTime"
-                    type="time"
-                    :required="isExpertViewer"
-                    :disabled="true"
-                    class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface disabled:opacity-60" />
-                </label>
-                <label class="block text-sm font-medium text-on-surface">
-                  Selesai
-                  <input
-                    v-model="requestedEndTime"
-                    type="time"
-                    :required="isExpertViewer"
-                    :disabled="true"
-                    class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface disabled:opacity-60" />
-                </label>
+              <div class="grid gap-4">
+                <section class="grid gap-3">
+                  <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <h3 class="text-sm font-semibold text-on-surface">Pilih slot tersedia expert</h3>
+                      <p class="mt-1 text-xs leading-5 text-on-surface-variant">
+                        Pilih salah satu slot cepat atau buka kalender lengkap.
+                      </p>
+                    </div>
+                    <button
+                      v-if="selectableSlots.length > 0"
+                      type="button"
+                      :disabled="props.isSubmittingWorkflow"
+                      class="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
+                      @click="isRescheduleCalendarOpen = true">
+                      Lihat kalender lengkap
+                    </button>
+                  </div>
+
+                  <div
+                    v-if="isLoadingSlots"
+                    class="flex min-h-32 flex-col items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low px-4 py-6 text-center">
+                    <p class="text-sm font-semibold text-on-surface">Memuat slot...</p>
+                    <p class="mt-1 text-xs leading-5 text-on-surface-variant">Jadwal tersedia sedang disiapkan.</p>
+                  </div>
+
+                  <div
+                    v-else-if="slotsError"
+                    class="flex min-h-32 flex-col items-center justify-center rounded-lg border border-error/25 bg-error-container/20 px-4 py-6 text-center">
+                    <p class="text-sm font-semibold text-error">Slot gagal dimuat</p>
+                    <p class="mt-1 text-xs leading-5 text-on-error-container/80">{{ slotsError }}</p>
+                    <button
+                      type="button"
+                      class="mt-3 inline-flex min-h-9 items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary"
+                      @click="fetchAvailableSlots">
+                      Coba lagi
+                    </button>
+                  </div>
+
+                  <div
+                    v-else-if="selectableSlots.length === 0"
+                    class="flex min-h-32 flex-col items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low px-4 py-6 text-center">
+                    <p class="text-sm font-semibold text-on-surface">Belum ada slot tersedia</p>
+                    <p class="mt-1 text-xs leading-5 text-on-surface-variant">
+                      Coba cek kembali nanti atau koordinasikan jadwal melalui chat.
+                    </p>
+                  </div>
+
+                  <div
+                    v-else
+                    class="grid grid-cols-2 gap-2.5"
+                    role="radiogroup"
+                    aria-label="Pilih waktu reschedule">
+                    <button
+                      v-for="slot in visibleRescheduleSlots"
+                      :key="`${slot.dateIso}-${slot.startTime}-${slot.endTime}`"
+                      type="button"
+                      role="radio"
+                      :aria-checked="selectedSlotKey === `${slot.dateIso}|${slot.startTime}`"
+                      :aria-label="`${slot.day}, ${slot.date}, pukul ${slot.startTime} sampai ${slot.endTime} WIB${slot.isAvailable ? '' : ', tidak tersedia'}`"
+                      :disabled="!slot.isAvailable || props.isSubmittingWorkflow"
+                      class="flex flex-col items-center justify-center rounded-xl border p-3 text-center transition-all"
+                      :class="
+                        !slot.isAvailable
+                          ? 'cursor-not-allowed border-outline-variant bg-surface-container text-outline opacity-70'
+                          : selectedSlotKey === `${slot.dateIso}|${slot.startTime}`
+                            ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                            : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'
+                      "
+                      @click="selectRescheduleSlot(slot)">
+                      <span
+                        class="text-xs font-semibold"
+                        :class="slot.isAvailable ? 'text-on-surface' : 'text-outline'">
+                        {{ slot.day }}, {{ slot.date }}
+                      </span>
+                      <span
+                        class="mt-0.5 text-sm font-bold"
+                        :class="slot.isAvailable ? 'text-primary' : 'text-outline'">
+                        {{ slot.startTime }} WIB
+                      </span>
+                      <span
+                        v-if="slot.isSoldOut"
+                        class="mt-1 rounded-full bg-surface-container-high px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-outline">
+                        Sold Out
+                      </span>
+                    </button>
+                  </div>
+
+                  <p
+                    v-if="hiddenRescheduleSlotCount > 0"
+                    class="text-[11px] text-on-surface-variant">
+                    +{{ hiddenRescheduleSlotCount }} slot lainnya di kalender lengkap.
+                  </p>
+                </section>
+
+                <section class="rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
+                  <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                    Jadwal dipilih
+                  </p>
+                  <template v-if="selectedRescheduleScheduleLabel">
+                    <p class="mt-2 text-sm font-semibold text-on-surface">
+                      {{ selectedRescheduleScheduleLabel.date }}
+                    </p>
+                    <p class="mt-1 text-sm text-on-surface-variant">
+                      {{ selectedRescheduleScheduleLabel.time }}
+                    </p>
+                  </template>
+                  <template v-else>
+                    <p class="mt-2 text-sm font-semibold text-on-surface">Belum ada jadwal dipilih</p>
+                    <p class="mt-1 text-sm leading-6 text-on-surface-variant">
+                      Pilih salah satu slot tersedia atau buka kalender lengkap.
+                    </p>
+                  </template>
+                </section>
               </div>
 
               <label class="mt-3 block text-sm font-medium text-on-surface">
@@ -1012,7 +981,7 @@ const declineLatestProposal = (): void => {
                   rows="4"
                   :disabled="!canSubmitRescheduleForm || props.isSubmittingWorkflow"
                   placeholder="Jelaskan alasan dan opsi jadwal yang diinginkan."
-                  class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant disabled:opacity-60"></textarea>
+                  class="mt-2 min-h-32 w-full resize-none rounded-lg border border-outline-variant bg-surface-container-lowest p-3 text-sm leading-6 text-on-surface placeholder:text-on-surface-variant transition-colors focus:border-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"></textarea>
               </label>
             </form>
 
@@ -1103,15 +1072,24 @@ const declineLatestProposal = (): void => {
             </button>
             <button
               v-if="showRescheduleForm"
-              type="button"
-              :disabled="!canSubmitRescheduleForm || props.isSubmittingWorkflow || !selectedSlotKey"
+              type="submit"
+              form="booking-reschedule-form"
+              :disabled="props.isSubmittingWorkflow || !canSubmitRescheduleRequest"
               class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:bg-primary/45"
-              @click="submitReschedule">
+            >
               {{ rescheduleSubmitLabel }}
             </button>
           </footer>
         </section>
       </div>
     </Transition>
+  </Teleport>
+
+  <Teleport to="body">
+    <CalendarModal
+      :show="isRescheduleCalendarOpen"
+      :available-slots="selectableSlots"
+      @close="isRescheduleCalendarOpen = false"
+      @select="selectRescheduleSlot" />
   </Teleport>
 </template>

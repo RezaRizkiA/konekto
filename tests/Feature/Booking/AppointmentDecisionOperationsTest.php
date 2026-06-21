@@ -71,6 +71,12 @@ final class AppointmentDecisionOperationsTest extends TestCase
         $this->assertSame(now()->addDays(3)->toDateString(), $appointment->appointment_date->toDateString());
         $this->assertSame('13:00', $appointment->start_time);
         $this->assertSame('14:00', $appointment->end_time);
+        $this->assertSame(2, $appointment->messages()->where('type', 'system')->count());
+        $this->assertDatabaseHas('appointment_messages', [
+            'appointment_id' => $appointment->id,
+            'type' => 'system',
+            'body' => 'Expert menyetujui perubahan jadwal konsultasi.',
+        ]);
         $this->assertDatabaseHas('appointment_audit_events', [
             'appointment_id' => $appointment->id,
             'event_type' => AppointmentAuditLogger::RESCHEDULE_APPLIED,
@@ -113,6 +119,12 @@ final class AppointmentDecisionOperationsTest extends TestCase
         $this->assertSame('approved', $rescheduleRequest->status);
         $this->assertSame(now()->addDays(5)->toDateString(), $appointment->appointment_date->toDateString());
         $this->assertSame('15:00', $appointment->start_time);
+        $this->assertSame(2, $appointment->messages()->where('type', 'system')->count());
+        $this->assertDatabaseHas('appointment_messages', [
+            'appointment_id' => $appointment->id,
+            'type' => 'system',
+            'body' => 'User menyetujui perubahan jadwal konsultasi.',
+        ]);
         $this->assertDatabaseHas('appointment_audit_events', [
             'appointment_id' => $appointment->id,
             'event_type' => AppointmentAuditLogger::RESCHEDULE_REQUESTED,
@@ -144,7 +156,7 @@ final class AppointmentDecisionOperationsTest extends TestCase
     }
 
     #[Test]
-    public function approved_reschedule_quota_is_limited_per_requesting_role(): void
+    public function user_reschedule_quota_is_limited_by_created_requests_per_role(): void
     {
         [$appointment, $user, $expert] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed);
         $expert->user->assignRole('expert');
@@ -190,7 +202,7 @@ final class AppointmentDecisionOperationsTest extends TestCase
     }
 
     #[Test]
-    public function pending_reschedule_requests_expire_after_two_hours_without_spending_quota(): void
+    public function expired_user_reschedule_requests_still_spend_request_quota(): void
     {
         [$appointment, $user] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed);
 
@@ -224,6 +236,60 @@ final class AppointmentDecisionOperationsTest extends TestCase
                 'reason' => 'Saya memilih slot lain setelah request sebelumnya timeout.',
             ])
             ->assertCreated();
+
+        $secondRequest = AppointmentRescheduleRequest::query()->latest()->firstOrFail();
+        $secondRequest->forceFill(['expires_at' => now()->subMinute()])->save();
+
+        $this->artisan('bookings:expire-reschedule-requests')->assertSuccessful();
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+                'requested_appointment_date' => now()->addDays(6)->toDateString(),
+                'requested_start_time' => '15:00',
+                'requested_end_time' => '16:00',
+                'reason' => 'Saya mencoba reschedule ketiga setelah dua request sebelumnya kedaluwarsa.',
+            ])
+            ->assertUnprocessable()
+            ->assertSee('Kuota reschedule untuk pihak ini sudah habis.');
+    }
+
+    #[Test]
+    public function expert_can_decline_user_reschedule_request_with_decision_message(): void
+    {
+        [$appointment, $user, $expert] = $this->createPaidAppointment(status: AppointmentStatus::Confirmed);
+        $expert->user->assignRole('expert');
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), [
+                'requested_appointment_date' => now()->addDays(4)->toDateString(),
+                'requested_start_time' => '13:00',
+                'requested_end_time' => '14:00',
+                'reason' => 'Saya perlu mengubah jadwal karena ada konflik meeting internal.',
+            ])
+            ->assertCreated();
+
+        $rescheduleRequest = AppointmentRescheduleRequest::query()->firstOrFail();
+
+        $this
+            ->actingAs($expert->user)
+            ->post(route('expert.reschedule-requests.decline', $rescheduleRequest), [
+                'note' => 'Slot tersebut tidak cocok untuk konsultasi ini.',
+            ])
+            ->assertRedirect();
+
+        $rescheduleRequest->refresh();
+
+        $this->assertSame('declined', $rescheduleRequest->status);
+        $this->assertNull($rescheduleRequest->waiting_on);
+        $this->assertSame('Slot tersebut tidak cocok untuk konsultasi ini.', $rescheduleRequest->decision_note);
+        $this->assertSame(2, $appointment->messages()->where('type', 'system')->count());
+        $this->assertDatabaseHas('appointment_messages', [
+            'appointment_id' => $appointment->id,
+            'type' => 'system',
+            'body' => 'Expert menolak perubahan jadwal konsultasi.',
+        ]);
     }
 
     #[Test]

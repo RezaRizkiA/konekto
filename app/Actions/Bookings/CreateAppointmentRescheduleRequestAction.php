@@ -19,8 +19,6 @@ use Illuminate\Support\Facades\DB;
 
 final readonly class CreateAppointmentRescheduleRequestAction
 {
-    public const MAX_APPROVED_PER_ROLE = 2;
-
     /**
      * @param array{requested_appointment_date:string,requested_start_time:string,requested_end_time:string,reason:string} $data
      * @return array{request:AppointmentRescheduleRequest,message:AppointmentMessage}
@@ -87,7 +85,11 @@ final readonly class CreateAppointmentRescheduleRequestAction
     {
         abort_unless(! $appointment->status?->isFinal(), 422, 'Booking final tidak bisa di-reschedule.');
         abort_unless($this->startsAt($appointment)->copy()->subDay()->isFuture(), 422, 'Reschedule hanya tersedia maksimal H-24 sebelum sesi.');
-        abort_unless($this->approvedCount($appointment, $requestedByRole) < self::MAX_APPROVED_PER_ROLE, 422, 'Kuota reschedule untuk pihak ini sudah habis.');
+        abort_unless(
+            AppointmentWorkflowPayload::reschedulesUsed($appointment, $requestedByRole) < AppointmentWorkflowPayload::MAX_RESCHEDULE_REQUESTS_PER_ROLE,
+            422,
+            'Kuota reschedule untuk pihak ini sudah habis.',
+        );
         abort_unless(! $this->hasActiveRescheduleRequest($appointment), 422, 'Request reschedule aktif sedang diproses.');
 
         $requestedStart = Carbon::parse($data['requested_appointment_date'].' '.$data['requested_start_time'], config('app.timezone'));
@@ -96,14 +98,6 @@ final readonly class CreateAppointmentRescheduleRequestAction
         abort_unless($requestedStart->isFuture(), 422, 'Jadwal baru harus lebih besar dari waktu saat ini.');
         abort_unless($this->isWithinExpertAvailability($appointment, $requestedStart, $requestedEnd), 422, 'Jadwal baru tidak tersedia untuk expert ini.');
         abort_if($this->hasScheduleConflict($appointment, $requestedStart, $requestedEnd), 422, 'Slot waktu ini sudah dibooking atau sedang di-hold.');
-    }
-
-    private function approvedCount(Appointment $appointment, string $requestedByRole): int
-    {
-        return $appointment->rescheduleRequests()
-            ->where('requested_by_role', $requestedByRole)
-            ->where('status', 'approved')
-            ->count();
     }
 
     private function hasActiveRescheduleRequest(Appointment $appointment): bool

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\Appointment;
 use App\Models\AppointmentRefundRequest;
 use App\Models\AppointmentRescheduleRequest;
 use App\Models\AppointmentSupportCase;
+use Illuminate\Support\Carbon;
 
 final class AppointmentWorkflowPayload
 {
+    public const MAX_RESCHEDULE_REQUESTS_PER_ROLE = 2;
+
     /**
      * @return array<string, mixed>
      */
@@ -65,6 +69,7 @@ final class AppointmentWorkflowPayload
             'requestedEndTime' => $rescheduleRequest->requested_end_time,
             'reason' => $rescheduleRequest->reason,
             'status' => $rescheduleRequest->status,
+            'statusLabel' => AppointmentWorkflowStatus::label($rescheduleRequest->status),
             'requestedByRole' => $rescheduleRequest->requested_by_role,
             'waitingOn' => $rescheduleRequest->waiting_on,
             'waitingOnLabel' => AppointmentWorkflowStatus::waitingOnLabel($rescheduleRequest->waiting_on),
@@ -76,5 +81,95 @@ final class AppointmentWorkflowPayload
             'createdAt' => $rescheduleRequest->created_at?->toISOString(),
             'createdAtLabel' => $rescheduleRequest->created_at?->diffForHumans(),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function reschedulePolicy(Appointment $appointment, string $role = 'user'): array
+    {
+        $used = self::reschedulesUsed($appointment, $role);
+        $remaining = max(0, self::MAX_RESCHEDULE_REQUESTS_PER_ROLE - $used);
+        $startsAt = Carbon::parse(
+            $appointment->appointment_date?->toDateString().' '.$appointment->start_time,
+            config('app.timezone'),
+        );
+        $deadline = $startsAt->copy()->subDay();
+        $activeRequest = $appointment->rescheduleRequests()
+            ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
+            ->latest()
+            ->first();
+        $disabledReason = self::rescheduleDisabledReason($appointment, $role, $remaining, $activeRequest !== null, $deadline);
+
+        return [
+            'used' => $used,
+            'limit' => self::MAX_RESCHEDULE_REQUESTS_PER_ROLE,
+            'remaining' => $remaining,
+            'deadlineAt' => $deadline->toISOString(),
+            'deadlineLabel' => $deadline->translatedFormat('d F Y, H:i').' WIB',
+            'statusLabel' => $disabledReason === null ? 'Tersedia' : self::policyStatusLabel($disabledReason),
+            'disabledReason' => $disabledReason,
+        ];
+    }
+
+    public static function reschedulesUsed(Appointment $appointment, string $role): int
+    {
+        $query = $appointment->rescheduleRequests()
+            ->where('requested_by_role', $role);
+
+        if ($role === 'user') {
+            return $query->count();
+        }
+
+        return $query
+            ->where('status', 'approved')
+            ->count();
+    }
+
+    private static function rescheduleDisabledReason(
+        Appointment $appointment,
+        string $role,
+        int $remaining,
+        bool $hasActiveRequest,
+        Carbon $deadline,
+    ): ?string {
+        if ($hasActiveRequest) {
+            return 'Request reschedule aktif sedang diproses.';
+        }
+
+        if ($remaining <= 0) {
+            return $role === 'user'
+                ? 'Kuota reschedule user sudah habis.'
+                : 'Kuota reschedule expert sudah habis.';
+        }
+
+        if ($appointment->status?->isFinal()) {
+            return 'Booking final tidak bisa di-reschedule.';
+        }
+
+        if (! $deadline->isFuture()) {
+            return $role === 'user'
+                ? 'Reschedule user hanya tersedia maksimal H-24 sebelum sesi.'
+                : 'Proposal reschedule expert hanya tersedia maksimal H-24 sebelum sesi. Gunakan chat untuk koordinasi jadwal.';
+        }
+
+        return null;
+    }
+
+    private static function policyStatusLabel(string $disabledReason): string
+    {
+        if (str_contains($disabledReason, 'Kuota')) {
+            return 'Limit';
+        }
+
+        if (str_contains($disabledReason, 'H-24')) {
+            return 'H-24';
+        }
+
+        if (str_contains($disabledReason, 'aktif')) {
+            return 'Pending';
+        }
+
+        return 'Tidak tersedia';
     }
 }

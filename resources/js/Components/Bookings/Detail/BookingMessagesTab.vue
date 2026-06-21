@@ -153,6 +153,30 @@ const formattedSchedule = (message: AppointmentMessage): string => {
   return `${request.requestedAppointmentDate} | ${request.requestedStartTime} - ${request.requestedEndTime} WIB`;
 };
 
+const formattedOldSchedule = (message: AppointmentMessage): string => {
+  const request = currentReschedule(message);
+
+  if (!request?.oldAppointmentDate || !request.oldStartTime || !request.oldEndTime) {
+    return `${props.booking.formattedDate ?? props.booking.appointmentDate ?? "Tanggal sesi"} | ${props.booking.timeStr}`;
+  }
+
+  return `${request.oldAppointmentDate} | ${request.oldStartTime} - ${request.oldEndTime} WIB`;
+};
+
+const requestedByLabel = (message: AppointmentMessage): string => {
+  const requestedBy = currentReschedule(message)?.requestedByRole;
+
+  if (requestedBy === "expert") {
+    return "Diajukan expert";
+  }
+
+  if (requestedBy === "user") {
+    return "Diajukan user";
+  }
+
+  return "Diajukan";
+};
+
 const countdownLabel = (message: AppointmentMessage): string | null => {
   const request = currentReschedule(message);
 
@@ -464,11 +488,32 @@ const submitDecline = (message: AppointmentMessage): void => {
                   <div class="min-w-0 flex-1">
                     <p class="text-xs font-semibold text-on-surface-variant">Sistem</p>
                     <h3 class="mt-1 text-base font-semibold">{{ message.body }}</h3>
-                    <p class="mt-2 leading-6">
-                      Jadwal baru: <span class="font-semibold">{{ formattedSchedule(message) }}</span>
-                    </p>
-                    <p class="mt-1 leading-6">
+                    <div class="mt-3 grid gap-3 rounded-lg bg-surface-container-lowest/70 p-3 sm:grid-cols-2">
+                      <div>
+                        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Jadwal saat ini</p>
+                        <p class="mt-1 font-semibold leading-6">{{ formattedOldSchedule(message) }}</p>
+                      </div>
+                      <div>
+                        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Jadwal diajukan</p>
+                        <p class="mt-1 font-semibold leading-6">{{ formattedSchedule(message) }}</p>
+                      </div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                      <span class="rounded-full bg-surface-container-lowest/80 px-3 py-1">{{ requestedByLabel(message) }}</span>
+                      <span class="rounded-full bg-surface-container-lowest/80 px-3 py-1">{{ currentReschedule(message)?.statusLabel }}</span>
+                      <span
+                        v-if="currentReschedule(message)?.waitingOnLabel"
+                        class="rounded-full bg-surface-container-lowest/80 px-3 py-1">
+                        {{ currentReschedule(message)?.waitingOnLabel }}
+                      </span>
+                    </div>
+                    <p class="mt-3 leading-6">
                       Alasan: {{ currentReschedule(message)?.reason }}
+                    </p>
+                    <p
+                      v-if="currentReschedule(message)?.decisionNote"
+                      class="mt-2 leading-6">
+                      Catatan keputusan: {{ currentReschedule(message)?.decisionNote }}
                     </p>
                     <p
                       v-if="countdownLabel(message)"

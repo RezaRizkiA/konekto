@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Actions\Bookings;
 
+use App\Events\AppointmentMessageSent;
 use App\Events\AppointmentUpdated;
 use App\Events\RescheduleRequestUpdated;
 use App\Models\AppointmentRescheduleRequest;
 use App\Models\User;
 use App\Support\AppointmentAuditLogger;
+use App\Support\AppointmentWorkflowPayload;
 use Illuminate\Support\Facades\DB;
 
 final readonly class DecideAppointmentRescheduleRequestAction
@@ -44,8 +46,19 @@ final readonly class DecideAppointmentRescheduleRequestAction
                 'resolved_at' => now(),
             ])->save();
 
+            $message = $appointment->messages()->create([
+                'user_id' => null,
+                'type' => 'system',
+                'body' => $this->decisionMessageBody($actor, 'approved'),
+                'metadata' => [
+                    'kind' => 'reschedule_confirmation',
+                    'rescheduleRequest' => AppointmentWorkflowPayload::rescheduleRequest($request),
+                ],
+            ]);
+
             broadcast(new RescheduleRequestUpdated($request, 'approved'));
             broadcast(new AppointmentUpdated($appointment->loadMissing('expert'), 'reschedule_approved'));
+            broadcast(new AppointmentMessageSent($message));
 
             AppointmentAuditLogger::log(
                 appointment: $appointment,
@@ -75,7 +88,7 @@ final readonly class DecideAppointmentRescheduleRequestAction
         $this->assertActionable($request);
 
         return DB::transaction(function () use ($request, $actor, $note): AppointmentRescheduleRequest {
-            $request->loadMissing('supportCase');
+            $request->loadMissing('appointment', 'supportCase');
 
             $request->forceFill([
                 'status' => 'declined',
@@ -92,7 +105,18 @@ final readonly class DecideAppointmentRescheduleRequestAction
                 'resolved_at' => now(),
             ])->save();
 
+            $message = $request->appointment->messages()->create([
+                'user_id' => null,
+                'type' => 'system',
+                'body' => $this->decisionMessageBody($actor, 'declined'),
+                'metadata' => [
+                    'kind' => 'reschedule_confirmation',
+                    'rescheduleRequest' => AppointmentWorkflowPayload::rescheduleRequest($request),
+                ],
+            ]);
+
             broadcast(new RescheduleRequestUpdated($request, 'declined'));
+            broadcast(new AppointmentMessageSent($message));
 
             AppointmentAuditLogger::log(
                 appointment: $request->appointment_id,
@@ -152,5 +176,16 @@ final readonly class DecideAppointmentRescheduleRequestAction
             422,
             'Tanggal dan jam reschedule harus lengkap sebelum disetujui.',
         );
+    }
+
+    private function decisionMessageBody(User $actor, string $decision): string
+    {
+        $actorLabel = $actor->hasRole('admin')
+            ? 'Admin'
+            : ($actor->hasRole('expert') ? 'Expert' : 'User');
+
+        return $decision === 'approved'
+            ? "{$actorLabel} menyetujui perubahan jadwal konsultasi."
+            : "{$actorLabel} menolak perubahan jadwal konsultasi.";
     }
 }

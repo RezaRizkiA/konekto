@@ -14,6 +14,10 @@ export interface AppointmentMessage {
   rescheduleRequest?: {
     id: number;
     appointmentId: number;
+    supportCaseId: number | null;
+    oldAppointmentDate: string | null;
+    oldStartTime: string | null;
+    oldEndTime: string | null;
     requestedAppointmentDate: string | null;
     requestedStartTime: string | null;
     requestedEndTime: string | null;
@@ -28,6 +32,8 @@ export interface AppointmentMessage {
     decidedAt: string | null;
     decisionNote: string | null;
     systemReason: string | null;
+    createdAt: string | null;
+    createdAtLabel: string | null;
   } | null;
   createdAt: string | null;
   createdAtLabel: string | null;

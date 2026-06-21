@@ -612,7 +612,13 @@ final class AppointmentWorkflowTest extends TestCase
                 ->where('booking.availableActions.1.key', 'request_reschedule')
                 ->where('booking.availableActions.1.available', false)
                 ->where('booking.availableActions.1.disabledReason', 'Request reschedule aktif sedang diproses.')
+                ->where('booking.reschedulePolicy.used', 1)
+                ->where('booking.reschedulePolicy.limit', 2)
+                ->where('booking.reschedulePolicy.remaining', 1)
+                ->where('booking.reschedulePolicy.statusLabel', 'Pending')
                 ->where('booking.rescheduleRequests.0.statusLabel', 'Menunggu persetujuan expert')
+                ->where('booking.rescheduleRequests.0.oldAppointmentDate', $appointment->appointment_date->toDateString())
+                ->where('booking.rescheduleRequests.0.oldStartTime', $appointment->start_time)
             );
     }
 
