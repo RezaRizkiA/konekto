@@ -15,6 +15,7 @@ import BookingSessionControlPanel from "@/Components/Bookings/Detail/BookingSess
 import BookingSessionSummary from "@/Components/Bookings/BookingSessionSummary.vue";
 import BookingMessagesTab from "@/Components/Bookings/Detail/BookingMessagesTab.vue";
 import CalendarModal from "@/Components/Layout/App/CalendarModal.vue";
+import ConfirmDialog from "@/Components/Shared/ConfirmDialog.vue";
 import type { AppointmentMessage } from "@/composables/bookings/useBookingMessages";
 import type { AvailableSlot, BookingShow } from "@/types";
 import type {
@@ -96,6 +97,7 @@ const isRejectingBooking = ref<boolean>(false);
 const isMeetingLinkModalOpen = ref<boolean>(false);
 const isRescheduleModalOpen = ref<boolean>(false);
 const isRescheduleCalendarOpen = ref<boolean>(false);
+const pendingPrimaryAction = ref<SessionControlAction | null>(null);
 const meetingPlatformOptions = [
   { value: "zoom", label: "Zoom" },
   { value: "google_meet", label: "Google Meet" },
@@ -375,12 +377,51 @@ const accessActions = computed<SessionControlAction[]>(() => {
 const scheduleActions = computed<SessionControlAction[]>(() => (
   isAdminViewer.value ? [] : [rescheduleAction.value]
 ));
+const primaryActionConfirmTitle = computed<string>(() => {
+  if (pendingPrimaryAction.value?.key === "complete") {
+    return "Tandai sesi selesai?";
+  }
+
+  return "Konfirmasi booking?";
+});
+const primaryActionConfirmMessage = computed<string>(() => {
+  if (pendingPrimaryAction.value?.key === "complete") {
+    return "Pastikan konsultasi sudah selesai. Setelah ditandai selesai, status sesi akan berubah dan user dapat melihat hasil sesi.";
+  }
+
+  return "User akan mendapat kepastian jadwal. Setelah dikonfirmasi, Anda bisa menambahkan link meeting untuk sesi ini.";
+});
+const primaryActionConfirmLabel = computed<string>(() => (
+  pendingPrimaryAction.value?.label ?? "Konfirmasi"
+));
 const invokeAction = (action: SessionControlAction): void => {
   if (!action.enabled || props.isSubmittingWorkflow) {
     return;
   }
 
+  if (action.key === "approve" || action.key === "complete") {
+    pendingPrimaryAction.value = action;
+    return;
+  }
+
   action.run?.();
+};
+const closePrimaryActionConfirm = (): void => {
+  if (props.isSubmittingWorkflow) {
+    return;
+  }
+
+  pendingPrimaryAction.value = null;
+};
+const confirmPrimaryAction = (): void => {
+  const action = pendingPrimaryAction.value;
+
+  if (!action || props.isSubmittingWorkflow) {
+    return;
+  }
+
+  action.run?.();
+  pendingPrimaryAction.value = null;
 };
 const showUrgencyBanner = computed<boolean>(() => (
   props.canCompleteSession ||
@@ -1188,4 +1229,15 @@ const declineLatestProposal = (): void => {
       @close="isRescheduleCalendarOpen = false"
       @select="selectRescheduleSlot" />
   </Teleport>
+
+  <ConfirmDialog
+    :open="pendingPrimaryAction !== null"
+    :title="primaryActionConfirmTitle"
+    :message="primaryActionConfirmMessage"
+    :confirm-label="primaryActionConfirmLabel"
+    cancel-label="Batal"
+    :loading="props.isSubmittingWorkflow"
+    variant="primary"
+    @close="closePrimaryActionConfirm"
+    @confirm="confirmPrimaryAction" />
 </template>

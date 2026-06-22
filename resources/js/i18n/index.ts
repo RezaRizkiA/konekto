@@ -223,7 +223,7 @@ const messages = {
         confirmed: "Terkonfirmasi",
         inSession: "Dalam sesi",
         paid: "Sudah dibayar",
-        requested: "Diminta",
+        requested: "Pemesanan",
       },
       meeting: {
         fallback: "Meeting",
@@ -242,7 +242,7 @@ const messages = {
         keyFacts: "Fakta Kunci",
         latestActivity: "Aktivitas Terbaru",
         latestSnapshot: "Snapshot terbaru",
-        lifecycle: "Siklus booking",
+        lifecycle: "Proses Pemesanan",
         meeting: "Meeting",
         payment: "Pembayaran",
         preparation: "Persiapan",

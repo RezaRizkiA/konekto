@@ -47,13 +47,13 @@ const hasSecondaryActions = computed<boolean>(() => (
 
 const secondaryWrapperClasses = computed<string>(() => (
   props.surface === "embedded"
-    ? "grid gap-3 border-t border-outline-variant/70 pt-4 "
+    ? "grid gap-2 border-t border-outline-variant/70 pt-4 "
     : ""
 ));
 
 const secondaryGroupClasses = (groupIndex: number): string[] => [
-  props.surface === "section" ? "border-t border-outline-variant/70 pt-4" : "",
-  props.surface === "section" || groupIndex > 0 ? "mt-4" : "",
+  props.surface === "section" ? "border-t border-outline-variant/70 pt-2" : "",
+  props.surface === "section" || groupIndex > 0 ? "mt-2" : "",
 ];
 
 const secondaryListClasses = computed<string>(() => (

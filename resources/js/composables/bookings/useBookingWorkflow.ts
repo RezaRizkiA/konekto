@@ -267,6 +267,18 @@ export const useBookingWorkflow = (booking: BookingShow) => {
         return;
       }
 
+      let waitingForBookingReload = false;
+      let isResolved = false;
+      const finishSubmission = (): void => {
+        if (isResolved) {
+          return;
+        }
+
+        isResolved = true;
+        isSubmittingWorkflow.value = false;
+        resolve();
+      };
+
       isSubmittingWorkflow.value = true;
       expertActionError.value = null;
       expertActionSuccess.value = null;
@@ -277,7 +289,11 @@ export const useBookingWorkflow = (booking: BookingShow) => {
           expertActionSuccess.value = successMessage;
           workflowSuccess.value = successMessage;
           workflowError.value = null;
-          router.reload({ only: ["booking"] });
+          waitingForBookingReload = true;
+          router.reload({
+            only: ["booking"],
+            onFinish: finishSubmission,
+          });
         },
         onError: (errors) => {
           const firstError = Object.values(errors)[0];
@@ -287,8 +303,9 @@ export const useBookingWorkflow = (booking: BookingShow) => {
           workflowError.value = expertActionError.value;
         },
         onFinish: () => {
-          isSubmittingWorkflow.value = false;
-          resolve();
+          if (!waitingForBookingReload) {
+            finishSubmission();
+          }
         },
       });
     });

@@ -112,18 +112,6 @@ const replaceTabQuery = (tab: string): void => {
 };
 const activeTab = ref<string>(readTabFromUrl());
 
-const portalLabel = computed<string>(() => {
-  if (isAdmin.value) {
-    return "Admin Portal";
-  }
-
-  if (isExpert.value) {
-    return "Expert Portal";
-  }
-
-  return "Client Portal";
-});
-
 const brandHref = computed<string>(() => {
   if (isAdmin.value) {
     return route("admin.dashboard");
@@ -827,7 +815,6 @@ onUnmounted(() => {
   <DashboardShell
     v-if="user"
     brand-name="Konekto"
-    :portal-label="portalLabel"
     :brand-href="brandHref"
     :nav-items="navItems"
     :primary-action="primaryAction"

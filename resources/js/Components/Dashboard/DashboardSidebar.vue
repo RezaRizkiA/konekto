@@ -20,7 +20,6 @@ export interface DashboardPrimaryAction {
 
 interface Props {
   brandName: string;
-  portalLabel: string;
   brandHref?: string;
   navItems: DashboardNavItem[];
   primaryAction?: DashboardPrimaryAction;
@@ -54,11 +53,6 @@ const emit = defineEmits<{
         compact
         :icon-only="props.collapsed"
         @click="emit('close')" />
-      <p
-        v-if="!props.collapsed"
-        class="mt-0.5 pl-9 text-xs font-medium tracking-wide text-on-surface-variant sm:pl-10">
-        {{ portalLabel }}
-      </p>
     </div>
 
     <nav
