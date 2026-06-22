@@ -3,7 +3,6 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { Head, router } from "@inertiajs/vue3";
 import { Icon } from "@iconify/vue";
 import axios from "axios";
-import AppLayout from "@/Layouts/AppLayout.vue";
 import ConfirmDialog from "@/Components/Shared/ConfirmDialog.vue";
 import type {
   BookingShow,
@@ -29,7 +28,6 @@ const isPaying = ref<boolean>(false);
 const isCancelling = ref<boolean>(false);
 const isCancelConfirmOpen = ref<boolean>(false);
 const isLeaveCheckoutConfirmOpen = ref<boolean>(false);
-const pendingCheckoutDestination = ref<"booking-detail" | "expert" | null>(null);
 const paymentError = ref<string | null>(null);
 const paymentNotice = ref<string | null>(null);
 const serverMarkedExpired = ref<boolean>(false);
@@ -100,15 +98,6 @@ const paymentStateMessage = computed<string>(() => {
 
   return "Pesanan ini tidak bisa dibayar lagi. Slot jadwal sudah dilepas kembali, jadi Anda tidak perlu membatalkan pesanan ini.";
 });
-const leaveCheckoutConfirmLabel = computed<string>(() => {
-  return pendingCheckoutDestination.value === "booking-detail"
-    ? "Lihat Status Booking"
-    : "Lanjut ke Expert";
-});
-
-const visitBookingDetail = (): void => {
-  router.visit(route("bookings.show", { appointment: props.booking.id }));
-};
 
 const visitExpertSchedule = (): void => {
   if (props.booking.expert.slug) {
@@ -119,38 +108,21 @@ const visitExpertSchedule = (): void => {
   router.visit(route("dashboard"));
 };
 
-const requestLeaveCheckout = (
-  destination: "booking-detail" | "expert",
-): void => {
+const requestPayLater = (): void => {
   if (!canPayNow.value) {
-    if (destination === "booking-detail") {
-      visitBookingDetail();
-      return;
-    }
-
     visitExpertSchedule();
     return;
   }
 
-  pendingCheckoutDestination.value = destination;
   isLeaveCheckoutConfirmOpen.value = true;
 };
 
 const closeLeaveCheckoutConfirm = (): void => {
   isLeaveCheckoutConfirmOpen.value = false;
-  pendingCheckoutDestination.value = null;
 };
 
 const confirmLeaveCheckout = (): void => {
-  const destination = pendingCheckoutDestination.value;
-
   closeLeaveCheckoutConfirm();
-
-  if (destination === "booking-detail") {
-    visitBookingDetail();
-    return;
-  }
-
   visitExpertSchedule();
 };
 
@@ -426,20 +398,13 @@ onUnmounted(() => {
               <Icon icon="solar:arrow-right-linear" class="h-5 w-5" />
             </button>
 
-            <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div class="mt-3">
               <button
                 type="button"
-                class="flex items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container-low hover:text-primary"
-                @click="requestLeaveCheckout('booking-detail')">
-                <Icon icon="solar:document-text-bold-duotone" class="h-4 w-4" />
-                <span>Lihat Status Booking</span>
-              </button>
-              <button
-                type="button"
-                class="flex items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container-low hover:text-primary"
-                @click="requestLeaveCheckout('expert')">
+                class="flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm font-semibold text-on-surface transition-colors hover:border-primary hover:bg-surface-container-low hover:text-primary"
+                @click="requestPayLater">
                 <Icon icon="solar:calendar-add-bold-duotone" class="h-4 w-4" />
-                <span>{{ canPayNow ? "Lihat Expert" : "Pilih Jadwal Baru" }}</span>
+                <span>{{ canPayNow ? "Bayar Nanti" : "Pilih Jadwal Baru" }}</span>
               </button>
             </div>
 
@@ -474,9 +439,9 @@ onUnmounted(() => {
 
   <ConfirmDialog
     :open="isLeaveCheckoutConfirmOpen"
-    title="Tinggalkan checkout?"
-    :message="`Booking Anda tetap tersimpan dan slot jadwal masih ditahan selama ${remainingPaymentLabel}. Anda bisa melanjutkan pembayaran dari detail booking atau dashboard sebelum waktu habis.`"
-    :confirm-label="leaveCheckoutConfirmLabel"
+    title="Bayar nanti?"
+    :message="`Booking Anda tetap tersimpan dan slot jadwal masih ditahan selama ${remainingPaymentLabel}. Anda akan kembali ke halaman expert dan bisa melanjutkan pembayaran dari dashboard sebelum waktu habis.`"
+    confirm-label="Kembali ke Expert"
     cancel-label="Tetap di Checkout"
     variant="primary"
     @close="closeLeaveCheckoutConfirm"
