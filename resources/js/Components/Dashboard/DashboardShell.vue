@@ -60,6 +60,7 @@ watch(isDesktopSidebarHidden, (isHidden) => {
 
 <template>
   <div class="min-h-dvh bg-surface text-on-surface">
+    <!-- sidebar mobile animasi overlay -->
     <Transition
       enter-active-class="transition duration-200 ease-out"
       enter-from-class="opacity-0"
@@ -73,6 +74,7 @@ watch(isDesktopSidebarHidden, (isHidden) => {
         @click="closeSidebar"></div>
     </Transition>
 
+    <!-- sidebar versi desktop -->
     <div
       :class="[
         'fixed inset-y-0 left-0 z-50 hidden border-r border-outline-variant transition-[width] duration-200 ease-out lg:block',
@@ -88,6 +90,7 @@ watch(isDesktopSidebarHidden, (isHidden) => {
         @logout="emit('logout')" />
     </div>
 
+    <!-- sidebar versi mobile -->
     <Transition
       enter-active-class="transition duration-200 ease-out"
       enter-from-class="-translate-x-full"

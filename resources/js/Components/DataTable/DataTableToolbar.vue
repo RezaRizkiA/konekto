@@ -59,28 +59,28 @@ const submitSearch = (): void => {
 
     <div
       :class="[
-        'grid grid-cols-2 gap-2',
+        'grid min-w-0 grid-cols-2 gap-2',
         props.layout === 'responsive' ? 'md:flex md:justify-end' : '',
       ]">
       <button
         type="button"
-        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-container-low"
+        class="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-container-low"
         @click="emit('open-filters')">
-        <SlidersHorizontal class="h-4 w-4" />
-        <span>{{ props.filterLabel }}</span>
+        <SlidersHorizontal class="h-4 w-4 shrink-0" />
+        <span class="min-w-0 truncate">{{ props.filterLabel }}</span>
         <span
           v-if="props.filterCount > 0"
-          class="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-medium text-on-primary">
+          class="inline-flex min-h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-medium text-on-primary">
           {{ props.filterCount }}
         </span>
       </button>
 
       <button
         type="button"
-        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-container-low"
+        class="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-surface-container-low"
         @click="emit('open-sort')">
-        <ArrowUpDown class="h-4 w-4" />
-        <span class="truncate">{{ props.sortLabel }}</span>
+        <ArrowUpDown class="h-4 w-4 shrink-0" />
+        <span class="min-w-0 truncate">{{ props.sortLabel }}</span>
       </button>
     </div>
   </div>

@@ -3,7 +3,7 @@
 return [
     'status' => [
         'pending_payment' => 'Menunggu Pembayaran',
-        'pending_expert' => 'Menunggu Konfirmasi Expert',
+        'pending_expert' => 'Menunggu Konfirmasi',
         'confirmed' => 'Terkonfirmasi',
         'in_progress' => 'Sedang Berlangsung',
         'completed' => 'Selesai',

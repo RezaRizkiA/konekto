@@ -3,7 +3,7 @@
 return [
     'status' => [
         'pending_payment' => 'Awaiting Payment',
-        'pending_expert' => 'Awaiting Expert Confirmation',
+        'pending_expert' => 'Awaiting Confirmation',
         'confirmed' => 'Confirmed',
         'in_progress' => 'In Progress',
         'completed' => 'Completed',

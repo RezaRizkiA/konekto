@@ -52,7 +52,7 @@ const statCards = computed<StatCard[]>(() => [
     id: "pending",
     label: "Request Masuk",
     value: String(props.stats.pending_requests),
-    helper: "Menunggu konfirmasi expert",
+    helper: "Menunggu konfirmasi",
     icon: ClipboardList,
     tone: props.stats.pending_requests > 0 ? "warning" : "success",
   },

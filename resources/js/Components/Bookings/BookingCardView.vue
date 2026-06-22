@@ -26,7 +26,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <section>
+  <section class="min-w-0">
     <div
       v-if="props.hasActiveDate"
       class="mb-4 flex items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-modern-sm">
@@ -43,7 +43,7 @@ const emit = defineEmits<{
 
     <div
       v-if="props.bookings.length > 0"
-      class="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      class="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       <BookingListCard
         v-for="booking in props.bookings"
         :key="booking.id"
@@ -63,7 +63,7 @@ const emit = defineEmits<{
 
     <div
       v-if="props.bookings.length > 0"
-      class="mt-5 overflow-hidden rounded-lg border border-outline-variant bg-surface-container-low shadow-modern-sm">
+      class="mt-5 min-w-0 overflow-hidden rounded-lg border border-outline-variant bg-surface-container-low shadow-modern-sm">
       <DataTablePagination
         :current-page="props.pagination.currentPage"
         :last-page="props.pagination.lastPage"

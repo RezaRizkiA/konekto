@@ -41,9 +41,9 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
 </script>
 
 <template>
-  <article class="flex h-full min-h-82 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
-    <div class="flex items-start justify-between gap-3">
-      <div class="flex min-w-0 items-center gap-3">
+  <article class="flex h-full min-h-82 w-full min-w-0 flex-col overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
+    <div class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div class="flex min-w-0 items-center gap-3 sm:flex-1">
         <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-surface-container text-primary">
           <img
             v-if="props.booking.expert.avatar"
@@ -68,6 +68,7 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
       </div>
 
       <BookingStatusPill
+        class="max-w-full self-start"
         :status="displayStatus().status"
         :label="displayStatus().label" />
     </div>

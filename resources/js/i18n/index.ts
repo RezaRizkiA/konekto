@@ -194,7 +194,7 @@ const messages = {
           message: "Booking belum masuk alur sesi sampai pembayaran berhasil. Setelah paid, expert akan menerima notifikasi dan chat akan aktif.",
         },
         pendingExpert: {
-          title: "Menunggu konfirmasi expert",
+          title: "Menunggu konfirmasi",
           message: "Pembayaran Anda berhasil. Sambil menunggu expert mengonfirmasi, lengkapi brief dan kebutuhan persiapan sesi.",
         },
         preparation: {
