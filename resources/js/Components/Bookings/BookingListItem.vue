@@ -140,11 +140,6 @@ const primaryAction = (): {
     <td class="px-4 py-4 align-middle">
       <div class="flex flex-wrap gap-2">
         <BookingStatusPill :status="displayStatus().status" :label="displayStatus().label" />
-        <BookingStatusPill
-          v-if="props.booking.paymentStatusLabel && props.booking.paymentStatusLabel !== props.booking.statusLabel"
-          :status="props.booking.paymentStatus"
-          :label="props.booking.paymentStatusLabel"
-          kind="payment" />
       </div>
     </td>
 
