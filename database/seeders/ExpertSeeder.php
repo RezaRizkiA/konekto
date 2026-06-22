@@ -146,6 +146,55 @@ class ExpertSeeder extends Seeder
             'Health/Nutrition' => 'Health & Nutrition Consultant',
         ];
 
+        $basicPackagePriceOptions = [
+            150000,
+            160000,
+            170000,
+            180000,
+            190000,
+            200000,
+            210000,
+            220000,
+            230000,
+            240000,
+            250000,
+            260000,
+            270000,
+            280000,
+            290000,
+            300000,
+            310000,
+            320000,
+            330000,
+            340000,
+            350000,
+            360000,
+            370000,
+            380000,
+            390000,
+            400000,
+            410000,
+            420000,
+            430000,
+            440000,
+            450000,
+            460000,
+            470000,
+            480000,
+            490000,
+            500000,
+            510000,
+            520000,
+            530000,
+            540000,
+        ];
+
+        $packagePriceOptions = [
+            'basic' => $basicPackagePriceOptions,
+            'standard' => array_map(fn (int $price): int => $price * 2, $basicPackagePriceOptions),
+            'advanced' => array_map(fn (int $price): int => $price * 3, $basicPackagePriceOptions),
+        ];
+
         // Default consultation package templates
         $packageTemplates = [
             [
@@ -153,7 +202,6 @@ class ExpertSeeder extends Seeder
                 'name' => 'Basic Review',
                 'subtitle' => 'Untuk masalah ringan / pertanyaan spesifik',
                 'difficulty_level' => PackageDifficultyLevel::Basic,
-                'price' => 500000,
                 'features' => [
                     'Review singkat masalah',
                     'Rekomendasi awal',
@@ -167,7 +215,6 @@ class ExpertSeeder extends Seeder
                 'name' => 'Standard Strategy',
                 'subtitle' => 'Untuk masalah sedang / butuh analisis',
                 'difficulty_level' => PackageDifficultyLevel::Standard,
-                'price' => 1500000,
                 'features' => [
                     'Analisis kondisi saat ini',
                     'Rekomendasi strategi',
@@ -182,7 +229,6 @@ class ExpertSeeder extends Seeder
                 'name' => 'Advanced Solution',
                 'subtitle' => 'Untuk masalah kompleks / butuh arahan mendalam',
                 'difficulty_level' => PackageDifficultyLevel::Advanced,
-                'price' => 3500000,
                 'features' => [
                     'Audit mendalam',
                     'Strategic roadmap',
@@ -201,6 +247,7 @@ class ExpertSeeder extends Seeder
             $bioPool,
             $professionPool,
             $packageTemplates,
+            $packagePriceOptions,
         ): void {
             $this->command->info('Creating 200 experts...');
 
@@ -208,7 +255,7 @@ class ExpertSeeder extends Seeder
 
             $this->command->info('Attaching skills, availability, and packages to experts...');
 
-            foreach ($experts as $expert) {
+            foreach ($experts->values() as $expertIndex => $expert) {
                 // Assign 'expert' role to the associated user
                 if ($expert->user) {
                     $expert->user->assignRole('expert');
@@ -299,8 +346,11 @@ class ExpertSeeder extends Seeder
 
                 // ── Step 6: Create consultation packages ──
                 foreach ($packageTemplates as $template) {
+                    $priceOptions = $packagePriceOptions[$template['key']];
+
                     ConsultationPackage::create(array_merge($template, [
                         'expert_id' => $expert->id,
+                        'price' => $priceOptions[$expertIndex % count($priceOptions)],
                     ]));
                 }
             }
