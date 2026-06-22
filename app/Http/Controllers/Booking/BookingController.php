@@ -22,24 +22,37 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 final class BookingController extends Controller
 {
-    public function index(Request $request, GetBookingIndexDataAction $action): Response
+    public function index(Request $request, GetBookingIndexDataAction $action): Response|RedirectResponse
     {
-        return Inertia::render('Bookings/Index', $action->handle(
-            user: $request->user(),
-            filters: [
-                'status' => $request->query('status'),
-                'search' => $request->query('search'),
-                'sort' => $request->query('sort'),
-                'date' => $request->query('date'),
-                'view' => $request->query('view'),
-                'calendar_view' => $request->query('calendar_view'),
-                'anchor_date' => $request->query('anchor_date'),
-                'page' => $request->query('page'),
-            ],
-        ));
+        $filters = [
+            'status' => $request->query('status'),
+            'search' => $request->query('search'),
+            'sort' => $request->query('sort'),
+            'date' => $request->query('date'),
+            'view' => $request->query('view'),
+            'calendar_view' => $request->query('calendar_view'),
+            'anchor_date' => $request->query('anchor_date'),
+            'page' => $request->query('page'),
+        ];
+
+        try {
+            $data = $action->handle(
+                user: $request->user(),
+                filters: $filters,
+            );
+
+            return Inertia::render('Bookings/Index', $data);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return redirect()
+                ->route('user.dashboard')
+                ->with('error', 'Data booking gagal dimuat. Silakan coba lagi.');
+        }
     }
 
     public function availableSlots(

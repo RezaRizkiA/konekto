@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, watch, onUnmounted } from "vue";
-import { useForm, Link } from "@inertiajs/vue3";
+import { computed, ref, watch, onUnmounted } from "vue";
+import { useForm, Link, usePage } from "@inertiajs/vue3";
 import {
   X,
   Eye,
@@ -10,6 +10,7 @@ import {
   AlertCircle,
 } from "lucide-vue-next";
 import BaseButton from "@/Components/UI/BaseButton.vue";
+import type { MarketingLayoutPageProps } from "@/types";
 
 const props = defineProps<{
   show: boolean;
@@ -17,7 +18,17 @@ const props = defineProps<{
 
 const emit = defineEmits(["close"]);
 
+const page = usePage<MarketingLayoutPageProps>();
 const showPassword = ref(false);
+const emailError = computed<string | null>(() => (
+  form.errors.email ?? page.props.errors.email ?? null
+));
+const passwordError = computed<string | null>(() => (
+  form.errors.password ?? page.props.errors.password ?? null
+));
+const loginError = computed<string | null>(() => (
+  emailError.value ?? passwordError.value
+));
 
 const form = useForm({
   email: "",
@@ -56,8 +67,19 @@ const submit = () => {
   form.redirect_to = window.location.pathname + window.location.search;
 
   form.post(route("login.store"), {
+    preserveState: true,
+    preserveScroll: true,
     onFinish: () => form.reset("password"),
-    onSuccess: () => close(),
+    onSuccess: (page) => {
+      if (Object.keys(page.props.errors).length > 0) {
+        return;
+      }
+
+      close();
+    },
+    onError: () => {
+      showPassword.value = false;
+    },
   });
 };
 </script>
@@ -148,6 +170,13 @@ const submit = () => {
 
             <!-- Form -->
             <form @submit.prevent="submit" class="space-y-5">
+              <div
+                v-if="loginError"
+                class="flex items-start gap-2 rounded-lg border border-error/20 bg-error-container px-3 py-2 text-sm font-medium leading-5 text-on-error-container">
+                <AlertCircle :size="16" class="mt-0.5 shrink-0" />
+                <span>{{ loginError }}</span>
+              </div>
+
               <!-- Email Input -->
               <div class="space-y-1">
                 <label
@@ -161,17 +190,11 @@ const submit = () => {
                   v-model="form.email"
                   class="block w-full rounded-md border p-3 text-sm text-on-background placeholder:text-on-background/50 focus:outline-none focus:ring-0 transition-colors bg-transparent"
                   :class="
-                    form.errors.email
+                    emailError
                       ? 'border-red-500 focus:border-red-500'
                       : 'border-outline focus:border-outline'
                   "
                   placeholder="name@company.com" />
-                <p
-                  v-if="form.errors.email"
-                  class="flex items-center gap-1 text-xs text-red-500 mt-1">
-                  <AlertCircle :size="14" />
-                  {{ form.errors.email }}
-                </p>
               </div>
 
               <!-- Password Input -->
@@ -196,7 +219,7 @@ const submit = () => {
                     v-model="form.password"
                     class="block w-full rounded-md border p-3 pr-10 text-sm text-on-background placeholder:text-on-background/50 focus:outline-none focus:ring-0 transition-colors bg-transparent"
                     :class="
-                      form.errors.password
+                      passwordError
                         ? 'border-red-500 focus:border-red-500'
                         : 'border-outline focus:border-outline'
                     "
@@ -210,10 +233,10 @@ const submit = () => {
                   </button>
                 </div>
                 <p
-                  v-if="form.errors.password"
+                  v-if="passwordError"
                   class="flex items-center gap-1 text-xs text-red-500 mt-1">
                   <AlertCircle :size="14" />
-                  {{ form.errors.password }}
+                  {{ passwordError }}
                 </p>
               </div>
 

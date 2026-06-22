@@ -441,7 +441,7 @@ const updateBookingNote = (event: Event): void => {
                   ? "Verifikasi Email untuk Booking"
                   : props.isBooking
                     ? "Memproses booking..."
-                    : "Konfirmasi Jadwal"
+                    : "Pesan Sekarang"
             }}
           </span>
         </button>

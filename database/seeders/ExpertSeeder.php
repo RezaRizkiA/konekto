@@ -294,9 +294,6 @@ class ExpertSeeder extends Seeder
                 $expert->skills()->attach($skillIds->unique()->toArray());
 
                 // ── Step 4: Update expert stats and profile ──
-                $totalAppointments = rand(5, 200);
-                $totalReviews = (int) round($totalAppointments * (rand(30, 80) / 100));
-
                 $primaryCategoryName = $pickedCategories->first()->name;
 
                 $defaultBioPool = [
@@ -312,9 +309,9 @@ class ExpertSeeder extends Seeder
                 $expert->update([
                     'profession' => $profession,
                     'bio' => implode("\n\n", $bioParagraphs),
-                    'rating' => rand(35, 50) / 10,
-                    'total_reviews' => $totalReviews,
-                    'total_appointments' => $totalAppointments,
+                    'rating' => 0,
+                    'total_reviews' => 0,
+                    'total_appointments' => 0,
                     'languages' => $languagePools[array_rand($languagePools)],
                     'certifications' => collect($certificationPools)
                         ->random(rand(1, 4))

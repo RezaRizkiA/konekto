@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { Menu, X } from "lucide-vue-next";
 import MarketingDesktopNavigation from "@/Components/Layout/Guest/GuestDesktopNavigation.vue";
@@ -18,13 +18,29 @@ defineProps<Props>();
 
 const page = usePage<MarketingLayoutPageProps>();
 const isMenuOpen = ref<boolean>(false);
-const isLoginModalOpen = ref<boolean>(false);
+const manualLoginOpen = ref<boolean>(false);
+const loginModalDismissed = ref<boolean>(false);
 const isProfileOpen = ref<boolean>(false);
 
 const user = computed<User | null>(() => page.props.auth.user);
+const shouldOpenLoginFromServer = computed<boolean>(() => (
+  page.props.showLoginModal === true ||
+  typeof page.props.errors.email === "string" ||
+  typeof page.props.errors.password === "string"
+));
+const isLoginModalOpen = computed<boolean>(() => (
+  manualLoginOpen.value ||
+  (shouldOpenLoginFromServer.value && !loginModalDismissed.value)
+));
 
 const openLoginModal = (): void => {
-  isLoginModalOpen.value = true;
+  manualLoginOpen.value = true;
+  loginModalDismissed.value = false;
+};
+
+const closeLoginModal = (): void => {
+  manualLoginOpen.value = false;
+  loginModalDismissed.value = true;
 };
 
 const closeMobileMenu = (): void => {
@@ -43,10 +59,30 @@ onMounted(() => {
   const urlParams = new URLSearchParams(window.location.search);
 
   if (urlParams.get("login") === "true") {
-    isLoginModalOpen.value = true;
+    openLoginModal();
     window.history.replaceState({}, "", window.location.pathname);
   }
 });
+
+watch(
+  shouldOpenLoginFromServer,
+  (shouldOpen) => {
+    if (shouldOpen) {
+      loginModalDismissed.value = false;
+    }
+  },
+  { immediate: true },
+);
+
+watch(
+  () => page.props.auth.user,
+  (nextUser) => {
+    if (nextUser) {
+      manualLoginOpen.value = false;
+      loginModalDismissed.value = false;
+    }
+  }
+);
 </script>
 
 <template>
@@ -96,6 +132,5 @@ onMounted(() => {
 
   <LoginModal
     :show="isLoginModalOpen"
-    @close="isLoginModalOpen = false" />
+    @close="closeLoginModal" />
 </template>
-

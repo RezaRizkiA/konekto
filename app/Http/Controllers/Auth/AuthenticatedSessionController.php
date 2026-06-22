@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -18,7 +19,14 @@ class AuthenticatedSessionController extends Controller
         LoginRequest $request,
         ResolveAuthRedirectPathAction $resolveAuthRedirectPath,
     ): RedirectResponse {
-        $request->authenticate();
+        try {
+            $request->authenticate();
+        } catch (ValidationException $exception) {
+            return back()
+                ->withErrors($exception->errors())
+                ->withInput($request->only('email', 'remember'))
+                ->with('show_login_modal', true);
+        }
 
         $request->session()->regenerate();
 
@@ -27,7 +35,9 @@ class AuthenticatedSessionController extends Controller
             fallback: route('experts.index'),
         );
 
-        return redirect()->intended($redirectTo);
+        return redirect()
+            ->intended($redirectTo)
+            ->with('success', 'Login berhasil. Selamat datang kembali.');
     }
 
     /**

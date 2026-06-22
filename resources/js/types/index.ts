@@ -78,5 +78,7 @@ export type PageProps<
   flash?: {
     success?: string;
     error?: string;
+    warning?: string;
+    status?: string;
   };
 };

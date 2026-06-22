@@ -73,7 +73,7 @@ watch(isOpen, (open) => {
 </script>
 
 <template>
-  <div class="fixed bottom-40 right-5 z-[60] sm:right-6 lg:bottom-24">
+  <div class="fixed bottom-40 right-5 z-60 sm:right-6 lg:bottom-24">
     <button
       v-if="!isOpen"
       type="button"
@@ -85,7 +85,7 @@ watch(isOpen, (open) => {
 
     <section
       v-else
-      class="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] flex h-[min(640px,calc(100dvh-8rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[400px] lg:bottom-24 lg:h-[600px] lg:w-[410px]"
+      class="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] flex h-[min(640px,calc(100dvh-8rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:w-100 lg:bottom-24 lg:h-150 lg:w-102.5"
       aria-label="Chatbot bantuan klien">
       <div class="flex min-h-0 w-full flex-col">
         <header class="flex items-center justify-between bg-slate-950 px-4 py-4 text-white">

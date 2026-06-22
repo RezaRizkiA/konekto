@@ -35,6 +35,13 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => fn () => $this->resolveAuthUser($request),
             ],
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'warning' => fn () => $request->session()->get('warning'),
+                'status' => fn () => $request->session()->get('status'),
+            ],
+            'showLoginModal' => fn () => (bool) $request->session()->get('show_login_modal', false),
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->fullUrl(),

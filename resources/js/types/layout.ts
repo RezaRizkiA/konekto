@@ -8,6 +8,14 @@ type SharedPageState = {
   ziggy: Config & {
     location: string;
   };
+  flash?: {
+    success?: string;
+    error?: string;
+    warning?: string;
+    status?: string;
+  };
+  errors: Record<string, string>;
+  showLoginModal?: boolean;
 };
 
 export type MarketingLayoutPageProps = Record<string, unknown> & SharedPageState & {

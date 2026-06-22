@@ -6,6 +6,7 @@ import DashboardSidebar, {
 } from "@/Components/Dashboard/DashboardSidebar.vue";
 import DashboardTopbar from "@/Components/Dashboard/DashboardTopbar.vue";
 import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
+import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
 import type { User } from "@/types";
 
 interface Props {
@@ -60,6 +61,8 @@ watch(isDesktopSidebarHidden, (isHidden) => {
 
 <template>
   <div class="min-h-dvh bg-surface text-on-surface">
+    <InertiaFlashMessage />
+
     <!-- sidebar mobile animasi overlay -->
     <Transition
       enter-active-class="transition duration-200 ease-out"

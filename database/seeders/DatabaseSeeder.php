@@ -17,7 +17,6 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             CategorySeeder::class,
             ExpertSeeder::class,
-            ReviewSeeder::class,
             ChatbotHelpSeeder::class,
         ]);
 

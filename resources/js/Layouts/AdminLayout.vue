@@ -4,6 +4,7 @@ import { Link, usePage } from "@inertiajs/vue3";
 import SidebarLink from "@/Components/Admin/SidebarLink.vue";
 import Dropdown from "@/Components/Dropdown.vue";
 import DropdownLink from "@/Components/DropdownLink.vue";
+import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
 
 const page = usePage();
 const sidebarOpen = ref(false);
@@ -75,6 +76,8 @@ const navigation = computed(() => [
 
 <template>
     <div class="min-h-screen bg-gray-100">
+        <InertiaFlashMessage />
+
         <!-- Mobile sidebar overlay -->
         <div
             v-show="sidebarOpen"

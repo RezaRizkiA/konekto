@@ -4,6 +4,7 @@ import { router, usePage } from "@inertiajs/vue3";
 import AppNavbar from "@/Components/Layout/App/AppNavbar.vue";
 import AppFooter from "@/Components/Layout/App/AppFooter.vue";
 import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
+import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
 import type { AppLayoutPageProps, User } from "@/types";
 
 const page = usePage<AppLayoutPageProps>();
@@ -34,6 +35,8 @@ const handleLogout = (): void => {
       @toggle-notification="isNotificationOpen = !isNotificationOpen"
       @toggle-profile="isProfileOpen = !isProfileOpen"
       @close-dropdowns="closeDropdowns" />
+
+    <InertiaFlashMessage />
 
     <main class="grow">
       <header v-if="$slots.header">
