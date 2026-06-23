@@ -386,6 +386,14 @@ const actionRequiredTitle = computed<string>(() => {
     return "Tinjau kebutuhan klien";
   }
 
+  if (canDecideReschedule.value) {
+    return "Review reschedule";
+  }
+
+  if (props.booking.canJoinMeeting && props.booking.meetingLink) {
+    return "Window join sedang aktif";
+  }
+
   if (isExpert.value && props.booking.canCompleteSession) {
     return "Sesi dapat diselesaikan";
   }
@@ -440,6 +448,14 @@ const actionRequiredMessage = computed<string>(() => {
 
   if (isExpert.value && props.booking.canApproveBooking) {
     return "Baca brief, konteks, pertanyaan, batasan, dan dokumen klien sebelum menerima atau menolak booking.";
+  }
+
+  if (canDecideReschedule.value) {
+    return "Ada proposal reschedule yang menunggu keputusan Anda. Buka Ruang Sesi untuk melihat detail jadwal dan memberi keputusan.";
+  }
+
+  if (props.booking.canJoinMeeting && props.booking.meetingLink) {
+    return "Window join sedang aktif. Gunakan tombol Join meeting untuk masuk ke sesi.";
   }
 
   if (isExpert.value && props.booking.canCompleteSession) {
@@ -500,6 +516,10 @@ const milestoneTone = computed<OverviewTone>(() => {
     return "warning";
   }
 
+  if (canDecideReschedule.value) {
+    return "warning";
+  }
+
   if (props.booking.canJoinMeeting || isConfirmedSession.value || isCompleted.value) {
     return "success";
   }
@@ -541,6 +561,15 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
         id: "preparation",
         label: openPreparationActionLabel.value,
         tab: "preparation",
+        variant: "primary",
+      };
+    }
+
+    if (canDecideReschedule.value) {
+      return {
+        id: "reschedule",
+        label: "Review reschedule",
+        tab: "session-room",
         variant: "primary",
       };
     }
@@ -604,6 +633,15 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
       id: "continue-payment",
       label: t("bookingDetails.actions.continuePayment"),
       href: route("bookings.checkout", { appointment: props.booking.id }),
+      variant: "primary",
+    };
+  }
+
+  if (canDecideReschedule.value) {
+    return {
+      id: "reschedule",
+      label: "Review reschedule",
+      tab: "session-room",
       variant: "primary",
     };
   }

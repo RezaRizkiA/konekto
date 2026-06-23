@@ -17,6 +17,7 @@ const props = defineProps<{
   booking: BookingShow;
   viewerRole: BookingShow["viewerRole"];
   surface?: "card" | "embedded";
+  fillHeight?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -37,6 +38,7 @@ const showNewMessageButton = ref<boolean>(false);
 
 const nearBottomThreshold = 100;
 const isEmbeddedSurface = computed<boolean>(() => props.surface === "embedded");
+const shouldFillHeight = computed<boolean>(() => isEmbeddedSurface.value && props.fillHeight === true);
 
 const isNearBottom = (): boolean => {
   const container = messageScrollContainer.value;
@@ -426,8 +428,13 @@ const submitDecline = (message: AppointmentMessage): void => {
     :class="[
       'overflow-hidden border border-outline-variant/70 bg-surface-container-lowest shadow-modern-sm',
       isEmbeddedSurface ? 'rounded-xl' : 'rounded-[1.75rem]',
+      shouldFillHeight ? 'lg:flex lg:h-full lg:min-h-0 lg:flex-col' : '',
     ]">
-    <div :class="isEmbeddedSurface ? 'px-4 pb-2 pt-4 sm:px-6 sm:pt-5' : 'px-4 pb-3 pt-4 sm:px-6 sm:pt-5'">
+    <div
+      :class="[
+        isEmbeddedSurface ? 'px-4 pb-2 pt-4 sm:px-6 sm:pt-5' : 'px-4 pb-3 pt-4 sm:px-6 sm:pt-5',
+        shouldFillHeight ? 'lg:shrink-0' : '',
+      ]">
       <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div class="min-w-0">
           <h2 class="text-lg font-semibold text-on-surface sm:text-xl">{{ chatTitle }}</h2>
@@ -444,14 +451,22 @@ const submitDecline = (message: AppointmentMessage): void => {
       </div>
     </div>
 
-    <div :class="isEmbeddedSurface ? 'px-2 pb-2 sm:px-5 sm:pb-3' : 'px-3 pb-3 sm:px-5'">
+    <div
+      :class="[
+        isEmbeddedSurface ? 'px-2 pb-2 sm:px-5 sm:pb-3' : 'px-3 pb-3 sm:px-5',
+        shouldFillHeight ? 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col' : '',
+      ]">
       <div
         v-if="props.canReadAppointmentChat"
-        class="relative">
+        :class="[
+          'relative',
+          shouldFillHeight ? 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col' : '',
+        ]">
         <div
           ref="messageScrollContainer"
           :class="[
-            'flex max-h-120 min-h-48 flex-col gap-4 overflow-y-auto border border-outline-variant/50 bg-surface-container-low',
+            'flex min-h-48 flex-col gap-4 overflow-y-auto border border-outline-variant/50 bg-surface-container-low',
+            shouldFillHeight ? 'max-h-120 lg:min-h-0 lg:flex-1' : 'max-h-120',
             isEmbeddedSurface ? 'rounded-xl px-3 py-3 sm:px-5 sm:py-5' : 'rounded-3xl px-3 py-4 sm:px-5 sm:py-5',
           ]"
           @scroll="updateNearBottomState">
@@ -609,7 +624,11 @@ const submitDecline = (message: AppointmentMessage): void => {
       </p>
     </div>
 
-    <div :class="isEmbeddedSurface ? 'px-2 pb-3 sm:px-5 sm:pb-5' : 'px-3 pb-4 sm:px-5 sm:pb-5'">
+    <div
+      :class="[
+        isEmbeddedSurface ? 'px-2 pb-3 sm:px-5 sm:pb-5' : 'px-3 pb-4 sm:px-5 sm:pb-5',
+        shouldFillHeight ? 'lg:shrink-0' : '',
+      ]">
       <form
         v-if="props.canWriteAppointmentChat"
         :class="[

@@ -3,7 +3,6 @@ import { computed, ref, watch } from "vue";
 import type { Component } from "vue";
 import axios from "axios";
 import {
-  AlertCircle,
   Calendar,
   CheckCircle2,
   Link as LinkIcon,
@@ -383,27 +382,6 @@ const confirmPrimaryAction = (): void => {
   action.run?.();
   pendingPrimaryAction.value = null;
 };
-const showUrgencyBanner = computed<boolean>(() => (
-  props.canCompleteSession ||
-  (props.booking.canJoinMeeting && hasMeetingLink.value) ||
-  canDecideLatestReschedule.value
-));
-const urgencyBannerCopy = computed<string>(() => {
-  if (props.canCompleteSession) {
-    return "Sesi bisa ditandai selesai setelah konsultasi berakhir.";
-  }
-
-  if (canDecideLatestReschedule.value) {
-    return "Ada proposal reschedule yang menunggu keputusan Anda.";
-  }
-
-  if (props.booking.canJoinMeeting && hasMeetingLink.value) {
-    return "Window join sedang aktif. Gunakan panel kontrol untuk masuk ke sesi.";
-  }
-
-  return "";
-});
-
 const fetchAvailableSlots = async (): Promise<void> => {
   if (!showRescheduleForm.value || !props.booking.expert.slug || !props.booking.package?.id) {
     return;
@@ -566,7 +544,7 @@ const declineLatestProposal = (): void => {
 </script>
 
 <template>
-  <div class="grid gap-5 lg:grid-cols-12 lg:items-start">
+  <div class="grid gap-5 lg:grid-cols-12 lg:items-stretch">
     <aside class="hidden space-y-4 lg:sticky lg:top-6 lg:col-span-4 lg:block">
       <BookingSessionSummary
         :booking="props.booking"
@@ -582,7 +560,7 @@ const declineLatestProposal = (): void => {
         @invoke="invokeAction" />
     </aside>
 
-    <main class="min-w-0 space-y-4 lg:col-span-8">
+    <main class="min-w-0 space-y-4 lg:col-span-8 lg:flex lg:min-h-0 lg:flex-col">
       <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm lg:hidden">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
@@ -613,6 +591,7 @@ const declineLatestProposal = (): void => {
           @invoke="invokeAction" />
       </section>
 
+      <!-- detail sesi lg:hidden -->
       <div class="grid gap-2 lg:hidden">
         <details class="group rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-modern-sm">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-on-surface">
@@ -641,14 +620,8 @@ const declineLatestProposal = (): void => {
         </details>
       </div>
 
-      <section
-        v-if="showUrgencyBanner"
-        class="hidden items-start gap-3 rounded-lg border border-primary/20 bg-primary-container px-4 py-3 text-on-primary-container shadow-modern-sm lg:flex">
-        <AlertCircle class="mt-0.5 h-5 w-5 shrink-0" />
-        <p class="text-sm font-medium leading-6">{{ urgencyBannerCopy }}</p>
-      </section>
-
       <BookingMessagesTab
+        class="lg:min-h-0 lg:flex-1"
         :message-body="props.messageBody"
         :booking="props.booking"
         :messages="props.messages"
@@ -661,6 +634,7 @@ const declineLatestProposal = (): void => {
         :chat-error="props.chatError"
         :viewer-role="props.viewerRole"
         surface="embedded"
+        :fill-height="true"
         @update:message-body="emit('update:messageBody', $event)"
         @approve-reschedule="emit('approve-reschedule', $event)"
         @decline-reschedule="(requestId, note) => emit('decline-reschedule', requestId, note)"
