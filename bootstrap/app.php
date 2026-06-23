@@ -13,6 +13,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -46,8 +47,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(function (TokenMismatchException $exception, Request $request) {
-            if ($request->isMethod('post') && $request->routeIs('logout')) {
+        $exceptions->render(function (HttpException $exception, Request $request) {
+            $isLogoutRequest = $request->routeIs('logout') || $request->is('logout');
+            $isTokenMismatch = $exception->getStatusCode() === 419
+                && $exception->getPrevious() instanceof TokenMismatchException;
+
+            if ($isTokenMismatch && $request->isMethod('post') && $isLogoutRequest) {
                 return redirect()
                     ->route('welcome')
                     ->with('warning', 'Sesi Anda sudah berakhir. Silakan login kembali jika ingin melanjutkan.');

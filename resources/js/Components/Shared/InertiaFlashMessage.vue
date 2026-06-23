@@ -38,7 +38,11 @@ const flash = computed<FlashPayload | null>(() => {
     id: `${entry.key}:${entry.message}`,
     message: entry.message,
     tone: entry.tone,
-    autoDismissMs: entry.tone === "success" || entry.tone === "info" ? 3000 : null,
+    autoDismissMs: entry.tone === "warning"
+      ? 5000
+      : entry.tone === "success" || entry.tone === "info"
+        ? 3500
+        : null,
   };
 });
 
