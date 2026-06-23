@@ -75,19 +75,36 @@ const viewerRole = computed<BookingShow["viewerRole"]>(() => props.booking.viewe
 const isClient = computed<boolean>(() => viewerRole.value === "user");
 const isAdmin = computed<boolean>(() => viewerRole.value === "admin");
 const isExpert = computed<boolean>(() => viewerRole.value === "expert");
+const usesClientNeedsCopy = computed<boolean>(() => !isClient.value);
 const isSyncingPayment = ref<boolean>(false);
 const preparationNotice = ref<string | null>(null);
 let preparationNoticeTimer: number | null = null;
 
-const workspaceTabs: BookingWorkspaceTab[] = [
+const preparationTabLabel = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? t("bookingDetails.tabs.clientNeeds")
+    : t("bookingDetails.tabs.preparation")
+));
+const completePreparationActionLabel = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? t("bookingDetails.actions.reviewClientNeeds")
+    : t("bookingDetails.actions.completePreparation")
+));
+const openPreparationActionLabel = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? t("bookingDetails.actions.openClientNeeds")
+    : t("bookingDetails.actions.openPreparation")
+));
+
+const workspaceTabs = computed<BookingWorkspaceTab[]>(() => [
   { key: "overview", label: t("bookingDetails.tabs.overview") },
-  { key: "preparation", label: t("bookingDetails.tabs.preparation") },
+  { key: "preparation", label: preparationTabLabel.value },
   { key: "session-room", label: t("bookingDetails.tabs.sessionRoom") },
   { key: "outcomes", label: t("bookingDetails.tabs.outcomes") },
   { key: "activity", label: t("bookingDetails.tabs.activity") },
-];
+]);
 
-const workspaceTabKeys = workspaceTabs.map((tab) => tab.key);
+const workspaceTabKeys = computed<string[]>(() => workspaceTabs.value.map((tab) => tab.key));
 const readTabFromUrl = (): string => {
   if (typeof window === "undefined") {
     return "overview";
@@ -95,7 +112,7 @@ const readTabFromUrl = (): string => {
 
   const tab = new URL(window.location.href).searchParams.get("tab");
 
-  return tab !== null && workspaceTabKeys.includes(tab) ? tab : "overview";
+  return tab !== null && workspaceTabKeys.value.includes(tab) ? tab : "overview";
 };
 const replaceTabQuery = (tab: string): void => {
   if (typeof window === "undefined") {
@@ -405,7 +422,9 @@ const actionRequiredTitle = computed<string>(() => {
     return t("bookingDetails.currentState.countdown.title");
   }
 
-  return t("bookingDetails.currentState.preparation.title");
+  return usesClientNeedsCopy.value
+    ? t("bookingDetails.currentState.clientNeeds.title")
+    : t("bookingDetails.currentState.preparation.title");
 });
 
 const actionRequiredMessage = computed<string>(() => {
@@ -463,7 +482,9 @@ const actionRequiredMessage = computed<string>(() => {
     return t("bookingDetails.currentState.countdown.message");
   }
 
-  return t("bookingDetails.currentState.preparation.message");
+  return usesClientNeedsCopy.value
+    ? t("bookingDetails.currentState.clientNeeds.message")
+    : t("bookingDetails.currentState.preparation.message");
 });
 
 const milestoneTone = computed<OverviewTone>(() => {
@@ -618,7 +639,7 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
   if (isPendingExpert.value && canReadAppointmentChat.value) {
     return {
       id: "preparation",
-      label: t("bookingDetails.actions.completePreparation"),
+      label: completePreparationActionLabel.value,
       tab: "preparation",
       variant: "primary",
     };
@@ -635,7 +656,7 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
 
   return {
     id: "preparation",
-    label: t("bookingDetails.actions.openPreparation"),
+    label: openPreparationActionLabel.value,
     tab: "preparation",
     variant: "primary",
   };

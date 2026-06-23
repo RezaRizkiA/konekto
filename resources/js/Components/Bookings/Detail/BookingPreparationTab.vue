@@ -69,9 +69,33 @@ const isPreparationSubmitted = computed<boolean>(() => props.booking.preparation
 const canModifyPreparation = computed<boolean>(() => canEdit.value && !isPreparationSubmitted.value);
 const shouldShowReadablePreparation = computed<boolean>(() => isPreparationSubmitted.value || !canEdit.value);
 const isViewerUser = computed<boolean>(() => props.booking.viewerRole === "user");
+const usesClientNeedsCopy = computed<boolean>(() => !isViewerUser.value);
+const preparationEyebrow = computed<string>(() => (
+  usesClientNeedsCopy.value ? "Kebutuhan Klien" : "Preparation"
+));
+const preparationTitle = computed<string>(() => (
+  usesClientNeedsCopy.value ? "Kebutuhan Klien" : "Persiapan Sesi"
+));
+const preparationDescription = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? "Tinjau brief, konteks, pertanyaan, checklist, dan dokumen yang dikirim klien sebelum sesi."
+    : "Lengkapi brief, konteks, pertanyaan, checklist, dan dokumen sebelum sesi."
+));
+const preparationProgressLabel = computed<string>(() => (
+  usesClientNeedsCopy.value ? "Progress kebutuhan klien" : "Progress preparation"
+));
+const preparationProgressHelper = computed<string>(() => {
+  if (props.booking.preparation.submittedAtLabel) {
+    return `Submitted ${props.booking.preparation.submittedAtLabel}`;
+  }
+
+  return usesClientNeedsCopy.value
+    ? "Klien belum mengirim kebutuhan final untuk expert."
+    : "Simpan draft kapan saja, lalu submit saat siap dibaca expert.";
+});
 const preparationLockMessage = computed<string>(() => {
   if (!isViewerUser.value) {
-    return "Preparation dari user ditampilkan dalam mode read-only.";
+    return "Kebutuhan klien ditampilkan dalam mode read-only.";
   }
 
   if (isPreparationSubmitted.value) {
@@ -84,6 +108,35 @@ const preparationLockMessage = computed<string>(() => {
 
   return "Preparation tersedia dalam mode read-only untuk booking ini.";
 });
+const readablePreparationTitle = computed<string>(() => (
+  usesClientNeedsCopy.value ? "Kebutuhan klien yang dikirim" : "Preparation yang dikirim"
+));
+const readablePreparationDescription = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? "Gunakan brief, tujuan, konteks, pertanyaan, dan batasan ini untuk memahami kebutuhan klien sebelum sesi."
+    : "Format ini dibuat untuk dibaca ulang sebelum sesi, baik oleh Anda maupun expert."
+));
+const readableChecklistTitle = computed<string>(() => (
+  usesClientNeedsCopy.value ? "Kesiapan Klien" : "Kesiapan Sebelum Sesi"
+));
+const readableChecklistDescription = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? "Ringkasan item yang ditandai klien agar expert memahami konteks dan kesiapan sesi."
+    : "Ringkasan kesiapan praktis yang akan membantu sesi berjalan fokus."
+));
+const supportDocumentTitle = computed<string>(() => (
+  usesClientNeedsCopy.value ? "Dokumen dari Klien" : "Dokumen Pendukung"
+));
+const supportDocumentDescription = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? "Dokumen, gambar, atau data pendukung yang dikirim klien untuk konteks sesi."
+    : "PDF, Office, atau gambar. Maksimal 5 dokumen, 10 MB per file."
+));
+const lockedDocumentMessage = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? "Dokumen pendukung dikunci bersama kebutuhan klien yang dikirim."
+    : "Dokumen sudah dikunci bersama preparation yang dikirim."
+));
 const progressPercent = computed<number>(() => {
   if (props.booking.preparationProgress.total === 0) {
     return 0;
@@ -385,20 +438,20 @@ onBeforeUnmount(() => {
       <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div class="max-w-2xl">
           <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-            Preparation
+            {{ preparationEyebrow }}
           </p>
           <h2 class="mt-1 text-xl font-bold tracking-normal text-on-surface sm:text-2xl">
-            Persiapan Sesi
+            {{ preparationTitle }}
           </h2>
           <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-            Lengkapi brief, konteks, pertanyaan, checklist, dan dokumen sebelum sesi.
+            {{ preparationDescription }}
           </p>
         </div>
 
         <div class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest p-4 lg:max-w-sm">
           <div class="flex items-center justify-between gap-3">
             <div>
-              <p class="text-sm font-semibold text-on-surface">Progress preparation</p>
+              <p class="text-sm font-semibold text-on-surface">{{ preparationProgressLabel }}</p>
               <p class="mt-0.5 text-xs text-on-surface-variant">
                 {{ progressPercent }}% selesai
               </p>
@@ -415,12 +468,12 @@ onBeforeUnmount(() => {
           <p
             v-if="props.booking.preparation.submittedAtLabel"
             class="mt-3 text-xs font-medium text-success">
-            Submitted {{ props.booking.preparation.submittedAtLabel }}
+            {{ preparationProgressHelper }}
           </p>
           <p
             v-else
             class="mt-3 text-xs text-on-surface-variant">
-            Simpan draft kapan saja, lalu submit saat siap dibaca expert.
+            {{ preparationProgressHelper }}
           </p>
         </div>
       </div>
@@ -454,12 +507,10 @@ onBeforeUnmount(() => {
               <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <h3 class="text-base font-bold text-on-surface">
-                    {{ isViewerUser ? "Preparation yang dikirim" : "Preparation dari user" }}
+                    {{ readablePreparationTitle }}
                   </h3>
                   <p class="mt-1 text-sm leading-6 text-on-surface-variant">
-                    {{ isViewerUser
-                      ? "Format ini dibuat untuk dibaca ulang sebelum sesi, baik oleh Anda maupun expert."
-                      : "Gunakan konteks ini untuk memahami kebutuhan, tujuan, dan batasan sesi." }}
+                    {{ readablePreparationDescription }}
                   </p>
                 </div>
                 <span
@@ -572,9 +623,9 @@ onBeforeUnmount(() => {
             <div class="min-w-0 flex-1">
               <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <h3 class="text-base font-bold text-on-surface">Kesiapan Sebelum Sesi</h3>
+                  <h3 class="text-base font-bold text-on-surface">{{ readableChecklistTitle }}</h3>
                   <p class="mt-1 text-sm leading-6 text-on-surface-variant">
-                    Ringkasan kesiapan praktis yang akan membantu sesi berjalan fokus.
+                    {{ readableChecklistDescription }}
                   </p>
                 </div>
                 <span class="inline-flex shrink-0 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
@@ -706,14 +757,14 @@ onBeforeUnmount(() => {
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-3">
                 <div>
-                  <h3 class="text-base font-bold text-on-surface">Dokumen Pendukung</h3>
+                  <h3 class="text-base font-bold text-on-surface">{{ supportDocumentTitle }}</h3>
                   <p class="mt-1 text-xs font-medium text-on-surface-variant">
                     {{ props.booking.preparation.documents.length }}/5 dokumen
                   </p>
                 </div>
               </div>
               <p class="mt-1 text-sm leading-6 text-on-surface-variant">
-                PDF, Office, atau gambar. Maksimal 5 dokumen, 10 MB per file.
+                {{ supportDocumentDescription }}
               </p>
 
               <input
@@ -771,7 +822,7 @@ onBeforeUnmount(() => {
               <p
                 v-else-if="isPreparationSubmitted"
                 class="mt-4 rounded-lg bg-surface-container-low px-4 py-3 text-sm leading-6 text-on-surface-variant">
-                Dokumen sudah dikunci bersama preparation yang dikirim.
+                {{ lockedDocumentMessage }}
               </p>
 
               <button

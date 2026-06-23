@@ -410,6 +410,17 @@ const preparationTone = computed<OverviewTone>(() =>
     ? "success"
     : "warning",
 );
+const usesClientNeedsCopy = computed<boolean>(() => props.booking.viewerRole !== "user");
+const preparationEyebrow = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? t("bookingDetails.overview.clientNeeds")
+    : t("bookingDetails.overview.preparation")
+));
+const openPreparationLabel = computed<string>(() => (
+  usesClientNeedsCopy.value
+    ? t("bookingDetails.actions.openClientNeeds")
+    : t("bookingDetails.actions.openPreparation")
+));
 
 const preparationTitle = computed<string>(() =>
   t("bookingDetails.preparation.progress", {
@@ -421,8 +432,12 @@ const preparationTitle = computed<string>(() =>
 const preparationDescription = computed<string>(() =>
   props.booking.preparationProgress.completed >=
   props.booking.preparationProgress.total
-    ? t("bookingDetails.preparation.complete")
-    : t("bookingDetails.preparation.incomplete"),
+    ? usesClientNeedsCopy.value
+      ? t("bookingDetails.preparation.clientNeedsComplete")
+      : t("bookingDetails.preparation.complete")
+    : usesClientNeedsCopy.value
+      ? t("bookingDetails.preparation.clientNeedsIncomplete")
+      : t("bookingDetails.preparation.incomplete"),
 );
 
 const latestActivityItems = computed<
@@ -789,7 +804,7 @@ const latestActivityItems = computed<
                 <div class="min-w-0">
                   <p
                     class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-                    {{ t("bookingDetails.overview.preparation") }}
+                    {{ preparationEyebrow }}
                   </p>
                   <h4 class="mt-2 text-lg font-semibold leading-7 text-on-surface">{{ preparationTitle }}</h4>
                   <p class="mt-1 text-sm leading-6 text-on-surface-variant">
@@ -802,7 +817,7 @@ const latestActivityItems = computed<
                 type="button"
                 class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low"
                 @click="emit('open-tab', 'preparation')">
-                {{ t("bookingDetails.actions.openPreparation") }}
+                {{ openPreparationLabel }}
               </button>
             </div>
           </article>
