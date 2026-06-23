@@ -9,7 +9,6 @@ import {
   Link as LinkIcon,
   Video,
   X,
-  XCircle,
 } from "lucide-vue-next";
 import BookingSessionControlPanel from "@/Components/Bookings/Detail/BookingSessionControlPanel.vue";
 import BookingSessionSummary from "@/Components/Bookings/BookingSessionSummary.vue";
@@ -24,7 +23,7 @@ import type {
 } from "@/composables/bookings/useBookingWorkflow";
 
 interface SessionControlAction {
-  key: "approve" | "complete" | "join" | "meeting-link" | "reschedule";
+  key: "complete" | "join" | "meeting-link" | "reschedule";
   label: string;
   icon: Component;
   enabled: boolean;
@@ -49,10 +48,8 @@ const props = defineProps<{
   canRequestReschedule: boolean;
   canProposeReschedule: boolean;
   canDecideReschedule: boolean;
-  canApproveBooking: boolean;
   canManageMeetingLink: boolean;
   canCompleteSession: boolean;
-  canRejectBooking: boolean;
   rescheduleDisabledReason: string | null;
   proposeRescheduleDisabledReason: string | null;
   isRealtimeConnected: boolean;
@@ -69,11 +66,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   "update:messageBody": [value: string];
-  "approve-booking": [];
   "approve-reschedule": [rescheduleRequestId: number];
   "decline-reschedule": [rescheduleRequestId: number, note?: string | null];
   "complete-session": [];
-  "reject-booking": [reason: string];
   "update-meeting-link": [payload: BookingMeetingLinkPayload];
   "propose-reschedule": [payload: BookingRescheduleRequestPayload];
   reschedule: [payload: BookingRescheduleRequestPayload];
@@ -92,8 +87,6 @@ const meetingLink = ref<string>(props.booking.meetingLink ?? "");
 const meetingPlatform = ref<string>(props.booking.meetingPlatform ?? "other");
 const declineNote = ref<string>("");
 const isDecliningReschedule = ref<boolean>(false);
-const rejectReason = ref<string>("");
-const isRejectingBooking = ref<boolean>(false);
 const isMeetingLinkModalOpen = ref<boolean>(false);
 const isRescheduleModalOpen = ref<boolean>(false);
 const isRescheduleCalendarOpen = ref<boolean>(false);
@@ -212,17 +205,6 @@ const joinMeetingHelperText = computed<string>(() => {
 
   return "Window join sedang aktif.";
 });
-const joinMeetingStatusLabel = computed<string>(() => {
-  if (props.booking.canJoinMeeting && hasMeetingLink.value) {
-    return "Aktif";
-  }
-
-  if (!hasMeetingLink.value) {
-    return "Menunggu link";
-  }
-
-  return "Aktif H-5";
-});
 const meetingLinkDisabledReason = computed<string | null>(() => {
   if (!props.canManageMeetingLink && !hasMeetingLink.value) {
     return "Tersedia setelah booking dikonfirmasi.";
@@ -289,7 +271,6 @@ const joinAction = computed<SessionControlAction>(() => ({
   icon: Video,
   enabled: !isAdminViewer.value && props.booking.canJoinMeeting && hasMeetingLink.value,
   disabledReason: joinMeetingDisabledReason.value,
-  statusLabel: joinMeetingStatusLabel.value,
   statusTone: props.booking.canJoinMeeting && hasMeetingLink.value ? "ready" : "waiting",
   helperText: joinMeetingHelperText.value,
   detailText: props.booking.canJoinMeeting && hasMeetingLink.value
@@ -347,17 +328,6 @@ const primaryControlAction = computed<SessionControlAction | null>(() => {
     };
   }
 
-  if (props.canApproveBooking) {
-    return {
-      key: "approve",
-      label: "Konfirmasi booking",
-      icon: CheckCircle2,
-      enabled: true,
-      disabledReason: null,
-      run: () => emit("approve-booking"),
-    };
-  }
-
   return null;
 });
 const accessActions = computed<SessionControlAction[]>(() => {
@@ -377,20 +347,10 @@ const accessActions = computed<SessionControlAction[]>(() => {
 const scheduleActions = computed<SessionControlAction[]>(() => (
   isAdminViewer.value ? [] : [rescheduleAction.value]
 ));
-const primaryActionConfirmTitle = computed<string>(() => {
-  if (pendingPrimaryAction.value?.key === "complete") {
-    return "Tandai sesi selesai?";
-  }
-
-  return "Konfirmasi booking?";
-});
-const primaryActionConfirmMessage = computed<string>(() => {
-  if (pendingPrimaryAction.value?.key === "complete") {
-    return "Pastikan konsultasi sudah selesai. Setelah ditandai selesai, status sesi akan berubah dan user dapat melihat hasil sesi.";
-  }
-
-  return "User akan mendapat kepastian jadwal. Setelah dikonfirmasi, Anda bisa menambahkan link meeting untuk sesi ini.";
-});
+const primaryActionConfirmTitle = computed<string>(() => "Tandai sesi selesai?");
+const primaryActionConfirmMessage = computed<string>(() => (
+  "Pastikan konsultasi sudah selesai. Setelah ditandai selesai, status sesi akan berubah dan user dapat melihat hasil sesi."
+));
 const primaryActionConfirmLabel = computed<string>(() => (
   pendingPrimaryAction.value?.label ?? "Konfirmasi"
 ));
@@ -399,7 +359,7 @@ const invokeAction = (action: SessionControlAction): void => {
     return;
   }
 
-  if (action.key === "approve" || action.key === "complete") {
+  if (action.key === "complete") {
     pendingPrimaryAction.value = action;
     return;
   }
@@ -594,10 +554,6 @@ const closeRescheduleModal = (): void => {
   isRescheduleCalendarOpen.value = false;
 };
 
-const submitRejectBooking = (): void => {
-  emit("reject-booking", rejectReason.value);
-};
-
 const declineLatestProposal = (): void => {
   if (!latestReschedule.value) {
     return;
@@ -624,49 +580,6 @@ const declineLatestProposal = (): void => {
         :is-submitting-workflow="props.isSubmittingWorkflow"
         surface="section"
         @invoke="invokeAction" />
-
-      <section
-        v-if="isExpertViewer && props.canRejectBooking"
-        class="rounded-lg border border-error/25 bg-error-container/20 p-4 shadow-modern-sm">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <p class="text-xs font-semibold uppercase tracking-widest text-error">Area penolakan</p>
-            <p class="mt-2 text-sm leading-6 text-on-error-container/80">
-              Gunakan jika request booking tidak bisa diterima.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-error/35 bg-surface-container-lowest px-3 py-2 text-sm font-semibold text-error"
-            @click="isRejectingBooking = !isRejectingBooking">
-            <XCircle class="h-4 w-4" />
-            {{ isRejectingBooking ? "Batal" : "Tolak" }}
-          </button>
-        </div>
-
-        <form
-          v-if="isRejectingBooking"
-          class="mt-4"
-          @submit.prevent="submitRejectBooking">
-          <label class="block text-sm font-medium text-on-error-container">
-            Alasan penolakan
-            <textarea
-              v-model="rejectReason"
-              required
-              minlength="10"
-              rows="4"
-              :disabled="props.isSubmittingWorkflow"
-              class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant disabled:opacity-60"
-              placeholder="Jelaskan alasan penolakan booking."></textarea>
-          </label>
-          <button
-            type="submit"
-            :disabled="props.isSubmittingWorkflow || rejectReason.trim().length < 10"
-            class="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:cursor-not-allowed disabled:opacity-60">
-            Kirim penolakan
-          </button>
-        </form>
-      </section>
     </aside>
 
     <main class="min-w-0 space-y-4 lg:col-span-8">
@@ -725,37 +638,6 @@ const declineLatestProposal = (): void => {
               </p>
             </div>
           </div>
-        </details>
-
-        <details
-          v-if="isExpertViewer && props.canRejectBooking"
-          class="group rounded-xl border border-error/25 bg-error-container/15 px-4 py-3 shadow-modern-sm">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-error">
-            Tolak konsultasi
-            <span class="text-xs font-medium group-open:hidden">Buka</span>
-            <span class="hidden text-xs font-medium group-open:inline">Tutup</span>
-          </summary>
-          <form
-            class="mt-3 border-t border-error/20 pt-3"
-            @submit.prevent="submitRejectBooking">
-            <label class="block text-sm font-medium text-on-error-container">
-              Alasan penolakan
-              <textarea
-                v-model="rejectReason"
-                required
-                minlength="10"
-                rows="3"
-                :disabled="props.isSubmittingWorkflow"
-                class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant disabled:opacity-60"
-                placeholder="Jelaskan alasan penolakan booking."></textarea>
-            </label>
-            <button
-              type="submit"
-              :disabled="props.isSubmittingWorkflow || rejectReason.trim().length < 10"
-              class="mt-3 inline-flex min-h-10 items-center justify-center rounded-lg bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:cursor-not-allowed disabled:opacity-60">
-              Kirim penolakan
-            </button>
-          </form>
         </details>
       </div>
 

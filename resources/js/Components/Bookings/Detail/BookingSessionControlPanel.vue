@@ -4,7 +4,7 @@ import type { Component } from "vue";
 import { CircleHelp } from "lucide-vue-next";
 
 interface SessionControlAction {
-  key: "approve" | "complete" | "join" | "meeting-link" | "reschedule";
+  key: "complete" | "join" | "meeting-link" | "reschedule";
   label: string;
   icon: Component;
   enabled: boolean;
@@ -165,7 +165,9 @@ const toggleActionDetail = (action: SessionControlAction): void => {
                     {{ action.helperText ?? actionDetailText(action) }}
                   </span>
                 </span>
-                <span :class="actionStatusClasses(action)">
+                <span
+                  v-if="action.statusLabel"
+                  :class="actionStatusClasses(action)">
                   {{ actionStatusLabel(action) }}
                 </span>
               </button>
@@ -212,7 +214,9 @@ const toggleActionDetail = (action: SessionControlAction): void => {
                     {{ action.helperText ?? actionDetailText(action) }}
                   </span>
                 </span>
-                <span :class="actionStatusClasses(action)">
+                <span
+                  v-if="action.statusLabel"
+                  :class="actionStatusClasses(action)">
                   {{ actionStatusLabel(action) }}
                 </span>
               </button>
