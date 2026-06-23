@@ -465,7 +465,7 @@ const submitDecline = (message: AppointmentMessage): void => {
           ref="messageScrollContainer"
           :class="[
             'flex min-h-48 flex-col gap-4 overflow-y-auto border border-outline-variant/50 bg-surface-container-low',
-            shouldFillHeight ? 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto' : 'max-h-120',
+            shouldFillHeight ? 'lg:h-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto' : 'max-h-120',
             isEmbeddedSurface
               ? 'rounded-xl px-3 py-3 sm:px-5 sm:py-5'
               : 'rounded-3xl px-3 py-4 sm:px-5 sm:py-5',

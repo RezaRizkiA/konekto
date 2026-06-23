@@ -99,6 +99,11 @@ const isRescheduleCalendarOpen = ref<boolean>(false);
 const pendingPrimaryAction = ref<SessionControlAction | null>(null);
 const asideRef = ref<HTMLElement | null>(null);
 const asideHeight = ref<number | null>(null);
+const isDesktopLayout = ref<boolean>(
+  typeof window !== "undefined"
+    ? window.matchMedia("(min-width: 1024px)").matches
+    : false,
+);
 const meetingPlatformOptions = [
   { value: "zoom", label: "Zoom" },
   { value: "google_meet", label: "Google Meet" },
@@ -419,34 +424,95 @@ const primaryActionConfirmMessage = computed<string>(
 const primaryActionConfirmLabel = computed<string>(
   () => pendingPrimaryAction.value?.label ?? "Konfirmasi",
 );
+const sessionChatStyle = computed<Record<string, string> | undefined>(() => {
+  if (!asideHeight.value) {
+    return undefined;
+  }
+
+  const height = `${asideHeight.value}px`;
+
+  return {
+    height,
+    minHeight: height,
+    maxHeight: height,
+  };
+});
+const canRenderSessionChat = computed<boolean>(() => (
+  !isDesktopLayout.value || asideHeight.value !== null
+));
 
 let asideResizeObserver: ResizeObserver | null = null;
+let asideMeasureFrame: number | null = null;
+let desktopMediaQuery: MediaQueryList | null = null;
 
-const updateAsideHeight = async (): Promise<void> => {
+const measureAsideHeight = (): void => {
+  if (!asideRef.value) {
+    asideHeight.value = null;
+    return;
+  }
+
+  const height = Math.ceil(asideRef.value.getBoundingClientRect().height);
+  asideHeight.value = height > 0 ? height : null;
+};
+
+const scheduleAsideHeightMeasure = (): void => {
+  if (asideMeasureFrame !== null) {
+    window.cancelAnimationFrame(asideMeasureFrame);
+  }
+
+  asideMeasureFrame = window.requestAnimationFrame(() => {
+    asideMeasureFrame = null;
+    measureAsideHeight();
+  });
+};
+
+const observeAsideHeight = async (): Promise<void> => {
   await nextTick();
+
+  asideResizeObserver?.disconnect();
+  asideResizeObserver = null;
 
   if (!asideRef.value) {
     asideHeight.value = null;
     return;
   }
 
-  asideHeight.value = asideRef.value.offsetHeight;
+  measureAsideHeight();
+
+  asideResizeObserver = new ResizeObserver(() => {
+    scheduleAsideHeightMeasure();
+  });
+
+  asideResizeObserver.observe(asideRef.value);
+  scheduleAsideHeightMeasure();
+};
+
+const updateIsDesktopLayout = (): void => {
+  if (!desktopMediaQuery) {
+    return;
+  }
+
+  isDesktopLayout.value = desktopMediaQuery.matches;
+  scheduleAsideHeightMeasure();
 };
 
 onMounted(() => {
-  void updateAsideHeight();
-
-  if (asideRef.value) {
-    asideResizeObserver = new ResizeObserver(() => {
-      void updateAsideHeight();
-    });
-
-    asideResizeObserver.observe(asideRef.value);
-  }
+  desktopMediaQuery = window.matchMedia("(min-width: 1024px)");
+  isDesktopLayout.value = desktopMediaQuery.matches;
+  desktopMediaQuery.addEventListener("change", updateIsDesktopLayout);
+  void observeAsideHeight();
+  window.addEventListener("resize", scheduleAsideHeightMeasure);
 });
 
 onBeforeUnmount(() => {
   asideResizeObserver?.disconnect();
+  desktopMediaQuery?.removeEventListener("change", updateIsDesktopLayout);
+  window.removeEventListener("resize", scheduleAsideHeightMeasure);
+
+  if (asideMeasureFrame !== null) {
+    window.cancelAnimationFrame(asideMeasureFrame);
+    asideMeasureFrame = null;
+  }
 });
 
 const invokeAction = (action: SessionControlAction): void => {
@@ -772,8 +838,9 @@ const declineLatestProposal = (): void => {
       </div>
 
       <BookingMessagesTab
+        v-if="canRenderSessionChat"
         class="lg:min-h-0"
-        :style="asideHeight ? { height: `${asideHeight}px` } : undefined"
+        :style="sessionChatStyle"
         :message-body="props.messageBody"
         :booking="props.booking"
         :messages="props.messages"
