@@ -411,6 +411,7 @@ const preparationTone = computed<OverviewTone>(() =>
     : "warning",
 );
 const usesClientNeedsCopy = computed<boolean>(() => props.booking.viewerRole !== "user");
+const shouldShowPreparationSummary = computed<boolean>(() => props.booking.viewerRole !== "expert");
 const preparationEyebrow = computed<string>(() => (
   usesClientNeedsCopy.value
     ? t("bookingDetails.overview.clientNeeds")
@@ -793,6 +794,7 @@ const latestActivityItems = computed<
           </article>
 
           <article
+            v-if="shouldShowPreparationSummary"
             class="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm md:col-span-2">
             <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
               <div class="flex min-w-0 items-start gap-3">

@@ -16,6 +16,7 @@ import {
   LoaderCircle,
   Trash2,
   UploadCloud,
+  XCircle,
 } from "lucide-vue-next";
 import ConfirmDialog from "@/Components/Shared/ConfirmDialog.vue";
 import type { BookingShow } from "@/types";
@@ -27,10 +28,15 @@ const RichTextEditor = defineAsyncComponent(
 const props = defineProps<{
   booking: BookingShow;
   noteText: string;
+  isSubmittingWorkflow?: boolean;
+  expertActionSuccess?: string | null;
+  expertActionError?: string | null;
 }>();
 
 const emit = defineEmits<{
   submitted: [message: string];
+  "approve-booking": [];
+  "reject-booking": [reason: string];
 }>();
 
 type PreparationForm = {
@@ -63,6 +69,8 @@ const isBriefEditorOpen = ref<boolean>(false);
 const isDraggingDocument = ref<boolean>(false);
 const uploadProgress = ref<number | null>(null);
 const pendingDeleteDocument = ref<PreparationDocument | null>(null);
+const isRejectingBooking = ref<boolean>(false);
+const rejectReason = ref<string>("");
 
 const canEdit = computed<boolean>(() => props.booking.canEditPreparation);
 const isPreparationSubmitted = computed<boolean>(() => props.booking.preparation.submittedAt !== null);
@@ -70,6 +78,10 @@ const canModifyPreparation = computed<boolean>(() => canEdit.value && !isPrepara
 const shouldShowReadablePreparation = computed<boolean>(() => isPreparationSubmitted.value || !canEdit.value);
 const isViewerUser = computed<boolean>(() => props.booking.viewerRole === "user");
 const usesClientNeedsCopy = computed<boolean>(() => !isViewerUser.value);
+const canDecideBooking = computed<boolean>(() => (
+  props.booking.viewerRole === "expert" &&
+  (props.booking.canApproveBooking || props.booking.canRejectBooking)
+));
 const preparationEyebrow = computed<string>(() => (
   usesClientNeedsCopy.value ? "Kebutuhan Klien" : "Preparation"
 ));
@@ -137,6 +149,7 @@ const lockedDocumentMessage = computed<string>(() => (
     ? "Dokumen pendukung dikunci bersama kebutuhan klien yang dikirim."
     : "Dokumen sudah dikunci bersama preparation yang dikirim."
 ));
+const rejectReasonIsValid = computed<boolean>(() => rejectReason.value.trim().length >= 10);
 const progressPercent = computed<number>(() => {
   if (props.booking.preparationProgress.total === 0) {
     return 0;
@@ -414,6 +427,30 @@ const confirmDeleteDocument = async (): Promise<void> => {
   pendingDeleteDocument.value = null;
 };
 
+const confirmBooking = (): void => {
+  if (!props.booking.canApproveBooking || props.isSubmittingWorkflow) {
+    return;
+  }
+
+  emit("approve-booking");
+};
+
+const toggleRejectBooking = (): void => {
+  if (!props.booking.canRejectBooking || props.isSubmittingWorkflow) {
+    return;
+  }
+
+  isRejectingBooking.value = !isRejectingBooking.value;
+};
+
+const submitRejectBooking = (): void => {
+  if (!props.booking.canRejectBooking || props.isSubmittingWorkflow || !rejectReasonIsValid.value) {
+    return;
+  }
+
+  emit("reject-booking", rejectReason.value.trim());
+};
+
 watch(
   () => isBriefEditorOpen.value,
   (isOpen) => {
@@ -448,7 +485,70 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
-        <div class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest p-4 lg:max-w-sm">
+        <div
+          v-if="canDecideBooking"
+          class="w-full lg:max-w-md">
+          <div
+            v-if="props.expertActionSuccess || props.expertActionError"
+            class="mb-3 rounded-lg px-3 py-2 text-xs font-medium"
+            :class="props.expertActionSuccess ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'">
+            {{ props.expertActionSuccess ?? props.expertActionError }}
+          </div>
+
+          <div class="grid gap-2 sm:grid-cols-2">
+            <button
+              v-if="props.booking.canRejectBooking"
+              type="button"
+              :disabled="props.isSubmittingWorkflow"
+              class="order-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-error/35 bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-error transition-colors hover:bg-error-container/30 disabled:cursor-not-allowed disabled:opacity-60 sm:order-1"
+              @click="toggleRejectBooking">
+              <XCircle class="h-4 w-4" />
+              {{ isRejectingBooking ? "Batal tolak" : "Tolak booking" }}
+            </button>
+
+            <button
+              v-if="props.booking.canApproveBooking"
+              type="button"
+              :disabled="props.isSubmittingWorkflow"
+              class="order-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:bg-primary/45 sm:order-2"
+              @click="confirmBooking">
+              <LoaderCircle
+                v-if="props.isSubmittingWorkflow"
+                class="h-4 w-4 animate-spin" />
+              <CheckCircle2
+                v-else
+                class="h-4 w-4" />
+              Konfirmasi Booking
+            </button>
+          </div>
+
+          <form
+            v-if="isRejectingBooking"
+            class="mt-4 rounded-lg border border-error/25 bg-error-container/15 p-3"
+            @submit.prevent="submitRejectBooking">
+            <label class="block text-sm font-medium text-on-error-container">
+              Alasan penolakan
+              <textarea
+                v-model="rejectReason"
+                required
+                minlength="10"
+                rows="3"
+                :disabled="props.isSubmittingWorkflow"
+                class="mt-1 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant disabled:opacity-60"
+                placeholder="Jelaskan alasan penolakan booking."></textarea>
+            </label>
+            <button
+              type="submit"
+              :disabled="props.isSubmittingWorkflow || !rejectReasonIsValid"
+              class="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-error px-4 py-2 text-sm font-semibold text-on-error disabled:cursor-not-allowed disabled:opacity-60">
+              Kirim penolakan
+            </button>
+          </form>
+        </div>
+
+        <div
+          v-else
+          class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest p-4 lg:max-w-sm">
           <div class="flex items-center justify-between gap-3">
             <div>
               <p class="text-sm font-semibold text-on-surface">{{ preparationProgressLabel }}</p>

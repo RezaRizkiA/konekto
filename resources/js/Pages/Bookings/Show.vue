@@ -383,7 +383,7 @@ const actionRequiredTitle = computed<string>(() => {
   }
 
   if (isExpert.value && props.booking.canApproveBooking) {
-    return "Request booking menunggu respons Anda";
+    return "Tinjau kebutuhan klien";
   }
 
   if (isExpert.value && props.booking.canCompleteSession) {
@@ -439,7 +439,7 @@ const actionRequiredMessage = computed<string>(() => {
   }
 
   if (isExpert.value && props.booking.canApproveBooking) {
-    return "Konfirmasi booking agar user mendapat kepastian jadwal, atau tolak dengan alasan yang jelas.";
+    return "Baca brief, konteks, pertanyaan, batasan, dan dokumen klien sebelum menerima atau menolak booking.";
   }
 
   if (isExpert.value && props.booking.canCompleteSession) {
@@ -538,9 +538,9 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
 
     if (props.booking.canApproveBooking) {
       return {
-        id: "approve-booking",
-        label: "Konfirmasi booking",
-        event: "approve-booking",
+        id: "preparation",
+        label: openPreparationActionLabel.value,
+        tab: "preparation",
         variant: "primary",
       };
     }
@@ -663,15 +663,6 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
 });
 
 const overviewSupportAction = computed<OverviewAction | null>(() => {
-  if (isExpert.value && props.booking.canRejectBooking) {
-    return {
-      id: "reject-booking",
-      label: "Tolak booking",
-      event: "reject-booking",
-      variant: "danger",
-    };
-  }
-
   if (!isClient.value) {
     return null;
   }
@@ -873,7 +864,12 @@ onUnmounted(() => {
           v-else-if="activeTab === 'preparation'"
           :booking="props.booking"
           :note-text="noteText"
-          @submitted="handlePreparationSubmitted" />
+          :is-submitting-workflow="isSubmittingWorkflow"
+          :expert-action-success="expertActionSuccess"
+          :expert-action-error="expertActionError"
+          @submitted="handlePreparationSubmitted"
+          @approve-booking="approveBooking"
+          @reject-booking="rejectBooking" />
 
         <BookingSessionRoomTab
           v-else-if="activeTab === 'session-room'"
