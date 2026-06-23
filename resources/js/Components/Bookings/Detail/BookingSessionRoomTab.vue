@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 import type { Component } from "vue";
 import axios from "axios";
 import {
@@ -90,6 +97,8 @@ const isMeetingLinkModalOpen = ref<boolean>(false);
 const isRescheduleModalOpen = ref<boolean>(false);
 const isRescheduleCalendarOpen = ref<boolean>(false);
 const pendingPrimaryAction = ref<SessionControlAction | null>(null);
+const asideRef = ref<HTMLElement | null>(null);
+const asideHeight = ref<number | null>(null);
 const meetingPlatformOptions = [
   { value: "zoom", label: "Zoom" },
   { value: "google_meet", label: "Google Meet" },
@@ -97,40 +106,55 @@ const meetingPlatformOptions = [
   { value: "other", label: "Other" },
 ];
 
-const latestReschedule = computed(() => props.booking.rescheduleRequests[0] ?? null);
+const latestReschedule = computed(
+  () => props.booking.rescheduleRequests[0] ?? null,
+);
 const reschedulePolicy = computed(() => props.booking.reschedulePolicy);
-const isExpertViewer = computed<boolean>(() => props.booking.viewerRole === "expert");
-const isAdminViewer = computed<boolean>(() => props.booking.viewerRole === "admin");
-const hasMeetingLink = computed<boolean>(() => Boolean(props.booking.meetingLink));
-const canSubmitRescheduleForm = computed<boolean>(() => (
-  isExpertViewer.value ? props.canProposeReschedule : props.canRequestReschedule
-));
-const rescheduleUnavailableReason = computed<string | null>(() => (
-  isExpertViewer.value ? props.proposeRescheduleDisabledReason : props.rescheduleDisabledReason
-));
-const showRescheduleShortcut = computed<boolean>(() => (
-  !isAdminViewer.value && (canSubmitRescheduleForm.value || latestReschedule.value !== null)
-));
-const showRescheduleForm = computed<boolean>(() => (
-  !isAdminViewer.value && canSubmitRescheduleForm.value
-));
-const rescheduleHeading = computed<string>(() => (
-  isExpertViewer.value ? "Proposal reschedule sesi" : "Request reschedule sesi"
-));
-const rescheduleDescription = computed<string>(() => (
+const isExpertViewer = computed<boolean>(
+  () => props.booking.viewerRole === "expert",
+);
+const isAdminViewer = computed<boolean>(
+  () => props.booking.viewerRole === "admin",
+);
+const hasMeetingLink = computed<boolean>(() =>
+  Boolean(props.booking.meetingLink),
+);
+const canSubmitRescheduleForm = computed<boolean>(() =>
+  isExpertViewer.value
+    ? props.canProposeReschedule
+    : props.canRequestReschedule,
+);
+const rescheduleUnavailableReason = computed<string | null>(() =>
+  isExpertViewer.value
+    ? props.proposeRescheduleDisabledReason
+    : props.rescheduleDisabledReason,
+);
+const showRescheduleShortcut = computed<boolean>(
+  () =>
+    !isAdminViewer.value &&
+    (canSubmitRescheduleForm.value || latestReschedule.value !== null),
+);
+const showRescheduleForm = computed<boolean>(
+  () => !isAdminViewer.value && canSubmitRescheduleForm.value,
+);
+const rescheduleHeading = computed<string>(() =>
+  isExpertViewer.value ? "Proposal reschedule sesi" : "Request reschedule sesi",
+);
+const rescheduleDescription = computed<string>(() =>
   isExpertViewer.value
     ? "Kirim proposal jadwal baru untuk disetujui user."
-    : "Ajukan jadwal baru untuk disetujui expert melalui two-way consent."
-));
-const rescheduleSubmitLabel = computed<string>(() => (
-  isExpertViewer.value ? "Kirim proposal" : "Kirim reschedule"
-));
-const rescheduleShortcutLabel = computed<string>(() => (
-  canSubmitRescheduleForm.value ? "Ajukan reschedule" : "Lihat reschedule"
-));
-const rescheduleQuotaLabel = computed<string>(() => (
-  `${reschedulePolicy.value.used}/${reschedulePolicy.value.limit} digunakan`
-));
+    : "Ajukan jadwal baru untuk disetujui expert melalui two-way consent.",
+);
+const rescheduleSubmitLabel = computed<string>(() =>
+  isExpertViewer.value ? "Kirim proposal" : "Kirim reschedule",
+);
+const rescheduleShortcutLabel = computed<string>(() =>
+  canSubmitRescheduleForm.value ? "Ajukan reschedule" : "Lihat reschedule",
+);
+const rescheduleQuotaLabel = computed<string>(
+  () =>
+    `${reschedulePolicy.value.used}/${reschedulePolicy.value.limit} digunakan`,
+);
 const rescheduleActionStatusLabel = computed<string>(() => {
   if (canSubmitRescheduleForm.value) {
     return `${reschedulePolicy.value.used}/${reschedulePolicy.value.limit}`;
@@ -138,29 +162,45 @@ const rescheduleActionStatusLabel = computed<string>(() => {
 
   return reschedulePolicy.value.statusLabel;
 });
-const canSubmitRescheduleRequest = computed<boolean>(() => (
-  canSubmitRescheduleForm.value &&
-  Boolean(selectedSlotKey.value) &&
-  rescheduleReason.value.trim().length >= 10
-));
-const canDecideLatestReschedule = computed<boolean>(() => (
-  props.canDecideReschedule &&
-  latestReschedule.value !== null &&
-  latestReschedule.value.waitingOn === props.booking.viewerRole
-));
-const selectableSlots = computed<AvailableSlot[]>(() => availableSlots.value.filter((slot) => slot.isAvailable));
-const visibleRescheduleSlots = computed<AvailableSlot[]>(() => selectableSlots.value.slice(0, 8));
-const hiddenRescheduleSlotCount = computed<number>(() => (
-  Math.max(selectableSlots.value.length - visibleRescheduleSlots.value.length, 0)
-));
+const canSubmitRescheduleRequest = computed<boolean>(
+  () =>
+    canSubmitRescheduleForm.value &&
+    Boolean(selectedSlotKey.value) &&
+    rescheduleReason.value.trim().length >= 10,
+);
+const canDecideLatestReschedule = computed<boolean>(
+  () =>
+    props.canDecideReschedule &&
+    latestReschedule.value !== null &&
+    latestReschedule.value.waitingOn === props.booking.viewerRole,
+);
+const selectableSlots = computed<AvailableSlot[]>(() =>
+  availableSlots.value.filter(slot => slot.isAvailable),
+);
+const visibleRescheduleSlots = computed<AvailableSlot[]>(() =>
+  selectableSlots.value.slice(0, 8),
+);
+const hiddenRescheduleSlotCount = computed<number>(() =>
+  Math.max(
+    selectableSlots.value.length - visibleRescheduleSlots.value.length,
+    0,
+  ),
+);
 const selectedRescheduleSlot = computed<AvailableSlot | null>(() => {
   if (!selectedSlotKey.value) {
     return null;
   }
 
-  return availableSlots.value.find((slot) => `${slot.dateIso}|${slot.startTime}` === selectedSlotKey.value) ?? null;
+  return (
+    availableSlots.value.find(
+      slot => `${slot.dateIso}|${slot.startTime}` === selectedSlotKey.value,
+    ) ?? null
+  );
 });
-const selectedRescheduleScheduleLabel = computed<{ date: string; time: string } | null>(() => {
+const selectedRescheduleScheduleLabel = computed<{
+  date: string;
+  time: string;
+} | null>(() => {
   const slot = selectedRescheduleSlot.value;
 
   if (!slot) {
@@ -172,12 +212,14 @@ const selectedRescheduleScheduleLabel = computed<{ date: string; time: string } 
     time: `${slot.startTime} - ${slot.endTime} WIB`,
   };
 });
-const canShowMeetingLinkPanel = computed<boolean>(() => (
-  isExpertViewer.value && (props.canManageMeetingLink || hasMeetingLink.value)
-));
-const meetingLinkActionLabel = computed<string>(() => (
-  hasMeetingLink.value ? "Kelola link meeting" : "Input link meeting"
-));
+const canShowMeetingLinkPanel = computed<boolean>(
+  () =>
+    isExpertViewer.value &&
+    (props.canManageMeetingLink || hasMeetingLink.value),
+);
+const meetingLinkActionLabel = computed<string>(() =>
+  hasMeetingLink.value ? "Kelola link meeting" : "Input link meeting",
+);
 const joinMeetingDisabledReason = computed<string | null>(() => {
   if (isAdminViewer.value) {
     return "Admin dapat memantau status akses tanpa bergabung dari halaman ini.";
@@ -188,7 +230,7 @@ const joinMeetingDisabledReason = computed<string | null>(() => {
   }
 
   if (!props.booking.canJoinMeeting) {
-    return `Bisa digunakan ${props.joinAvailableLabel}.`;
+    return `Akses join dibuka ${props.joinAvailableLabel}.`;
   }
 
   return null;
@@ -199,7 +241,7 @@ const joinMeetingHelperText = computed<string>(() => {
   }
 
   if (!props.booking.canJoinMeeting) {
-    return `Bisa digunakan ${props.joinAvailableLabel}.`;
+    return `Akses join dibuka ${props.joinAvailableLabel}.`;
   }
 
   return "Window join sedang aktif.";
@@ -242,39 +284,54 @@ const rescheduleActionDisabledReason = computed<string | null>(() => {
     return null;
   }
 
-  return rescheduleUnavailableReason.value ?? "Reschedule tidak tersedia pada status ini.";
+  return (
+    rescheduleUnavailableReason.value ??
+    "Reschedule tidak tersedia pada status ini."
+  );
 });
 const rescheduleActionHelperText = computed<string>(() => {
   if (canSubmitRescheduleForm.value) {
     return `Kuota ${reschedulePolicy.value.used}/${reschedulePolicy.value.limit} digunakan.`;
   }
 
-  return reschedulePolicy.value.disabledReason
-    ?? rescheduleActionDisabledReason.value
-    ?? reschedulePolicy.value.statusLabel;
+  return (
+    reschedulePolicy.value.disabledReason ??
+    rescheduleActionDisabledReason.value ??
+    reschedulePolicy.value.statusLabel
+  );
 });
-const rescheduleActionStatusTone = computed<SessionControlAction["statusTone"]>(() => {
-  if (canSubmitRescheduleForm.value || latestReschedule.value !== null) {
-    return "ready";
-  }
+const rescheduleActionStatusTone = computed<SessionControlAction["statusTone"]>(
+  () => {
+    if (canSubmitRescheduleForm.value || latestReschedule.value !== null) {
+      return "ready";
+    }
 
-  if (reschedulePolicy.value.statusLabel === "Limit" || reschedulePolicy.value.statusLabel === "H-24") {
-    return "blocked";
-  }
+    if (
+      reschedulePolicy.value.statusLabel === "Limit" ||
+      reschedulePolicy.value.statusLabel === "H-24"
+    ) {
+      return "blocked";
+    }
 
-  return "waiting";
-});
+    return "waiting";
+  },
+);
 const joinAction = computed<SessionControlAction>(() => ({
   key: "join",
   label: "Join session",
   icon: Video,
-  enabled: !isAdminViewer.value && props.booking.canJoinMeeting && hasMeetingLink.value,
+  enabled:
+    !isAdminViewer.value &&
+    props.booking.canJoinMeeting &&
+    hasMeetingLink.value,
   disabledReason: joinMeetingDisabledReason.value,
-  statusTone: props.booking.canJoinMeeting && hasMeetingLink.value ? "ready" : "waiting",
+  statusTone:
+    props.booking.canJoinMeeting && hasMeetingLink.value ? "ready" : "waiting",
   helperText: joinMeetingHelperText.value,
-  detailText: props.booking.canJoinMeeting && hasMeetingLink.value
-    ? "Tombol ini membuka link meeting di tab baru."
-    : joinMeetingDisabledReason.value ?? joinMeetingHelperText.value,
+  detailText:
+    props.booking.canJoinMeeting && hasMeetingLink.value
+      ? "Tombol ini membuka link meeting di tab baru."
+      : (joinMeetingDisabledReason.value ?? joinMeetingHelperText.value),
   run: () => {
     if (!props.booking.meetingLink) {
       return;
@@ -287,28 +344,37 @@ const meetingLinkAction = computed<SessionControlAction>(() => ({
   key: "meeting-link",
   label: meetingLinkActionLabel.value,
   icon: LinkIcon,
-  enabled: isExpertViewer.value && (props.canManageMeetingLink || hasMeetingLink.value),
+  enabled:
+    isExpertViewer.value &&
+    (props.canManageMeetingLink || hasMeetingLink.value),
   disabledReason: meetingLinkDisabledReason.value,
   statusLabel: meetingLinkStatusLabel.value,
-  statusTone: hasMeetingLink.value ? "ready" : (props.canManageMeetingLink ? "neutral" : "waiting"),
+  statusTone: hasMeetingLink.value
+    ? "ready"
+    : props.canManageMeetingLink
+      ? "neutral"
+      : "waiting",
   helperText: meetingLinkHelperText.value,
   detailText: hasMeetingLink.value
     ? "Link meeting ini akan digunakan tombol Join session saat window sesi dibuka."
-    : meetingLinkDisabledReason.value ?? meetingLinkHelperText.value,
+    : (meetingLinkDisabledReason.value ?? meetingLinkHelperText.value),
   run: openMeetingLinkModal,
 }));
 const rescheduleAction = computed<SessionControlAction>(() => ({
   key: "reschedule",
   label: rescheduleShortcutLabel.value,
   icon: Calendar,
-  enabled: !isAdminViewer.value && (canSubmitRescheduleForm.value || latestReschedule.value !== null),
+  enabled:
+    !isAdminViewer.value &&
+    (canSubmitRescheduleForm.value || latestReschedule.value !== null),
   disabledReason: rescheduleActionDisabledReason.value,
   statusLabel: rescheduleActionStatusLabel.value,
   statusTone: rescheduleActionStatusTone.value,
   helperText: rescheduleActionHelperText.value,
-  detailText: reschedulePolicy.value.disabledReason
-    ?? rescheduleActionDisabledReason.value
-    ?? "Ajukan perubahan jadwal untuk diproses melalui persetujuan dua pihak.",
+  detailText:
+    reschedulePolicy.value.disabledReason ??
+    rescheduleActionDisabledReason.value ??
+    "Ajukan perubahan jadwal untuk diproses melalui persetujuan dua pihak.",
   run: openRescheduleModal,
 }));
 const primaryControlAction = computed<SessionControlAction | null>(() => {
@@ -335,24 +401,54 @@ const accessActions = computed<SessionControlAction[]>(() => {
   }
 
   if (isExpertViewer.value) {
-    return [
-      joinAction.value,
-      meetingLinkAction.value,
-    ];
+    return [joinAction.value, meetingLinkAction.value];
   }
 
   return [joinAction.value];
 });
-const scheduleActions = computed<SessionControlAction[]>(() => (
-  isAdminViewer.value ? [] : [rescheduleAction.value]
-));
-const primaryActionConfirmTitle = computed<string>(() => "Tandai sesi selesai?");
-const primaryActionConfirmMessage = computed<string>(() => (
-  "Pastikan konsultasi sudah selesai. Setelah ditandai selesai, status sesi akan berubah dan user dapat melihat hasil sesi."
-));
-const primaryActionConfirmLabel = computed<string>(() => (
-  pendingPrimaryAction.value?.label ?? "Konfirmasi"
-));
+const scheduleActions = computed<SessionControlAction[]>(() =>
+  isAdminViewer.value ? [] : [rescheduleAction.value],
+);
+const primaryActionConfirmTitle = computed<string>(
+  () => "Tandai sesi selesai?",
+);
+const primaryActionConfirmMessage = computed<string>(
+  () =>
+    "Pastikan konsultasi sudah selesai. Setelah ditandai selesai, status sesi akan berubah dan user dapat melihat hasil sesi.",
+);
+const primaryActionConfirmLabel = computed<string>(
+  () => pendingPrimaryAction.value?.label ?? "Konfirmasi",
+);
+
+let asideResizeObserver: ResizeObserver | null = null;
+
+const updateAsideHeight = async (): Promise<void> => {
+  await nextTick();
+
+  if (!asideRef.value) {
+    asideHeight.value = null;
+    return;
+  }
+
+  asideHeight.value = asideRef.value.offsetHeight;
+};
+
+onMounted(() => {
+  void updateAsideHeight();
+
+  if (asideRef.value) {
+    asideResizeObserver = new ResizeObserver(() => {
+      void updateAsideHeight();
+    });
+
+    asideResizeObserver.observe(asideRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  asideResizeObserver?.disconnect();
+});
+
 const invokeAction = (action: SessionControlAction): void => {
   if (!action.enabled || props.isSubmittingWorkflow) {
     return;
@@ -383,7 +479,11 @@ const confirmPrimaryAction = (): void => {
   pendingPrimaryAction.value = null;
 };
 const fetchAvailableSlots = async (): Promise<void> => {
-  if (!showRescheduleForm.value || !props.booking.expert.slug || !props.booking.package?.id) {
+  if (
+    !showRescheduleForm.value ||
+    !props.booking.expert.slug ||
+    !props.booking.package?.id
+  ) {
     return;
   }
 
@@ -421,7 +521,7 @@ const selectRescheduleSlot = (slot: AvailableSlot): void => {
 
 watch(
   () => showRescheduleForm.value,
-  (canShow) => {
+  canShow => {
     if (canShow && availableSlots.value.length === 0) {
       void fetchAvailableSlots();
     }
@@ -429,8 +529,11 @@ watch(
   { immediate: true },
 );
 
-watch(selectedSlotKey, (slotKey) => {
-  const slot = selectableSlots.value.find((availableSlot) => `${availableSlot.dateIso}|${availableSlot.startTime}` === slotKey);
+watch(selectedSlotKey, slotKey => {
+  const slot = selectableSlots.value.find(
+    availableSlot =>
+      `${availableSlot.dateIso}|${availableSlot.startTime}` === slotKey,
+  );
 
   if (!slot) {
     return;
@@ -443,21 +546,21 @@ watch(selectedSlotKey, (slotKey) => {
 
 watch(
   () => props.booking.meetingLink,
-  (value) => {
+  value => {
     meetingLink.value = value ?? "";
   },
 );
 
 watch(
   () => props.booking.meetingPlatform,
-  (value) => {
+  value => {
     meetingPlatform.value = value ?? "other";
   },
 );
 
 watch(
   () => props.workflowSuccess,
-  (success) => {
+  success => {
     if (!success || !isRescheduleModalOpen.value) {
       return;
     }
@@ -537,21 +640,27 @@ const declineLatestProposal = (): void => {
     return;
   }
 
-  emit("decline-reschedule", latestReschedule.value.id, declineNote.value.trim() || null);
+  emit(
+    "decline-reschedule",
+    latestReschedule.value.id,
+    declineNote.value.trim() || null,
+  );
   declineNote.value = "";
   isDecliningReschedule.value = false;
 };
 </script>
 
 <template>
-  <div class="grid gap-5 lg:grid-cols-12 lg:items-stretch">
-    <aside class="hidden space-y-4 lg:sticky lg:top-6 lg:col-span-4 lg:block">
-      <BookingSessionSummary
-        :booking="props.booking"
-        variant="compact" />
+  <div class="flex flex-col gap-5 lg:flex-row lg:items-stretch">
+    <aside
+      ref="asideRef"
+      class="hidden space-y-4 lg:block lg:w-4/12 lg:shrink-0">
+      <BookingSessionSummary :booking="props.booking" variant="compact" />
 
       <BookingSessionControlPanel
-        :title="isExpertViewer ? 'Panel kontrol konsultan' : 'Panel kontrol sesi'"
+        :title="
+          isExpertViewer ? 'Panel kontrol konsultan' : 'Panel kontrol sesi'
+        "
         :primary-action="primaryControlAction"
         :access-actions="accessActions"
         :schedule-actions="scheduleActions"
@@ -560,25 +669,35 @@ const declineLatestProposal = (): void => {
         @invoke="invokeAction" />
     </aside>
 
-    <main class="min-w-0 space-y-4 lg:col-span-8 lg:flex lg:min-h-0 lg:flex-col">
-      <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm lg:hidden">
+    <main class="min-w-0 space-y-4 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+      <section
+        class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm lg:hidden">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+            <p
+              class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
               {{ props.booking.statusLabel ?? "Status sesi" }}
             </p>
             <h2 class="mt-1 truncate text-base font-semibold text-on-surface">
               {{ props.booking.expert.name ?? "Expert Konekto" }}
             </h2>
             <p class="mt-1 text-sm leading-5 text-on-surface-variant">
-              {{ props.booking.formattedDate ?? props.booking.appointmentDate }} · {{ props.booking.timeStr }}
+              {{
+                props.booking.formattedDate ?? props.booking.appointmentDate
+              }}
+              · {{ props.booking.timeStr }}
             </p>
           </div>
           <div
             v-if="props.booking.showCountdown"
             class="shrink-0 rounded-lg bg-primary px-3 py-2 text-right text-on-primary">
-            <p class="text-[10px] font-semibold uppercase tracking-wider text-on-primary/75">Countdown</p>
-            <p class="mt-0.5 text-sm font-semibold tabular-nums">{{ props.countdownLabel }}</p>
+            <p
+              class="text-[10px] font-semibold uppercase tracking-wider text-on-primary/75">
+              Countdown
+            </p>
+            <p class="mt-0.5 text-sm font-semibold tabular-nums">
+              {{ props.countdownLabel }}
+            </p>
           </div>
         </div>
 
@@ -593,27 +712,59 @@ const declineLatestProposal = (): void => {
 
       <!-- detail sesi lg:hidden -->
       <div class="grid gap-2 lg:hidden">
-        <details class="group rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-modern-sm">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-on-surface">
+        <details
+          class="group rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-modern-sm">
+          <summary
+            class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-on-surface">
             Detail sesi
-            <span class="text-xs font-medium text-on-surface-variant group-open:hidden">Lihat</span>
-            <span class="hidden text-xs font-medium text-on-surface-variant group-open:inline">Tutup</span>
+            <span
+              class="text-xs font-medium text-on-surface-variant group-open:hidden"
+              >Lihat</span
+            >
+            <span
+              class="hidden text-xs font-medium text-on-surface-variant group-open:inline"
+              >Tutup</span
+            >
           </summary>
-          <div class="mt-3 grid gap-3 border-t border-outline-variant pt-3 text-sm">
+          <div
+            class="mt-3 grid gap-3 border-t border-outline-variant pt-3 text-sm">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Tipe sesi</p>
-              <p class="mt-1 font-semibold text-on-surface">{{ props.booking.packageName }}</p>
-              <p class="mt-1 text-on-surface-variant">{{ props.booking.durationLabel }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Meeting</p>
-              <p class="mt-1 font-semibold text-on-surface">{{ props.booking.meetingPlatformLabel ?? "Konekto Secure Video" }}</p>
-              <p class="mt-1 leading-6 text-on-surface-variant">{{ props.joinMeetingHelper }}</p>
-            </div>
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Status akses</p>
+              <p
+                class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                Tipe sesi
+              </p>
               <p class="mt-1 font-semibold text-on-surface">
-                {{ props.booking.canJoinMeeting ? "Siap digunakan" : props.joinAvailableLabel }}
+                {{ props.booking.packageName }}
+              </p>
+              <p class="mt-1 text-on-surface-variant">
+                {{ props.booking.durationLabel }}
+              </p>
+            </div>
+            <div>
+              <p
+                class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                Meeting
+              </p>
+              <p class="mt-1 font-semibold text-on-surface">
+                {{
+                  props.booking.meetingPlatformLabel ?? "Konekto Secure Video"
+                }}
+              </p>
+              <p class="mt-1 leading-6 text-on-surface-variant">
+                {{ props.joinMeetingHelper }}
+              </p>
+            </div>
+            <div>
+              <p
+                class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                Status akses
+              </p>
+              <p class="mt-1 font-semibold text-on-surface">
+                {{
+                  props.booking.canJoinMeeting
+                    ? "Siap digunakan"
+                    : props.joinAvailableLabel
+                }}
               </p>
             </div>
           </div>
@@ -621,7 +772,8 @@ const declineLatestProposal = (): void => {
       </div>
 
       <BookingMessagesTab
-        class="lg:min-h-0 lg:flex-1"
+        class="lg:min-h-0"
+        :style="asideHeight ? { height: `${asideHeight}px` } : undefined"
         :message-body="props.messageBody"
         :booking="props.booking"
         :messages="props.messages"
@@ -637,7 +789,9 @@ const declineLatestProposal = (): void => {
         :fill-height="true"
         @update:message-body="emit('update:messageBody', $event)"
         @approve-reschedule="emit('approve-reschedule', $event)"
-        @decline-reschedule="(requestId, note) => emit('decline-reschedule', requestId, note)"
+        @decline-reschedule="
+          (requestId, note) => emit('decline-reschedule', requestId, note)
+        "
         @send="emit('send')" />
     </main>
   </div>
@@ -660,20 +814,28 @@ const declineLatestProposal = (): void => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="meeting-link-modal-title">
-          <header class="flex shrink-0 items-start justify-between gap-4 border-b border-outline-variant bg-surface-container-low px-5 py-4 sm:px-6">
+          <header
+            class="flex shrink-0 items-start justify-between gap-4 border-b border-outline-variant bg-surface-container-low px-5 py-4 sm:px-6">
             <div class="min-w-0">
-              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+              <p
+                class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
                 Link meeting
               </p>
               <h2
                 id="meeting-link-modal-title"
                 class="mt-1 text-lg font-bold text-on-surface">
-                {{ props.canManageMeetingLink ? "Kelola link meeting" : "Detail link meeting" }}
+                {{
+                  props.canManageMeetingLink
+                    ? "Kelola link meeting"
+                    : "Detail link meeting"
+                }}
               </h2>
               <p class="mt-1 text-sm leading-6 text-on-surface-variant">
-                {{ props.canManageMeetingLink
-                  ? "Siapkan link meeting yang akan dipakai user saat window sesi dibuka."
-                  : "Link meeting sudah tersedia untuk sesi ini dan tidak dapat diubah pada status booking saat ini." }}
+                {{
+                  props.canManageMeetingLink
+                    ? "Siapkan link meeting yang akan dipakai user saat window sesi dibuka."
+                    : "Link meeting sudah tersedia untuk sesi ini dan tidak dapat diubah pada status booking saat ini."
+                }}
               </p>
             </div>
             <button
@@ -699,13 +861,17 @@ const declineLatestProposal = (): void => {
                   :disabled="props.isSubmittingWorkflow"
                   placeholder="https://..."
                   class="mt-2 min-h-12 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant transition-colors focus:border-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60" />
-                <span class="mt-2 block text-xs font-medium leading-5 text-on-surface-variant">
-                  Link ini akan digunakan tombol Join session saat window sesi dibuka.
+                <span
+                  class="mt-2 block text-xs font-medium leading-5 text-on-surface-variant">
+                  Link ini akan digunakan tombol Join session saat window sesi
+                  dibuka.
                 </span>
               </label>
 
               <fieldset>
-                <legend class="text-sm font-semibold text-on-surface">Platform</legend>
+                <legend class="text-sm font-semibold text-on-surface">
+                  Platform
+                </legend>
                 <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <button
                     v-for="option in meetingPlatformOptions"
@@ -713,9 +879,11 @@ const declineLatestProposal = (): void => {
                     type="button"
                     :disabled="props.isSubmittingWorkflow"
                     class="inline-flex min-h-11 items-center justify-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                    :class="meetingPlatform === option.value
-                      ? 'border-primary bg-primary-container text-on-primary-container shadow-modern-sm'
-                      : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary/40 hover:text-primary'"
+                    :class="
+                      meetingPlatform === option.value
+                        ? 'border-primary bg-primary-container text-on-primary-container shadow-modern-sm'
+                        : 'border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-primary/40 hover:text-primary'
+                    "
                     :aria-pressed="meetingPlatform === option.value"
                     @click="meetingPlatform = option.value">
                     {{ option.label }}
@@ -727,17 +895,22 @@ const declineLatestProposal = (): void => {
             <p
               v-if="props.expertActionSuccess || props.expertActionError"
               class="mt-4 rounded-lg px-3 py-2 text-xs font-medium"
-              :class="props.expertActionSuccess ? 'bg-success-container text-on-success-container' : 'bg-error-container text-on-error-container'">
+              :class="
+                props.expertActionSuccess
+                  ? 'bg-success-container text-on-success-container'
+                  : 'bg-error-container text-on-error-container'
+              ">
               {{ props.expertActionSuccess ?? props.expertActionError }}
             </p>
           </form>
 
-          <div
-            v-else
-            class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+          <div v-else class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
             <div class="rounded-lg bg-surface-container-low p-4">
-              <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-                {{ props.booking.meetingPlatformLabel ?? "Konekto Secure Video" }}
+              <p
+                class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                {{
+                  props.booking.meetingPlatformLabel ?? "Konekto Secure Video"
+                }}
               </p>
               <a
                 v-if="props.booking.meetingLink"
@@ -749,12 +922,14 @@ const declineLatestProposal = (): void => {
                 Buka link meeting
               </a>
               <p class="mt-3 text-sm leading-6 text-on-surface-variant">
-                Link meeting tersedia sebagai informasi. Perubahan link hanya bisa dilakukan saat status booking mengizinkan.
+                Link meeting tersedia sebagai informasi. Perubahan link hanya
+                bisa dilakukan saat status booking mengizinkan.
               </p>
             </div>
           </div>
 
-          <footer class="flex shrink-0 flex-col-reverse gap-3 border-t border-outline-variant bg-surface-container-low px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <footer
+            class="flex shrink-0 flex-col-reverse gap-3 border-t border-outline-variant bg-surface-container-low px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
             <button
               type="button"
               :disabled="props.isSubmittingWorkflow"
@@ -795,9 +970,11 @@ const declineLatestProposal = (): void => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="reschedule-modal-title">
-          <header class="flex shrink-0 items-start justify-between gap-4 border-b border-outline-variant bg-surface-container-low px-5 py-4 sm:px-6">
+          <header
+            class="flex shrink-0 items-start justify-between gap-4 border-b border-outline-variant bg-surface-container-low px-5 py-4 sm:px-6">
             <div class="min-w-0">
-              <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+              <p
+                class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
                 Reschedule
               </p>
               <h2
@@ -820,20 +997,38 @@ const declineLatestProposal = (): void => {
           </header>
 
           <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-            <dl class="grid gap-3 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3 sm:grid-cols-3">
+            <dl
+              class="grid gap-3 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3 sm:grid-cols-3">
               <div>
-                <dt class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Kuota</dt>
-                <dd class="mt-1 text-sm font-semibold text-on-surface">{{ rescheduleQuotaLabel }}</dd>
+                <dt
+                  class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                  Kuota
+                </dt>
+                <dd class="mt-1 text-sm font-semibold text-on-surface">
+                  {{ rescheduleQuotaLabel }}
+                </dd>
               </div>
               <div>
-                <dt class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Batas pengajuan</dt>
-                <dd class="mt-1 text-sm font-semibold text-on-surface">{{ reschedulePolicy.deadlineLabel }}</dd>
+                <dt
+                  class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                  Batas pengajuan
+                </dt>
+                <dd class="mt-1 text-sm font-semibold text-on-surface">
+                  {{ reschedulePolicy.deadlineLabel }}
+                </dd>
               </div>
               <div>
-                <dt class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Status</dt>
+                <dt
+                  class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                  Status
+                </dt>
                 <dd
                   class="mt-1 text-sm font-semibold"
-                  :class="canSubmitRescheduleForm ? 'text-primary' : 'text-on-surface-variant'">
+                  :class="
+                    canSubmitRescheduleForm
+                      ? 'text-primary'
+                      : 'text-on-surface-variant'
+                  ">
                   {{ reschedulePolicy.statusLabel }}
                 </dd>
               </div>
@@ -851,9 +1046,12 @@ const declineLatestProposal = (): void => {
               @submit.prevent="submitReschedule">
               <div class="grid gap-4">
                 <section class="grid gap-3">
-                  <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div
+                    class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <h3 class="text-sm font-semibold text-on-surface">Pilih slot tersedia expert</h3>
+                      <h3 class="text-sm font-semibold text-on-surface">
+                        Pilih slot tersedia expert
+                      </h3>
                       <p class="mt-1 text-xs leading-5 text-on-surface-variant">
                         Pilih salah satu slot cepat atau buka kalender lengkap.
                       </p>
@@ -871,15 +1069,24 @@ const declineLatestProposal = (): void => {
                   <div
                     v-if="isLoadingSlots"
                     class="flex min-h-32 flex-col items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low px-4 py-6 text-center">
-                    <p class="text-sm font-semibold text-on-surface">Memuat slot...</p>
-                    <p class="mt-1 text-xs leading-5 text-on-surface-variant">Jadwal tersedia sedang disiapkan.</p>
+                    <p class="text-sm font-semibold text-on-surface">
+                      Memuat slot...
+                    </p>
+                    <p class="mt-1 text-xs leading-5 text-on-surface-variant">
+                      Jadwal tersedia sedang disiapkan.
+                    </p>
                   </div>
 
                   <div
                     v-else-if="slotsError"
                     class="flex min-h-32 flex-col items-center justify-center rounded-lg border border-error/25 bg-error-container/20 px-4 py-6 text-center">
-                    <p class="text-sm font-semibold text-error">Slot gagal dimuat</p>
-                    <p class="mt-1 text-xs leading-5 text-on-error-container/80">{{ slotsError }}</p>
+                    <p class="text-sm font-semibold text-error">
+                      Slot gagal dimuat
+                    </p>
+                    <p
+                      class="mt-1 text-xs leading-5 text-on-error-container/80">
+                      {{ slotsError }}
+                    </p>
                     <button
                       type="button"
                       class="mt-3 inline-flex min-h-9 items-center justify-center rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary"
@@ -891,9 +1098,12 @@ const declineLatestProposal = (): void => {
                   <div
                     v-else-if="selectableSlots.length === 0"
                     class="flex min-h-32 flex-col items-center justify-center rounded-lg border border-outline-variant bg-surface-container-low px-4 py-6 text-center">
-                    <p class="text-sm font-semibold text-on-surface">Belum ada slot tersedia</p>
+                    <p class="text-sm font-semibold text-on-surface">
+                      Belum ada slot tersedia
+                    </p>
                     <p class="mt-1 text-xs leading-5 text-on-surface-variant">
-                      Coba cek kembali nanti atau koordinasikan jadwal melalui chat.
+                      Coba cek kembali nanti atau koordinasikan jadwal melalui
+                      chat.
                     </p>
                   </div>
 
@@ -907,26 +1117,35 @@ const declineLatestProposal = (): void => {
                       :key="`${slot.dateIso}-${slot.startTime}-${slot.endTime}`"
                       type="button"
                       role="radio"
-                      :aria-checked="selectedSlotKey === `${slot.dateIso}|${slot.startTime}`"
+                      :aria-checked="
+                        selectedSlotKey === `${slot.dateIso}|${slot.startTime}`
+                      "
                       :aria-label="`${slot.day}, ${slot.date}, pukul ${slot.startTime} sampai ${slot.endTime} WIB${slot.isAvailable ? '' : ', tidak tersedia'}`"
-                      :disabled="!slot.isAvailable || props.isSubmittingWorkflow"
+                      :disabled="
+                        !slot.isAvailable || props.isSubmittingWorkflow
+                      "
                       class="flex flex-col items-center justify-center rounded-xl border p-3 text-center transition-all"
                       :class="
                         !slot.isAvailable
                           ? 'cursor-not-allowed border-outline-variant bg-surface-container text-outline opacity-70'
-                          : selectedSlotKey === `${slot.dateIso}|${slot.startTime}`
+                          : selectedSlotKey ===
+                              `${slot.dateIso}|${slot.startTime}`
                             ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
                             : 'border-outline-variant bg-surface-container-lowest hover:border-primary/50'
                       "
                       @click="selectRescheduleSlot(slot)">
                       <span
                         class="text-xs font-semibold"
-                        :class="slot.isAvailable ? 'text-on-surface' : 'text-outline'">
+                        :class="
+                          slot.isAvailable ? 'text-on-surface' : 'text-outline'
+                        ">
                         {{ slot.day }}, {{ slot.date }}
                       </span>
                       <span
                         class="mt-0.5 text-sm font-bold"
-                        :class="slot.isAvailable ? 'text-primary' : 'text-outline'">
+                        :class="
+                          slot.isAvailable ? 'text-primary' : 'text-outline'
+                        ">
                         {{ slot.startTime }} WIB
                       </span>
                       <span
@@ -940,12 +1159,15 @@ const declineLatestProposal = (): void => {
                   <p
                     v-if="hiddenRescheduleSlotCount > 0"
                     class="text-[11px] text-on-surface-variant">
-                    +{{ hiddenRescheduleSlotCount }} slot lainnya di kalender lengkap.
+                    +{{ hiddenRescheduleSlotCount }} slot lainnya di kalender
+                    lengkap.
                   </p>
                 </section>
 
-                <section class="rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
-                  <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                <section
+                  class="rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
+                  <p
+                    class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
                     Jadwal dipilih
                   </p>
                   <template v-if="selectedRescheduleScheduleLabel">
@@ -957,7 +1179,9 @@ const declineLatestProposal = (): void => {
                     </p>
                   </template>
                   <template v-else>
-                    <p class="mt-2 text-sm font-semibold text-on-surface">Belum ada jadwal dipilih</p>
+                    <p class="mt-2 text-sm font-semibold text-on-surface">
+                      Belum ada jadwal dipilih
+                    </p>
                     <p class="mt-1 text-sm leading-6 text-on-surface-variant">
                       Pilih salah satu slot tersedia atau buka kalender lengkap.
                     </p>
@@ -972,7 +1196,9 @@ const declineLatestProposal = (): void => {
                   required
                   minlength="10"
                   rows="4"
-                  :disabled="!canSubmitRescheduleForm || props.isSubmittingWorkflow"
+                  :disabled="
+                    !canSubmitRescheduleForm || props.isSubmittingWorkflow
+                  "
                   placeholder="Jelaskan alasan dan opsi jadwal yang diinginkan."
                   class="mt-2 min-h-32 w-full resize-none rounded-lg border border-outline-variant bg-surface-container-lowest p-3 text-sm leading-6 text-on-surface placeholder:text-on-surface-variant transition-colors focus:border-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"></textarea>
               </label>
@@ -981,7 +1207,8 @@ const declineLatestProposal = (): void => {
             <div
               v-if="latestReschedule"
               class="mt-5 rounded-lg bg-surface-container-low p-4">
-              <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+              <p
+                class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
                 Request terakhir
               </p>
               <h3 class="mt-2 font-semibold text-on-surface">
@@ -1055,7 +1282,8 @@ const declineLatestProposal = (): void => {
             </p>
           </div>
 
-          <footer class="flex shrink-0 flex-col-reverse gap-3 border-t border-outline-variant bg-surface-container-low px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <footer
+            class="flex shrink-0 flex-col-reverse gap-3 border-t border-outline-variant bg-surface-container-low px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
             <button
               type="button"
               :disabled="props.isSubmittingWorkflow"
@@ -1067,9 +1295,10 @@ const declineLatestProposal = (): void => {
               v-if="showRescheduleForm"
               type="submit"
               form="booking-reschedule-form"
-              :disabled="props.isSubmittingWorkflow || !canSubmitRescheduleRequest"
-              class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:bg-primary/45"
-            >
+              :disabled="
+                props.isSubmittingWorkflow || !canSubmitRescheduleRequest
+              "
+              class="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-not-allowed disabled:bg-primary/45">
               {{ rescheduleSubmitLabel }}
             </button>
           </footer>

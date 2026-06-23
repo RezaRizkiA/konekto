@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import { CalendarClock, CheckCircle2, MessageCircle, Send, XCircle } from "lucide-vue-next";
+import {
+  CalendarClock,
+  CheckCircle2,
+  MessageCircle,
+  Send,
+  XCircle,
+} from "lucide-vue-next";
 import type { AppointmentMessage } from "@/composables/bookings/useBookingMessages";
 import type { BookingShow } from "@/types";
 
@@ -38,7 +44,9 @@ const showNewMessageButton = ref<boolean>(false);
 
 const nearBottomThreshold = 100;
 const isEmbeddedSurface = computed<boolean>(() => props.surface === "embedded");
-const shouldFillHeight = computed<boolean>(() => isEmbeddedSurface.value && props.fillHeight === true);
+const shouldFillHeight = computed<boolean>(
+  () => isEmbeddedSurface.value && props.fillHeight === true,
+);
 
 const isNearBottom = (): boolean => {
   const container = messageScrollContainer.value;
@@ -47,7 +55,10 @@ const isNearBottom = (): boolean => {
     return true;
   }
 
-  return container.scrollHeight - container.scrollTop - container.clientHeight <= nearBottomThreshold;
+  return (
+    container.scrollHeight - container.scrollTop - container.clientHeight <=
+    nearBottomThreshold
+  );
 };
 
 const scrollToBottom = async (): Promise<void> => {
@@ -80,18 +91,6 @@ const updateMessageBody = (event: Event): void => {
   emit("update:messageBody", (event.target as HTMLTextAreaElement).value);
 };
 
-const chatTitle = computed<string>(() => {
-  if (props.viewerRole === "expert") {
-    return "Chat User";
-  }
-
-  if (props.viewerRole === "admin") {
-    return "Chat Appointment";
-  }
-
-  return "Chat Expert";
-});
-
 const emptyMessage = computed<string>(() => {
   if (props.viewerRole === "expert") {
     return "Belum ada pesan. Mulai dengan konfirmasi singkat ke user.";
@@ -112,17 +111,17 @@ const lockedMessage = computed<string>(() => {
   return "Riwayat chat masih bisa dibaca, tetapi pesan baru hanya bisa dikirim saat booking masih aktif.";
 });
 
-const unavailableMessage = computed<string>(() => (
+const unavailableMessage = computed<string>(() =>
   props.viewerRole === "admin"
     ? "Chat akan tersedia setelah booking paid."
-    : "Chat appointment akan tersedia setelah pembayaran berhasil."
-));
+    : "Chat appointment akan tersedia setelah pembayaran berhasil.",
+);
 
-const messagePlaceholder = computed<string>(() => (
+const messagePlaceholder = computed<string>(() =>
   props.viewerRole === "expert"
     ? "Tulis pesan untuk user..."
-    : "Tulis pesan untuk expert..."
-));
+    : "Tulis pesan untuk expert...",
+);
 
 const currentReschedule = (message: AppointmentMessage) => {
   const requestId = message.rescheduleRequest?.id;
@@ -131,7 +130,13 @@ const currentReschedule = (message: AppointmentMessage) => {
     return null;
   }
 
-  return props.booking.rescheduleRequests.find((request) => request.id === requestId) ?? message.rescheduleRequest ?? null;
+  return (
+    props.booking.rescheduleRequests.find(
+      request => request.id === requestId,
+    ) ??
+    message.rescheduleRequest ??
+    null
+  );
 };
 
 const canDecideReschedule = (message: AppointmentMessage): boolean => {
@@ -139,16 +144,20 @@ const canDecideReschedule = (message: AppointmentMessage): boolean => {
 
   return Boolean(
     request &&
-      props.booking.canDecideReschedule &&
-      request.waitingOn === props.viewerRole &&
-      ["pending_expert", "pending_user"].includes(request.status),
+    props.booking.canDecideReschedule &&
+    request.waitingOn === props.viewerRole &&
+    ["pending_expert", "pending_user"].includes(request.status),
   );
 };
 
 const formattedSchedule = (message: AppointmentMessage): string => {
   const request = currentReschedule(message);
 
-  if (!request?.requestedAppointmentDate || !request.requestedStartTime || !request.requestedEndTime) {
+  if (
+    !request?.requestedAppointmentDate ||
+    !request.requestedStartTime ||
+    !request.requestedEndTime
+  ) {
     return "Jadwal baru belum lengkap";
   }
 
@@ -158,7 +167,11 @@ const formattedSchedule = (message: AppointmentMessage): string => {
 const formattedOldSchedule = (message: AppointmentMessage): string => {
   const request = currentReschedule(message);
 
-  if (!request?.oldAppointmentDate || !request.oldStartTime || !request.oldEndTime) {
+  if (
+    !request?.oldAppointmentDate ||
+    !request.oldStartTime ||
+    !request.oldEndTime
+  ) {
     return `${props.booking.formattedDate ?? props.booking.appointmentDate ?? "Tanggal sesi"} | ${props.booking.timeStr}`;
   }
 
@@ -182,18 +195,25 @@ const requestedByLabel = (message: AppointmentMessage): string => {
 const countdownLabel = (message: AppointmentMessage): string | null => {
   const request = currentReschedule(message);
 
-  if (!request?.expiresAt || !["pending_expert", "pending_user"].includes(request.status)) {
+  if (
+    !request?.expiresAt ||
+    !["pending_expert", "pending_user"].includes(request.status)
+  ) {
     return null;
   }
 
-  const remainingMs = new Date(request.expiresAt).getTime() - new Date(props.booking.serverNow).getTime();
+  const remainingMs =
+    new Date(request.expiresAt).getTime() -
+    new Date(props.booking.serverNow).getTime();
 
   if (remainingMs <= 0) {
     return "Menunggu auto-decline";
   }
 
   const totalMinutes = Math.floor(remainingMs / 60000);
-  const hours = Math.floor(totalMinutes / 60).toString().padStart(2, "0");
+  const hours = Math.floor(totalMinutes / 60)
+    .toString()
+    .padStart(2, "0");
   const minutes = (totalMinutes % 60).toString().padStart(2, "0");
 
   return `${hours}:${minutes}`;
@@ -211,13 +231,17 @@ const statusToneClass = (status: string): string => {
   return "border-warning/25 bg-warning/10 text-on-surface";
 };
 
-const messageClasses = (message: AppointmentMessage): Array<string> | string => {
+const messageClasses = (
+  message: AppointmentMessage,
+): Array<string> | string => {
   if (message.type === "system") {
     const request = currentReschedule(message);
 
     return [
       "mx-auto w-full max-w-2xl rounded-[1.35rem] border px-4 py-4 text-sm shadow-modern-sm",
-      request ? statusToneClass(request.status) : "border-outline-variant bg-surface-container-lowest text-on-surface",
+      request
+        ? statusToneClass(request.status)
+        : "border-outline-variant bg-surface-container-lowest text-on-surface",
     ];
   }
 
@@ -251,24 +275,12 @@ const authorRoleLabel = (message: AppointmentMessage): string => {
   return "User";
 };
 
-const realtimeLabel = computed<string>(() => {
-  if (!props.canReadAppointmentChat) {
-    return "Aktif setelah paid";
-  }
-
-  return props.isRealtimeConnected ? "Realtime aktif" : "Reconnecting";
-});
-
-const realtimeBadgeClasses = computed<string[]>(() => [
-  "inline-flex w-fit shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold",
-  props.canReadAppointmentChat && props.isRealtimeConnected
-    ? "border-primary/20 bg-primary-container text-on-primary-container"
-    : "border-outline-variant bg-surface-container-low text-on-surface-variant",
-]);
-
-const canSendMessage = computed<boolean>(() => (
-  props.canWriteAppointmentChat && !props.isSendingMessage && Boolean(props.messageBody.trim())
-));
+const canSendMessage = computed<boolean>(
+  () =>
+    props.canWriteAppointmentChat &&
+    !props.isSendingMessage &&
+    Boolean(props.messageBody.trim()),
+);
 
 const sendButtonClasses = computed<string[]>(() => [
   "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
@@ -368,7 +380,7 @@ watch(
 
 watch(
   () => props.chatError,
-  (chatError) => {
+  chatError => {
     if (chatError) {
       forceScrollAfterNextMessage.value = false;
       messageCountBeforeSubmit.value = null;
@@ -379,11 +391,18 @@ watch(
 watch(
   () => props.isSendingMessage,
   (isSendingMessage, wasSendingMessage) => {
-    if (isSendingMessage || !wasSendingMessage || !forceScrollAfterNextMessage.value) {
+    if (
+      isSendingMessage ||
+      !wasSendingMessage ||
+      !forceScrollAfterNextMessage.value
+    ) {
       return;
     }
 
-    if (messageCountBeforeSubmit.value !== null && props.messages.length <= messageCountBeforeSubmit.value) {
+    if (
+      messageCountBeforeSubmit.value !== null &&
+      props.messages.length <= messageCountBeforeSubmit.value
+    ) {
       forceScrollAfterNextMessage.value = false;
       messageCountBeforeSubmit.value = null;
     }
@@ -403,10 +422,9 @@ const emptyStateHelper = computed<string>(() => {
     return "Riwayat chat akan tampil di sini setelah user dan expert mulai berkoordinasi.";
   }
 
-  return [
-    emptyMessage.value,
-    "Pesan tersimpan di konteks booking ini.",
-  ].join(" ");
+  return [emptyMessage.value, "Pesan tersimpan di konteks booking ini."].join(
+    " ",
+  );
 });
 
 const submitDecline = (message: AppointmentMessage): void => {
@@ -432,28 +450,9 @@ const submitDecline = (message: AppointmentMessage): void => {
     ]">
     <div
       :class="[
-        isEmbeddedSurface ? 'px-4 pb-2 pt-4 sm:px-6 sm:pt-5' : 'px-4 pb-3 pt-4 sm:px-6 sm:pt-5',
-        shouldFillHeight ? 'lg:shrink-0' : '',
-      ]">
-      <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div class="min-w-0">
-          <h2 class="text-lg font-semibold text-on-surface sm:text-xl">{{ chatTitle }}</h2>
-          <p
-            v-if="!isEmbeddedSurface"
-            class="mt-1 max-w-2xl text-sm leading-6 text-on-surface-variant">
-            Chat appointment-scoped untuk konfirmasi, konteks sesi, dan koordinasi awal.
-          </p>
-        </div>
-        <span :class="realtimeBadgeClasses">
-          <MessageCircle class="h-4 w-4" />
-          {{ realtimeLabel }}
-        </span>
-      </div>
-    </div>
-
-    <div
-      :class="[
-        isEmbeddedSurface ? 'px-2 pb-2 sm:px-5 sm:pb-3' : 'px-3 pb-3 sm:px-5',
+        isEmbeddedSurface
+          ? 'px-2 pb-2 pt-2 sm:px-5 sm:pb-3 sm:pt-5'
+          : 'px-3 pb-3 pt-3 sm:px-5 sm:pt-5',
         shouldFillHeight ? 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col' : '',
       ]">
       <div
@@ -466,56 +465,92 @@ const submitDecline = (message: AppointmentMessage): void => {
           ref="messageScrollContainer"
           :class="[
             'flex min-h-48 flex-col gap-4 overflow-y-auto border border-outline-variant/50 bg-surface-container-low',
-            shouldFillHeight ? 'max-h-120 lg:min-h-0 lg:flex-1' : 'max-h-120',
-            isEmbeddedSurface ? 'rounded-xl px-3 py-3 sm:px-5 sm:py-5' : 'rounded-3xl px-3 py-4 sm:px-5 sm:py-5',
+            shouldFillHeight ? 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto' : 'max-h-120',
+            isEmbeddedSurface
+              ? 'rounded-xl px-3 py-3 sm:px-5 sm:py-5'
+              : 'rounded-3xl px-3 py-4 sm:px-5 sm:py-5',
           ]"
           @scroll="updateNearBottomState">
           <div
             v-if="props.isLoadingMessages && props.messages.length === 0"
             class="flex min-h-40 flex-col items-center justify-center rounded-[1.25rem] border border-outline-variant/60 bg-surface-container-lowest/80 px-4 py-6 text-center">
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant">
+            <div
+              class="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant">
               <MessageCircle class="h-6 w-6" />
             </div>
-            <p class="mt-3 text-sm font-semibold text-on-surface">Memuat chat...</p>
-            <p class="mt-1 text-xs leading-5 text-on-surface-variant">Riwayat pesan sedang disiapkan.</p>
+            <p class="mt-3 text-sm font-semibold text-on-surface">
+              Memuat chat...
+            </p>
+            <p class="mt-1 text-xs leading-5 text-on-surface-variant">
+              Riwayat pesan sedang disiapkan.
+            </p>
           </div>
 
           <div
             v-else-if="props.messages.length === 0"
             class="flex min-h-40 flex-col items-center justify-center rounded-[1.25rem] border border-dashed border-primary/30 bg-surface-container-lowest/80 px-5 py-7 text-center">
-            <div class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-container text-on-primary-container shadow-modern-sm">
+            <div
+              class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-container text-on-primary-container shadow-modern-sm">
               <MessageCircle class="h-7 w-7" />
             </div>
-            <p class="mt-4 text-base font-semibold text-on-surface">{{ emptyStateTitle }}</p>
-            <p class="mt-2 max-w-sm text-sm leading-6 text-on-surface-variant">{{ emptyStateHelper }}</p>
+            <p class="mt-4 text-base font-semibold text-on-surface">
+              {{ emptyStateTitle }}
+            </p>
+            <p class="mt-2 max-w-sm text-sm leading-6 text-on-surface-variant">
+              {{ emptyStateHelper }}
+            </p>
           </div>
 
           <article
             v-for="message in props.messages"
             :key="message.id"
             :class="messageClasses(message)">
-            <template v-if="message.type === 'system' && currentReschedule(message)">
+            <template
+              v-if="message.type === 'system' && currentReschedule(message)">
               <div class="flex flex-col gap-4">
                 <div class="flex items-start gap-3">
-                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest/80">
+                  <div
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-lowest/80">
                     <CalendarClock class="h-5 w-5" />
                   </div>
                   <div class="min-w-0 flex-1">
-                    <p class="text-xs font-semibold text-on-surface-variant">Sistem</p>
-                    <h3 class="mt-1 text-base font-semibold">{{ message.body }}</h3>
-                    <div class="mt-3 grid gap-3 rounded-lg bg-surface-container-lowest/70 p-3 sm:grid-cols-2">
+                    <p class="text-xs font-semibold text-on-surface-variant">
+                      Sistem
+                    </p>
+                    <h3 class="mt-1 text-base font-semibold">
+                      {{ message.body }}
+                    </h3>
+                    <div
+                      class="mt-3 grid gap-3 rounded-lg bg-surface-container-lowest/70 p-3 sm:grid-cols-2">
                       <div>
-                        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Jadwal saat ini</p>
-                        <p class="mt-1 font-semibold leading-6">{{ formattedOldSchedule(message) }}</p>
+                        <p
+                          class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                          Jadwal saat ini
+                        </p>
+                        <p class="mt-1 font-semibold leading-6">
+                          {{ formattedOldSchedule(message) }}
+                        </p>
                       </div>
                       <div>
-                        <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">Jadwal diajukan</p>
-                        <p class="mt-1 font-semibold leading-6">{{ formattedSchedule(message) }}</p>
+                        <p
+                          class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                          Jadwal diajukan
+                        </p>
+                        <p class="mt-1 font-semibold leading-6">
+                          {{ formattedSchedule(message) }}
+                        </p>
                       </div>
                     </div>
-                    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
-                      <span class="rounded-full bg-surface-container-lowest/80 px-3 py-1">{{ requestedByLabel(message) }}</span>
-                      <span class="rounded-full bg-surface-container-lowest/80 px-3 py-1">{{ currentReschedule(message)?.statusLabel }}</span>
+                    <div
+                      class="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                      <span
+                        class="rounded-full bg-surface-container-lowest/80 px-3 py-1"
+                        >{{ requestedByLabel(message) }}</span
+                      >
+                      <span
+                        class="rounded-full bg-surface-container-lowest/80 px-3 py-1"
+                        >{{ currentReschedule(message)?.statusLabel }}</span
+                      >
                       <span
                         v-if="currentReschedule(message)?.waitingOnLabel"
                         class="rounded-full bg-surface-container-lowest/80 px-3 py-1">
@@ -528,7 +563,8 @@ const submitDecline = (message: AppointmentMessage): void => {
                     <p
                       v-if="currentReschedule(message)?.decisionNote"
                       class="mt-2 leading-6">
-                      Catatan keputusan: {{ currentReschedule(message)?.decisionNote }}
+                      Catatan keputusan:
+                      {{ currentReschedule(message)?.decisionNote }}
                     </p>
                     <p
                       v-if="countdownLabel(message)"
@@ -545,7 +581,9 @@ const submitDecline = (message: AppointmentMessage): void => {
                     type="button"
                     :disabled="props.isSubmittingWorkflow"
                     class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-success px-4 py-2 text-sm font-semibold text-on-success disabled:cursor-not-allowed disabled:opacity-60"
-                    @click="emit('approve-reschedule', currentReschedule(message)!.id)">
+                    @click="
+                      emit('approve-reschedule', currentReschedule(message)!.id)
+                    ">
                     <CheckCircle2 class="h-4 w-4" />
                     Terima Jadwal
                   </button>
@@ -553,7 +591,9 @@ const submitDecline = (message: AppointmentMessage): void => {
                     type="button"
                     :disabled="props.isSubmittingWorkflow"
                     class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-error-container px-4 py-2 text-sm font-semibold text-on-error-container disabled:cursor-not-allowed disabled:opacity-60"
-                    @click="decliningRequestId = currentReschedule(message)!.id">
+                    @click="
+                      decliningRequestId = currentReschedule(message)!.id
+                    ">
                     <XCircle class="h-4 w-4" />
                     Tolak Jadwal
                   </button>
@@ -591,7 +631,9 @@ const submitDecline = (message: AppointmentMessage): void => {
                   v-if="!canDecideReschedule(message)"
                   class="text-xs font-medium opacity-75">
                   {{ currentReschedule(message)?.statusLabel }}
-                  <span v-if="currentReschedule(message)?.systemReason">- {{ currentReschedule(message)?.systemReason }}</span>
+                  <span v-if="currentReschedule(message)?.systemReason"
+                    >- {{ currentReschedule(message)?.systemReason }}</span
+                  >
                 </p>
               </div>
             </template>
@@ -599,7 +641,9 @@ const submitDecline = (message: AppointmentMessage): void => {
               <div :class="messageMetaClasses(message)">
                 <span>{{ message.authorName }}</span>
                 <span>{{ authorRoleLabel(message) }}</span>
-                <span v-if="message.createdAtLabel">{{ message.createdAtLabel }}</span>
+                <span v-if="message.createdAtLabel">{{
+                  message.createdAtLabel
+                }}</span>
               </div>
               <div :class="messageBubbleClasses(message)">
                 <p class="whitespace-pre-line">{{ message.body }}</p>
@@ -626,7 +670,9 @@ const submitDecline = (message: AppointmentMessage): void => {
 
     <div
       :class="[
-        isEmbeddedSurface ? 'px-2 pb-3 sm:px-5 sm:pb-5' : 'px-3 pb-4 sm:px-5 sm:pb-5',
+        isEmbeddedSurface
+          ? 'px-2 pb-3 sm:px-5 sm:pb-5'
+          : 'px-3 pb-4 sm:px-5 sm:pb-5',
         shouldFillHeight ? 'lg:shrink-0' : '',
       ]">
       <form
