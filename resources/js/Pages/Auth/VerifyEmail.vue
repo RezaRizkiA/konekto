@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 import { MailCheck, ArrowRight } from 'lucide-vue-next';
+import { useLogout } from "@/composables/auth/useLogout";
 
 const props = defineProps<{
     status?: string;
@@ -9,6 +10,7 @@ const props = defineProps<{
 
 const form = useForm({});
 const timeLeft = ref(0);
+const { logout } = useLogout();
 let intervalId: number | null = null;
 
 const submit = () => {
@@ -127,14 +129,13 @@ const noiseTexture = `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns
             </div>
             
             <div class="mt-6">
-                <Link
-                    :href="route('logout')"
-                    method="post"
-                    as="button"
+                <button
+                    type="button"
                     class="text-xs font-bold text-gray-400 hover:text-black uppercase tracking-widest transition-colors"
+                    @click="logout"
                 >
                     Log Out
-                </Link>
+                </button>
             </div>
 
         </div>

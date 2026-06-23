@@ -21,6 +21,7 @@ import {
 import DashboardBookingList from "@/Components/Dashboard/DashboardBookingList.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DashboardUpcomingSessionCard from "@/Components/Dashboard/DashboardUpcomingSessionCard.vue";
+import { useLogout } from "@/composables/auth/useLogout";
 import type {
   BookingListItem,
   DashboardUpcomingSession,
@@ -56,6 +57,7 @@ const props = defineProps<{
 
 const page = usePage<PageProps>();
 const { t } = useI18n();
+const { logout } = useLogout();
 const localUpcomingSession = ref<DashboardUpcomingSession | null>(
   props.upcomingSession,
 );
@@ -281,10 +283,6 @@ const activityItems = computed<DashboardActivityItem[]>(() =>
     tone: activityTone(booking),
   })),
 );
-
-const logout = (): void => {
-  router.post(route("logout"));
-};
 
 const appointmentChannelName = computed<string | null>(() => {
   if (!localUpcomingSession.value) {

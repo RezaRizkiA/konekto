@@ -10,6 +10,7 @@ import BookingTableView from "@/Components/Bookings/BookingTableView.vue";
 import BookingViewSwitcher from "@/Components/Bookings/BookingViewSwitcher.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DataTableToolbar from "@/Components/DataTable/DataTableToolbar.vue";
+import { useLogout } from "@/composables/auth/useLogout";
 import type {
   BookingCalendarRange,
   BookingCalendarViewMode,
@@ -40,6 +41,7 @@ const page = usePage<PageProps>();
 const user = computed<User | null>(() => page.props.auth.user);
 const isFilterModalOpen = ref<boolean>(false);
 const initialModalSection = ref<"filters" | "sort">("filters");
+const { logout } = useLogout();
 
 const bookingSortOptions: BookingSortOption[] = [
   { value: "schedule_asc", label: "Jadwal terdekat" },
@@ -185,10 +187,6 @@ const visitWithFilters = (updates: Partial<BookingIndexFilters>): void => {
     preserveScroll: true,
     replace: true,
   });
-};
-
-const logout = (): void => {
-  router.post(route("logout"));
 };
 
 const openFilterModal = (section: "filters" | "sort"): void => {

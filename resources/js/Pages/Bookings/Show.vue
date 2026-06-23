@@ -26,6 +26,7 @@ import BookingWorkspaceTabs, {
   type BookingWorkspaceTab,
 } from "@/Components/Bookings/Detail/BookingWorkspaceTabs.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
+import { useLogout } from "@/composables/auth/useLogout";
 import { useBookingCountdown } from "@/composables/bookings/useBookingCountdown";
 import { useBookingMessages } from "@/composables/bookings/useBookingMessages";
 import { useBookingWorkflow } from "@/composables/bookings/useBookingWorkflow";
@@ -67,6 +68,7 @@ interface OverviewLifecycleStep {
 
 const page = usePage<PageProps>();
 const { t } = useI18n();
+const { logout } = useLogout();
 const user = computed<User | null>(() => page.props.auth.user);
 const userId = computed<number | null>(() => user.value?.id ?? null);
 const viewerRole = computed<BookingShow["viewerRole"]>(() => props.booking.viewerRole);
@@ -764,10 +766,6 @@ const syncMidtransPayment = async (): Promise<void> => {
   } finally {
     isSyncingPayment.value = false;
   }
-};
-
-const logout = (): void => {
-  router.post(route("logout"));
 };
 
 watch(

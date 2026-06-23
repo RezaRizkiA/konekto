@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { router, usePage } from "@inertiajs/vue3";
+import { usePage } from "@inertiajs/vue3";
 import { Menu, X } from "lucide-vue-next";
 import MarketingDesktopNavigation from "@/Components/Layout/Guest/GuestDesktopNavigation.vue";
 import MarketingMobileNavigation from "@/Components/Layout/Guest/GuestMobileNavigation.vue";
 import LoginModal from "@/Components/Auth/LoginModal.vue";
 import BrandLogo from "@/Components/Layout/Shared/BrandLogo.vue";
 import NavbarAuthActions from "@/Components/Layout/Shared/NavbarAuthActions.vue";
+import { useLogout } from "@/composables/auth/useLogout";
 import type { MarketingLayoutPageProps, User } from "@/types";
 
 interface Props {
@@ -23,6 +24,7 @@ const loginModalDismissed = ref<boolean>(false);
 const isProfileOpen = ref<boolean>(false);
 
 const user = computed<User | null>(() => page.props.auth.user);
+const { logout } = useLogout();
 const shouldOpenLoginFromServer = computed<boolean>(() => (
   page.props.showLoginModal === true ||
   typeof page.props.errors.email === "string" ||
@@ -49,10 +51,6 @@ const closeMobileMenu = (): void => {
 
 const toggleMobileMenu = (): void => {
   isMenuOpen.value = !isMenuOpen.value;
-};
-
-const handleLogout = (): void => {
-  router.post(route("logout"));
 };
 
 onMounted(() => {
@@ -105,7 +103,7 @@ watch(
             :can-register="canRegister"
             :is-profile-open="isProfileOpen"
             @login="openLoginModal"
-            @logout="handleLogout"
+            @logout="logout"
             @toggle-profile="isProfileOpen = !isProfileOpen"
             @close-dropdowns="isProfileOpen = false" />
         </div>
@@ -126,7 +124,7 @@ watch(
       :can-login="canLogin"
       :can-register="canRegister"
       @login="openLoginModal"
-      @logout="handleLogout"
+      @logout="logout"
       @close="closeMobileMenu" />
   </header>
 

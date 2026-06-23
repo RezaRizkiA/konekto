@@ -5,10 +5,12 @@ import SidebarLink from "@/Components/Admin/SidebarLink.vue";
 import Dropdown from "@/Components/Dropdown.vue";
 import DropdownLink from "@/Components/DropdownLink.vue";
 import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
+import { useLogout } from "@/composables/auth/useLogout";
 
 const page = usePage();
 const sidebarOpen = ref(false);
 const authUser = computed(() => page.props.auth.user);
+const { logout } = useLogout();
 
 const navigation = computed(() => [
     {
@@ -259,13 +261,13 @@ const navigation = computed(() => [
                                 <DropdownLink :href="route('dashboard')"
                                     >User Dashboard</DropdownLink
                                 >
-                                <DropdownLink
-                                    :href="route('logout')"
-                                    method="post"
-                                    as="button"
+                                <button
+                                    type="button"
+                                    class="block w-full px-4 py-2 text-left text-sm leading-5 text-gray-700 transition duration-150 ease-in-out hover:bg-gray-100 focus:bg-gray-100 focus:outline-none"
+                                    @click="logout"
                                 >
                                     Logout
-                                </DropdownLink>
+                                </button>
                             </template>
                         </Dropdown>
                     </div>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Head, Link, router, usePage } from "@inertiajs/vue3";
+import { Head, Link, usePage } from "@inertiajs/vue3";
 import {
   ArrowRight,
   Banknote,
@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-vue-next";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
+import { useLogout } from "@/composables/auth/useLogout";
 import type {
   DashboardNavItem,
   DashboardPrimaryAction,
@@ -52,6 +53,7 @@ const props = defineProps<{
 
 const page = usePage<PageProps>();
 const user = computed<User | null>(() => page.props.auth.user);
+const { logout } = useLogout();
 
 const formatCurrency = (value: number): string =>
   new Intl.NumberFormat("id-ID", {
@@ -208,9 +210,6 @@ const statTileClasses = (cardId: string): string => {
   return classes[cardId] ?? "xl:col-span-3";
 };
 
-const logout = (): void => {
-  router.post(route("logout"));
-};
 </script>
 
 <template>

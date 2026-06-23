@@ -23,6 +23,7 @@ import PendingRequests from "@/Components/Experts/PendingRequests.vue";
 import RescheduleRequests from "@/Components/Experts/RescheduleRequests.vue";
 import UpcomingAppointments from "@/Components/Experts/UpcomingAppointments.vue";
 import WelcomeHeader from "@/Components/Experts/WelcomeHeader.vue";
+import { useLogout } from "@/composables/auth/useLogout";
 import type {
   DashboardNavItem,
   DashboardPrimaryAction,
@@ -59,6 +60,7 @@ const props = defineProps<{
 
 const page = usePage<PageProps>();
 const user = computed<User | null>(() => page.props.auth.user);
+const { logout } = useLogout();
 const dashboardReloadProps = [
   "stats",
   "pendingAppointments",
@@ -269,10 +271,6 @@ const reloadExpertDashboard = (): void => {
   router.reload({
     only: [...dashboardReloadProps],
   });
-};
-
-const logout = (): void => {
-  router.post(route("logout"));
 };
 
 onMounted(() => {

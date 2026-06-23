@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue";
-import { CheckCircle2, CircleAlert, Info, TriangleAlert, X } from "lucide-vue-next";
+import { CheckCircle2, CircleAlert, Info, TriangleAlert } from "lucide-vue-next";
 
 type FlashTone = "error" | "warning" | "success" | "info";
 
@@ -37,7 +37,7 @@ const scheduleDismiss = (): void => {
     !props.message ||
     props.autoDismissMs === null ||
     props.autoDismissMs <= 0
-) {
+  ) {
     return;
   }
 
@@ -45,12 +45,6 @@ const scheduleDismiss = (): void => {
     isDismissed.value = true;
     emit("dismiss");
   }, props.autoDismissMs);
-};
-
-const dismiss = (): void => {
-  clearDismissTimer();
-  isDismissed.value = true;
-  emit("dismiss");
 };
 
 const icon = computed(() => {
@@ -96,7 +90,7 @@ onUnmounted(clearDismissTimer);
     leave-to-class="-translate-y-2 opacity-0">
     <div
       v-if="props.message && !isDismissed"
-      class="fixed left-1/2 top-20 z-60 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start gap-3 rounded-lg border px-4 py-3 text-sm font-medium leading-6 shadow-modern-lg"
+      class="fixed left-1/2 top-20 z-60 flex w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 items-start gap-3 rounded-lg border px-3.5 py-3 text-sm font-medium leading-6 shadow-modern-lg sm:max-w-md sm:px-4"
       :class="[
         props.tone === 'error'
           ? 'border-error/20 bg-error-container text-on-error-container'
