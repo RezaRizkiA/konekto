@@ -1,16 +1,18 @@
 <?php
 
-use App\Enums\ExpertStatus;
+declare(strict_types=1);
+
 use App\Http\Controllers\Auth\ExpertRegisterController;
-use App\Http\Controllers\Booking\AppointmentMessageController;
 use App\Http\Controllers\Booking\AppointmentDeliverableController;
+use App\Http\Controllers\Booking\AppointmentMessageController;
 use App\Http\Controllers\Booking\AppointmentPreparationController;
 use App\Http\Controllers\Booking\AppointmentReviewController;
 use App\Http\Controllers\Booking\AppointmentWorkflowController as BookingAppointmentWorkflow;
 use App\Http\Controllers\Booking\BookingController;
-use App\Http\Controllers\Expert\AppointmentWorkflowController as ExpertAppointmentWorkflow;
+use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Expert\AppointmentController as ExpertAppointment;
 use App\Http\Controllers\Expert\AppointmentOutcomeController as ExpertAppointmentOutcome;
+use App\Http\Controllers\Expert\AppointmentWorkflowController as ExpertAppointmentWorkflow;
 use App\Http\Controllers\Expert\AvailabilityController as ExpertAvailability;
 use App\Http\Controllers\Expert\BankAccountController as ExpertBankAccount;
 use App\Http\Controllers\Expert\DashboardController as ExpertDashboard;
@@ -25,9 +27,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Payment\MidtransPaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\DashboardController as UserDashboard;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::get('/', [WelcomeController::class, 'index'])
     ->name('welcome');
@@ -36,29 +36,9 @@ Route::get('/api/experts-by-category', [WelcomeController::class, 'expertsByCate
     ->name('api.experts-by-category');
 
 // Legacy dashboard route - redirects based on role
-Route::get('/dashboard', function () {
-    $user = Auth::user();
-
-    if ($user->hasRole('admin')) {
-        return redirect()->route('admin.dashboard');
-    } elseif ($user->hasRole('user')) {
-        return redirect()->route('user.dashboard');
-    } elseif ($user->hasRole('client_owner')) {
-        return redirect()->route('client.dashboard');
-    } elseif ($user->hasRole('expert')) {
-        $expert = $user->expert;
-        if ($expert->status === ExpertStatus::Pending) {
-            return redirect()->route('expert.onboarding.pending');
-        }
-        if ($expert->status === ExpertStatus::Rejected) {
-            return redirect()->route('expert.onboarding.pending');
-        }
-
-        return redirect()->route('expert.dashboard');
-    }
-
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', DashboardRedirectController::class)
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 /*
 |--------------------------------------------------------------------------
@@ -180,6 +160,7 @@ Route::middleware(['auth', 'verified', 'role:user'])->prefix('user')->name('user
 |--------------------------------------------------------------------------
 */
 
+// Expert Onboarding (requires role:expert)
 Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert')->name('expert.')->group(function () {
     // Expert registration
     Route::get('onboarding', [ExpertRegisterController::class, 'edit'])
@@ -194,7 +175,7 @@ Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert'
     });
 });
 
-// Expert Onboarding (before dashboard access)
+// Expert Dashboard (requires completed onboarding + verified)
 Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expert.approved'])->prefix('expert')->name('expert.')->group(function () {
 
     Route::get('/dashboard', [ExpertDashboard::class, 'index'])->name('dashboard');
