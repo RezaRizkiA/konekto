@@ -149,6 +149,7 @@ export interface BookingShow {
   canApproveBooking: boolean;
   canRejectBooking: boolean;
   canManageOutcome: boolean;
+  canManageDeliverables: boolean;
   canSubmitReview: boolean;
   preparationProgress: {
     completed: number;

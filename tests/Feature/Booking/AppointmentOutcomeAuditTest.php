@@ -18,9 +18,9 @@ use App\Models\User;
 use App\Support\AppointmentAuditLogger;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Http\UploadedFile;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -148,6 +148,7 @@ final class AppointmentOutcomeAuditTest extends TestCase
                 'file' => UploadedFile::fake()->create('summary.pdf', 128, 'application/pdf'),
             ])
             ->assertCreated()
+            ->assertSessionHas('success', 'Deliverable berhasil diupload.')
             ->assertJsonPath('deliverable.name', 'summary.pdf');
 
         $deliverable = AppointmentDeliverable::query()->firstOrFail();
@@ -163,6 +164,43 @@ final class AppointmentOutcomeAuditTest extends TestCase
             ->actingAs($user)
             ->get(route('bookings.deliverables.download', [$appointment, $deliverable]))
             ->assertOk();
+    }
+
+    #[Test]
+    public function admin_can_manage_deliverables_without_managing_expert_outcome(): void
+    {
+        Storage::fake('local');
+        [$appointment] = $this->createPaidAppointment();
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $this
+            ->actingAs($admin)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.canManageOutcome', false)
+                ->where('booking.canManageDeliverables', true)
+            );
+
+        $this
+            ->actingAs($admin)
+            ->postJson(route('bookings.deliverables.store', $appointment), [
+                'file' => UploadedFile::fake()->create('admin-summary.pdf', 128, 'application/pdf'),
+            ])
+            ->assertCreated();
+
+        $deliverable = AppointmentDeliverable::query()->firstOrFail();
+
+        $this
+            ->actingAs($admin)
+            ->deleteJson(route('bookings.deliverables.destroy', [$appointment, $deliverable]))
+            ->assertNoContent()
+            ->assertSessionHas('success', 'Deliverable berhasil dihapus.');
+
+        $this->assertDatabaseMissing('appointment_deliverables', [
+            'id' => $deliverable->id,
+        ]);
     }
 
     #[Test]

@@ -136,6 +136,11 @@ final class BookingShowResource extends JsonResource
                 AppointmentActionAvailability::REJECT_BOOKING,
             ),
             'canManageOutcome' => $viewer?->id === $this->expert?->user_id && $this->status === AppointmentStatus::Completed,
+            'canManageDeliverables' => $this->status === AppointmentStatus::Completed
+                && (
+                    $viewer?->hasRole('admin')
+                    || $viewer?->id === $this->expert?->user_id
+                ),
             'canSubmitReview' => $viewer?->id === $this->user_id && $this->status === AppointmentStatus::Completed,
             'preparation' => [
                 'id' => $preparation?->id,

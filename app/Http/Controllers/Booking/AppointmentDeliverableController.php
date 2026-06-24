@@ -46,6 +46,8 @@ final class AppointmentDeliverableController extends Controller
             metadata: ['deliverable_id' => $deliverable->id, 'name' => $deliverable->original_name],
         );
 
+        $request->session()->flash('success', 'Deliverable berhasil diupload.');
+
         return response()->json(['deliverable' => ['id' => $deliverable->id, 'name' => $deliverable->original_name]], 201);
     }
 
@@ -73,6 +75,8 @@ final class AppointmentDeliverableController extends Controller
         );
 
         $deliverable->delete();
+
+        $request->session()->flash('success', 'Deliverable berhasil dihapus.');
 
         return response()->json([], 204);
     }
