@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use App\Enums\ExpertStatus;
@@ -17,10 +19,6 @@ class EnsureExpertIsApproved
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-
-        // if (!$user->hasRole('expert')) {
-        //     abort(403, 'Unauthorized access.');
-        // }
 
         $expert = $user->expert;
 

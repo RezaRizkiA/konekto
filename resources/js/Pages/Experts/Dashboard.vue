@@ -146,10 +146,17 @@ const firstCompletableAppointment =
   );
 
 const firstChatUrl = computed<string>(
-  () =>
-    props.pendingAppointments[0]?.chat_url ??
-    props.upcomingAppointments[0]?.chat_url ??
-    route("expert.dashboard"),
+  () => {
+    const detailUrl =
+      props.pendingAppointments[0]?.detail_url ??
+      props.upcomingAppointments[0]?.detail_url;
+
+    if (!detailUrl) {
+      return route("expert.dashboard");
+    }
+
+    return `${detailUrl}${detailUrl.includes("?") ? "&" : "?"}tab=session-room`;
+  },
 );
 
 const priorityActions = computed<ExpertActionItem[]>(() => {
@@ -318,7 +325,9 @@ onUnmounted(() => {
         </div>
 
         <section id="upcoming-appointments" class="xl:col-span-8">
-          <UpcomingAppointments :appointments="props.upcomingAppointments" />
+          <UpcomingAppointments
+            :appointments="props.upcomingAppointments"
+            @refresh-appointments="reloadExpertDashboard" />
         </section>
 
         <aside class="space-y-5 xl:col-span-4 xl:row-span-3">

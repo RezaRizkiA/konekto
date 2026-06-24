@@ -26,7 +26,7 @@ const props = defineProps<{
         title: string;
         company: string;
         bio: string;
-        hourly_rate: number;
+        starting_price: number | null;
         rating: number;
         total_reviews: number;
         years_of_experience: number;
@@ -529,7 +529,7 @@ const formatCurrency = (amount: number) => {
                                         <p class="text-2xl font-black">
                                             {{
                                                 formatCurrency(
-                                                    expert.hourly_rate,
+                                                    expert.starting_price ?? 0,
                                                 )
                                             }}
                                         </p>

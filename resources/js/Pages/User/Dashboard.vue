@@ -395,7 +395,8 @@ onUnmounted(() => {
     :user="user"
     @logout="logout">
     <div class="p-4 md:p-6 xl:p-8">
-      <header class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+      <header
+        class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <p
             class="text-xs font-medium uppercase tracking-wider text-on-surface-variant">
@@ -411,8 +412,7 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <section
-        class="mt-6 grid gap-5 xl:grid-cols-12 xl:items-start">
+      <section class="mt-6 grid gap-5 xl:grid-cols-12 xl:items-start">
         <div class="grid min-w-0 gap-5 xl:col-span-8">
           <section
             class="flex min-h-92 min-w-0 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">

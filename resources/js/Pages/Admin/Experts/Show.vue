@@ -14,14 +14,20 @@ interface Expert {
         email_verified: boolean;
     };
     bio: string;
-    hourly_rate: number;
+    starting_package_price: number | string | null;
+    active_package_count: number;
+    packages: Array<{
+        id: number;
+        name: string;
+        price: number | string;
+    }>;
     years_of_experience: number;
     education: string | null;
     certifications: string[];
     languages: string[];
     status: string;
-    is_verified: boolean;
-    verified_at: string | null;
+    is_trusted: boolean;
+    approved_at: string | null;
     rating: number | null;
     total_reviews: number;
     total_appointments: number;
@@ -83,13 +89,15 @@ const reactivate = () => {
     }
 };
 
-const formatPrice = (price: number | null) => {
+const formatPrice = (price: number | string | null) => {
     if (!price) return "-";
+    const numericPrice = typeof price === "string" ? Number.parseFloat(price) : price;
+
     return new Intl.NumberFormat("id-ID", {
         style: "currency",
         currency: "IDR",
         minimumFractionDigits: 0,
-    }).format(price);
+    }).format(numericPrice);
 };
 
 const formatRating = (rating: number | string | null) => {
@@ -101,8 +109,8 @@ const formatRating = (rating: number | string | null) => {
 const getStatusBadge = (status: string) => {
     const badges: Record<string, string> = {
         pending: "bg-yellow-100 text-yellow-800",
-        active: "bg-green-100 text-green-800",
-        inactive: "bg-gray-100 text-gray-800",
+        approved: "bg-green-100 text-green-800",
+        rejected: "bg-gray-100 text-gray-800",
         suspended: "bg-red-100 text-red-800",
     };
     return badges[status] || "bg-gray-100 text-gray-800";
@@ -159,7 +167,7 @@ const getStatusBadge = (status: string) => {
                                         {{ expert.status }}
                                     </span>
                                     <span
-                                        v-if="expert.is_verified"
+                                        v-if="expert.is_trusted"
                                         class="text-green-600 text-xs"
                                     >
                                         ✓ Terverifikasi
@@ -185,7 +193,7 @@ const getStatusBadge = (status: string) => {
                                 Tolak
                             </button>
                             <button
-                                v-if="expert.status === 'active'"
+                                v-if="expert.status === 'approved'"
                                 @click="showSuspendModal = true"
                                 class="px-4 py-2 bg-orange-600 text-white rounded-md text-sm hover:bg-orange-700"
                             >
@@ -194,7 +202,7 @@ const getStatusBadge = (status: string) => {
                             <button
                                 v-if="
                                     expert.status === 'suspended' ||
-                                    expert.status === 'inactive'
+                                    expert.status === 'rejected'
                                 "
                                 @click="reactivate"
                                 class="px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700"
@@ -222,9 +230,16 @@ const getStatusBadge = (status: string) => {
                                 <dd>{{ expert.education || "-" }}</dd>
                             </div>
                             <div>
-                                <dt class="text-gray-500">Tarif</dt>
+                                <dt class="text-gray-500">Harga Paket</dt>
                                 <dd class="font-semibold text-indigo-600">
-                                    {{ formatPrice(expert.hourly_rate) }}/jam
+                                    {{
+                                        expert.starting_package_price
+                                            ? `Mulai ${formatPrice(expert.starting_package_price)}`
+                                            : "Belum tersedia"
+                                    }}
+                                </dd>
+                                <dd class="text-xs text-gray-500">
+                                    {{ expert.active_package_count }} paket aktif
                                 </dd>
                             </div>
                             <div>

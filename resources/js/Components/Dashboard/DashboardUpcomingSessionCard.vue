@@ -316,7 +316,7 @@ onUnmounted(() => {
       'flex h-full min-h-72 flex-col',
       props.embedded
         ? ''
-        : 'rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm sm:p-6',
+        : 'rounded-lg bg-surface-container-lowest p-5 shadow-modern-sm sm:p-6',
     ]">
     <div class="flex flex-1 flex-col gap-5">
       <div

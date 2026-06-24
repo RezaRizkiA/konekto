@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Expert;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Expert\UpdateExpertSkillsRequest;
 use App\Models\Skill;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,6 @@ class ProfileController extends Controller
             ],
             'expert' => [
                 'bio' => $expert->bio,
-                'hourly_rate' => $expert->hourly_rate,
                 'experience_years' => $expert->experience_years,
                 'education' => $expert->education,
                 'certifications' => $expert->certifications,
@@ -112,25 +112,20 @@ class ProfileController extends Controller
     }
 
     /**
-     * Update the expert's skills and pricing.
+     * Update the expert's skills.
      */
-    public function updateSkills(Request $request): RedirectResponse
+    public function updateSkills(UpdateExpertSkillsRequest $request): RedirectResponse
     {
         $user = $request->user();
         $expert = $user->expert;
 
-        $validated = $request->validate([
-            'skill_ids' => ['required', 'array', 'min:1', 'max:10'],
-            'skill_ids.*' => ['exists:skills,id'],
-            'hourly_rate' => ['required', 'numeric', 'min:50000', 'max:5000000'],
-        ]);
+        $validated = $request->validated();
 
         $expert->skills()->sync($validated['skill_ids']);
-        $expert->update(['hourly_rate' => $validated['hourly_rate']]);
 
         return redirect()
             ->route('expert.profile.edit')
-            ->with('success', 'Keahlian dan tarif berhasil diperbarui.');
+            ->with('success', 'Keahlian berhasil diperbarui.');
     }
 
     /**

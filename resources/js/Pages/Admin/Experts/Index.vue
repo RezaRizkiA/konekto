@@ -9,9 +9,10 @@ interface Expert {
     name: string;
     email: string;
     avatar: string | null;
-    hourly_rate: number;
+    starting_package_price: number | string | null;
+    active_package_count: number;
     status: string;
-    is_verified: boolean;
+    is_trusted: boolean;
     total_appointments: number;
     rating: number | null;
     skills: string[];
@@ -55,8 +56,8 @@ const applyFilters = () => {
 const getStatusBadge = (status: string) => {
     const badges: Record<string, string> = {
         pending: "bg-yellow-100 text-yellow-800",
-        active: "bg-green-100 text-green-800",
-        inactive: "bg-gray-100 text-gray-800",
+        approved: "bg-green-100 text-green-800",
+        rejected: "bg-gray-100 text-gray-800",
         suspended: "bg-red-100 text-red-800",
     };
     return badges[status] || "bg-gray-100 text-gray-800";
@@ -65,19 +66,21 @@ const getStatusBadge = (status: string) => {
 const getStatusLabel = (status: string) => {
     const labels: Record<string, string> = {
         pending: "Menunggu",
-        active: "Aktif",
-        inactive: "Tidak Aktif",
+        approved: "Disetujui",
+        rejected: "Ditolak",
         suspended: "Disuspend",
     };
     return labels[status] || status;
 };
 
-const formatPrice = (price: number) => {
+const formatPrice = (price: number | string) => {
+    const numericPrice = typeof price === "string" ? Number.parseFloat(price) : price;
+
     return new Intl.NumberFormat("id-ID", {
         style: "currency",
         currency: "IDR",
         minimumFractionDigits: 0,
-    }).format(price);
+    }).format(numericPrice);
 };
 </script>
 
@@ -140,8 +143,8 @@ const formatPrice = (price: number) => {
                         >
                             <option value="">Semua Status</option>
                             <option value="pending">Menunggu Review</option>
-                            <option value="active">Aktif</option>
-                            <option value="inactive">Tidak Aktif</option>
+                            <option value="approved">Disetujui</option>
+                            <option value="rejected">Ditolak</option>
                             <option value="suspended">Disuspend</option>
                         </select>
                         <button
@@ -238,10 +241,13 @@ const formatPrice = (price: number) => {
                                 </td>
                                 <td class="px-6 py-4 text-sm">
                                     {{
-                                        expert.hourly_rate
-                                            ? formatPrice(expert.hourly_rate)
+                                        expert.starting_package_price
+                                            ? formatPrice(expert.starting_package_price)
                                             : "-"
                                     }}
+                                    <span class="block text-xs text-gray-500">
+                                        {{ expert.active_package_count }} paket aktif
+                                    </span>
                                 </td>
                                 <td class="px-6 py-4">
                                     <span

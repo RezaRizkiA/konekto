@@ -19,6 +19,12 @@ class ExpertController extends Controller
     public function index(Request $request): Response
     {
         $query = Expert::with(['user:id,name,email,avatar', 'skills:id,name'])
+            ->withMin([
+                'consultationPackages as starting_package_price' => fn ($query) => $query->active(),
+            ], 'price')
+            ->withCount([
+                'consultationPackages as active_package_count' => fn ($query) => $query->active(),
+            ])
             ->orderBy('created_at', 'desc');
 
         // Status filter
@@ -44,9 +50,12 @@ class ExpertController extends Controller
                 'avatar' => $expert->user->avatar
                     ? "/storage/{$expert->user->avatar}"
                     : null,
-                'hourly_rate' => $expert->hourly_rate,
+                'starting_package_price' => $expert->starting_package_price !== null
+                    ? (float) $expert->starting_package_price
+                    : null,
+                'active_package_count' => $expert->active_package_count,
                 'status' => $expert->status,
-                'is_verified' => $expert->is_verified,
+                'is_trusted' => (bool) $expert->is_trusted,
                 'total_appointments' => $expert->total_appointments,
                 'rating' => $expert->rating,
                 'skills' => $expert->skills->pluck('name')->take(3),
@@ -63,7 +72,7 @@ class ExpertController extends Controller
             'stats' => [
                 'total' => Expert::count(),
                 'pending' => Expert::where('status', ExpertStatus::Pending)->count(),
-                'active' => Expert::where('status', ExpertStatus::Active)->count(),
+                'active' => Expert::where('status', ExpertStatus::Approved)->count(),
                 'suspended' => Expert::where('status', ExpertStatus::Suspended)->count(),
             ],
         ]);
@@ -77,9 +86,14 @@ class ExpertController extends Controller
         $expert->load([
             'user:id,name,email,avatar,phone,email_verified_at',
             'skills:id,name',
-            'availability',
+            'consultationPackages' => fn ($query) => $query
+                ->active()
+                ->ordered()
+                ->select(['id', 'expert_id', 'name', 'price']),
+            'availabilities',
             'reviews' => fn ($q) => $q->with('user:id,name')->latest()->limit(5),
         ]);
+        $startingPackagePrice = $expert->consultationPackages->min('price');
 
         return Inertia::render('Admin/Experts/Show', [
             'expert' => [
@@ -95,19 +109,27 @@ class ExpertController extends Controller
                     'email_verified' => ! is_null($expert->user->email_verified_at),
                 ],
                 'bio' => $expert->bio,
-                'hourly_rate' => $expert->hourly_rate,
+                'starting_package_price' => $startingPackagePrice !== null
+                    ? (float) $startingPackagePrice
+                    : null,
+                'active_package_count' => $expert->consultationPackages->count(),
+                'packages' => $expert->consultationPackages->map(fn ($package) => [
+                    'id' => $package->id,
+                    'name' => $package->name,
+                    'price' => $package->price,
+                ]),
                 'years_of_experience' => $expert->years_of_experience,
                 'education' => $expert->education,
                 'certifications' => $expert->certifications ?? [],
                 'languages' => $expert->languages ?? [],
                 'status' => $expert->status,
-                'is_verified' => $expert->is_verified,
-                'verified_at' => $expert->verified_at?->format('d M Y H:i'),
+                'is_trusted' => (bool) $expert->is_trusted,
+                'approved_at' => $expert->approved_at?->format('d M Y H:i'),
                 'rating' => $expert->rating,
                 'total_reviews' => $expert->total_reviews,
                 'total_appointments' => $expert->total_appointments,
                 'skills' => $expert->skills->pluck('name'),
-                'availability' => $expert->availability->map(fn ($a) => [
+                'availability' => $expert->availabilities->map(fn ($a) => [
                     'day' => $a->getDayName(),
                     'start' => $a->start_time?->format('H:i'),
                     'end' => $a->end_time?->format('H:i'),
@@ -134,9 +156,9 @@ class ExpertController extends Controller
         }
 
         $expert->update([
-            'status' => ExpertStatus::Active,
-            'is_verified' => true,
-            'verified_at' => now(),
+            'status' => ExpertStatus::Approved,
+            'is_trusted' => true,
+            'approved_at' => now(),
         ]);
 
         // Send notification
@@ -159,7 +181,7 @@ class ExpertController extends Controller
         }
 
         $expert->update([
-            'status' => ExpertStatus::Inactive,
+            'status' => ExpertStatus::Rejected,
             'suspension_reason' => $request->reason,
         ]);
 
@@ -192,7 +214,8 @@ class ExpertController extends Controller
     public function reactivate(Expert $expert): RedirectResponse
     {
         $expert->update([
-            'status' => ExpertStatus::Active,
+            'status' => ExpertStatus::Approved,
+            'is_trusted' => true,
             'suspension_reason' => null,
             'suspended_at' => null,
         ]);

@@ -1,13 +1,31 @@
 export type ExpertDashboardMoney = number | string | null;
+export type ExpertDashboardExpertStatus =
+  | "approved"
+  | "pending"
+  | "rejected"
+  | "suspended";
+export type ExpertDashboardAppointmentStatus = "confirmed" | "in_progress";
+export type ExpertDashboardMeetingPlatform =
+  | "zoom"
+  | "google_meet"
+  | "microsoft_teams"
+  | "other";
+export type ExpertDashboardResponseState =
+  | "normal"
+  | "waiting"
+  | "warning_h24"
+  | "urgent_h1"
+  | "overdue";
 
 export interface ExpertDashboardSummary {
   name: string;
   avatar: string | null;
-  hourly_rate: ExpertDashboardMoney;
+  starting_package_price: ExpertDashboardMoney;
+  active_package_count: number;
   rating: number | string | null;
   total_reviews: number;
   isTrusted: boolean;
-  status: string | null;
+  status: ExpertDashboardExpertStatus | null;
   statusLabel: string;
 }
 
@@ -37,15 +55,16 @@ export interface ExpertDashboardPendingAppointment {
   appointment_date: string;
   start_time: string;
   end_time: string;
-  price?: ExpertDashboardMoney;
-  created_at?: string;
-  expert_response_state?: string;
-  detail_url?: string;
-  chat_url?: string;
+  price: ExpertDashboardMoney;
+  created_at: string | null;
+  expert_response_state: ExpertDashboardResponseState;
+  detail_url: string;
+  chat_url: string;
 }
 
 export interface ExpertDashboardUpcomingAppointment {
   id: number;
+  code: string;
   user_name: string;
   user_avatar: string | null;
   skill: string;
@@ -59,18 +78,18 @@ export interface ExpertDashboardUpcomingAppointment {
   join_available_at: string;
   show_countdown: boolean;
   countdown_target: string | null;
-  status: string | null;
-  status_label?: string | null;
-  meeting_link?: string | null;
-  meeting_platform?: string | null;
-  meeting_platform_label?: string | null;
+  status: ExpertDashboardAppointmentStatus;
+  status_label: string;
+  meeting_link: string | null;
+  meeting_platform: ExpertDashboardMeetingPlatform | null;
+  meeting_platform_label: string | null;
   can_join_meeting: boolean;
   can_manage_meeting_link: boolean;
   can_complete: boolean;
   can_propose_reschedule: boolean;
   reschedule_disabled_reason: string | null;
-  detail_url?: string;
-  chat_url?: string;
+  detail_url: string;
+  chat_url: string;
 }
 
 export interface ExpertDashboardRescheduleRequest {

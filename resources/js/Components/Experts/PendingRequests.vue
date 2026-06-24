@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Link, router } from "@inertiajs/vue3";
+import { Link, useForm } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { Inbox, MessageCircle } from "lucide-vue-next";
+import DashboardStatusBadge from "@/Components/Dashboard/DashboardStatusBadge.vue";
 import type {
   ExpertDashboardMoney,
   ExpertDashboardPendingAppointment,
@@ -12,9 +13,18 @@ const props = defineProps<{
   pendingCount: number;
 }>();
 
+interface RejectForm {
+  reason: string;
+}
+
+type EmptyForm = Record<string, never>;
+
 const processingId = ref<number | null>(null);
 const rejectingId = ref<number | null>(null);
-const rejectionReason = ref<string>("");
+const approveForm = useForm<EmptyForm>({});
+const rejectForm = useForm<RejectForm>({
+  reason: "",
+});
 
 const formatCurrency = (value: ExpertDashboardMoney | undefined): string => {
   const numericValue =
@@ -43,35 +53,39 @@ const slaLabel = (state: string | undefined): string => {
   return labels[state ?? ""] ?? "Menunggu";
 };
 
-const slaClass = (state: string | undefined): string => {
+const slaTone = (
+  state: string | undefined,
+): "success" | "warning" | "danger" => {
   if (state === "overdue" || state === "urgent_h1") {
-    return "border-error/35 bg-error/10 text-error";
+    return "danger";
   }
 
   if (state === "warning_h24") {
-    return "border-warning/45 bg-warning/10 text-warning";
+    return "warning";
   }
 
-  return "border-success/35 bg-success/10 text-success";
+  return "success";
 };
 
 const canSubmitRejection = computed<boolean>(
-  () => rejectionReason.value.trim().length >= 10,
+  () => rejectForm.reason.trim().length >= 10,
 );
 
 const openReject = (appointmentId: number): void => {
   rejectingId.value = appointmentId;
-  rejectionReason.value = "";
+  rejectForm.reset();
+  rejectForm.clearErrors();
 };
 
 const closeReject = (): void => {
   rejectingId.value = null;
-  rejectionReason.value = "";
+  rejectForm.reset();
+  rejectForm.clearErrors();
 };
 
 const approve = (appointmentId: number): void => {
   processingId.value = appointmentId;
-  router.post(route("expert.appointments.approve", { appointment: appointmentId }), {}, {
+  approveForm.post(route("expert.appointments.approve", { appointment: appointmentId }), {
     preserveScroll: true,
     onFinish: () => {
       processingId.value = null;
@@ -85,9 +99,9 @@ const reject = (appointmentId: number): void => {
   }
 
   processingId.value = appointmentId;
-  router.post(route("expert.appointments.reject", { appointment: appointmentId }), {
-    reason: rejectionReason.value.trim(),
-  }, {
+  rejectForm.transform(data => ({
+    reason: data.reason.trim(),
+  })).post(route("expert.appointments.reject", { appointment: appointmentId }), {
     preserveScroll: true,
     onSuccess: closeReject,
     onFinish: () => {
@@ -140,13 +154,9 @@ const reject = (appointmentId: number): void => {
                   {{ appointment.skill }} - {{ appointment.title }}
                 </p>
               </div>
-              <span
-                :class="[
-                  'inline-flex w-fit items-center rounded-full border px-2.5 py-1 text-xs font-semibold',
-                  slaClass(appointment.expert_response_state),
-                ]">
-                {{ slaLabel(appointment.expert_response_state) }}
-              </span>
+              <DashboardStatusBadge
+                :label="slaLabel(appointment.expert_response_state)"
+                :tone="slaTone(appointment.expert_response_state)" />
             </div>
 
             <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-on-surface-variant">
@@ -197,16 +207,21 @@ const reject = (appointmentId: number): void => {
                 Alasan penolakan
               </label>
               <textarea
-                v-model="rejectionReason"
+                v-model="rejectForm.reason"
                 rows="3"
                 minlength="10"
                 placeholder="Jelaskan alasan minimal 10 karakter."
                 class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant"></textarea>
+              <p
+                v-if="rejectForm.errors.reason"
+                class="mt-1 text-xs font-medium text-error">
+                {{ rejectForm.errors.reason }}
+              </p>
               <div class="mt-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   :disabled="processingId === appointment.id || !canSubmitRejection"
-                  class="rounded-lg bg-error px-3 py-1.5 text-xs font-semibold text-on-error disabled:cursor-not-allowed disabled:opacity-60"
+                  class="rounded-lg bg-error-container px-3 py-1.5 text-xs font-semibold text-on-error-container transition-colors hover:bg-error-container/80 disabled:cursor-not-allowed disabled:opacity-60"
                   @click="reject(appointment.id)">
                   {{ processingId === appointment.id ? "Mengirim" : "Kirim penolakan" }}
                 </button>
@@ -226,7 +241,9 @@ const reject = (appointmentId: number): void => {
       </article>
     </div>
 
-    <div v-else class="px-5 py-12 text-center">
+    <div
+      v-else
+      class="m-5 rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-12 text-center">
       <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-surface-container text-on-surface-variant">
         <Inbox class="h-6 w-6" />
       </div>

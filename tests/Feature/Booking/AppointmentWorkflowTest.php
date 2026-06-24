@@ -184,6 +184,7 @@ final class AppointmentWorkflowTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('upcomingAppointments.0.id', $earlyAppointment->id)
+                ->where('upcomingAppointments.0.code', 'BK-'.str_pad((string) $earlyAppointment->id, 4, '0', STR_PAD_LEFT))
                 ->where('upcomingAppointments.0.can_join_meeting', false)
                 ->where('upcomingAppointments.0.meeting_link', 'https://meet.google.com/early-session')
             );
@@ -724,7 +725,7 @@ final class AppointmentWorkflowTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $overrides
+     * @param  array<string, string>  $overrides
      * @return array<string, string>
      */
     private function reschedulePayload(array $overrides = []): array

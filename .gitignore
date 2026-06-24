@@ -40,5 +40,5 @@ Thumbs.db
 /dumps
 # Agent runtime/cache files
 .codex
-.agents
+/agents.md
 /context

@@ -1,30 +1,42 @@
 <script setup lang="ts">
-import { Link, router } from "@inertiajs/vue3";
+import { Link, useForm } from "@inertiajs/vue3";
 import { ref } from "vue";
 import { Inbox } from "lucide-vue-next";
+import DashboardStatusBadge from "@/Components/Dashboard/DashboardStatusBadge.vue";
 import type { ExpertDashboardRescheduleRequest } from "@/types/expert-dashboard";
 
 const props = defineProps<{
   requests: ExpertDashboardRescheduleRequest[];
 }>();
 
+interface DecideRescheduleForm {
+  note: string | null;
+}
+
 const processingId = ref<number | null>(null);
 const decliningId = ref<number | null>(null);
-const declineNote = ref<string>("");
+const approveForm = useForm<DecideRescheduleForm>({
+  note: null,
+});
+const declineForm = useForm<DecideRescheduleForm>({
+  note: null,
+});
 
 const openDecline = (requestId: number): void => {
   decliningId.value = requestId;
-  declineNote.value = "";
+  declineForm.reset();
+  declineForm.clearErrors();
 };
 
 const closeDecline = (): void => {
   decliningId.value = null;
-  declineNote.value = "";
+  declineForm.reset();
+  declineForm.clearErrors();
 };
 
 const approve = (requestId: number): void => {
   processingId.value = requestId;
-  router.post(route("expert.reschedule-requests.approve", { rescheduleRequest: requestId }), {}, {
+  approveForm.post(route("expert.reschedule-requests.approve", { rescheduleRequest: requestId }), {
     preserveScroll: true,
     onFinish: () => {
       processingId.value = null;
@@ -34,9 +46,9 @@ const approve = (requestId: number): void => {
 
 const decline = (requestId: number): void => {
   processingId.value = requestId;
-  router.post(route("expert.reschedule-requests.decline", { rescheduleRequest: requestId }), {
-    note: declineNote.value.trim() || null,
-  }, {
+  declineForm.transform(data => ({
+    note: data.note?.trim() || null,
+  })).post(route("expert.reschedule-requests.decline", { rescheduleRequest: requestId }), {
     preserveScroll: true,
     onSuccess: closeDecline,
     onFinish: () => {
@@ -57,11 +69,10 @@ const decline = (requestId: number): void => {
           Menunggu keputusan
         </h2>
       </div>
-      <span
+      <DashboardStatusBadge
         v-if="props.requests.length > 0"
-        class="rounded-full border border-warning/45 bg-warning/10 px-3 py-1 text-xs font-semibold text-warning">
-        {{ props.requests.length }} request
-      </span>
+        :label="`${props.requests.length} request`"
+        tone="warning" />
     </div>
 
     <div v-if="props.requests.length > 0" class="divide-y divide-outline-variant">
@@ -144,15 +155,20 @@ const decline = (requestId: number): void => {
                 Catatan penolakan
               </label>
               <textarea
-                v-model="declineNote"
+                v-model="declineForm.note"
                 rows="3"
                 placeholder="Opsional: jelaskan kenapa jadwal ini belum bisa disetujui."
                 class="mt-2 w-full rounded-lg border-outline-variant bg-surface-container-lowest text-sm text-on-surface placeholder:text-on-surface-variant"></textarea>
+              <p
+                v-if="declineForm.errors.note"
+                class="mt-1 text-xs font-medium text-error">
+                {{ declineForm.errors.note }}
+              </p>
               <div class="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
                   :disabled="processingId === request.id"
-                  class="rounded-lg bg-error px-3 py-1.5 text-xs font-semibold text-on-error disabled:cursor-not-allowed disabled:opacity-60"
+                  class="rounded-lg bg-error-container px-3 py-1.5 text-xs font-semibold text-on-error-container transition-colors hover:bg-error-container/80 disabled:cursor-not-allowed disabled:opacity-60"
                   @click="decline(request.id)">
                   {{ processingId === request.id ? "Mengirim" : "Kirim decline" }}
                 </button>
@@ -169,7 +185,9 @@ const decline = (requestId: number): void => {
       </article>
     </div>
 
-    <div v-else class="px-5 py-10 text-center">
+    <div
+      v-else
+      class="m-5 rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-12 text-center">
       <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-surface-container text-on-surface-variant">
         <Inbox class="h-6 w-6" />
       </div>

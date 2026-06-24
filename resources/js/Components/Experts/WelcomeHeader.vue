@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { BadgeCheck, CircleDot, MessageSquareText, Star, Wallet } from "lucide-vue-next";
+import { BadgeCheck, MessageSquareText, Star, Wallet } from "lucide-vue-next";
 import { computed } from "vue";
 import type { Component } from "vue";
+import DashboardStatusBadge from "@/Components/Dashboard/DashboardStatusBadge.vue";
 import type {
   ExpertDashboardMoney,
   ExpertDashboardStats,
@@ -46,22 +47,30 @@ const formatRating = (rating: number | string | null): string => {
   return Number.isNaN(num) ? "-" : num.toFixed(1);
 };
 
-const statusBadgeClasses = (status: string | null): string => {
-  const classes: Record<string, string> = {
-    approved: "border-success/35 bg-success/10 text-success",
-    pending: "border-warning/45 bg-warning/10 text-warning",
-    rejected: "border-error/35 bg-error/10 text-error",
-    suspended: "border-warning/45 bg-warning/10 text-warning",
-  };
+const statusTone = computed<"success" | "warning" | "danger" | "neutral">(() => {
+  if (props.expert.status === "approved") {
+    return "success";
+  }
 
-  return classes[status ?? ""] ?? "border-outline-variant bg-surface-container text-on-surface-variant";
-};
+  if (props.expert.status === "pending" || props.expert.status === "suspended") {
+    return "warning";
+  }
+
+  if (props.expert.status === "rejected") {
+    return "danger";
+  }
+
+  return "neutral";
+});
 
 const headerStats = computed<HeaderStat[]>(() => [
   {
     id: "rate",
-    label: "Tarif/Jam",
-    value: formatPrice(props.expert.hourly_rate),
+    label: "Mulai dari",
+    value: props.expert.starting_package_price === null
+      ? "Belum tersedia"
+      : formatPrice(props.expert.starting_package_price),
+    detail: `${props.expert.active_package_count} paket aktif`,
     icon: Wallet,
   },
   {
@@ -112,14 +121,9 @@ const headerStats = computed<HeaderStat[]>(() => [
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <span
-          :class="[
-            'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold',
-            statusBadgeClasses(props.expert.status),
-          ]">
-          <CircleDot class="h-3.5 w-3.5" />
-          {{ props.expert.statusLabel }}
-        </span>
+        <DashboardStatusBadge
+          :label="props.expert.statusLabel"
+          :tone="statusTone" />
         <span
           v-if="props.expert.isTrusted"
           class="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
