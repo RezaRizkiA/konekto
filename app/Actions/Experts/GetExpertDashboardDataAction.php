@@ -7,7 +7,7 @@ namespace App\Actions\Experts;
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PayoutStatus;
-use App\Http\Resources\Expert\ExpertDashboardPendingAppointmentResource;
+use App\Http\Resources\Expert\ExpertDashboardRecentAppointmentResource;
 use App\Http\Resources\Expert\ExpertDashboardRescheduleRequestResource;
 use App\Http\Resources\Expert\ExpertDashboardUpcomingAppointmentResource;
 use App\Models\Appointment;
@@ -53,8 +53,8 @@ final class GetExpertDashboardDataAction
                 'statusLabel' => $expert->status?->label() ?? 'Status belum tersedia',
             ],
             'stats' => $this->stats($expert),
-            'pendingAppointments' => ExpertDashboardPendingAppointmentResource::collection(
-                $this->pendingAppointments($expert),
+            'recentAppointments' => ExpertDashboardRecentAppointmentResource::collection(
+                $this->recentAppointments($expert),
             )->resolve(),
             'upcomingAppointments' => ExpertDashboardUpcomingAppointmentResource::collection(
                 $this->upcomingAppointments($expert),
@@ -119,9 +119,10 @@ final class GetExpertDashboardDataAction
     /**
      * @return Collection<int, Appointment>
      */
-    private function pendingAppointments(Expert $expert): Collection
+    private function recentAppointments(Expert $expert): Collection
     {
-        return $this->paidPendingAppointmentQuery($expert)
+        return Appointment::query()
+            ->where('expert_id', $expert->id)
             ->select([
                 'id',
                 'user_id',
@@ -139,8 +140,9 @@ final class GetExpertDashboardDataAction
                 'user:id,name,avatar',
                 'skill:id,name',
             ])
-            ->latest()
-            ->limit(5)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(3)
             ->get();
     }
 

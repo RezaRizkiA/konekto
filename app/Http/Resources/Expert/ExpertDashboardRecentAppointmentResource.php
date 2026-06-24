@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Expert;
 
-use App\Support\AppointmentSessionWindow;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-final class ExpertDashboardPendingAppointmentResource extends JsonResource
+final class ExpertDashboardRecentAppointmentResource extends JsonResource
 {
     /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
-        $sessionWindow = AppointmentSessionWindow::for($this->resource);
-
         return [
             'id' => $this->id,
+            'code' => 'BK-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT),
             'user_name' => $this->user?->name ?? 'User Konekto',
             'user_avatar' => $this->user?->avatar
                 ? "/storage/{$this->user->avatar}"
@@ -32,11 +30,11 @@ final class ExpertDashboardPendingAppointmentResource extends JsonResource
             'end_time' => $this->end_time
                 ? str($this->end_time)->substr(0, 5)->toString()
                 : '',
+            'status' => $this->status?->value,
+            'status_label' => $this->status?->label() ?? 'Status belum tersedia',
             'price' => $this->price,
             'created_at' => $this->created_at?->diffForHumans(),
-            'expert_response_state' => $sessionWindow->expertResponseState($this->status),
             'detail_url' => route('bookings.show', ['appointment' => $this->id], false),
-            'chat_url' => route('bookings.show', ['appointment' => $this->id], false).'#appointment-chat',
         ];
     }
 }

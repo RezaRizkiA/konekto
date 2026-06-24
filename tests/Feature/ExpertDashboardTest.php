@@ -36,18 +36,28 @@ final class ExpertDashboardTest extends TestCase
     }
 
     #[Test]
-    public function pending_count_matches_the_paid_pending_appointment_list(): void
+    public function dashboard_exposes_the_three_most_recent_appointments(): void
     {
         $expert = $this->createExpert();
-        $paidAppointment = $this->createAppointment(
+        $oldestAppointment = $this->createAppointment(
             expert: $expert,
             status: AppointmentStatus::PendingExpert,
             paymentStatus: PaymentStatus::Paid,
         );
-        $this->createAppointment(
+        $secondAppointment = $this->createAppointment(
             expert: $expert,
-            status: AppointmentStatus::PendingExpert,
+            status: AppointmentStatus::Confirmed,
             paymentStatus: PaymentStatus::Pending,
+        );
+        $thirdAppointment = $this->createAppointment(
+            expert: $expert,
+            status: AppointmentStatus::Completed,
+            paymentStatus: PaymentStatus::Paid,
+        );
+        $latestAppointment = $this->createAppointment(
+            expert: $expert,
+            status: AppointmentStatus::Rejected,
+            paymentStatus: PaymentStatus::Paid,
         );
 
         $this->actingAs($expert->user)
@@ -55,9 +65,14 @@ final class ExpertDashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('stats.pending_requests', 1)
-                ->has('pendingAppointments', 1)
-                ->where('pendingAppointments.0.id', $paidAppointment->id)
+                ->has('recentAppointments', 3)
+                ->where('recentAppointments.0.id', $latestAppointment->id)
+                ->where('recentAppointments.1.id', $thirdAppointment->id)
+                ->where('recentAppointments.2.id', $secondAppointment->id)
+                ->missing('pendingAppointments')
             );
+
+        $this->assertNotSame($oldestAppointment->id, $latestAppointment->id);
     }
 
     #[Test]

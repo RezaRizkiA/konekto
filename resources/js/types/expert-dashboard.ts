@@ -46,8 +46,9 @@ export interface ExpertDashboardEarningsSummary {
   last_month: ExpertDashboardMoney;
 }
 
-export interface ExpertDashboardPendingAppointment {
+export interface ExpertDashboardRecentAppointment {
   id: number;
+  code: string;
   user_name: string;
   user_avatar: string | null;
   skill: string;
@@ -55,11 +56,11 @@ export interface ExpertDashboardPendingAppointment {
   appointment_date: string;
   start_time: string;
   end_time: string;
+  status: string;
+  status_label: string;
   price: ExpertDashboardMoney;
   created_at: string | null;
-  expert_response_state: ExpertDashboardResponseState;
   detail_url: string;
-  chat_url: string;
 }
 
 export interface ExpertDashboardUpcomingAppointment {

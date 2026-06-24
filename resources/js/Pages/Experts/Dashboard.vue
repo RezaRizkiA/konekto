@@ -19,8 +19,7 @@ import {
 } from "lucide-vue-next";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DashboardStats from "@/Components/Experts/DashboardStats.vue";
-import PendingRequests from "@/Components/Experts/PendingRequests.vue";
-import RescheduleRequests from "@/Components/Experts/RescheduleRequests.vue";
+import RecentAppointments from "@/Components/Experts/RecentAppointments.vue";
 import UpcomingAppointments from "@/Components/Experts/UpcomingAppointments.vue";
 import WelcomeHeader from "@/Components/Experts/WelcomeHeader.vue";
 import { useLogout } from "@/composables/auth/useLogout";
@@ -31,7 +30,7 @@ import type {
 import type { PageProps, User } from "@/types";
 import type {
   ExpertDashboardEarningsSummary,
-  ExpertDashboardPendingAppointment,
+  ExpertDashboardRecentAppointment,
   ExpertDashboardRescheduleRequest,
   ExpertDashboardStats,
   ExpertDashboardSummary,
@@ -52,7 +51,7 @@ interface ExpertActionItem {
 const props = defineProps<{
   expert: ExpertDashboardSummary;
   stats: ExpertDashboardStats;
-  pendingAppointments: ExpertDashboardPendingAppointment[];
+  recentAppointments: ExpertDashboardRecentAppointment[];
   upcomingAppointments: ExpertDashboardUpcomingAppointment[];
   rescheduleRequests: ExpertDashboardRescheduleRequest[];
   earningsSummary: ExpertDashboardEarningsSummary;
@@ -63,7 +62,7 @@ const user = computed<User | null>(() => page.props.auth.user);
 const { logout } = useLogout();
 const dashboardReloadProps = [
   "stats",
-  "pendingAppointments",
+  "recentAppointments",
   "upcomingAppointments",
   "rescheduleRequests",
   "earningsSummary",
@@ -148,7 +147,7 @@ const firstCompletableAppointment =
 const firstChatUrl = computed<string>(
   () => {
     const detailUrl =
-      props.pendingAppointments[0]?.detail_url ??
+      props.recentAppointments[0]?.detail_url ??
       props.upcomingAppointments[0]?.detail_url;
 
     if (!detailUrl) {
@@ -169,7 +168,7 @@ const priorityActions = computed<ExpertActionItem[]>(() => {
           ? "Konfirmasi request masuk agar jadwal user segera pasti."
           : "Tidak ada request booking yang menunggu respons.",
       value: `${props.stats.pending_requests} pending`,
-      href: `${route("expert.dashboard")}#pending-requests`,
+      href: route("expert.appointments.index", { status: "pending_expert" }),
       icon: ClipboardList,
       tone: props.stats.pending_requests > 0 ? "warning" : "success",
     },
@@ -181,7 +180,9 @@ const priorityActions = computed<ExpertActionItem[]>(() => {
           ? "Ada perubahan jadwal yang menunggu keputusan Anda."
           : "Belum ada request reschedule dari user.",
       value: `${props.rescheduleRequests.length} request`,
-      href: `${route("expert.dashboard")}#reschedule-requests`,
+      href:
+        props.rescheduleRequests[0]?.detail_url ??
+        route("expert.appointments.index"),
       icon: RefreshCw,
       tone: props.rescheduleRequests.length > 0 ? "warning" : "success",
     },
@@ -409,14 +410,31 @@ onUnmounted(() => {
           </section>
         </aside>
 
-        <section id="pending-requests" class="xl:col-span-8">
-          <PendingRequests
-            :appointments="props.pendingAppointments"
-            :pending-count="props.stats.pending_requests" />
-        </section>
+        <section
+          id="recent-appointments"
+          class="flex min-h-96 min-w-0 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm xl:col-span-8">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <p
+                class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+                Recent Appointments
+              </p>
+              <h2 class="mt-1 text-lg font-semibold text-on-surface">
+                Appointment terbaru
+              </h2>
+            </div>
+            <Link
+              :href="route('expert.appointments.index')"
+              class="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-tertiary active:text-tertiary">
+              Lihat semua
+            </Link>
+          </div>
 
-        <section id="reschedule-requests" class="xl:col-span-8">
-          <RescheduleRequests :requests="props.rescheduleRequests" />
+          <div class="mt-5 flex-1">
+            <RecentAppointments
+              :appointments="props.recentAppointments"
+              embedded />
+          </div>
         </section>
       </section>
     </div>
