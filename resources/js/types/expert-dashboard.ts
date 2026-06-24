@@ -51,7 +51,6 @@ export interface ExpertDashboardRecentAppointment {
   code: string;
   user_name: string;
   user_avatar: string | null;
-  skill: string;
   title: string;
   appointment_date: string;
   start_time: string;

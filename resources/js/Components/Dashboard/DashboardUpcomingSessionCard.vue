@@ -326,8 +326,8 @@ onUnmounted(() => {
             :label="displayState.label"
             :tone="displayState.tone" />
           <span
-            class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-            {{ t("dashboard.upcoming.bookingCode", { code: session.code }) }}
+            class="text-xs font-semibold uppercase tracking-wider text-primary">
+            {{ session.code }}
           </span>
         </div>
       </div>

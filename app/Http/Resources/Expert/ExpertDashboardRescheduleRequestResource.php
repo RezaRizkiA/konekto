@@ -23,7 +23,9 @@ final class ExpertDashboardRescheduleRequestResource extends JsonResource
                 ? "/storage/{$this->appointment->user->avatar}"
                 : null,
             'skill' => $this->appointment?->skill?->name ?? 'Konsultasi Umum',
-            'title' => $this->appointment?->title ?? 'Konsultasi',
+            'title' => $this->appointment?->consultationPackage?->name
+                ?? $this->appointment?->title
+                ?? 'Konsultasi',
             'current_date' => $this->old_appointment_date?->translatedFormat('d M Y'),
             'current_time' => $this->timeRange($this->old_start_time, $this->old_end_time),
             'requested_date' => $this->requested_appointment_date?->translatedFormat('d M Y'),

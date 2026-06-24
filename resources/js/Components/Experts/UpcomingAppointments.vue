@@ -332,8 +332,8 @@ onUnmounted(() => {
             <DashboardStatusBadge
               :label="statusLabel(appointment)"
               :tone="statusTone(appointment)" />
-            <span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
-              {{ t("dashboard.upcoming.bookingCode", { code: appointment.code }) }}
+            <span class="text-xs font-semibold uppercase tracking-wider text-primary">
+              {{ appointment.code }}
             </span>
           </div>
 

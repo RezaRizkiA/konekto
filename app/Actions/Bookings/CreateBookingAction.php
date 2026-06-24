@@ -72,7 +72,7 @@ final readonly class CreateBookingAction
                 'skill_id' => $lockedExpert->skills->first()?->id,
                 'consultation_package_id' => $package->id,
                 'type' => AppointmentType::Consultation,
-                'title' => "{$package->name} dengan {$lockedExpert->user?->name}",
+                'title' => $package->name,
                 'description' => $data['description'] ?? null,
                 'appointment_date' => $appointmentDate->toDateString(),
                 'start_time' => $startTime->format('H:i'),

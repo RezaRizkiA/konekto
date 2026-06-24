@@ -127,7 +127,7 @@ final class GetExpertDashboardDataAction
                 'id',
                 'user_id',
                 'expert_id',
-                'skill_id',
+                'consultation_package_id',
                 'title',
                 'appointment_date',
                 'start_time',
@@ -138,7 +138,7 @@ final class GetExpertDashboardDataAction
             ])
             ->with([
                 'user:id,name,avatar',
-                'skill:id,name',
+                'consultationPackage:id,name',
             ])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -157,6 +157,7 @@ final class GetExpertDashboardDataAction
                 'user_id',
                 'expert_id',
                 'skill_id',
+                'consultation_package_id',
                 'title',
                 'appointment_date',
                 'start_time',
@@ -179,6 +180,7 @@ final class GetExpertDashboardDataAction
             ->with([
                 'user:id,name,avatar',
                 'skill:id,name',
+                'consultationPackage:id,name',
                 'transaction' => fn ($query) => $query->select([
                     'transactions.id',
                     'transactions.appointment_id',
@@ -225,9 +227,10 @@ final class GetExpertDashboardDataAction
                 fn (Builder $query): Builder => $query->where('expert_id', $expert->id),
             )
             ->with([
-                'appointment:id,user_id,skill_id,title',
+                'appointment:id,user_id,skill_id,consultation_package_id,title',
                 'appointment.user:id,name,avatar',
                 'appointment.skill:id,name',
+                'appointment.consultationPackage:id,name',
             ])
             ->latest()
             ->limit(5)

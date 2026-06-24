@@ -16,13 +16,12 @@ final class ExpertDashboardRecentAppointmentResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'code' => 'BK-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT),
+            'code' => $this->resource->bookingCode(),
             'user_name' => $this->user?->name ?? 'User Konekto',
             'user_avatar' => $this->user?->avatar
                 ? "/storage/{$this->user->avatar}"
                 : null,
-            'skill' => $this->skill?->name ?? 'Konsultasi Umum',
-            'title' => $this->title,
+            'title' => $this->consultationPackage?->name ?? $this->title,
             'appointment_date' => $this->appointment_date?->translatedFormat('d M Y'),
             'start_time' => $this->start_time
                 ? str($this->start_time)->substr(0, 5)->toString()

@@ -37,7 +37,7 @@ final class AppointmentRealtimePayload
 
         return [
             'id' => $appointment->id,
-            'code' => 'BK-'.str_pad((string) $appointment->id, 3, '0', STR_PAD_LEFT),
+            'code' => $appointment->bookingCode(),
             'expertName' => $appointment->expert?->user?->name ?? __('appointments.expert_fallback'),
             'expertAvatar' => $appointment->expert?->user?->avatar,
             'sessionTitle' => $appointment->consultationPackage?->name ?? $appointment->title,

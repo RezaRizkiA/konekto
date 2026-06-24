@@ -63,9 +63,9 @@ final class BookingShowResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'code' => 'BK-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT),
+            'code' => $this->resource->bookingCode(),
             'viewerRole' => $viewerRole,
-            'title' => $this->title,
+            'title' => $this->consultationPackage?->name ?? $this->title,
             'description' => $this->description,
             'status' => $this->status?->value,
             'statusLabel' => $this->status?->label(),

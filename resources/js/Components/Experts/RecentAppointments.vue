@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3";
-import { Calendar, ChevronRight, Clock, Inbox } from "lucide-vue-next";
+import { Calendar, Clock, Inbox } from "lucide-vue-next";
 import DashboardStatusBadge from "@/Components/Dashboard/DashboardStatusBadge.vue";
 import type {
   ExpertDashboardMoney,
@@ -59,20 +59,24 @@ const statusTone = (status: string): StatusTone => {
         props.embedded ? '' : 'border border-outline-variant shadow-modern-sm',
       ]">
       <div
-        class="hidden items-center gap-5 bg-surface-container-low px-4 py-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant lg:grid lg:grid-cols-[minmax(14rem,0.9fr)_minmax(13rem,0.7fr)_minmax(8rem,0.35fr)_auto]">
+        class="hidden items-center gap-5 bg-surface-container-low px-4 py-3 text-xs font-semibold uppercase tracking-wider text-on-surface-variant lg:grid lg:grid-cols-[minmax(14rem,0.9fr)_minmax(13rem,0.7fr)_minmax(8rem,0.35fr)]">
         <span>Booking</span>
         <span>Jadwal</span>
         <span>Status</span>
-        <span class="text-right">Aksi</span>
       </div>
 
       <div class="divide-y divide-outline-variant">
         <article
           v-for="appointment in appointments"
           :key="appointment.id"
-          class="group transition-colors hover:bg-surface-container-low">
+          class="group relative transition-colors hover:bg-surface-container-low">
+          <Link
+            :href="appointment.detail_url"
+            class="absolute inset-0 z-10"
+            :aria-label="`Buka detail booking ${appointment.code}`" />
+
           <div
-            class="grid gap-4 px-4 py-4 lg:min-h-21 lg:grid-cols-[minmax(14rem,0.9fr)_minmax(13rem,0.7fr)_minmax(8rem,0.35fr)_auto] lg:items-center lg:gap-5">
+            class="pointer-events-none relative z-20 grid gap-4 px-4 py-4 lg:min-h-21 lg:grid-cols-[minmax(14rem,0.9fr)_minmax(13rem,0.7fr)_minmax(8rem,0.35fr)] lg:items-center lg:gap-5">
             <div class="flex min-w-0 items-center gap-3">
               <div
                 class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-outline-variant bg-surface-container text-base font-semibold text-primary">
@@ -100,14 +104,20 @@ const statusTone = (status: string): StatusTone => {
                 </div>
                 <p
                   class="mt-1 truncate text-sm font-medium text-on-surface-variant"
-                  :title="`${appointment.skill} - ${appointment.title}`">
-                  {{ appointment.skill }} - {{ appointment.title }}
+                  :title="appointment.title">
+                  {{ appointment.title }}
+                </p>
+                <p class="mt-1 truncate text-xs text-on-surface-variant">
+                  {{ formatCurrency(appointment.price) }}
+                  <span v-if="appointment.created_at">
+                    · Masuk {{ appointment.created_at }}
+                  </span>
                 </p>
               </div>
             </div>
 
             <div
-              class="grid min-w-0 gap-1.5 text-sm font-medium text-on-surface sm:grid-cols-2 lg:flex lg:flex-col lg:items-start lg:gap-1.5">
+              class="grid min-w-0 gap-1.5 text-sm font-medium text-on-surface sm:grid-cols-2 lg:flex lg:items-center lg:gap-4">
               <p
                 class="flex min-w-0 items-center gap-2"
                 :title="appointment.appointment_date">
@@ -116,16 +126,10 @@ const statusTone = (status: string): StatusTone => {
               </p>
               <p
                 class="flex min-w-0 items-center gap-2"
-                :title="`${appointment.start_time} - ${appointment.end_time}`">
+                :title="`${appointment.start_time} - ${appointment.end_time} WIB`">
                 <Clock class="h-4 w-4 shrink-0 text-on-surface-variant" />
                 <span class="truncate">
-                  {{ appointment.start_time }} - {{ appointment.end_time }}
-                </span>
-              </p>
-              <p class="text-xs text-on-surface-variant">
-                {{ formatCurrency(appointment.price) }}
-                <span v-if="appointment.created_at">
-                  · Masuk {{ appointment.created_at }}
+                  {{ appointment.start_time }} - {{ appointment.end_time }} WIB
                 </span>
               </p>
             </div>
@@ -134,16 +138,6 @@ const statusTone = (status: string): StatusTone => {
               <DashboardStatusBadge
                 :label="appointment.status_label"
                 :tone="statusTone(appointment.status)" />
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 lg:justify-end">
-              <Link
-                :href="appointment.detail_url"
-                class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-surface-container-low px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-container"
-                aria-label="Buka detail booking">
-                Detail
-                <ChevronRight class="h-5 w-5" />
-              </Link>
             </div>
           </div>
         </article>

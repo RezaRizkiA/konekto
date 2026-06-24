@@ -9,6 +9,7 @@ use App\Enums\AppointmentType;
 use App\Models\Appointment;
 use App\Models\Expert;
 use App\Models\User;
+use App\Support\AppointmentRealtimePayload;
 use App\Support\BroadcastChannelAuthorization;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,6 +54,22 @@ final class RealtimeBroadcastingTest extends TestCase
 
         $this->assertTrue(BroadcastChannelAuthorization::canAccessUserChannel($user, $user->id));
         $this->assertFalse(BroadcastChannelAuthorization::canAccessUserChannel($otherUser, $user->id));
+    }
+
+    #[Test]
+    public function realtime_payload_uses_the_canonical_booking_code(): void
+    {
+        $user = User::factory()->create();
+        $appointment = $this->createAppointment($user);
+
+        $this->assertSame(
+            $appointment->bookingCode(),
+            AppointmentRealtimePayload::appointment($appointment)['code'],
+        );
+        $this->assertSame(
+            'BK-'.str_pad((string) $appointment->id, 4, '0', STR_PAD_LEFT),
+            $appointment->bookingCode(),
+        );
     }
 
     private function createAppointment(User $user): Appointment

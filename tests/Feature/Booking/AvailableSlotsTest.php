@@ -287,6 +287,7 @@ class AvailableSlotsTest extends TestCase
         );
 
         $this->assertSame(60, $appointment->duration_minutes);
+        $this->assertSame($package->name, $appointment->title);
         $this->assertSame('08:00', Carbon::parse($appointment->start_time)->format('H:i'));
         $this->assertSame('09:00', Carbon::parse($appointment->end_time)->format('H:i'));
     }

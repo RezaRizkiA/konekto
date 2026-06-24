@@ -106,7 +106,7 @@ class ReviewSeeder extends Seeder
                         'expert_id' => $expert->id,
                         'consultation_package_id' => $package->id,
                         'type' => 'consultation',
-                        'title' => "{$package->name} dengan {$expert->user?->name}",
+                        'title' => $package->name,
                         'description' => 'Sesi konsultasi yang telah selesai.',
                         'appointment_date' => $appointmentDate->format('Y-m-d'),
                         'start_time' => $startTime->format('H:i'),

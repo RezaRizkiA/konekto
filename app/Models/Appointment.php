@@ -17,6 +17,11 @@ class Appointment extends Model
 {
     use HasFactory;
 
+    public function bookingCode(): string
+    {
+        return 'BK-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
+    }
+
     protected $fillable = [
         'user_id',
         'expert_id',

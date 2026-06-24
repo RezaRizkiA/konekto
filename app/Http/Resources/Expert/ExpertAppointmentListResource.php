@@ -27,7 +27,7 @@ final class ExpertAppointmentListResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'code' => 'BK-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT),
+            'code' => $this->resource->bookingCode(),
             'title' => $this->consultationPackage?->name ?? $this->title,
             'status' => $this->status?->value,
             'statusLabel' => $this->status?->label(),
