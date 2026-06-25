@@ -114,7 +114,11 @@
 
     /* Status */
     --color-success: #10b981;
+    --color-success-container: #d1fae5;
+    --color-on-success-container: #065f46;
     --color-warning: #f59e0b;
+    --color-warning-container: #fef3c7;
+    --color-on-warning-container: #92400e;
 
     --color-glass-bg: rgba(255, 255, 255, 0.7);
 }
@@ -234,7 +238,11 @@
 
     /* Status */
     --color-success: #4ade80;
+    --color-success-container: #064e3b;
+    --color-on-success-container: #a7f3d0;
     --color-warning: #fbbf24;
+    --color-warning-container: #78350f;
+    --color-on-warning-container: #fde68a;
 
     --color-glass-bg: rgba(18, 13, 11, 0.7);
     --logo-invert: 1;

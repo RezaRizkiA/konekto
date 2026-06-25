@@ -19,14 +19,21 @@ final class MidtransSnapApi
     public function createTransaction(Transaction $transaction): array
     {
         $serverKey = config('services.midtrans.server_key');
+        $notificationUrl = config('services.midtrans.notification_url');
 
         if (! is_string($serverKey) || $serverKey === '') {
             throw new RuntimeException('Midtrans server key is not configured.');
         }
 
-        return Http::withBasicAuth($serverKey, '')
+        $request = Http::withBasicAuth($serverKey, '')
             ->acceptJson()
-            ->asJson()
+            ->asJson();
+
+        if (is_string($notificationUrl) && trim($notificationUrl) !== '') {
+            $request = $request->withHeader('X-Override-Notification', trim($notificationUrl));
+        }
+
+        return $request
             ->post(rtrim((string) config('services.midtrans.snap_base_url'), '/').'/snap/v1/transactions', $this->buildPayload($transaction))
             ->throw()
             ->json();

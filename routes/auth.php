@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\ExpertRegisterController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -20,6 +21,12 @@ Route::middleware('guest')->prefix('auth')->group(function () {
     Route::post('register', [RegisteredUserController::class, 'store'])
         ->name('register.store')
         ->middleware('throttle:5,1');
+
+    Route::get('google', [GoogleAuthController::class, 'redirect'])
+        ->name('auth.google.redirect');
+    Route::get('google/callback', [GoogleAuthController::class, 'callback'])
+        ->name('auth.google.callback')
+        ->middleware('throttle:10,1');
 
     // Expert registration
     Route::get('register/expert', [ExpertRegisterController::class, 'create'])

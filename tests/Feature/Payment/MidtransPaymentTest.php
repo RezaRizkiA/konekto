@@ -36,6 +36,7 @@ class MidtransPaymentTest extends TestCase
         Config::set('services.midtrans.base_url', 'https://api.sandbox.midtrans.com');
         Config::set('services.midtrans.snap_base_url', 'https://app.sandbox.midtrans.com');
         Config::set('services.midtrans.payment_expiry_minutes', 15);
+        Config::set('services.midtrans.notification_url');
         Config::set('scout.driver', 'null');
     }
 
@@ -121,6 +122,34 @@ class MidtransPaymentTest extends TestCase
             'duration' => 5,
             'unit' => 'minute',
         ]);
+    }
+
+    #[Test]
+    public function snap_transaction_overrides_notification_url_when_configured(): void
+    {
+        [$user, $appointment] = $this->createPendingPaymentAppointment();
+
+        Config::set(
+            'services.midtrans.notification_url',
+            'https://konekto-tunnel.trycloudflare.com/payments/midtrans/notification'
+        );
+
+        Http::fake([
+            'app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'snap-token-with-webhook',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token-with-webhook',
+            ], 201),
+        ]);
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.midtrans.snap-token', $appointment))
+            ->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader(
+            'X-Override-Notification',
+            'https://konekto-tunnel.trycloudflare.com/payments/midtrans/notification'
+        ));
     }
 
     #[Test]
@@ -287,7 +316,7 @@ class MidtransPaymentTest extends TestCase
     }
 
     #[Test]
-    public function failed_payment_attempt_can_be_retried_with_new_transaction(): void
+    public function failed_payment_without_active_snap_token_creates_new_retry_transaction(): void
     {
         [$user, $appointment] = $this->createPendingPaymentAppointment();
         $transaction = $appointment->transaction()->firstOrFail();
@@ -319,6 +348,71 @@ class MidtransPaymentTest extends TestCase
         $this->assertNotSame($transaction->id, $latestTransaction->id);
         $this->assertSame(PaymentStatus::Pending, $latestTransaction->payment_status);
         $this->assertSame($transaction->id, $latestTransaction->metadata['retry_of_transaction_id']);
+    }
+
+    #[Test]
+    public function failed_payment_reuses_active_snap_token(): void
+    {
+        [$user, $appointment] = $this->createPendingPaymentAppointment();
+        $transaction = $appointment->transaction()->firstOrFail();
+        $transaction->update([
+            'payment_gateway' => 'midtrans',
+            'payment_gateway_ref' => 'snap-token-failed',
+            'payment_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token-failed',
+            'metadata' => array_merge($transaction->metadata ?? [], [
+                'snap' => [
+                    'token' => 'snap-token-failed',
+                    'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token-failed',
+                    'expiresAt' => $transaction->expires_at?->format('Y-m-d H:i:s'),
+                ],
+            ]),
+        ]);
+
+        $this->postJson(
+            route('payments.midtrans.notification'),
+            $this->signedPayload($transaction, $appointment, 'deny'),
+        )->assertOk();
+
+        Http::fake();
+
+        $response = $this
+            ->actingAs($user)
+            ->postJson(route('bookings.midtrans.snap-token', $appointment));
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('transaction.id', $transaction->id)
+            ->assertJsonPath('transaction.paymentStatus', 'failed')
+            ->assertJsonPath('snap.token', 'snap-token-failed');
+
+        $this->assertSame(1, $appointment->transactions()->count());
+        Http::assertNothingSent();
+    }
+
+    #[Test]
+    public function failed_payment_remains_retryable_from_checkout_and_booking_detail(): void
+    {
+        $this->travelTo('2026-06-01 08:00:00');
+        [$user, $appointment] = $this->createPendingPaymentAppointment();
+        $appointment->transaction()->update(['payment_status' => PaymentStatus::Failed]);
+
+        $this->actingAs($user)
+            ->get(route('bookings.checkout', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.transaction.paymentStatus', 'failed')
+                ->where('booking.canRetryPayment', true)
+                ->where('booking.canContinuePayment', true)
+            );
+
+        $this->actingAs($user)
+            ->get(route('bookings.show', $appointment))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('booking.transaction.paymentStatus', 'failed')
+                ->where('booking.canRetryPayment', true)
+                ->where('booking.canContinuePayment', true)
+            );
     }
 
     #[Test]
@@ -432,7 +526,7 @@ class MidtransPaymentTest extends TestCase
     }
 
     #[Test]
-    public function settlement_webhook_for_final_transaction_is_ignored(): void
+    public function settlement_webhook_can_recover_failed_transaction_from_same_snap_session(): void
     {
         [, $appointment] = $this->createPendingPaymentAppointment();
         $transaction = $appointment->transaction()->firstOrFail();
@@ -444,7 +538,53 @@ class MidtransPaymentTest extends TestCase
         $response->assertOk();
         $transaction->refresh();
 
-        $this->assertSame(PaymentStatus::Failed, $transaction->payment_status);
+        $this->assertSame(PaymentStatus::Paid, $transaction->payment_status);
+        $this->assertSame(AppointmentStatus::PendingExpert, $appointment->fresh()->status);
+    }
+
+    #[Test]
+    public function sync_status_can_recover_failed_transaction_after_successful_retry(): void
+    {
+        [$user, $appointment] = $this->createPendingPaymentAppointment();
+        $transaction = $appointment->transaction()->firstOrFail();
+        $transaction->update(['payment_status' => PaymentStatus::Failed]);
+
+        Http::fake([
+            "api.sandbox.midtrans.com/v2/KONEKTO-{$transaction->id}-{$appointment->id}/status" => Http::response([
+                'order_id' => "KONEKTO-{$transaction->id}-{$appointment->id}",
+                'status_code' => '200',
+                'gross_amount' => '504440.00',
+                'payment_type' => 'credit_card',
+                'transaction_status' => 'settlement',
+            ]),
+        ]);
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.midtrans.sync-status', $appointment))
+            ->assertOk()
+            ->assertJsonPath('transaction.paymentStatus', 'paid')
+            ->assertJsonPath('appointment.status', 'pending_expert');
+
+        $this->assertSame(PaymentStatus::Paid, $transaction->fresh()->payment_status);
+        $this->assertSame(AppointmentStatus::PendingExpert, $appointment->fresh()->status);
+    }
+
+    #[Test]
+    public function settlement_webhook_cannot_reopen_cancelled_transaction(): void
+    {
+        [, $appointment] = $this->createPendingPaymentAppointment();
+        $transaction = $appointment->transaction()->firstOrFail();
+        $transaction->update(['payment_status' => PaymentStatus::Cancelled]);
+        $payload = $this->signedPayload($transaction, $appointment, 'settlement');
+
+        $this
+            ->postJson(route('payments.midtrans.notification'), $payload)
+            ->assertOk();
+
+        $transaction->refresh();
+
+        $this->assertSame(PaymentStatus::Cancelled, $transaction->payment_status);
         $this->assertSame(AppointmentStatus::PendingPayment, $appointment->fresh()->status);
         $this->assertSame('settlement', $transaction->metadata['midtrans_notification_ignored']['transaction_status']);
     }
@@ -549,8 +689,7 @@ class MidtransPaymentTest extends TestCase
         string $status,
         string $grossAmount = '504440.00',
         ?string $settlementTime = null,
-    ): array
-    {
+    ): array {
         $payload = [
             'order_id' => "KONEKTO-{$transaction->id}-{$appointment->id}",
             'status_code' => '200',

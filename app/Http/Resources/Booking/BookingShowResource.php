@@ -33,7 +33,10 @@ final class BookingShowResource extends JsonResource
         $startTime = $this->start_time ? Carbon::parse($this->start_time)->format('H:i') : null;
         $endTime = $this->end_time ? Carbon::parse($this->end_time)->format('H:i') : null;
         $canContinuePayment = $this->status === AppointmentStatus::PendingPayment
-            && $transaction?->payment_status === PaymentStatus::Pending
+            && in_array($transaction?->payment_status, [
+                PaymentStatus::Pending,
+                PaymentStatus::Failed,
+            ], true)
             && $this->payment_expires_at !== null
             && $this->payment_expires_at->isFuture();
         $paymentIsPaid = $transaction?->payment_status === PaymentStatus::Paid;

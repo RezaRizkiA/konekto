@@ -1,101 +1,94 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+type StrengthLevel = "empty" | "weak" | "fair" | "strong";
+
 const props = defineProps<{
-    password: string;
+  password: string;
 }>();
 
-const strength = computed(() => {
-    const pwd = props.password || "";
-    let score = 0;
+const strengthScore = computed<number>(() => {
+  const password = props.password;
+  let score = 0;
 
-    if (pwd.length >= 8) score++;
-    if (pwd.length >= 12) score++;
-    if (/[a-z]/.test(pwd)) score++;
-    if (/[A-Z]/.test(pwd)) score++;
-    if (/[0-9]/.test(pwd)) score++;
-    if (/[^a-zA-Z0-9]/.test(pwd)) score++;
+  if (password.length >= 8) score++;
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++;
+  if (/[0-9]/.test(password)) score++;
+  if (/[^a-zA-Z0-9]/.test(password)) score++;
 
-    return score;
+  return score;
 });
 
-const strengthLevel = computed(() => {
-    if (strength.value <= 2) return "weak";
-    if (strength.value <= 4) return "medium";
-    return "strong";
+const strengthLevel = computed<StrengthLevel>(() => {
+  if (props.password.length === 0) return "empty";
+  if (strengthScore.value <= 1) return "weak";
+  if (strengthScore.value <= 3) return "fair";
+  return "strong";
 });
 
-const strengthText = computed(() => {
-    if (!props.password) return "";
-    if (strength.value <= 2) return "Lemah";
-    if (strength.value <= 4) return "Sedang";
-    return "Kuat";
+const strengthLabel = computed<string>(() => {
+  const labels: Record<StrengthLevel, string> = {
+    empty: "Not entered",
+    weak: "Weak",
+    fair: "Fair",
+    strong: "Strong",
+  };
+
+  return labels[strengthLevel.value];
 });
 
-const strengthColor = computed(() => {
-    if (strength.value <= 2) return "bg-red-500";
-    if (strength.value <= 4) return "bg-yellow-500";
-    return "bg-green-500";
+const labelClass = computed<string>(() => {
+  const classes: Record<StrengthLevel, string> = {
+    empty: "text-on-surface-variant",
+    weak: "text-error",
+    fair: "text-warning",
+    strong: "text-success",
+  };
+
+  return classes[strengthLevel.value];
 });
 
-const strengthWidth = computed(() => {
-    if (!props.password) return "0%";
-    const percentage = Math.min((strength.value / 6) * 100, 100);
-    return `${percentage}%`;
-});
+const segmentClass = (segment: number): string => {
+  if (strengthScore.value < segment) {
+    return "bg-surface-container-highest";
+  }
+
+  const activeClasses: Record<Exclude<StrengthLevel, "empty">, string> = {
+    weak: "bg-error",
+    fair: "bg-warning",
+    strong: "bg-success",
+  };
+
+  return strengthLevel.value === "empty"
+    ? "bg-surface-container-highest"
+    : activeClasses[strengthLevel.value];
+};
 </script>
 
 <template>
-    <div v-if="password" class="mt-2">
-        <div class="flex items-center justify-between mb-1">
-            <span class="text-xs text-gray-500">Kekuatan Password</span>
-            <span
-                class="text-xs font-medium"
-                :class="{
-                    'text-red-600': strengthLevel === 'weak',
-                    'text-yellow-600': strengthLevel === 'medium',
-                    'text-green-600': strengthLevel === 'strong',
-                }"
-            >
-                {{ strengthText }}
-            </span>
-        </div>
-        <div class="h-1.5 w-full rounded-full bg-gray-200">
-            <div
-                class="h-1.5 rounded-full transition-all duration-300"
-                :class="strengthColor"
-                :style="{ width: strengthWidth }"
-            />
-        </div>
-        <ul class="mt-2 space-y-0.5 text-xs text-gray-500">
-            <li :class="{ 'text-green-600': password.length >= 8 }">
-                <span class="mr-1">{{ password.length >= 8 ? "✓" : "○" }}</span>
-                Minimal 8 karakter
-            </li>
-            <li :class="{ 'text-green-600': /[A-Z]/.test(password) }">
-                <span class="mr-1">{{
-                    /[A-Z]/.test(password) ? "✓" : "○"
-                }}</span>
-                Huruf besar (A-Z)
-            </li>
-            <li :class="{ 'text-green-600': /[a-z]/.test(password) }">
-                <span class="mr-1">{{
-                    /[a-z]/.test(password) ? "✓" : "○"
-                }}</span>
-                Huruf kecil (a-z)
-            </li>
-            <li :class="{ 'text-green-600': /[0-9]/.test(password) }">
-                <span class="mr-1">{{
-                    /[0-9]/.test(password) ? "✓" : "○"
-                }}</span>
-                Angka (0-9)
-            </li>
-            <li :class="{ 'text-green-600': /[^a-zA-Z0-9]/.test(password) }">
-                <span class="mr-1">{{
-                    /[^a-zA-Z0-9]/.test(password) ? "✓" : "○"
-                }}</span>
-                Karakter khusus (!@#$%^&*)
-            </li>
-        </ul>
+  <div
+    class="min-h-12"
+    aria-live="polite"
+    aria-label="Password strength">
+    <div class="flex items-center justify-between gap-3">
+      <span class="text-xs font-medium text-on-surface-variant">
+        Password strength
+      </span>
+      <span class="text-xs font-semibold" :class="labelClass">
+        {{ strengthLabel }}
+      </span>
     </div>
+
+    <div class="mt-2 grid grid-cols-4 gap-1.5" aria-hidden="true">
+      <span
+        v-for="segment in 4"
+        :key="segment"
+        class="h-1.5 rounded-full transition-colors duration-200"
+        :class="segmentClass(segment)"></span>
+    </div>
+
+    <p class="mt-2 text-xs leading-5 text-on-surface-variant">
+      Use 8+ characters with uppercase, lowercase, number, and symbol.
+    </p>
+  </div>
 </template>

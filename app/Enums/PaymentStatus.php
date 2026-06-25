@@ -34,7 +34,6 @@ enum PaymentStatus: string
     {
         return in_array($this, [
             self::Paid,
-            self::Failed,
             self::Refunded,
             self::Cancelled,
             self::Expired,

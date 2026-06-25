@@ -631,7 +631,10 @@ const overviewPrimaryAction = computed<OverviewAction>(() => {
   if (props.booking.canContinuePayment) {
     return {
       id: "continue-payment",
-      label: t("bookingDetails.actions.continuePayment"),
+      label:
+        props.booking.transaction?.paymentStatus === "failed"
+          ? t("bookingDetails.actions.retryPayment")
+          : t("bookingDetails.actions.continuePayment"),
       href: route("bookings.checkout", { appointment: props.booking.id }),
       variant: "primary",
     };

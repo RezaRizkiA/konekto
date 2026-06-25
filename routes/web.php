@@ -21,6 +21,7 @@ use App\Http\Controllers\Expert\ExpertOnboardingController;
 use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfile;
 use App\Http\Controllers\Expert\ReviewController as ExpertReview;
+use App\Http\Controllers\Guest\LegalController;
 use App\Http\Controllers\Guest\WelcomeController;
 use App\Http\Controllers\HelpChatbotController;
 use App\Http\Controllers\NotificationController;
@@ -31,6 +32,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WelcomeController::class, 'index'])
     ->name('welcome');
+
+Route::get('/terms', [LegalController::class, 'terms'])->name('terms');
+Route::get('/privacy', [LegalController::class, 'privacy'])->name('privacy');
 
 Route::get('/api/experts-by-category', [WelcomeController::class, 'expertsByCategory'])
     ->name('api.experts-by-category');

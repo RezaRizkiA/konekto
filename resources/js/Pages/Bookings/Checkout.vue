@@ -81,17 +81,34 @@ const formattedPaymentExpiresAt = computed<string | null>(() => {
     timeStyle: "short",
   }).format(new Date(paymentExpiresAtMs.value));
 });
+const isRetryingFailedPayment = computed<boolean>(
+  () => props.booking.transaction?.paymentStatus === "failed",
+);
 const payButtonLabel = computed<string>(() => {
   if (!canPayNow.value) {
     return "Batas Pembayaran Berakhir";
   }
 
-  return isPaying.value ? "Membuka pembayaran..." : "Bayar Sekarang";
+  if (isPaying.value) {
+    return "Membuka pembayaran...";
+  }
+
+  return isRetryingFailedPayment.value ? "Coba Bayar Lagi" : "Bayar Sekarang";
 });
 const paymentStateTitle = computed<string>(() => {
-  return canPayNow.value ? "Jadwal ditahan sementara" : "Batas pembayaran sudah berakhir";
+  if (isRetryingFailedPayment.value && canPayNow.value) {
+    return "Pembayaran sebelumnya gagal";
+  }
+
+  return canPayNow.value
+    ? "Jadwal ditahan sementara"
+    : "Batas pembayaran sudah berakhir";
 });
 const paymentStateMessage = computed<string>(() => {
+  if (isRetryingFailedPayment.value && canPayNow.value) {
+    return "Jadwal masih ditahan sampai batas waktu pembayaran. Coba kembali dengan metode pembayaran yang sama atau berbeda.";
+  }
+
   if (canPayNow.value) {
     return "Selesaikan pembayaran sebelum waktu habis. Jika tidak dibayar, slot jadwal akan dilepas otomatis.";
   }
@@ -128,6 +145,16 @@ const confirmLeaveCheckout = (): void => {
 
 const syncPaymentStatus = async (): Promise<void> => {
   await axios.post(route("bookings.midtrans.sync-status", { appointment: props.booking.id }));
+};
+
+const syncPaymentStatusAndRefreshCheckout = async (): Promise<void> => {
+  try {
+    await syncPaymentStatus();
+  } finally {
+    router.reload({
+      only: ["booking"],
+    });
+  }
 };
 
 const syncPaymentStatusAndVisitBooking = async (): Promise<void> => {
@@ -224,10 +251,13 @@ const openSnapPopup = async (): Promise<void> => {
         void syncPaymentStatusAndVisitBooking();
       },
       onError: () => {
-        paymentError.value = "Pembayaran gagal diproses. Silakan coba lagi.";
+        void syncPaymentStatusAndRefreshCheckout().finally(() => {
+          paymentError.value = "Pembayaran gagal diproses. Anda dapat mencoba kembali sebelum batas waktu berakhir.";
+        });
       },
       onClose: () => {
         paymentNotice.value = "Pembayaran belum selesai. Anda masih bisa klik Bayar Sekarang sebelum waktu habis.";
+        void syncPaymentStatusAndRefreshCheckout();
       },
     });
   } catch (error) {

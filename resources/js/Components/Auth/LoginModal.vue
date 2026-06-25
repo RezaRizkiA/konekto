@@ -27,7 +27,7 @@ const passwordError = computed<string | null>(() => (
   form.errors.password ?? page.props.errors.password ?? null
 ));
 const loginError = computed<string | null>(() => (
-  emailError.value ?? passwordError.value
+  emailError.value ?? passwordError.value ?? page.props.errors.oauth ?? null
 ));
 
 const form = useForm({
@@ -56,6 +56,10 @@ onUnmounted(() => {
 });
 
 const getCurrentRedirectPath = (): string => {
+  if (typeof window === "undefined") {
+    return "/experts";
+  }
+
   return window.location.pathname + window.location.search;
 };
 
@@ -131,10 +135,13 @@ const submit = () => {
 
             <!-- Social Login -->
             <div class="mb-6">
-              <BaseButton
-                type="button"
-                variant="outlined"
-                class="w-full flex justify-center">
+              <a
+                :href="
+                  route('auth.google.redirect', {
+                    redirect_to: getCurrentRedirectPath(),
+                  })
+                "
+                class="inline-flex w-full items-center justify-center rounded-md border border-outline bg-transparent px-8 py-4 text-on-surface transition-all duration-200 hover:border-outline-variant">
                 <span class="flex items-center gap-3">
                   <svg class="h-5 w-5" viewBox="0 0 24 24">
                     <path
@@ -154,7 +161,7 @@ const submit = () => {
                     >Continue with Google</span
                   >
                 </span>
-              </BaseButton>
+              </a>
             </div>
 
             <div class="relative mb-6">

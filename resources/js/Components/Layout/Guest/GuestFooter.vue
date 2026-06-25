@@ -19,6 +19,11 @@ const companyLinks = [
     "Press Kit",
     "Contact",
 ];
+
+const legalLinks = [
+    { label: "Terms of Service", routeName: "terms" },
+    { label: "Privacy Policy", routeName: "privacy" },
+];
 </script>
 
 <template>
@@ -173,6 +178,16 @@ const companyLinks = [
             >
                 &copy; {{ new Date().getFullYear() }} Konekto Inc. All Systems
                 Operational.
+            </div>
+            <div class="mb-4 flex gap-5 md:mb-1">
+                <Link
+                    v-for="item in legalLinks"
+                    :key="item.routeName"
+                    :href="route(item.routeName)"
+                    class="text-[10px] font-mono font-bold uppercase tracking-widest text-on-secondary hover:text-tertiary transition-colors"
+                >
+                    {{ item.label }}
+                </Link>
             </div>
             <h1
                 class="text-[12vw] leading-none font-black text-on-secondary/50 select-none pointer-events-none"

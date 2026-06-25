@@ -226,6 +226,17 @@ const paymentDescription = computed<string>(() => {
 
   const expiresAt = formatDateTime(props.booking.paymentExpiresAt);
 
+  if (
+    props.booking.transaction?.paymentStatus === "failed" &&
+    props.booking.canContinuePayment &&
+    expiresAt
+  ) {
+    return t("bookingDetails.payment.failedRetryDescription", {
+      amount: props.booking.formattedTotalPayment,
+      expiresAt,
+    });
+  }
+
   if (props.booking.canContinuePayment && expiresAt) {
     return t("bookingDetails.payment.pendingDescription", {
       amount: props.booking.formattedTotalPayment,

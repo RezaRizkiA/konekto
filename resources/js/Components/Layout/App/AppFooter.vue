@@ -24,8 +24,8 @@ import { Podcast } from 'lucide-vue-next';
       <div class="flex flex-wrap gap-6 md:gap-12">
         <Link href="/help" class="text-xs font-bold uppercase tracking-widest transition-colors">Help Center</Link>
         <Link href="/support" class="text-xs font-bold uppercase tracking-widest transition-colors">Support</Link>
-        <Link href="/terms" class="text-xs font-bold uppercase tracking-widest transition-colors">Terms of Service</Link>
-        <Link href="/privacy" class="text-xs font-bold uppercase tracking-widest transition-colors">Privacy Policy</Link>
+        <Link :href="route('terms')" class="text-xs font-bold uppercase tracking-widest transition-colors">Terms of Service</Link>
+        <Link :href="route('privacy')" class="text-xs font-bold uppercase tracking-widest transition-colors">Privacy Policy</Link>
       </div>
     </div>
     <div class="border-t border-white/20">

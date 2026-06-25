@@ -32,7 +32,10 @@ final readonly class SyncMidtransTransactionStatusAction
             ]);
         }
 
-        if ($transaction->payment_status === PaymentStatus::Pending) {
+        if (in_array($transaction->payment_status, [
+            PaymentStatus::Pending,
+            PaymentStatus::Failed,
+        ], true)) {
             $payload = $this->midtrans->getTransactionStatus($transaction);
             $this->handler->applyStatusPayload($transaction, $payload);
             $transaction->refresh();

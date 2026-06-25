@@ -95,13 +95,21 @@ final readonly class CreateMidtransSnapTokenAction
             ->with(['appointment', 'user'])
             ->first();
 
-        if ($transaction instanceof Transaction && $transaction->payment_status === PaymentStatus::Pending) {
+        if ($transaction instanceof Transaction && in_array($transaction->payment_status, [
+            PaymentStatus::Pending,
+            PaymentStatus::Failed,
+        ], true)) {
             if ($transaction->expires_at === null) {
                 $transaction->update(['expires_at' => $appointment->payment_expires_at]);
                 $transaction->refresh();
             }
 
-            return $transaction;
+            if (
+                $transaction->payment_status === PaymentStatus::Pending ||
+                $this->activeSnapPayload($transaction) !== null
+            ) {
+                return $transaction;
+            }
         }
 
         if (! $transaction instanceof Transaction || in_array($transaction->payment_status, [
@@ -152,7 +160,10 @@ final readonly class CreateMidtransSnapTokenAction
         $snap = $transaction->metadata['snap'] ?? null;
 
         if (
-            $transaction->payment_status !== PaymentStatus::Pending ||
+            ! in_array($transaction->payment_status, [
+                PaymentStatus::Pending,
+                PaymentStatus::Failed,
+            ], true) ||
             ! is_array($snap) ||
             empty($snap['token']) ||
             $transaction->expires_at === null ||
@@ -165,8 +176,7 @@ final readonly class CreateMidtransSnapTokenAction
     }
 
     /**
-     * @param array<string, mixed> $snap
-     *
+     * @param  array<string, mixed>  $snap
      * @return array<string, mixed>
      */
     private function responsePayload(Transaction $transaction, array $snap): array

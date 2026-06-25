@@ -55,7 +55,10 @@ final class HandleMidtransNotificationAction
             return;
         }
 
-        if ($transaction->payment_status !== PaymentStatus::Pending) {
+        if (! in_array($transaction->payment_status, [
+            PaymentStatus::Pending,
+            PaymentStatus::Failed,
+        ], true)) {
             $this->mergeMetadata($transaction, $payload, $metadataKey.'_ignored');
 
             return;
@@ -104,7 +107,10 @@ final class HandleMidtransNotificationAction
         $appointment = $transaction->appointment;
 
         if (
-            $transaction->payment_status !== PaymentStatus::Pending ||
+            ! in_array($transaction->payment_status, [
+                PaymentStatus::Pending,
+                PaymentStatus::Failed,
+            ], true) ||
             $appointment?->status !== AppointmentStatus::PendingPayment
         ) {
             return;
