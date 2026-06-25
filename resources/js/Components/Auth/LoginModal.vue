@@ -280,14 +280,14 @@ const submit = () => {
             <!-- Footer -->
             <div class="mt-8 border-t border-outline pt-6 text-center">
               <p class="text-sm text-on-background">
-                New to Konekto?
+                Don't have an account yet?
                 <Link
                   :href="
                     route('register', { redirect_to: getCurrentRedirectPath() })
                   "
                   @click="close"
                   class="font-medium text-on-background hover:text-tertiary transition-colors decoration-2 underline-offset-4 hover:underline">
-                  Request Access
+                  Sign up
                 </Link>
               </p>
             </div>
