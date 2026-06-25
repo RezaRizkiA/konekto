@@ -66,6 +66,18 @@ export type {
   HelpChatbotResponse,
 } from "./chatbot";
 
+export type {
+  OnboardingProgress,
+  OnboardingExpertProfile,
+  OnboardingSkill,
+  OnboardingSkillCategory,
+  OnboardingAvailabilitySlot,
+  OnboardingPackage,
+  ReviewExpert,
+  ReviewPackage,
+} from './expert-onboarding';
+
+
 export type PageProps<
   T extends Record<string, unknown> = Record<string, unknown>,
 > = T & {

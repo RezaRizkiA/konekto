@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('consultation_packages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('expert_id')->constrained()->onDelete('cascade');
-            $table->string('key', 50)->comment('basic, standard, premium, or custom');
+            $table->string('key', 50)->comment('basic, standard, advanced, or custom');
             $table->string('name', 100);
             $table->string('subtitle', 255)->comment('Untuk masalah ringan / pertanyaan spesifik')->nullable();
             $table->text('description')->nullable();

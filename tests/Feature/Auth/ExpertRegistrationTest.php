@@ -8,8 +8,10 @@ use App\Models\Skill;
 use App\Models\SubCategory;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -33,6 +35,8 @@ class ExpertRegistrationTest extends TestCase
     #[Test]
     public function expert_can_register_step1(): void
     {
+        Notification::fake();
+
         $response = $this->post('/auth/register/expert', [
             'name' => 'John Doe',
             'email' => 'john@example.com',
@@ -48,6 +52,7 @@ class ExpertRegistrationTest extends TestCase
         // Verify expert role assigned
         $user = User::where('email', 'john@example.com')->first();
         $this->assertTrue($user->hasRole('expert'));
+        Notification::assertSentToTimes($user, VerifyEmail::class, 1);
     }
 
     #[Test]

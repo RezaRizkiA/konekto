@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\CreateExpertAccountAction;
 use App\Actions\Auth\RegisterExpert;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\CreateExpertAccountRequest;
 use App\Http\Requests\Auth\RegisterExpertRequest;
 use App\Models\Category;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ExpertRegisterController extends Controller
 {
@@ -23,12 +27,9 @@ class ExpertRegisterController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(): Response
     {
-        return Inertia::render('Auth/RegisterExpert', [
-            'step' => 1,
-            'categories' => Category::with('subCategories.skills')->get(),
-        ]);
+        return Inertia::render('Auth/RegisterExpert');
     }
 
     /**
@@ -36,12 +37,13 @@ class ExpertRegisterController extends Controller
      *
      * @var User
      */
-    public function store(RegisterExpertRequest $request, RegisterExpert $action)
-    {
-        $validated = $request->validated();
-        $user = $action->execute($validated);
+    public function store(
+        CreateExpertAccountRequest $request,
+        CreateExpertAccountAction $action,
+    ): RedirectResponse {
+        $user = $action->handle($request->validated());
         Auth::login($user);
-        $user->sendEmailVerificationNotification();
+        $request->session()->regenerate();
 
         return redirect()->route('expert.onboarding');
     }
@@ -73,8 +75,10 @@ class ExpertRegisterController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(RegisterExpertRequest $request, RegisterExpert $action)
-    {
+    public function update(
+        RegisterExpertRequest $request,
+        RegisterExpert $action,
+    ) {
         $user = Auth::user();
         $validated = $request->validated();
         $action->execute($validated, $user);

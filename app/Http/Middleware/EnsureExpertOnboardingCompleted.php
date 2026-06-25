@@ -11,31 +11,44 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureExpertOnboardingCompleted
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  Closure(Request): (Response)  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        $user         = $request->user();
         $currentRoute = $request->route()->getName();
+        $expert       = $user->expert;
 
-        $expert = $user->expert;
-
-        if (! $user->hasRole('expert')) {
+        if (!$user->hasRole('expert')) {
             return redirect()->route('home');
         }
 
-        if (! $user->onboarding_completed) {
-            if ($currentRoute !== 'expert.onboarding') {
+        if (!$user->onboarding_completed) {
+            $allowedRoutes = [
+                'expert.onboarding',
+                'expert.onboarding.profile',
+                'expert.onboarding.profile.save',
+                'expert.onboarding.skills',
+                'expert.onboarding.skills.save',
+                'expert.onboarding.availability',
+                'expert.onboarding.availability.save',
+                'expert.onboarding.packages',
+                'expert.onboarding.packages.save',
+                'expert.onboarding.review',
+                'expert.onboarding.submit',
+                'expert.onboarding.pending',
+                'expert.onboarding.verify_email',
+            ];
+
+            if (!in_array($currentRoute, $allowedRoutes, true)) {
                 return redirect()->route('expert.onboarding');
             }
 
             return $next($request);
         }
 
-        if ($expert && $expert->status === ExpertStatus::Pending) {
+        if (
+            $expert !== null &&
+            in_array($expert->status, [ExpertStatus::Pending, ExpertStatus::Rejected], true)
+        ) {
             if ($currentRoute !== 'expert.onboarding.pending') {
                 return redirect()->route('expert.onboarding.pending');
             }

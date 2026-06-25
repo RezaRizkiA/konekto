@@ -81,3 +81,59 @@ export const step2Schema = z.object({
         })
         .nullable(),
 });
+
+export const profileSchema = z.object({
+  profession: z
+    .string({ error: "Jabatan wajib diisi" })
+    .min(5, "Jabatan minimal 5 karakter")
+    .max(100),
+  linkedin_url: z
+    .url({ error: "URL LinkedIn wajib diisi dan format tidak valid" })
+    .refine((val) => val.toLowerCase().includes("linkedin.com"), {
+      error: "URL harus mengandung linkedin.com",
+    }),
+  portfolio_url: z
+    .union([z.url({ error: "Format URL tidak valid" }), z.literal("")])
+    .optional(),
+  years_of_experience: z.coerce
+    .number({ error: () => "Tahun pengalaman harus berupa angka" })
+    .min(1, "Minimal 1 tahun")
+    .max(50, "Maksimal 50 tahun"),
+  bio: z
+    .string({ error: "Bio wajib diisi" })
+    .min(50, "Bio minimal 50 karakter")
+    .max(2000),
+  education: z.string().max(1000).optional(),
+  certifications: z.array(z.string().max(100)).max(10).optional(),
+  languages: z.array(z.string().max(50)).max(5).optional(),
+  verification_doc: z.instanceof(File).nullable().optional(),
+});
+
+export const skillsSchema = z.object({
+  skill_ids: z
+    .array(z.number())
+    .min(1, "Pilih minimal 1 keahlian")
+    .max(10, "Maksimal 10 keahlian"),
+});
+
+export const packagesSchema = z
+  .object({
+    packages: z
+      .array(
+        z.object({
+          key: z.enum(["basic", "standard", "advanced"]),
+          price: z.number().min(50000, "Harga minimal Rp 50.000").nullable(),
+          features: z.array(z.string().max(100)).max(10).optional(),
+          is_active: z.boolean(),
+        }),
+      )
+      .length(3),
+  })
+  .refine(
+    (data) =>
+      data.packages.every(
+        (p) => !p.is_active || (p.price !== null && p.price >= 50000),
+      ),
+    { error: "Package yang aktif harus memiliki harga minimal Rp 50.000" },
+  );
+

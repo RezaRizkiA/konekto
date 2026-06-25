@@ -28,6 +28,13 @@ Route::middleware('guest')->prefix('auth')->group(function () {
         ->name('auth.google.callback')
         ->middleware('throttle:10,1');
 
+    // Google OAuth for expert registration
+    Route::get('google/expert', [GoogleAuthController::class, 'expertRedirect'])
+        ->name('auth.google.expert.redirect');
+    Route::get('google/expert/callback', [GoogleAuthController::class, 'expertCallback'])
+        ->name('auth.google.expert.callback')
+        ->middleware('throttle:10,1');
+
     // Expert registration
     Route::get('register/expert', [ExpertRegisterController::class, 'create'])
         ->name('register.expert');
