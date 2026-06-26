@@ -8,11 +8,20 @@ use App\Enums\ExpertStatus;
 use App\Models\Expert;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 final class SubmitApplicationAction
 {
-    public function handle(User $user): void
+    /**
+     * @param array{
+     *     education?: string|null,
+     *     certifications: array<int, string>,
+     *     languages: array<int, string>,
+     *     professional_credential_document: \Illuminate\Http\UploadedFile
+     * } $data
+     */
+    public function handle(User $user, array $data): void
     {
         $expert = Expert::where('user_id', $user->id)->firstOrFail();
 
@@ -24,9 +33,30 @@ final class SubmitApplicationAction
             throw new RuntimeException('Skills not set.');
         }
 
-        DB::transaction(function () use ($user, $expert): void {
+        if ($expert->availabilities()->count() === 0) {
+            throw new RuntimeException('Availability not set.');
+        }
+
+        if ($expert->consultationPackages()->count() === 0) {
+            throw new RuntimeException('Consultation packages not set.');
+        }
+
+        $credentialPath = $data['professional_credential_document']
+            ->store('expert-credentials', 'public');
+
+        DB::transaction(function () use ($user, $expert, $data, $credentialPath): void {
+            if ($expert->verification_doc !== null) {
+                Storage::disk('public')->delete($expert->verification_doc);
+            }
+
             $user->update(['onboarding_completed' => true]);
-            $expert->update(['status' => ExpertStatus::Pending]);
+            $expert->update([
+                'education' => $data['education'] ?? null,
+                'certifications' => $data['certifications'],
+                'languages' => $data['languages'],
+                'verification_doc' => $credentialPath,
+                'status' => ExpertStatus::Pending,
+            ]);
         });
     }
 }

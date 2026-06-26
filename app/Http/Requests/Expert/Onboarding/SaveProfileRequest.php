@@ -18,9 +18,6 @@ final class SaveProfileRequest extends FormRequest
         $this->merge([
             'profession' => strip_tags((string) $this->input('profession', '')),
             'bio'        => strip_tags((string) $this->input('bio', '')),
-            'education'  => $this->has('education')
-                ? strip_tags((string) $this->input('education', ''))
-                : null,
         ]);
     }
 
@@ -32,12 +29,6 @@ final class SaveProfileRequest extends FormRequest
             'portfolio_url'       => ['nullable', 'url'],
             'years_of_experience' => ['required', 'integer', 'min:1', 'max:50'],
             'bio'                 => ['required', 'string', 'min:50', 'max:2000'],
-            'education'           => ['nullable', 'string', 'max:1000'],
-            'certifications'      => ['nullable', 'array', 'max:10'],
-            'certifications.*'    => ['string', 'max:100'],
-            'languages'           => ['nullable', 'array', 'max:5'],
-            'languages.*'         => ['string', 'max:50'],
-            'verification_doc'    => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
         ];
     }
 
@@ -50,8 +41,6 @@ final class SaveProfileRequest extends FormRequest
             'bio.required'          => 'Bio wajib diisi.',
             'bio.min'               => 'Bio harus memiliki minimal 50 karakter.',
             'profession.min'        => 'Profesi harus memiliki minimal 5 karakter.',
-            'certifications.max'    => 'Maksimal 10 sertifikasi yang dapat dimasukkan.',
-            'languages.max'         => 'Maksimal 5 bahasa yang dapat dimasukkan.',
         ];
     }
 }

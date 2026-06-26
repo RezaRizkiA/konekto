@@ -22,6 +22,75 @@ class EnsureExpertOnboardingCompleted
         }
 
         if (!$user->onboarding_completed) {
+            $profileIsComplete = $expert !== null
+                && filled($expert->profession)
+                && filled($expert->linkedin_url)
+                && $expert->years_of_experience !== null
+                && filled($expert->bio);
+
+            $routesAfterProfile = [
+                'expert.onboarding.skills',
+                'expert.onboarding.skills.save',
+                'expert.onboarding.availability',
+                'expert.onboarding.availability.save',
+                'expert.onboarding.packages',
+                'expert.onboarding.packages.save',
+                'expert.onboarding.review',
+                'expert.onboarding.submit',
+            ];
+
+            if (
+                !$profileIsComplete &&
+                in_array($currentRoute, $routesAfterProfile, true)
+            ) {
+                return redirect()->route('expert.onboarding.profile');
+            }
+
+            $routesAfterSkills = [
+                'expert.onboarding.availability',
+                'expert.onboarding.availability.save',
+                'expert.onboarding.packages',
+                'expert.onboarding.packages.save',
+                'expert.onboarding.review',
+                'expert.onboarding.submit',
+            ];
+
+            if (
+                $expert !== null &&
+                $expert->skills()->count() === 0 &&
+                in_array($currentRoute, $routesAfterSkills, true)
+            ) {
+                return redirect()->route('expert.onboarding.skills');
+            }
+
+            $routesAfterAvailability = [
+                'expert.onboarding.packages',
+                'expert.onboarding.packages.save',
+                'expert.onboarding.review',
+                'expert.onboarding.submit',
+            ];
+
+            if (
+                $expert !== null &&
+                $expert->availabilities()->count() === 0 &&
+                in_array($currentRoute, $routesAfterAvailability, true)
+            ) {
+                return redirect()->route('expert.onboarding.availability');
+            }
+
+            $routesAfterPackages = [
+                'expert.onboarding.review',
+                'expert.onboarding.submit',
+            ];
+
+            if (
+                $expert !== null &&
+                $expert->consultationPackages()->count() === 0 &&
+                in_array($currentRoute, $routesAfterPackages, true)
+            ) {
+                return redirect()->route('expert.onboarding.packages');
+            }
+
             $allowedRoutes = [
                 'expert.onboarding',
                 'expert.onboarding.profile',

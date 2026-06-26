@@ -1,48 +1,114 @@
 <script setup lang="ts">
-import { Head, Link, router } from "@inertiajs/vue3";
-import { ref } from "vue";
-import type {
-  OnboardingProgress,
-  ReviewExpert,
-  OnboardingSkill,
-  OnboardingAvailabilitySlot,
-  ReviewPackage,
-} from "@/types/expert-onboarding";
+import InputError from "@/Components/InputError.vue";
+import { useLogout } from "@/composables/auth/useLogout";
+import { useValidator } from "@/Composables/useValidator";
+import { reviewDetailsSchema } from "@/Schemas/expert";
+import type { ReviewExpert } from "@/types/expert-onboarding";
+import { Head, router, useForm } from "@inertiajs/vue3";
 import {
-  CheckCircle,
   AlertTriangle,
-  Loader2,
-  ExternalLink,
+  ArrowRight,
+  CheckCircle,
   FileCheck,
-  Edit2,
+  Loader2,
+  LogOut,
+  Plus,
+  ShieldCheck,
+  X,
 } from "lucide-vue-next";
+import { computed, ref } from "vue";
 
 interface Props {
-  progress: OnboardingProgress;
   expert: ReviewExpert;
-  skills: OnboardingSkill[];
-  availability: OnboardingAvailabilitySlot[];
-  packages: ReviewPackage[];
   is_email_verified: boolean;
 }
 
-const props = defineProps<Props>();
+interface ReviewForm {
+  education: string;
+  certifications: string[];
+  languages: string[];
+  professional_credential_document: File | null;
+}
 
-const isSubmitting = ref(false);
+const props = defineProps<Props>();
+const { logout } = useLogout();
+const { validate } = useValidator();
+
+const form = useForm<ReviewForm>({
+  education: props.expert.education ?? "",
+  certifications:
+    props.expert.certifications.length > 0
+      ? [...props.expert.certifications]
+      : [""],
+  languages:
+    props.expert.languages.length > 0 ? [...props.expert.languages] : [""],
+  professional_credential_document: null,
+});
+
 const verificationSent = ref(false);
 
-const currentStep = 6;
+const selectedCredentialName = computed<string | null>(() => {
+  return (
+    form.professional_credential_document?.name ??
+    props.expert.verification_doc_name
+  );
+});
 
-const steps: Array<{ number: number; label: string }> = [
-  { number: 1, label: "Account" },
-  { number: 2, label: "Profile" },
-  { number: 3, label: "Skills" },
-  { number: 4, label: "Availability" },
-  { number: 5, label: "Packages" },
-  { number: 6, label: "Review" },
-];
+const canSubmit = computed<boolean>(() => {
+  return props.is_email_verified && !form.processing;
+});
 
-const resendVerification = () => {
+const submitError = computed<string | undefined>(() => {
+  return (form.errors as Record<string, string | undefined>).submit;
+});
+
+const addCertification = (): void => {
+  if (form.certifications.length >= 10) return;
+
+  form.certifications.push("");
+};
+
+const removeCertification = (index: number): void => {
+  form.certifications.splice(index, 1);
+  if (form.certifications.length === 0) {
+    form.certifications.push("");
+  }
+
+  form.clearErrors("certifications");
+};
+
+const addLanguage = (): void => {
+  if (form.languages.length >= 10) return;
+
+  form.languages.push("");
+};
+
+const removeLanguage = (index: number): void => {
+  form.languages.splice(index, 1);
+  if (form.languages.length === 0) {
+    form.languages.push("");
+  }
+
+  form.clearErrors("languages");
+};
+
+const reviewDetailsPayload = (): ReviewForm => {
+  return {
+    education: form.education,
+    certifications: form.certifications
+      .map((certification) => certification.trim())
+      .filter(Boolean),
+    languages: form.languages.map((language) => language.trim()).filter(Boolean),
+    professional_credential_document: form.professional_credential_document,
+  };
+};
+
+const selectCredential = (event: Event): void => {
+  const input = event.target as HTMLInputElement;
+  form.professional_credential_document = input.files?.[0] ?? null;
+};
+
+const resendVerification = (): void => {
   router.post(
     route("verification.send"),
     {},
@@ -54,367 +120,296 @@ const resendVerification = () => {
   );
 };
 
-const submitApplication = () => {
+const submitApplication = (): void => {
   if (!props.is_email_verified) return;
-  isSubmitting.value = true;
-  router.post(route("expert.onboarding.submit"), {}, {
-    onFinish: () => {
-      isSubmitting.value = false;
-    },
+
+  const payload = reviewDetailsPayload();
+
+  const isValid = validate(form, reviewDetailsSchema, payload);
+
+  if (!isValid) return;
+
+  form.certifications = payload.certifications;
+  form.languages = payload.languages;
+
+  form.post(route("expert.onboarding.submit"), {
+    forceFormData: true,
+    preserveScroll: true,
   });
-};
-
-const availableDays = props.availability.filter((s) => s.is_available);
-
-const truncateBio = (bio: string | null, max = 160): string => {
-  if (!bio) return "—";
-  return bio.length > max ? bio.slice(0, max) + "…" : bio;
 };
 </script>
 
 <template>
-  <div>
-    <Head title="Review Application — Konekto" />
+  <Head title="Additional details and review" />
 
-    <div
-      class="min-h-screen w-full bg-[#FDFCF8] flex flex-col relative font-sans overflow-hidden text-black"
-    >
-      <!-- Watermark -->
-      <div
-        class="fixed inset-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none select-none opacity-[0.03]"
-      >
-        <div
-          class="flex flex-col items-center justify-center -rotate-12 scale-150 whitespace-nowrap leading-none"
-        >
-          <span
-            v-for="i in 20"
-            :key="i"
-            class="text-[15vh] font-black text-black tracking-tighter"
-          >
-            KONEKTO KONEKTO KONEKTO
-          </span>
-        </div>
-      </div>
+  <main
+    class="min-h-screen bg-surface-container-low font-jakarta text-on-surface selection:bg-primary selection:text-on-primary">
+    <div class="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+      <header class="mx-auto mb-8 w-full max-w-sm">
+        <h1
+          class="text-2xl font-black tracking-tight text-on-surface sm:text-3xl">
+          Additional details & review
+        </h1>
+        <p class="mt-2 text-sm leading-6 text-on-surface-variant">
+          Add the professional details our team will review, then confirm your
+          application before submitting.
+        </p>
 
-      <!-- Header -->
-      <header
-        class="sticky top-0 z-50 w-full bg-[#FDFCF8] border-b-2 border-black px-6 py-4 flex items-center justify-between"
-      >
-        <Link
-          href="/"
-          class="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
-        >
+        <div class="mt-5 w-full">
+          <p class="text-xs font-semibold text-on-surface-variant">
+            Step 5 of 5
+          </p>
           <div
-            class="flex h-10 w-10 items-center justify-center bg-primary text-white border border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-          >
-            <span class="material-symbols-outlined text-[24px]">hub</span>
+            class="mt-2 grid grid-cols-5 gap-1.5"
+            role="progressbar"
+            aria-label="Expert onboarding progress"
+            aria-valuemin="1"
+            aria-valuemax="5"
+            aria-valuenow="5">
+            <span
+              v-for="step in 5"
+              :key="step"
+              class="h-1 rounded-full bg-primary"></span>
           </div>
-          <h1 class="text-xl font-black tracking-tight uppercase text-black hidden sm:block">
-            Konekto.
-          </h1>
-        </Link>
+        </div>
       </header>
 
-      <!-- Main -->
-      <main class="flex-1 w-full mx-auto px-4 py-12 md:py-16 relative z-10 max-w-4xl">
+      <form
+        class="rounded-2xl border border-outline-variant bg-surface-container p-5 shadow-modern-lg sm:p-8"
+        @submit.prevent="submitApplication">
         <div
-          class="bg-white border-2 border-black shadow-[8px_8px_0px_0px_#000000] p-8 md:p-12 relative"
-        >
-          <!-- Heading -->
-          <div class="mb-10 text-center">
-            <h1
-              class="text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none mb-4"
-            >
-              Review &
-              <span class="text-transparent" style="-webkit-text-stroke: 2px black">Submit</span>
-            </h1>
-            <p class="text-gray-600 font-medium max-w-lg mx-auto">
-              Check everything looks good before submitting your expert application.
-            </p>
-          </div>
-
-          <!-- Step Indicator -->
-          <div class="mb-12 flex items-center justify-center">
-            <div class="flex items-center w-full max-w-3xl">
-              <template v-for="(step, idx) in steps" :key="step.number">
-                <div class="relative flex flex-col items-center shrink-0">
-                  <div
-                    :class="[
-                      'flex items-center justify-center font-bold text-lg',
-                      step.number === currentStep
-                        ? 'w-10 h-10 border-2 border-black bg-primary text-white shadow-[4px_4px_0px_0px_#000]'
-                        : step.number < currentStep
-                          ? 'w-10 h-10 border-2 border-black bg-black text-white'
-                          : 'w-10 h-10 border-2 border-gray-300 bg-white text-gray-400',
-                    ]"
-                  >
-                    {{ step.number }}
-                  </div>
-                  <span
-                    class="mt-2 text-[9px] font-mono font-bold uppercase tracking-widest hidden sm:block truncate max-w-[60px] text-center"
-                    :class="step.number <= currentStep ? 'text-black' : 'text-gray-400'"
-                  >
-                    {{ step.label }}
-                  </span>
-                </div>
-                <div
-                  v-if="idx < steps.length - 1"
-                  class="flex-1 h-0.5 mx-2"
-                  :class="step.number < currentStep ? 'bg-black' : 'bg-gray-300'"
-                ></div>
-              </template>
-            </div>
-          </div>
-
-          <div class="space-y-6">
-            <!-- Email Verification Banner -->
-            <div
-              v-if="!is_email_verified"
-              class="border-2 border-amber-500 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center gap-4"
-            >
-              <div class="flex items-start gap-3 flex-1">
-                <AlertTriangle class="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-                <div>
-                  <p class="font-bold text-amber-900 text-sm">
-                    Verifikasi email Anda sebelum submit
-                  </p>
-                  <p class="text-xs text-amber-700 font-medium mt-0.5">
-                    Kami telah mengirimkan link verifikasi ke
-                    <span class="font-bold">{{ expert.email }}</span>
-                  </p>
-                  <p
-                    v-if="verificationSent"
-                    class="text-xs text-green-700 font-bold mt-1 flex items-center gap-1"
-                  >
-                    <CheckCircle class="h-3 w-3" />
-                    Email verifikasi telah dikirim ulang!
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                @click="resendVerification"
-                class="border-2 border-amber-600 bg-white text-amber-800 px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-amber-600 hover:text-white transition-all shrink-0"
-              >
-                Kirim Ulang Email Verifikasi
-              </button>
-            </div>
-
-            <!-- Verified badge -->
-            <div
-              v-else
-              class="flex items-center gap-2 border-2 border-green-500 bg-green-50 px-4 py-3"
-            >
-              <CheckCircle class="h-5 w-5 text-green-600 shrink-0" />
-              <span class="text-sm font-bold text-green-800">Email Terverifikasi ✓</span>
-            </div>
-
-            <!-- Section: Profile -->
-            <div class="border-2 border-black bg-white">
-              <div
-                class="flex items-center justify-between border-b-2 border-black px-5 py-3 bg-gray-50"
-              >
-                <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-black">
-                  Profil
-                </h2>
-                <Link
-                  :href="route('expert.onboarding.profile')"
-                  class="flex items-center gap-1 text-xs font-bold uppercase tracking-widest hover:text-primary transition-colors"
-                >
-                  <Edit2 class="h-3 w-3" />
-                  Edit
-                </Link>
-              </div>
-              <div class="p-5 space-y-3">
-                <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-                  <div>
-                    <p class="font-mono text-[10px] uppercase tracking-widest text-gray-500 mb-0.5">
-                      Name
-                    </p>
-                    <p class="font-bold">{{ expert.name }}</p>
-                  </div>
-                  <div>
-                    <p class="font-mono text-[10px] uppercase tracking-widest text-gray-500 mb-0.5">
-                      Profession
-                    </p>
-                    <p class="font-bold">{{ expert.profession ?? "—" }}</p>
-                  </div>
-                  <div>
-                    <p class="font-mono text-[10px] uppercase tracking-widest text-gray-500 mb-0.5">
-                      Experience
-                    </p>
-                    <p class="font-bold">
-                      {{ expert.years_of_experience ? `${expert.years_of_experience} years` : "—" }}
-                    </p>
-                  </div>
-                  <div>
-                    <p class="font-mono text-[10px] uppercase tracking-widest text-gray-500 mb-0.5">
-                      Verification Doc
-                    </p>
-                    <p class="font-bold flex items-center gap-1">
-                      <FileCheck
-                        v-if="expert.has_verification_doc"
-                        class="h-4 w-4 text-green-600"
-                      />
-                      {{ expert.has_verification_doc ? "Uploaded" : "Not uploaded" }}
-                    </p>
-                  </div>
-                  <div class="col-span-2" v-if="expert.linkedin_url">
-                    <p class="font-mono text-[10px] uppercase tracking-widest text-gray-500 mb-0.5">
-                      LinkedIn
-                    </p>
-                    <a
-                      :href="expert.linkedin_url"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="font-bold text-primary underline decoration-2 underline-offset-2 flex items-center gap-1 hover:opacity-80 transition-opacity"
-                    >
-                      {{ expert.linkedin_url }}
-                      <ExternalLink class="h-3 w-3 shrink-0" />
-                    </a>
-                  </div>
-                  <div class="col-span-2" v-if="expert.bio">
-                    <p class="font-mono text-[10px] uppercase tracking-widest text-gray-500 mb-0.5">
-                      Bio
-                    </p>
-                    <p class="text-sm text-gray-700 leading-relaxed">
-                      {{ truncateBio(expert.bio) }}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Section: Skills -->
-            <div class="border-2 border-black bg-white">
-              <div
-                class="flex items-center justify-between border-b-2 border-black px-5 py-3 bg-gray-50"
-              >
-                <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-black">
-                  Keahlian
-                </h2>
-                <Link
-                  :href="route('expert.onboarding.skills')"
-                  class="flex items-center gap-1 text-xs font-bold uppercase tracking-widest hover:text-primary transition-colors"
-                >
-                  <Edit2 class="h-3 w-3" />
-                  Edit
-                </Link>
-              </div>
-              <div class="p-5">
-                <div v-if="skills.length > 0" class="flex flex-wrap gap-2">
-                  <span
-                    v-for="skill in skills"
-                    :key="skill.id"
-                    class="bg-black text-white px-3 py-1.5 text-xs font-bold uppercase border-2 border-black"
-                  >
-                    {{ skill.name }}
-                  </span>
-                </div>
-                <p v-else class="text-sm text-gray-400 italic">
-                  Belum diatur — tambahkan keahlian untuk meningkatkan visibilitas.
-                </p>
-              </div>
-            </div>
-
-            <!-- Section: Availability -->
-            <div class="border-2 border-black bg-white">
-              <div
-                class="flex items-center justify-between border-b-2 border-black px-5 py-3 bg-gray-50"
-              >
-                <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-black">
-                  Jadwal Tersedia
-                </h2>
-                <Link
-                  :href="route('expert.onboarding.availability')"
-                  class="flex items-center gap-1 text-xs font-bold uppercase tracking-widest hover:text-primary transition-colors"
-                >
-                  <Edit2 class="h-3 w-3" />
-                  Edit
-                </Link>
-              </div>
-              <div class="p-5">
-                <div v-if="availableDays.length > 0" class="space-y-2">
-                  <div
-                    v-for="slot in availableDays"
-                    :key="slot.day_of_week"
-                    class="flex items-center gap-4 text-sm"
-                  >
-                    <span class="font-mono font-bold uppercase w-28 shrink-0">
-                      {{ slot.day_name }}
-                    </span>
-                    <span class="text-gray-600 font-medium">
-                      {{ slot.start_time }} — {{ slot.end_time }}
-                    </span>
-                  </div>
-                </div>
-                <p v-else class="text-sm text-gray-400 italic">Belum diatur</p>
-              </div>
-            </div>
-
-            <!-- Section: Packages -->
-            <div class="border-2 border-black bg-white">
-              <div
-                class="flex items-center justify-between border-b-2 border-black px-5 py-3 bg-gray-50"
-              >
-                <h2 class="font-mono text-xs font-bold uppercase tracking-widest text-black">
-                  Paket Konsultasi
-                </h2>
-                <Link
-                  :href="route('expert.onboarding.packages')"
-                  class="flex items-center gap-1 text-xs font-bold uppercase tracking-widest hover:text-primary transition-colors"
-                >
-                  <Edit2 class="h-3 w-3" />
-                  Edit
-                </Link>
-              </div>
-              <div class="p-5">
-                <div v-if="packages.length > 0" class="space-y-3">
-                  <div
-                    v-for="pkg in packages"
-                    :key="pkg.key"
-                    class="flex items-center justify-between border-2 border-black p-3"
-                  >
-                    <div>
-                      <p class="font-bold text-sm uppercase">{{ pkg.name }}</p>
-                      <p
-                        v-if="pkg.difficulty_level"
-                        class="text-xs text-gray-500 font-mono uppercase"
-                      >
-                        {{ pkg.difficulty_level }}
-                      </p>
-                    </div>
-                    <span class="font-black text-lg">{{ pkg.formatted_price }}</span>
-                  </div>
-                </div>
-                <p v-else class="text-sm text-gray-400 italic">Belum diatur</p>
-              </div>
-            </div>
-
-            <!-- Submit Button -->
-            <div class="pt-4 relative">
-              <button
-                type="button"
-                @click="submitApplication"
-                :disabled="!is_email_verified || isSubmitting"
-                :title="!is_email_verified ? 'Verifikasi email Anda terlebih dahulu' : ''"
-                class="w-full bg-primary border-2 border-black p-5 text-white font-black uppercase tracking-widest shadow-[6px_6px_0px_0px_#000000] hover:shadow-[8px_8px_0px_0px_#000000] hover:-translate-y-1 transition-all active:translate-y-0 active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-[6px_6px_0px_0px_#000000] disabled:hover:translate-y-0"
-              >
-                <span class="flex items-center justify-center gap-3">
-                  <Loader2 v-if="isSubmitting" class="h-5 w-5 animate-spin" />
-                  <span>{{ isSubmitting ? "Submitting..." : "Submit Application" }}</span>
-                </span>
-              </button>
+          v-if="!is_email_verified"
+          class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <div class="flex items-start gap-3">
+            <AlertTriangle class="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold text-amber-950">
+                Verify your email before submitting
+              </p>
+              <p class="mt-1 text-xs leading-5 text-amber-800">
+                We sent the verification link to {{ expert.email }}.
+              </p>
               <p
-                v-if="!is_email_verified"
-                class="mt-2 text-center text-xs font-mono text-amber-600 uppercase tracking-widest"
-              >
-                Verifikasi email diperlukan sebelum submit
+                v-if="verificationSent"
+                class="mt-2 flex items-center gap-1 text-xs font-semibold text-green-700">
+                <CheckCircle class="h-3.5 w-3.5" />
+                Verification email sent.
               </p>
             </div>
+            <button
+              type="button"
+              class="shrink-0 text-xs font-semibold text-amber-900 transition-colors hover:text-primary"
+              @click="resendVerification">
+              Resend
+            </button>
           </div>
         </div>
-      </main>
+
+        <div class="mb-5 flex items-start gap-3">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
+            <ShieldCheck class="h-5 w-5" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold">Professional review details</h2>
+            <p class="mt-1 text-xs leading-5 text-on-surface-variant">
+              These details help our team review your professional background
+              before your profile is approved.
+            </p>
+          </div>
+        </div>
+
+        <div class="space-y-6">
+          <div class="space-y-2">
+            <label for="education" class="text-sm font-semibold">
+              Education
+              <span class="font-normal text-on-surface-variant">(optional)</span>
+            </label>
+            <textarea
+              id="education"
+              v-model="form.education"
+              rows="3"
+              maxlength="500"
+              placeholder="Relevant degree, institution, or training background."
+              class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15"></textarea>
+            <InputError :message="form.errors.education" />
+          </div>
+
+          <div class="grid gap-6 sm:grid-cols-2">
+            <section class="space-y-2">
+              <div class="flex items-center justify-between gap-4">
+                <label
+                  for="certification-0"
+                  class="text-sm font-semibold">
+                  Certifications
+                </label>
+                <span class="text-xs text-on-surface-variant">
+                  {{ form.certifications.length }}/10
+                </span>
+              </div>
+              <div class="space-y-2">
+                <div
+                  v-for="(_, index) in form.certifications"
+                  :key="`certification-${index}`"
+                  class="grid grid-cols-[1fr_auto] gap-2">
+                  <input
+                    :id="`certification-${index}`"
+                    v-model="form.certifications[index]"
+                    type="text"
+                    maxlength="200"
+                    :placeholder="
+                      index === 0
+                        ? 'Professional certificate'
+                        : 'Additional certification'
+                    "
+                    class="h-11 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15"
+                    @input="form.clearErrors('certifications')" />
+                  <button
+                    type="button"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-lowest hover:text-primary"
+                    :aria-label="`Remove certification ${index + 1}`"
+                    @click="removeCertification(index)">
+                    <X class="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                :disabled="form.certifications.length >= 10"
+                class="inline-flex h-9 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-lowest hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                @click="addCertification">
+                <Plus class="h-4 w-4" />
+                Add certification
+              </button>
+              <InputError :message="form.errors.certifications" />
+            </section>
+
+            <section class="space-y-2">
+              <div class="flex items-center justify-between gap-4">
+                <label for="language-0" class="text-sm font-semibold">
+                  Languages
+                </label>
+                <span class="text-xs text-on-surface-variant">
+                  {{ form.languages.length }}/10
+                </span>
+              </div>
+              <div class="space-y-2">
+                <div
+                  v-for="(_, index) in form.languages"
+                  :key="`language-${index}`"
+                  class="grid grid-cols-[1fr_auto] gap-2">
+                  <input
+                    :id="`language-${index}`"
+                    v-model="form.languages[index]"
+                    type="text"
+                    maxlength="50"
+                    :placeholder="index === 0 ? 'English' : 'Additional language'"
+                    class="h-11 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15"
+                    @input="form.clearErrors('languages')" />
+                  <button
+                    type="button"
+                    class="flex h-11 w-11 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-lowest hover:text-primary"
+                    :aria-label="`Remove language ${index + 1}`"
+                    @click="removeLanguage(index)">
+                    <X class="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                :disabled="form.languages.length >= 10"
+                class="inline-flex h-9 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-lowest hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                @click="addLanguage">
+                <Plus class="h-4 w-4" />
+                Add language
+              </button>
+              <InputError :message="form.errors.languages" />
+            </section>
+          </div>
+
+          <section
+            class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+            <div class="flex items-start gap-3">
+              <FileCheck class="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm font-semibold">
+                    Professional credential document
+                  </h3>
+                  <span
+                    class="rounded-full bg-surface-container px-2 py-0.5 text-[11px] font-semibold text-on-surface-variant">
+                    Required · PDF up to 5 MB
+                  </span>
+                </div>
+                <p class="mt-2 text-xs leading-5 text-on-surface-variant">
+                  Upload one document that verifies your expertise, such as a
+                  CV, professional certificate, relevant diploma, employment
+                  letter, or professional license.
+                </p>
+                <ul class="mt-3 grid gap-1 text-xs text-on-surface-variant sm:grid-cols-2">
+                  <li>CV or current resume</li>
+                  <li>Professional certificate</li>
+                  <li>Relevant diploma</li>
+                  <li>Employment letter</li>
+                  <li>Professional license proof</li>
+                  <li>Professional portfolio PDF</li>
+                </ul>
+                <div class="mt-4">
+                  <label
+                    for="professional_credential_document"
+                    class="flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-outline-variant bg-surface-container px-4 py-5 text-center transition-colors hover:border-primary hover:text-primary">
+                    <span class="text-sm font-semibold">
+                      Choose or drop a PDF
+                    </span>
+                    <span
+                      v-if="selectedCredentialName"
+                      class="mt-1 max-w-full truncate text-xs text-on-surface-variant">
+                      {{ selectedCredentialName }}
+                    </span>
+                  </label>
+                  <input
+                    id="professional_credential_document"
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    required
+                    class="sr-only"
+                    @change="selectCredential" />
+                </div>
+                <InputError
+                  :message="form.errors.professional_credential_document"
+                  class="mt-2" />
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <InputError :message="submitError" class="mt-5" />
+
+        <button
+          type="submit"
+          :disabled="!canSubmit"
+          class="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-lg bg-primary px-6 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
+          <Loader2 v-if="form.processing" class="h-5 w-5 animate-spin" />
+          <span>
+            {{ form.processing ? "Submitting..." : "Submit Application" }}
+          </span>
+          <ArrowRight v-if="!form.processing" class="h-5 w-5" />
+        </button>
+
+        <p
+          v-if="!is_email_verified"
+          class="mt-3 text-center text-xs font-semibold text-amber-700">
+          Email verification is required before submit.
+        </p>
+      </form>
+
+      <button
+        type="button"
+        class="mx-auto mt-8 flex items-center gap-2 text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
+        @click="logout">
+        <LogOut class="h-4 w-4" />
+        Sign out
+      </button>
     </div>
-  </div>
+  </main>
 </template>

@@ -15,6 +15,7 @@ use App\Http\Requests\Expert\Onboarding\SaveAvailabilityRequest;
 use App\Http\Requests\Expert\Onboarding\SavePackagesRequest;
 use App\Http\Requests\Expert\Onboarding\SaveProfileRequest;
 use App\Http\Requests\Expert\Onboarding\SaveSkillsRequest;
+use App\Http\Requests\Expert\Onboarding\SubmitApplicationRequest;
 use App\Models\Category;
 use App\Models\ExpertAvailability;
 use App\Models\User;
@@ -63,36 +64,22 @@ final class ExpertOnboardingController extends Controller
         $expert = $user->expert;
 
         return Inertia::render('Experts/Onboarding/Profile', [
-            'progress' => $this->resolveProgress($user),
-            'expert'   => [
+            'expert' => [
                 'profession'          => $expert?->profession,
                 'linkedin_url'        => $expert?->linkedin_url,
                 'portfolio_url'       => $expert?->portfolio_url,
                 'years_of_experience' => $expert?->years_of_experience,
                 'bio'                 => $expert?->bio,
-                'education'           => $expert?->education,
-                'certifications'      => $expert?->certifications ?? [],
-                'languages'           => $expert?->languages ?? [],
-                'verification_doc'    => $expert?->verification_doc
-                    ? basename($expert->verification_doc)
-                    : null,
             ],
         ]);
     }
 
     public function saveProfile(SaveProfileRequest $request): RedirectResponse
     {
-        $data = $request->validated();
-
-        if ($request->hasFile('verification_doc')) {
-            $data['verification_doc'] = $request->file('verification_doc');
-        }
-
-        $this->saveProfile->handle($data, $request->user());
+        $this->saveProfile->handle($request->validated(), $request->user());
 
         return redirect()
-            ->route('expert.onboarding.skills')
-            ->with('success', 'Profil berhasil disimpan.');
+            ->route('expert.onboarding.skills');
     }
 
     public function showSkills(Request $request): Response
@@ -106,7 +93,6 @@ final class ExpertOnboardingController extends Controller
             : [];
 
         return Inertia::render('Experts/Onboarding/Skills', [
-            'progress'          => $this->resolveProgress($user),
             'categories'        => $categories,
             'selected_skill_ids' => $selectedIds,
         ]);
@@ -117,8 +103,7 @@ final class ExpertOnboardingController extends Controller
         $this->saveSkills->handle($request->validated(), $request->user());
 
         return redirect()
-            ->route('expert.onboarding.review')
-            ->with('success', 'Keahlian berhasil disimpan.');
+            ->route('expert.onboarding.availability');
     }
 
     public function showAvailability(Request $request): Response
@@ -127,7 +112,6 @@ final class ExpertOnboardingController extends Controller
         $expert = $user->expert;
 
         return Inertia::render('Experts/Onboarding/Availability', [
-            'progress'     => $this->resolveProgress($user),
             'availability' => $this->buildAvailabilityArray($expert?->id),
         ]);
     }
@@ -208,52 +192,28 @@ final class ExpertOnboardingController extends Controller
         $user   = $request->user();
         $expert = $user->expert;
 
-        $skills = $expert
-            ? $expert->skills()->select('skills.id', 'skills.name')->get()->toArray()
-            : [];
-
-        $packages = $expert
-            ? $expert->consultationPackages()->ordered()->get()
-                ->map(fn ($pkg) => [
-                    'key'              => $pkg->key,
-                    'name'             => $pkg->name,
-                    'difficulty_level' => $pkg->difficulty_level?->value,
-                    'price'            => (float) $pkg->price,
-                    'formatted_price'  => 'Rp ' . number_format((float) $pkg->price, 0, ',', '.'),
-                ])
-                ->toArray()
-            : [];
-
         return Inertia::render('Experts/Onboarding/Review', [
-            'progress'         => $this->resolveProgress($user),
             'expert'           => [
-                'name'                => $user->name,
-                'email'               => $user->email,
-                'profession'          => $expert?->profession,
-                'bio'                 => $expert?->bio,
-                'linkedin_url'        => $expert?->linkedin_url,
-                'portfolio_url'       => $expert?->portfolio_url,
-                'years_of_experience' => $expert?->years_of_experience,
-                'education'           => $expert?->education,
-                'certifications'      => $expert?->certifications ?? [],
-                'languages'           => $expert?->languages ?? [],
-                'has_verification_doc' => $expert?->hasVerificationDoc() ?? false,
+                'email'                 => $user->email,
+                'education'             => $expert?->education,
+                'certifications'        => $expert?->certifications ?? [],
+                'languages'             => $expert?->languages ?? [],
+                'verification_doc_name' => $expert?->verification_doc !== null
+                    ? basename($expert->verification_doc)
+                    : null,
             ],
-            'skills'           => $skills,
-            'availability'     => $this->buildAvailabilityArray($expert?->id),
-            'packages'         => $packages,
             'is_email_verified' => $user->hasVerifiedEmail(),
         ]);
     }
 
-    public function submit(Request $request): RedirectResponse
+    public function submit(SubmitApplicationRequest $request): RedirectResponse
     {
         if (!$request->user()->hasVerifiedEmail()) {
             return redirect()->route('expert.onboarding.verify_email');
         }
 
         try {
-            $this->submitApplication->handle($request->user());
+            $this->submitApplication->handle($request->user(), $request->validated());
         } catch (RuntimeException $e) {
             return redirect()->back()->withErrors(['submit' => $e->getMessage()]);
         }
@@ -297,9 +257,9 @@ final class ExpertOnboardingController extends Controller
     {
         $existingAvailability = $expertId !== null
             ? ExpertAvailability::where('expert_id', $expertId)
-                ->orderBy('day_of_week')
-                ->get()
-                ->keyBy('day_of_week')
+            ->orderBy('day_of_week')
+            ->get()
+            ->keyBy('day_of_week')
             : collect();
 
         return collect(self::DAYS)

@@ -103,10 +103,29 @@ export const profileSchema = z.object({
     .string({ error: "Bio wajib diisi" })
     .min(50, "Bio minimal 50 karakter")
     .max(2000),
-  education: z.string().max(1000).optional(),
-  certifications: z.array(z.string().max(100)).max(10).optional(),
-  languages: z.array(z.string().max(50)).max(5).optional(),
-  verification_doc: z.instanceof(File).nullable().optional(),
+});
+
+export const reviewDetailsSchema = z.object({
+  education: z.string().max(500, "Education maksimal 500 karakter").optional(),
+  certifications: z
+    .array(z.string().min(1, "Certification tidak boleh kosong").max(200))
+    .min(1, "Tambahkan minimal satu sertifikasi atau kredensial profesional")
+    .max(10, "Maksimal 10 sertifikasi"),
+  languages: z
+    .array(z.string().min(1, "Language tidak boleh kosong").max(50))
+    .min(1, "Tambahkan minimal satu bahasa")
+    .max(10, "Maksimal 10 bahasa"),
+  professional_credential_document: z
+    .unknown()
+    .refine((file) => file instanceof File, {
+      error: "Professional credential document wajib diupload",
+    })
+    .refine((file) => file instanceof File && file.type === "application/pdf", {
+      error: "Professional credential document harus berupa PDF",
+    })
+    .refine((file) => file instanceof File && file.size <= 5 * 1024 * 1024, {
+      error: "Ukuran PDF maksimal 5 MB",
+    }),
 });
 
 export const skillsSchema = z.object({
@@ -136,4 +155,3 @@ export const packagesSchema = z
       ),
     { error: "Package yang aktif harus memiliki harga minimal Rp 50.000" },
   );
-

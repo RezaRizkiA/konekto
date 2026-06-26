@@ -8,8 +8,10 @@ import {
   Loader2,
   ArrowRight,
   AlertCircle,
+  Mail,
 } from "lucide-vue-next";
 import BaseButton from "@/Components/UI/BaseButton.vue";
+import AuthField from "@/Components/Auth/AuthField.vue";
 import type { MarketingLayoutPageProps } from "@/types";
 
 const props = defineProps<{
@@ -185,24 +187,21 @@ const submit = () => {
               </div>
 
               <!-- Email Input -->
-              <div class="space-y-1">
-                <label
-                  for="email"
-                  class="block text-sm font-medium text-on-background">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  v-model="form.email"
-                  class="block w-full rounded-md border p-3 text-sm text-on-background placeholder:text-on-background/50 focus:outline-none focus:ring-0 transition-colors bg-transparent"
-                  :class="
-                    emailError
-                      ? 'border-red-500 focus:border-red-500'
-                      : 'border-outline focus:border-outline'
-                  "
-                  placeholder="name@company.com" />
-              </div>
+              <AuthField
+                id="email"
+                v-model="form.email"
+                type="email"
+                label="Email Address"
+                placeholder="name@company.com"
+                :error="emailError"
+                autocomplete="email">
+                <template #icon>
+                  <Mail class="h-5 w-5" />
+                </template>
+                <template #error-icon>
+                  <AlertCircle :size="14" />
+                </template>
+              </AuthField>
 
               <!-- Password Input -->
               <div class="space-y-1">

@@ -8,6 +8,7 @@ defineProps<{
   autocomplete?: string;
   error?: string | null;
   describedBy?: string;
+  required?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -28,6 +29,7 @@ const emit = defineEmits<{
         :value="modelValue"
         :placeholder="placeholder"
         :autocomplete="autocomplete"
+        :required="required"
         :aria-invalid="Boolean(error)"
         :aria-describedby="describedBy"
         @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
@@ -51,6 +53,7 @@ const emit = defineEmits<{
     </div>
     <p
       v-if="error"
+      :id="`${id}-error`"
       role="alert"
       class="flex items-center gap-1.5 text-xs font-medium text-error">
       <slot name="error-icon">

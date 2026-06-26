@@ -12,12 +12,26 @@ final class ResolveOnboardingStepAction
     {
         $expert = $user->expert;
 
-        if ($expert === null || !filled($expert->profession) || !filled($expert->bio)) {
+        if (
+            $expert === null ||
+            ! filled($expert->profession) ||
+            ! filled($expert->linkedin_url) ||
+            $expert->years_of_experience === null ||
+            ! filled($expert->bio)
+        ) {
             return 'expert.onboarding.profile';
         }
 
         if ($expert->skills()->count() === 0) {
             return 'expert.onboarding.skills';
+        }
+
+        if ($expert->availabilities()->count() === 0) {
+            return 'expert.onboarding.availability';
+        }
+
+        if ($expert->consultationPackages()->count() === 0) {
+            return 'expert.onboarding.packages';
         }
 
         return 'expert.onboarding.review';

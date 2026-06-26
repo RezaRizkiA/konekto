@@ -74,7 +74,6 @@ export type {
   OnboardingAvailabilitySlot,
   OnboardingPackage,
   ReviewExpert,
-  ReviewPackage,
 } from './expert-onboarding';
 
 

@@ -15,11 +15,20 @@ class VerifyEmailController extends Controller
     public function __invoke(EmailVerificationRequest $request): RedirectResponse
     {
         if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(route('experts.index', absolute: false).'?verified=1');
+            return $this->redirectAfterVerification($request);
         }
 
         if ($request->user()->markEmailAsVerified()) {
             event(new Verified($request->user()));
+        }
+
+        return $this->redirectAfterVerification($request);
+    }
+
+    private function redirectAfterVerification(EmailVerificationRequest $request): RedirectResponse
+    {
+        if ($request->user()->hasRole('expert') && ! $request->user()->onboarding_completed) {
+            return redirect()->route('expert.onboarding');
         }
 
         return redirect()->intended(route('experts.index', absolute: false).'?verified=1');

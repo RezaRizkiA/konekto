@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { Head, Link, useForm, router } from "@inertiajs/vue3";
-import type { OnboardingProgress, OnboardingAvailabilitySlot } from "@/types/expert-onboarding";
+import { useLogout } from "@/composables/auth/useLogout";
+import type { OnboardingAvailabilitySlot } from "@/types/expert-onboarding";
+import { Head, useForm } from "@inertiajs/vue3";
+import { ArrowRight, Clock, Copy, Loader2, LogOut } from "lucide-vue-next";
 
 interface Props {
-  progress: OnboardingProgress;
   availability: OnboardingAvailabilitySlot[];
 }
-
-const props = defineProps<Props>();
 
 interface AvailabilitySlotForm {
   day_of_week: number;
@@ -20,6 +19,9 @@ interface AvailabilityForm {
   availability: AvailabilitySlotForm[];
 }
 
+const props = defineProps<Props>();
+const { logout } = useLogout();
+
 const form = useForm<AvailabilityForm>({
   availability: props.availability.map((slot) => ({
     day_of_week: slot.day_of_week,
@@ -29,232 +31,200 @@ const form = useForm<AvailabilityForm>({
   })),
 });
 
-const currentStep = 4;
-
-const steps: Array<{ number: number; label: string }> = [
-  { number: 1, label: "Account" },
-  { number: 2, label: "Profile" },
-  { number: 3, label: "Skills" },
-  { number: 4, label: "Availability" },
-  { number: 5, label: "Packages" },
-  { number: 6, label: "Review" },
-];
-
-const skipAvailability = () => {
-  router.visit(route("expert.onboarding.packages"));
+const toggleAvailability = (index: number): void => {
+  form.availability[index].is_available =
+    !form.availability[index].is_available;
 };
 
-const saveAvailability = () => {
-  form.put(route("expert.onboarding.availability.save"));
+const copyAvailability = (sourceIndex: number): void => {
+  const source = form.availability[sourceIndex];
+
+  form.availability.forEach((slot, index) => {
+    if (index === sourceIndex || !slot.is_available) return;
+
+    slot.start_time = source.start_time;
+    slot.end_time = source.end_time;
+  });
+};
+
+const saveAvailability = (): void => {
+  form.put(route("expert.onboarding.availability.save"), {
+    preserveScroll: true,
+  });
 };
 </script>
 
 <template>
-  <div>
-    <Head title="Availability — Konekto" />
+  <Head title="Set your availability" />
 
-    <div
-      class="min-h-screen w-full bg-[#FDFCF8] flex flex-col relative font-sans overflow-hidden text-black"
-    >
-      <!-- Watermark -->
-      <div
-        class="fixed inset-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none select-none opacity-[0.03]"
-      >
-        <div
-          class="flex flex-col items-center justify-center -rotate-12 scale-150 whitespace-nowrap leading-none"
-        >
-          <span
-            v-for="i in 20"
-            :key="i"
-            class="text-[15vh] font-black text-black tracking-tighter"
-          >
-            KONEKTO KONEKTO KONEKTO
-          </span>
-        </div>
-      </div>
+  <main
+    class="min-h-screen bg-surface-container-low font-jakarta text-on-surface selection:bg-primary selection:text-on-primary">
+    <div class="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+      <header class="mx-auto mb-8 w-full max-w-sm">
+        <h1
+          class="text-2xl font-black tracking-tight text-on-surface sm:text-3xl">
+          Set your availability
+        </h1>
+        <p class="mt-2 text-sm leading-6 text-on-surface-variant">
+          Let clients know when you are generally available for consultations.
+          You can update these hours later.
+        </p>
 
-      <!-- Header -->
-      <header
-        class="sticky top-0 z-50 w-full bg-[#FDFCF8] border-b-2 border-black px-6 py-4 flex items-center justify-between"
-      >
-        <Link
-          href="/"
-          class="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
-        >
+        <div class="mt-5 w-full">
+          <p class="text-xs font-semibold text-on-surface-variant">
+            Step 3 of 5
+          </p>
           <div
-            class="flex h-10 w-10 items-center justify-center bg-primary text-white border border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-          >
-            <span class="material-symbols-outlined text-[24px]">hub</span>
+            class="mt-2 grid grid-cols-5 gap-1.5"
+            role="progressbar"
+            aria-label="Expert onboarding progress"
+            aria-valuemin="1"
+            aria-valuemax="5"
+            aria-valuenow="3">
+            <span
+              v-for="step in 3"
+              :key="`complete-${step}`"
+              class="h-1 rounded-full bg-primary"></span>
+            <span
+              v-for="step in 2"
+              :key="`remaining-${step}`"
+              class="h-1 rounded-full bg-outline-variant"></span>
           </div>
-          <h1 class="text-xl font-black tracking-tight uppercase text-black hidden sm:block">
-            Konekto.
-          </h1>
-        </Link>
+        </div>
       </header>
 
-      <!-- Main -->
-      <main class="flex-1 w-full mx-auto px-4 py-12 md:py-16 relative z-10 max-w-4xl">
-        <div
-          class="bg-white border-2 border-black shadow-[8px_8px_0px_0px_#000000] p-8 md:p-12 relative"
-        >
-          <!-- Heading -->
-          <div class="mb-10 text-center">
-            <div class="flex items-center justify-center gap-3 mb-4">
-              <h1
-                class="text-4xl md:text-5xl font-black uppercase tracking-tighter leading-none"
-              >
-                Set Your
-                <span class="text-transparent" style="-webkit-text-stroke: 2px black">
-                  Schedule
-                </span>
-              </h1>
-              <span
-                class="bg-amber-400 border-2 border-black px-2 py-1 text-xs font-black uppercase tracking-widest shadow-[2px_2px_0px_0px_#000] shrink-0"
-              >
-                Optional
-              </span>
-            </div>
-            <p class="text-gray-600 font-medium max-w-lg mx-auto">
-              Let clients know when you're available for consultations. You can update this anytime.
+      <form
+        class="rounded-2xl border border-outline-variant bg-surface-container p-5 shadow-modern-lg sm:p-8"
+        @submit.prevent="saveAvailability">
+        <!-- header -->
+        <div class="mb-5 flex items-start gap-3">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
+            <Clock class="h-5 w-5" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold">Weekly schedule</h2>
+            <p class="mt-1 text-xs leading-5 text-on-surface-variant">
+              Enable the days you accept sessions and set the available time
+              range.
             </p>
           </div>
+        </div>
 
-          <!-- Step Indicator -->
-          <div class="mb-12 flex items-center justify-center">
-            <div class="flex items-center w-full max-w-3xl">
-              <template v-for="(step, idx) in steps" :key="step.number">
-                <div class="relative flex flex-col items-center shrink-0">
-                  <div
-                    :class="[
-                      'flex items-center justify-center font-bold text-lg',
-                      step.number === currentStep
-                        ? 'w-10 h-10 border-2 border-black bg-primary text-white shadow-[4px_4px_0px_0px_#000]'
-                        : step.number < currentStep
-                          ? 'w-10 h-10 border-2 border-black bg-black text-white'
-                          : 'w-10 h-10 border-2 border-gray-300 bg-white text-gray-400',
-                    ]"
-                  >
-                    {{ step.number }}
-                  </div>
-                  <span
-                    class="mt-2 text-[9px] font-mono font-bold uppercase tracking-widest hidden sm:block truncate max-w-[60px] text-center"
-                    :class="step.number <= currentStep ? 'text-black' : 'text-gray-400'"
-                  >
-                    {{ step.label }}
-                  </span>
-                </div>
-                <div
-                  v-if="idx < steps.length - 1"
-                  class="flex-1 h-0.5 mx-2"
-                  :class="step.number < currentStep ? 'bg-black' : 'bg-gray-300'"
-                ></div>
-              </template>
-            </div>
-          </div>
-
-          <!-- Availability rows -->
-          <form @submit.prevent="saveAvailability" class="space-y-8">
-            <div class="space-y-3">
-              <div
-                v-for="(slot, idx) in form.availability"
-                :key="slot.day_of_week"
-                class="border-2 border-black p-4 flex flex-col sm:flex-row sm:items-center gap-4 transition-all"
-                :class="slot.is_available ? 'bg-white' : 'bg-gray-50'"
-              >
-                <!-- Day name + toggle -->
-                <div class="flex items-center gap-4 sm:w-40 shrink-0">
-                  <!-- Toggle -->
-                  <button
-                    type="button"
-                    @click="form.availability[idx].is_available = !form.availability[idx].is_available"
-                    class="relative w-12 h-6 border-2 border-black transition-all shrink-0"
-                    :class="slot.is_available ? 'bg-primary' : 'bg-gray-200'"
-                    :aria-label="`Toggle ${props.availability[idx]?.day_name}`"
-                  >
-                    <span
-                      class="absolute top-0.5 w-4 h-4 bg-white border border-black transition-all"
-                      :class="slot.is_available ? 'left-5' : 'left-0.5'"
-                    ></span>
-                  </button>
-                  <span
-                    class="font-mono text-sm font-bold uppercase tracking-widest"
-                    :class="slot.is_available ? 'text-black' : 'text-gray-400'"
-                  >
-                    {{ props.availability[idx]?.day_name ?? `Day ${slot.day_of_week}` }}
-                  </span>
-                </div>
-
-                <!-- Time inputs (shown when available) -->
-                <Transition name="fade">
-                  <div v-if="slot.is_available" class="flex items-center gap-3 flex-1">
-                    <div class="flex items-center gap-2 flex-1">
-                      <label
-                        :for="`start_${slot.day_of_week}`"
-                        class="font-mono text-xs font-bold uppercase tracking-widest text-gray-600 shrink-0"
-                      >
-                        From
-                      </label>
-                      <input
-                        :id="`start_${slot.day_of_week}`"
-                        v-model="form.availability[idx].start_time"
-                        type="time"
-                        class="flex-1 border-2 border-black bg-white p-2 text-sm font-bold focus:outline-none focus:shadow-[2px_2px_0px_0px_#135bec] transition-all"
-                      />
-                    </div>
-                    <span class="font-bold text-gray-500">—</span>
-                    <div class="flex items-center gap-2 flex-1">
-                      <label
-                        :for="`end_${slot.day_of_week}`"
-                        class="font-mono text-xs font-bold uppercase tracking-widest text-gray-600 shrink-0"
-                      >
-                        To
-                      </label>
-                      <input
-                        :id="`end_${slot.day_of_week}`"
-                        v-model="form.availability[idx].end_time"
-                        type="time"
-                        class="flex-1 border-2 border-black bg-white p-2 text-sm font-bold focus:outline-none focus:shadow-[2px_2px_0px_0px_#135bec] transition-all"
-                      />
-                    </div>
-                  </div>
-                  <div v-else class="flex-1">
-                    <span class="text-xs font-mono text-gray-400 uppercase tracking-widest">
-                      Not available
-                    </span>
-                  </div>
-                </Transition>
-              </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="flex flex-col sm:flex-row gap-4 pt-4">
+        <div
+          class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
+          <div
+            v-for="(slot, index) in form.availability"
+            :key="slot.day_of_week"
+            class="flex flex-col gap-4 border-b border-outline-variant p-4 last:border-b-0 sm:flex-row sm:items-center">
+            <div class="flex items-center gap-3 sm:w-44 sm:shrink-0">
               <button
                 type="button"
-                @click="skipAvailability"
-                class="border-2 border-black p-4 font-bold uppercase tracking-widest hover:bg-black hover:text-white transition-all"
-              >
-                Skip for now
+                role="switch"
+                :aria-checked="slot.is_available"
+                :aria-label="`Toggle ${props.availability[index]?.day_name}`"
+                class="relative h-6 w-11 shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20"
+                :class="
+                  slot.is_available
+                    ? 'bg-primary'
+                    : 'bg-outline-variant'
+                "
+                @click="toggleAvailability(index)">
+                <span
+                  class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform"
+                  :class="
+                    slot.is_available
+                      ? 'translate-x-5'
+                      : 'translate-x-0'
+                  "></span>
               </button>
-              <button
-                type="submit"
-                :disabled="form.processing"
-                class="flex-1 bg-primary border-2 border-black p-5 text-white font-black uppercase tracking-widest shadow-[6px_6px_0px_0px_#000000] hover:shadow-[8px_8px_0px_0px_#000000] hover:-translate-y-1 transition-all active:translate-y-0 active:shadow-none disabled:opacity-70 disabled:cursor-not-allowed"
-              >
-                {{ form.processing ? "Saving..." : "Save & Continue" }}
-              </button>
+              <span
+                class="text-sm font-semibold"
+                :class="
+                  slot.is_available
+                    ? 'text-on-surface'
+                    : 'text-on-surface-variant'
+                ">
+                {{
+                  props.availability[index]?.day_name ??
+                  `Day ${slot.day_of_week}`
+                }}
+              </span>
             </div>
-          </form>
+
+            <Transition name="fade" mode="out-in">
+              <div
+                v-if="slot.is_available"
+                :key="`time-${slot.day_of_week}`"
+                class="grid flex-1 grid-cols-[1fr_auto_1fr_auto] items-center gap-3">
+                <label class="sr-only" :for="`start_${slot.day_of_week}`">
+                  Start time
+                </label>
+                <input
+                  :id="`start_${slot.day_of_week}`"
+                  v-model="form.availability[index].start_time"
+                  type="time"
+                  required
+                  class="h-11 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15" />
+                <span class="text-xs font-medium text-on-surface-variant">
+                  to
+                </span>
+                <label class="sr-only" :for="`end_${slot.day_of_week}`">
+                  End time
+                </label>
+                <input
+                  :id="`end_${slot.day_of_week}`"
+                  v-model="form.availability[index].end_time"
+                  type="time"
+                  required
+                  class="h-11 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15" />
+                <button
+                  type="button"
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  :aria-label="`Copy ${props.availability[index]?.day_name ?? `day ${slot.day_of_week}`} hours to other active days`"
+                  @click="copyAvailability(index)">
+                  <Copy class="h-4 w-4" />
+                </button>
+              </div>
+              <p
+                v-else
+                :key="`unavailable-${slot.day_of_week}`"
+                class="flex-1 text-sm text-on-surface-variant">
+                Unavailable
+              </p>
+            </Transition>
+          </div>
         </div>
-      </main>
+
+        <button
+          type="submit"
+          :disabled="form.processing"
+          class="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-lg bg-primary px-6 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
+          <Loader2 v-if="form.processing" class="h-5 w-5 animate-spin" />
+          <span>
+            {{ form.processing ? "Saving availability..." : "Next Step" }}
+          </span>
+          <ArrowRight v-if="!form.processing" class="h-5 w-5" />
+        </button>
+      </form>
+
+      <button
+        type="button"
+        class="mx-auto mt-8 flex items-center gap-2 text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
+        @click="logout">
+        <LogOut class="h-4 w-4" />
+        Sign out
+      </button>
     </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity 0.15s ease;
 }
+
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;

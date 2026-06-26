@@ -11,10 +11,6 @@ export interface OnboardingExpertProfile {
   portfolio_url: string | null;
   years_of_experience: number | null;
   bio: string | null;
-  education: string | null;
-  certifications: string[];
-  languages: string[];
-  verification_doc: string | null;
 }
 
 export interface OnboardingSkill {
@@ -52,24 +48,9 @@ export interface OnboardingPackage {
 }
 
 export interface ReviewExpert {
-  name: string;
   email: string;
-  profession: string | null;
-  bio: string | null;
-  linkedin_url: string | null;
-  portfolio_url: string | null;
-  years_of_experience: number | null;
   education: string | null;
   certifications: string[];
   languages: string[];
-  has_verification_doc: boolean;
+  verification_doc_name: string | null;
 }
-
-export interface ReviewPackage {
-  key: string;
-  name: string;
-  difficulty_level: string | null;
-  price: number;
-  formatted_price: string;
-}
-

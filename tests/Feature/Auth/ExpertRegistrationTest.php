@@ -12,6 +12,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -43,7 +44,7 @@ class ExpertRegistrationTest extends TestCase
             'password' => 'SecurePass123!',
         ]);
 
-        $response->assertRedirect();
+        $response->assertRedirect(route('expert.onboarding.verify_email'));
         $this->assertDatabaseHas('users', [
             'email' => 'john@example.com',
             'name' => 'John Doe',
@@ -53,6 +54,30 @@ class ExpertRegistrationTest extends TestCase
         $user = User::where('email', 'john@example.com')->first();
         $this->assertTrue($user->hasRole('expert'));
         Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+    }
+
+    #[Test]
+    public function expert_is_sent_to_onboarding_after_verifying_email(): void
+    {
+        $user = User::factory()->unverified()->create([
+            'onboarding_completed' => false,
+        ]);
+        $user->assignRole('expert');
+
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            [
+                'id' => $user->getKey(),
+                'hash' => sha1($user->getEmailForVerification()),
+            ],
+        );
+
+        $this->actingAs($user)
+            ->get($verificationUrl)
+            ->assertRedirect(route('expert.onboarding'));
+
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
 
     #[Test]

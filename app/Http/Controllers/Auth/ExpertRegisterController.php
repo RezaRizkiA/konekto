@@ -45,7 +45,7 @@ class ExpertRegisterController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('expert.onboarding');
+        return redirect()->route('expert.onboarding.verify_email');
     }
 
     /**
