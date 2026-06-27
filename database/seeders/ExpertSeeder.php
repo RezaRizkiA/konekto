@@ -251,7 +251,7 @@ class ExpertSeeder extends Seeder
         ): void {
             $this->command->info('Creating 200 experts...');
 
-            $experts = Expert::factory(200)->approved()->create();
+            $experts = Expert::factory(50)->approved()->create();
 
             $this->command->info('Attaching skills, availability, and packages to experts...');
 
