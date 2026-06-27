@@ -321,25 +321,25 @@ class ExpertSeeder extends Seeder
 
                 // ── Step 5: Create availability schedule (weekday working hours) ──
                 // Each expert available on 4-6 random days, with realistic working hours
-                $availableDays = collect(range(0, 6))->shuffle()->take(rand(4, 6));
-                $scheduleVariants = [
-                    ['start' => '09:00', 'end' => '17:00'],
-                    ['start' => '08:00', 'end' => '16:00'],
-                    ['start' => '10:00', 'end' => '18:00'],
-                    ['start' => '09:00', 'end' => '15:00'],
-                    ['start' => '13:00', 'end' => '21:00'],
-                ];
-                $schedule = $scheduleVariants[array_rand($scheduleVariants)];
+                // $availableDays = collect(range(0, 6))->shuffle()->take(rand(4, 6));
+                // $scheduleVariants = [
+                //     ['start' => '09:00', 'end' => '17:00'],
+                //     ['start' => '08:00', 'end' => '16:00'],
+                //     ['start' => '10:00', 'end' => '18:00'],
+                //     ['start' => '09:00', 'end' => '15:00'],
+                //     ['start' => '13:00', 'end' => '21:00'],
+                // ];
+                // $schedule = $scheduleVariants[array_rand($scheduleVariants)];
 
-                foreach ($availableDays as $day) {
-                    ExpertAvailability::create([
-                        'expert_id' => $expert->id,
-                        'day_of_week' => $day,
-                        'start_time' => $schedule['start'],
-                        'end_time' => $schedule['end'],
-                        'is_available' => true,
-                    ]);
-                }
+                // foreach ($availableDays as $day) {
+                //     ExpertAvailability::create([
+                //         'expert_id' => $expert->id,
+                //         'day_of_week' => $day,
+                //         'start_time' => $schedule['start'],
+                //         'end_time' => $schedule['end'],
+                //         'is_available' => true,
+                //     ]);
+                // }
 
                 // ── Step 6: Create consultation packages ──
                 foreach ($packageTemplates as $template) {

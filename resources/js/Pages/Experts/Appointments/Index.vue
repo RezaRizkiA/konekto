@@ -1,16 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { Head, router, usePage } from "@inertiajs/vue3";
-import {
-  Banknote,
-  Calendar,
-  CalendarCheck,
-  ClipboardList,
-  Grid2X2,
-  Star,
-  UserCircle,
-  WalletCards,
-} from "lucide-vue-next";
+import { Calendar } from "lucide-vue-next";
 import BookingCalendarView from "@/Components/Bookings/BookingCalendarView.vue";
 import BookingCardView from "@/Components/Bookings/BookingCardView.vue";
 import BookingFilterModal from "@/Components/Bookings/BookingFilterModal.vue";
@@ -20,6 +11,7 @@ import BookingViewSwitcher from "@/Components/Bookings/BookingViewSwitcher.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DataTableToolbar from "@/Components/DataTable/DataTableToolbar.vue";
 import { useLogout } from "@/composables/auth/useLogout";
+import { useExpertDashboardNav } from "@/Pages/Experts/useExpertDashboardNav";
 import type {
   BookingCalendarRange,
   BookingCalendarViewMode,
@@ -31,10 +23,6 @@ import type {
   PageProps,
   User,
 } from "@/types";
-import type {
-  DashboardNavItem,
-  DashboardPrimaryAction,
-} from "@/Components/Dashboard/DashboardSidebar.vue";
 
 const props = defineProps<{
   bookings: BookingListItem[];
@@ -51,6 +39,7 @@ const user = computed<User | null>(() => page.props.auth.user);
 const isFilterModalOpen = ref<boolean>(false);
 const initialModalSection = ref<"filters" | "sort">("filters");
 const { logout } = useLogout();
+const { navItems, primaryAction } = useExpertDashboardNav();
 
 const consultationSortOptions: BookingSortOption[] = [
   { value: "schedule_asc", label: "Jadwal terdekat" },
@@ -144,56 +133,7 @@ const emptyMessage = computed<string>(() => {
   return "Request dan sesi konsultasi dari user akan muncul di sini. Pastikan availability Anda sudah aktif.";
 });
 
-const navItems = computed<DashboardNavItem[]>(() => [
-  {
-    label: "Overview",
-    href: route("expert.dashboard"),
-    icon: Grid2X2,
-    active: route().current("expert.dashboard"),
-  },
-  {
-    label: "Daftar Konsultasi",
-    href: route("expert.appointments.index"),
-    icon: ClipboardList,
-    active: route().current("expert.appointments.*"),
-  },
-  {
-    label: "Availability",
-    href: route("expert.availability.index"),
-    icon: CalendarCheck,
-    active: route().current("expert.availability.*"),
-  },
-  {
-    label: "Reviews",
-    href: route("expert.reviews.index"),
-    icon: Star,
-    active: route().current("expert.reviews.*"),
-  },
-  {
-    label: "Payouts",
-    href: route("expert.payouts.index"),
-    icon: Banknote,
-    active: route().current("expert.payouts.*"),
-  },
-  {
-    label: "Rekening Bank",
-    href: route("expert.bank-accounts.index"),
-    icon: WalletCards,
-    active: route().current("expert.bank-accounts.*"),
-  },
-  {
-    label: "Profil Expert",
-    href: route("expert.profile.edit"),
-    icon: UserCircle,
-    active: route().current("expert.profile.*"),
-  },
-]);
 
-const primaryAction = computed<DashboardPrimaryAction>(() => ({
-  label: "Atur Jadwal",
-  href: route("expert.availability.index"),
-  icon: CalendarCheck,
-}));
 
 const visitWithFilters = (updates: Partial<BookingIndexFilters>): void => {
   const nextFilters: BookingIndexFilters = {

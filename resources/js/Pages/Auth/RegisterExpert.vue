@@ -340,11 +340,6 @@ const createAccount = (): void => {
               @click="isLoginModalOpen = true">
               Sign in
             </button>
-            <!-- <Link
-              :href="route('login')"
-              class="font-semibold text-primary underline underline-offset-4 transition-colors hover:text-tertiary">
-              Sign in
-            </Link> -->
           </p>
           <p class="mt-2 text-xs leading-5 text-on-surface-variant">
             By continuing, you agree to Konekto's

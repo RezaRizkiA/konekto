@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Expert;
 
+use App\Actions\Experts\GetExpertAvailabilityAction;
 use App\Actions\Experts\Onboarding\ResolveOnboardingStepAction;
-use App\Actions\Experts\Onboarding\SaveAvailabilityAction;
 use App\Actions\Experts\Onboarding\SavePackagesAction;
 use App\Actions\Experts\Onboarding\SaveProfileAction;
 use App\Actions\Experts\Onboarding\SaveSkillsAction;
 use App\Actions\Experts\Onboarding\SubmitApplicationAction;
+use App\Actions\Experts\UpdateAvailabilityAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Expert\Onboarding\SaveAvailabilityRequest;
 use App\Http\Requests\Expert\Onboarding\SavePackagesRequest;
@@ -17,9 +18,7 @@ use App\Http\Requests\Expert\Onboarding\SaveProfileRequest;
 use App\Http\Requests\Expert\Onboarding\SaveSkillsRequest;
 use App\Http\Requests\Expert\Onboarding\SubmitApplicationRequest;
 use App\Models\Category;
-use App\Models\ExpertAvailability;
 use App\Models\User;
-use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,23 +27,14 @@ use RuntimeException;
 
 final class ExpertOnboardingController extends Controller
 {
-    private const DAYS = [
-        0 => 'Minggu',
-        1 => 'Senin',
-        2 => 'Selasa',
-        3 => 'Rabu',
-        4 => 'Kamis',
-        5 => 'Jumat',
-        6 => 'Sabtu',
-    ];
-
     public function __construct(
         private readonly ResolveOnboardingStepAction $resolveStep,
         private readonly SaveProfileAction $saveProfile,
         private readonly SaveSkillsAction $saveSkills,
-        private readonly SaveAvailabilityAction $saveAvailability,
+        private readonly UpdateAvailabilityAction $updateAvailability,
         private readonly SavePackagesAction $savePackages,
         private readonly SubmitApplicationAction $submitApplication,
+        private readonly GetExpertAvailabilityAction $getExpertAvailability,
     ) {}
 
     public function index(Request $request): RedirectResponse
@@ -108,17 +98,18 @@ final class ExpertOnboardingController extends Controller
 
     public function showAvailability(Request $request): Response
     {
-        $user   = $request->user();
-        $expert = $user->expert;
+        $expert = $request->user()->expert()->firstOrFail();
 
         return Inertia::render('Experts/Onboarding/Availability', [
-            'availability' => $this->buildAvailabilityArray($expert?->id),
+            'availability' => $this->getExpertAvailability->handle($expert),
         ]);
     }
 
     public function saveAvailability(SaveAvailabilityRequest $request): RedirectResponse
     {
-        $this->saveAvailability->handle($request->validated(), $request->user());
+        $expert = $request->user()->expert()->firstOrFail();
+
+        $this->updateAvailability->handle($request->validated(), $expert);
 
         return redirect()
             ->route('expert.onboarding.packages')
@@ -253,32 +244,4 @@ final class ExpertOnboardingController extends Controller
         ];
     }
 
-    private function buildAvailabilityArray(?int $expertId): array
-    {
-        $existingAvailability = $expertId !== null
-            ? ExpertAvailability::where('expert_id', $expertId)
-            ->orderBy('day_of_week')
-            ->get()
-            ->keyBy('day_of_week')
-            : collect();
-
-        return collect(self::DAYS)
-            ->map(function (string $dayName, int $dayOfWeek) use ($existingAvailability): array {
-                $existing = $existingAvailability->get($dayOfWeek);
-
-                return [
-                    'day_of_week' => $dayOfWeek,
-                    'day_name'    => $dayName,
-                    'is_available' => $existing?->is_available ?? false,
-                    'start_time'  => $existing?->start_time
-                        ? Carbon::parse($existing->start_time)->format('H:i')
-                        : '09:00',
-                    'end_time'    => $existing?->end_time
-                        ? Carbon::parse($existing->end_time)->format('H:i')
-                        : '17:00',
-                ];
-            })
-            ->values()
-            ->toArray();
-    }
 }

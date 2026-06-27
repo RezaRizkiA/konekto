@@ -4,18 +4,13 @@ import type { Component } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import {
   ArrowRight,
-  Banknote,
   CalendarCheck,
   CheckCircle2,
   ClipboardList,
-  Grid2X2,
   Link as LinkIcon,
   MessageCircle,
   RefreshCw,
-  Star,
-  UserCircle,
   Video,
-  WalletCards,
 } from "lucide-vue-next";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DashboardStats from "@/Components/Experts/DashboardStats.vue";
@@ -23,10 +18,7 @@ import RecentAppointments from "@/Components/Experts/RecentAppointments.vue";
 import UpcomingAppointments from "@/Components/Experts/UpcomingAppointments.vue";
 import WelcomeHeader from "@/Components/Experts/WelcomeHeader.vue";
 import { useLogout } from "@/composables/auth/useLogout";
-import type {
-  DashboardNavItem,
-  DashboardPrimaryAction,
-} from "@/Components/Dashboard/DashboardSidebar.vue";
+import { useExpertDashboardNav } from "@/Pages/Experts/useExpertDashboardNav";
 import type { PageProps, User } from "@/types";
 import type {
   ExpertDashboardEarningsSummary,
@@ -60,6 +52,7 @@ const props = defineProps<{
 const page = usePage<PageProps>();
 const user = computed<User | null>(() => page.props.auth.user);
 const { logout } = useLogout();
+const { navItems, primaryAction } = useExpertDashboardNav();
 const dashboardReloadProps = [
   "stats",
   "recentAppointments",
@@ -67,57 +60,6 @@ const dashboardReloadProps = [
   "rescheduleRequests",
   "earningsSummary",
 ] as const;
-
-const navItems = computed<DashboardNavItem[]>(() => [
-  {
-    label: "Overview",
-    href: route("expert.dashboard"),
-    icon: Grid2X2,
-    active: route().current("expert.dashboard"),
-  },
-  {
-    label: "Daftar Konsultasi",
-    href: route("expert.appointments.index"),
-    icon: ClipboardList,
-    active: route().current("expert.appointments.*"),
-  },
-  {
-    label: "Availability",
-    href: route("expert.availability.index"),
-    icon: CalendarCheck,
-    active: route().current("expert.availability.*"),
-  },
-  {
-    label: "Reviews",
-    href: route("expert.reviews.index"),
-    icon: Star,
-    active: route().current("expert.reviews.*"),
-  },
-  {
-    label: "Payouts",
-    href: route("expert.payouts.index"),
-    icon: Banknote,
-    active: route().current("expert.payouts.*"),
-  },
-  {
-    label: "Rekening Bank",
-    href: route("expert.bank-accounts.index"),
-    icon: WalletCards,
-    active: route().current("expert.bank-accounts.*"),
-  },
-  {
-    label: "Profil Expert",
-    href: route("expert.profile.edit"),
-    icon: UserCircle,
-    active: route().current("expert.profile.*"),
-  },
-]);
-
-const primaryAction = computed<DashboardPrimaryAction>(() => ({
-  label: "Atur Jadwal",
-  href: route("expert.availability.index"),
-  icon: CalendarCheck,
-}));
 
 const firstJoinableAppointment =
   computed<ExpertDashboardUpcomingAppointment | null>(

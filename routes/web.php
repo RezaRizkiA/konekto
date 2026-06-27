@@ -186,6 +186,7 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
 
     Route::get('/dashboard', [ExpertDashboard::class, 'index'])->name('dashboard');
 
+    // expert appointments management.
     Route::get('/appointments', [ExpertAppointment::class, 'index'])
         ->name('appointments.index');
 
@@ -216,7 +217,7 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
     Route::post('/reschedule-requests/{rescheduleRequest}/decline', [ExpertAppointmentWorkflow::class, 'declineReschedule'])
         ->name('reschedule-requests.decline');
 
-    // Availability Management
+    // Expert Availability Management
     Route::get('/availability', [ExpertAvailability::class, 'index'])->name('availability.index');
     Route::put('/availability', [ExpertAvailability::class, 'update'])->name('availability.update');
 
