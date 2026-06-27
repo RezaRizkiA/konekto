@@ -85,9 +85,9 @@ final class ExpertPackagePricingTest extends TestCase
     ): ConsultationPackage {
         return ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => $key,
+            'tier' => $key === 'inactive' ? 'basic' : $key,
             'name' => ucfirst($key).' Consultation',
-            'difficulty_level' => 'standard',
+            'duration_minutes' => 60,
             'price' => $price,
             'features' => [],
             'is_active' => $isActive,

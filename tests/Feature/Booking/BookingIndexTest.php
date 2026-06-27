@@ -192,9 +192,9 @@ class BookingIndexTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => strtolower(str_replace(' ', '-', $packageName)).'-'.uniqid(),
+            'tier' => 'standard',
             'name' => $packageName,
-            'difficulty_level' => 'standard',
+            'duration_minutes' => 60,
             'price' => 500000,
             'features' => [],
             'is_active' => true,

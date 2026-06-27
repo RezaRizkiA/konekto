@@ -61,9 +61,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
             'price' => 500000,
             'features' => [],
             'is_active' => true,
@@ -129,9 +128,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
             'price' => 500000,
             'features' => [],
             'is_active' => true,
@@ -205,9 +203,8 @@ class AvailableSlotsTest extends TestCase
 
         $standardPackage = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
             'price' => 500000,
             'features' => [],
             'is_active' => true,
@@ -215,9 +212,8 @@ class AvailableSlotsTest extends TestCase
 
         $advancedPackage = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'advanced',
+            'tier' => 'advanced',
             'name' => 'Advanced Consultation',
-            'difficulty_level' => 'advanced',
             'price' => 1000000,
             'features' => [],
             'is_active' => true,
@@ -267,9 +263,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'advanced',
+            'tier' => 'advanced',
             'name' => 'Advanced Consultation',
-            'difficulty_level' => 'advanced',
             'price' => 1000000,
             'features' => [],
             'is_active' => true,
@@ -319,9 +314,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
             'price' => 500000,
             'features' => [],
             'is_active' => true,
@@ -382,9 +376,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
             'price' => 500000,
             'features' => [],
             'is_active' => true,
@@ -426,9 +419,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
             'price' => 500000,
             'features' => [],
             'is_active' => true,
@@ -487,9 +479,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
             'price' => 500000,
             'features' => [],
             'is_active' => true,
@@ -530,9 +521,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
             'price' => 500000,
             'features' => [],
             'is_active' => true,
@@ -567,9 +557,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
             'price' => 500000,
             'features' => [],
             'is_active' => true,

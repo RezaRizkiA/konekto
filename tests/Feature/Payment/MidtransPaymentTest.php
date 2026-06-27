@@ -634,9 +634,9 @@ class MidtransPaymentTest extends TestCase
         $expert = Expert::factory()->approved()->create();
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Consultation',
-            'difficulty_level' => 'standard',
+            'duration_minutes' => 60,
             'price' => 500000,
             'features' => [],
             'is_active' => true,

@@ -104,10 +104,10 @@ final class ExpertOnboardingSubmitTest extends TestCase
 
         ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'key' => 'standard',
+            'tier' => 'standard',
             'name' => 'Standard Strategy',
             'subtitle' => 'Untuk masalah sedang / butuh analisis',
-            'difficulty_level' => 'standard',
+            'duration_minutes' => 60,
             'price' => 250000,
             'features' => [],
             'is_active' => true,

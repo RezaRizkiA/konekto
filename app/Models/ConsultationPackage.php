@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\PackageDifficultyLevel;
+use App\Enums\PackageTier;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,13 +11,18 @@ class ConsultationPackage extends Model
 {
     use HasFactory;
 
+    protected $attributes = [
+        'tier' => 'basic',
+        'duration_minutes' => 60,
+    ];
+
     protected $fillable = [
         'expert_id',
-        'key',
+        'tier',
         'name',
         'subtitle',
         'description',
-        'difficulty_level',
+        'duration_minutes',
         'price',
         'features',
         'is_popular',
@@ -28,7 +33,8 @@ class ConsultationPackage extends Model
     protected function casts(): array
     {
         return [
-            'difficulty_level' => PackageDifficultyLevel::class,
+            'tier' => PackageTier::class,
+            'duration_minutes' => 'integer',
             'features' => 'array',
             'price' => 'decimal:2',
             'is_popular' => 'boolean',
@@ -68,11 +74,11 @@ class ConsultationPackage extends Model
         return $query->where('is_popular', true);
     }
 
-    public function scopeDifficulty($query, PackageDifficultyLevel|string $level)
+    public function scopeTier($query, PackageTier|string $tier)
     {
-        $value = $level instanceof PackageDifficultyLevel ? $level->value : $level;
+        $value = $tier instanceof PackageTier ? $tier->value : $tier;
 
-        return $query->where('difficulty_level', $value);
+        return $query->where('tier', $value);
     }
 
     /*
@@ -88,16 +94,16 @@ class ConsultationPackage extends Model
 
     public function isBasic(): bool
     {
-        return $this->difficulty_level === PackageDifficultyLevel::Basic;
+        return $this->tier === PackageTier::Basic;
     }
 
     public function isStandard(): bool
     {
-        return $this->difficulty_level === PackageDifficultyLevel::Standard;
+        return $this->tier === PackageTier::Standard;
     }
 
     public function isAdvanced(): bool
     {
-        return $this->difficulty_level === PackageDifficultyLevel::Advanced;
+        return $this->tier === PackageTier::Advanced;
     }
 }

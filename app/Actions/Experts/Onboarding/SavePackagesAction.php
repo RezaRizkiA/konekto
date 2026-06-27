@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Experts\Onboarding;
 
-use App\Enums\PackageDifficultyLevel;
+use App\Enums\PackageTier;
 use App\Models\ConsultationPackage;
 use App\Models\Expert;
 use App\Models\User;
@@ -37,15 +37,15 @@ final class SavePackagesAction
         ];
 
         foreach ($data['packages'] as $package) {
-            $key = $package['key'];
+            $key = $package['tier'] ?? $package['key'];
 
             if ($package['is_active']) {
                 ConsultationPackage::updateOrCreate(
-                    ['expert_id' => $expert->id, 'key' => $key],
+                    ['expert_id' => $expert->id, 'tier' => $key],
                     [
                         'name'             => $defaults[$key]['name'],
                         'subtitle'         => $defaults[$key]['subtitle'],
-                        'difficulty_level' => PackageDifficultyLevel::from($key),
+                        'duration_minutes' => $package['duration_minutes'] ?? 60,
                         'price'            => $package['price'],
                         'features'         => $package['features'] ?? [],
                         'is_popular'       => $defaults[$key]['is_popular'],
@@ -55,7 +55,7 @@ final class SavePackagesAction
                 );
             } else {
                 ConsultationPackage::where('expert_id', $expert->id)
-                    ->where('key', $key)
+                    ->where('tier', $key)
                     ->delete();
             }
         }

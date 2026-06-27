@@ -198,8 +198,8 @@ final class BookingShowResource extends JsonResource
             'package' => $this->consultationPackage ? [
                 'id' => $this->consultationPackage->id,
                 'name' => $this->consultationPackage->name,
-                'key' => $this->consultationPackage->key,
-                'difficultyLevel' => $this->consultationPackage->difficulty_level?->value,
+                'tier' => $this->consultationPackage->tier?->value,
+                'tierLabel' => $this->consultationPackage->tier?->label(),
             ] : null,
             'expert' => [
                 'id' => $this->expert?->id,

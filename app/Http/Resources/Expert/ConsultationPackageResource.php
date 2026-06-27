@@ -16,16 +16,27 @@ final class ConsultationPackageResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'key' => $this->key,
+            'tier' => $this->tier?->value,
             'name' => $this->name,
             'subtitle' => $this->subtitle,
             'description' => $this->description,
-            'difficultyLevel' => $this->difficulty_level?->value,
-            'difficultyLabel' => $this->difficulty_level?->label(),
+            'durationMinutes' => $this->duration_minutes,
+            'tierLabel' => $this->tier?->label(),
+            'tierDescription' => $this->tier?->description(),
+            'tierColor' => $this->tier?->color(),
+            // Aliases for compatibility
+            'key' => $this->tier?->value,
+            'difficultyLevel' => $this->tier?->value,
+            'difficultyLabel' => $this->tier?->label(),
+            'difficultyDescription' => $this->tier?->description(),
+            'difficultyColor' => $this->tier?->color(),
             'price' => (float) $this->price,
             'formattedPrice' => $this->formatted_price,
             'features' => $this->features ?? [],
+            'isPopular' => $this->is_popular,
             'popular' => $this->is_popular,
+            'sortOrder' => $this->sort_order,
+            'isActive' => $this->is_active,
         ];
     }
 }

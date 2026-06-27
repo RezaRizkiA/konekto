@@ -14,6 +14,7 @@ use App\Http\Controllers\Expert\AppointmentOutcomeController as ExpertAppointmen
 use App\Http\Controllers\Expert\AppointmentWorkflowController as ExpertAppointmentWorkflow;
 use App\Http\Controllers\Expert\AvailabilityController as ExpertAvailability;
 use App\Http\Controllers\Expert\BankAccountController as ExpertBankAccount;
+use App\Http\Controllers\Expert\ConsultationPackageController as ExpertPackage;
 use App\Http\Controllers\Expert\DashboardController as ExpertDashboard;
 use App\Http\Controllers\Expert\ExpertController;
 use App\Http\Controllers\Expert\ExpertOnboardingController;
@@ -221,6 +222,13 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
     Route::get('/availability', [ExpertAvailability::class, 'index'])->name('availability.index');
     Route::put('/availability', [ExpertAvailability::class, 'update'])->name('availability.update');
 
+    // Expert Consultations Package Management
+    Route::get('/packages', [ExpertPackage::class, 'index'])->name('packages.index');
+    Route::post('/packages', [ExpertPackage::class, 'store'])->name('packages.store');
+    Route::put('/packages/{package}', [ExpertPackage::class, 'update'])->name('packages.update');
+    Route::patch('/packages/{package}/toggle-active', [ExpertPackage::class, 'toggleActive'])->name('packages.toggle-active');
+    Route::delete('/packages/{package}', [ExpertPackage::class, 'destroy'])->name('packages.destroy');
+    
     // Reviews
     Route::get('/reviews', [ExpertReview::class, 'index'])->name('reviews.index');
 

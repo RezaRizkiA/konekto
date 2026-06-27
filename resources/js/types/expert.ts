@@ -104,16 +104,26 @@ export interface ExpertShow {
 
 export interface ConsultationPackage {
   id: number;
-  key: string;
+  tier: string;
+  key?: string;
   name: string;
   subtitle: string | null;
   description: string | null;
-  difficultyLevel: string | null;
-  difficultyLabel: string | null;
+  durationMinutes?: number;
+  tierLabel?: string | null;
+  tierDescription?: string | null;
+  tierColor?: string | null;
+  difficultyLevel?: string | null;
+  difficultyLabel?: string | null;
+  difficultyDescription?: string | null;
+  difficultyColor?: string | null;
   price: number;
   formattedPrice: string;
   features: string[];
   popular: boolean;
+  isPopular?: boolean;
+  sortOrder?: number;
+  isActive?: boolean;
 }
 
 export interface AvailableSlot {

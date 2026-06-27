@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Enums\PackageDifficultyLevel;
+use App\Enums\PackageTier;
 use App\Models\Category;
 use App\Models\ConsultationPackage;
 use App\Models\Expert;
@@ -121,7 +121,6 @@ class ExpertSeeder extends Seeder
                 ],
                 [
                     'Berpengalaman menangani perpajakan internasional, dokumentasi ekspor-impor, kepatuhan regulasi perdagangan lintas batas, serta penyusunan strategi pajak untuk bisnis skala menengah hingga korporat. Memahami pentingnya akurasi dokumen, timeline pelaporan, dan mitigasi risiko dalam aktivitas perpajakan.',
-                    'Pendekatan konsultasi diarahkan agar klien dapat memahami posisi pajaknya dengan lebih baik, menghindari kesalahan administratif, serta menyusun proses kepatuhan yang lebih sistematis. Rekomendasi diberikan secara praktis berdasarkan konteks bisnis, jenis transaksi, dan kebutuhan pelaporan yang relevan.',
                 ],
             ],
 
@@ -132,7 +131,6 @@ class ExpertSeeder extends Seeder
                 ],
                 [
                     'Berpengalaman dalam rehabilitasi fungsional, edukasi kesehatan, surveilans penyakit, dan pendekatan preventif untuk mendukung kualitas hidup yang lebih baik. Memadukan perspektif klinis dan kesehatan masyarakat untuk membantu klien memahami hubungan antara gaya hidup, nutrisi, aktivitas fisik, dan kesejahteraan secara menyeluruh.',
-                    'Pendekatan yang digunakan tidak hanya berfokus pada target fisik, tetapi juga keberlanjutan kebiasaan. Klien akan diarahkan untuk mengenali pola yang perlu diperbaiki, menyusun prioritas perubahan, dan menerapkan strategi kesehatan yang sesuai dengan rutinitas, preferensi, serta kapasitas personal mereka.',
                 ],
             ],
         ];
@@ -147,46 +145,7 @@ class ExpertSeeder extends Seeder
         ];
 
         $basicPackagePriceOptions = [
-            150000,
-            160000,
-            170000,
-            180000,
-            190000,
-            200000,
-            210000,
-            220000,
-            230000,
-            240000,
-            250000,
-            260000,
-            270000,
-            280000,
-            290000,
-            300000,
-            310000,
-            320000,
-            330000,
-            340000,
-            350000,
-            360000,
-            370000,
-            380000,
-            390000,
-            400000,
-            410000,
-            420000,
-            430000,
-            440000,
-            450000,
-            460000,
-            470000,
-            480000,
-            490000,
-            500000,
-            510000,
-            520000,
-            530000,
-            540000,
+            150000, 160000, 170000, 180000, 190000, 200000, 210000, 220000, 230000, 240000, 250000, 260000, 270000, 280000, 290000, 300000,
         ];
 
         $packagePriceOptions = [
@@ -198,10 +157,10 @@ class ExpertSeeder extends Seeder
         // Default consultation package templates
         $packageTemplates = [
             [
-                'key' => 'basic',
+                'tier' => 'basic',
                 'name' => 'Basic Review',
                 'subtitle' => 'Untuk masalah ringan / pertanyaan spesifik',
-                'difficulty_level' => PackageDifficultyLevel::Basic,
+                'duration_minutes' => 60,
                 'features' => [
                     'Review singkat masalah',
                     'Rekomendasi awal',
@@ -211,10 +170,10 @@ class ExpertSeeder extends Seeder
                 'sort_order' => 1,
             ],
             [
-                'key' => 'standard',
+                'tier' => 'standard',
                 'name' => 'Standard Strategy',
                 'subtitle' => 'Untuk masalah sedang / butuh analisis',
-                'difficulty_level' => PackageDifficultyLevel::Standard,
+                'duration_minutes' => 60,
                 'features' => [
                     'Analisis kondisi saat ini',
                     'Rekomendasi strategi',
@@ -225,10 +184,10 @@ class ExpertSeeder extends Seeder
                 'sort_order' => 2,
             ],
             [
-                'key' => 'advanced',
+                'tier' => 'advanced',
                 'name' => 'Advanced Solution',
                 'subtitle' => 'Untuk masalah kompleks / butuh arahan mendalam',
-                'difficulty_level' => PackageDifficultyLevel::Advanced,
+                'duration_minutes' => 90,
                 'features' => [
                     'Audit mendalam',
                     'Strategic roadmap',
@@ -256,15 +215,12 @@ class ExpertSeeder extends Seeder
             $this->command->info('Attaching skills, availability, and packages to experts...');
 
             foreach ($experts->values() as $expertIndex => $expert) {
-                // Assign 'expert' role to the associated user
                 if ($expert->user) {
                     $expert->user->assignRole('expert');
                 }
 
-                // ── Step 1: Pick 2 random categories ──
                 $pickedCategories = $validCategories->random(2);
 
-                // ── Step 2: Pick 5 subcategories spread across the 2 categories ──
                 $allSubcategories = $pickedCategories->flatMap(function ($cat) {
                     return $cat->subCategories->filter(fn ($sub) => $sub->skills->isNotEmpty());
                 })->shuffle();
@@ -272,15 +228,11 @@ class ExpertSeeder extends Seeder
                 $subcategoryCount = min(5, $allSubcategories->count());
                 $pickedSubcategories = $allSubcategories->take($subcategoryCount);
 
-                // ── Step 3: Pick 6 skills spread across the 5 subcategories ──
                 $skillIds = collect();
-
-                // First pass: pick 1 skill per subcategory to guarantee coverage
                 foreach ($pickedSubcategories as $sub) {
                     $skillIds->push($sub->skills->random()->id);
                 }
 
-                // Second pass: fill remaining slots from all picked subcategories' skills
                 $remainingNeeded = 6 - $skillIds->count();
                 if ($remainingNeeded > 0) {
                     $allSkillPool = $pickedSubcategories
@@ -293,9 +245,7 @@ class ExpertSeeder extends Seeder
 
                 $expert->skills()->attach($skillIds->unique()->toArray());
 
-                // ── Step 4: Update expert stats and profile ──
                 $primaryCategoryName = $pickedCategories->first()->name;
-
                 $defaultBioPool = [
                     'Berpengalaman membantu klien memahami masalah utama, menyusun opsi solusi, dan menentukan langkah berikutnya secara lebih jelas dan terarah.',
                     'Membantu klien menyelesaikan tantangan profesional maupun personal melalui pendekatan konsultasi yang praktis, terstruktur, dan mudah diterapkan.',
@@ -319,31 +269,8 @@ class ExpertSeeder extends Seeder
                         ->toArray(),
                 ]);
 
-                // ── Step 5: Create availability schedule (weekday working hours) ──
-                // Each expert available on 4-6 random days, with realistic working hours
-                // $availableDays = collect(range(0, 6))->shuffle()->take(rand(4, 6));
-                // $scheduleVariants = [
-                //     ['start' => '09:00', 'end' => '17:00'],
-                //     ['start' => '08:00', 'end' => '16:00'],
-                //     ['start' => '10:00', 'end' => '18:00'],
-                //     ['start' => '09:00', 'end' => '15:00'],
-                //     ['start' => '13:00', 'end' => '21:00'],
-                // ];
-                // $schedule = $scheduleVariants[array_rand($scheduleVariants)];
-
-                // foreach ($availableDays as $day) {
-                //     ExpertAvailability::create([
-                //         'expert_id' => $expert->id,
-                //         'day_of_week' => $day,
-                //         'start_time' => $schedule['start'],
-                //         'end_time' => $schedule['end'],
-                //         'is_available' => true,
-                //     ]);
-                // }
-
-                // ── Step 6: Create consultation packages ──
                 foreach ($packageTemplates as $template) {
-                    $priceOptions = $packagePriceOptions[$template['key']];
+                    $priceOptions = $packagePriceOptions[$template['tier']];
 
                     ConsultationPackage::create(array_merge($template, [
                         'expert_id' => $expert->id,
