@@ -33,6 +33,19 @@ class DatabaseSeeder extends Seeder
         ]);
         $superAdmin->assignRole('admin');
 
+        $operationsAdmin = User::create([
+            'name' => 'Operations Admin',
+            'username' => 'operationsadmin',
+            'email' => 'operationsadmin@konekto.id',
+            'email_verified_at' => now(),
+            'password' => bcrypt('password'),
+            'phone' => '081234567890',
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'active',
+        ]);
+
+        $operationsAdmin->assignRole('operations_admin');
+
         $user = User::create([
             'name' => 'Konekto User',
             'username' => 'konektouser',
