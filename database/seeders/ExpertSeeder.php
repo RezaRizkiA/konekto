@@ -249,7 +249,7 @@ class ExpertSeeder extends Seeder
             $packageTemplates,
             $packagePriceOptions,
         ): void {
-            $this->command->info('Creating 200 experts...');
+            $this->command->info('Creating 50 experts...');
 
             $experts = Expert::factory(50)->approved()->create();
 
