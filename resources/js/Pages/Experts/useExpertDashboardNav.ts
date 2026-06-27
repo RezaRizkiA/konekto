@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Grid2X2,
   Package,
+  Sparkles,
   Star,
   UserCircle,
   WalletCards,
@@ -39,6 +40,12 @@ export function useExpertDashboardNav() {
       href: route("expert.packages.index"),
       icon: Package,
       active: route().current("expert.packages.*"),
+    },
+    {
+      label: "Keahlian Expert",
+      href: route("expert.skills.index"),
+      icon: Sparkles,
+      active: route().current("expert.skills.*"),
     },
     // {
     //   label: "Reviews",

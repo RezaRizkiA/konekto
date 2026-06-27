@@ -21,6 +21,7 @@ use App\Http\Controllers\Expert\ExpertOnboardingController;
 use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfile;
 use App\Http\Controllers\Expert\ReviewController as ExpertReview;
+use App\Http\Controllers\Expert\SkillController as ExpertSkill;
 use App\Http\Controllers\Guest\LegalController;
 use App\Http\Controllers\Guest\WelcomeController;
 use App\Http\Controllers\HelpChatbotController;
@@ -228,6 +229,10 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
     Route::put('/packages/{package}', [ExpertPackage::class, 'update'])->name('packages.update');
     Route::patch('/packages/{package}/toggle-active', [ExpertPackage::class, 'toggleActive'])->name('packages.toggle-active');
     Route::delete('/packages/{package}', [ExpertPackage::class, 'destroy'])->name('packages.destroy');
+    
+    // Expert Skills Management
+    Route::get('/skills', [ExpertSkill::class, 'index'])->name('skills.index');
+    Route::put('/skills', [ExpertSkill::class, 'update'])->name('skills.update');
     
     // Reviews
     Route::get('/reviews', [ExpertReview::class, 'index'])->name('reviews.index');
