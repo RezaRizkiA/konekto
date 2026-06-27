@@ -45,24 +45,6 @@ const pageTitle = computed(() =>
               : "Your expert profile needs a few updates before it can be approved."
           }}
         </p>
-
-        <div class="mt-5 w-full">
-          <p class="text-xs font-semibold text-on-surface-variant">
-            Application submitted
-          </p>
-          <div
-            class="mt-2 grid grid-cols-5 gap-1.5"
-            role="progressbar"
-            aria-label="Expert onboarding progress"
-            aria-valuemin="1"
-            aria-valuemax="5"
-            aria-valuenow="5">
-            <span
-              v-for="step in 5"
-              :key="step"
-              class="h-1 rounded-full bg-primary"></span>
-          </div>
-        </div>
       </header>
 
       <section

@@ -11,7 +11,7 @@ final class AppointmentPolicy
 {
     public function view(User $user, Appointment $appointment): bool
     {
-        if ($user->hasRole('admin')) {
+        if ($user->hasRole('admin') || $user->hasRole('operations_admin')) {
             return true;
         }
 

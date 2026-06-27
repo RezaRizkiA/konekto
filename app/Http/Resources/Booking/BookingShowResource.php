@@ -142,6 +142,7 @@ final class BookingShowResource extends JsonResource
             'canManageDeliverables' => $this->status === AppointmentStatus::Completed
                 && (
                     $viewer?->hasRole('admin')
+                    || $viewer?->hasRole('operations_admin')
                     || $viewer?->id === $this->expert?->user_id
                 ),
             'canSubmitReview' => $viewer?->id === $this->user_id && $this->status === AppointmentStatus::Completed,
@@ -273,7 +274,7 @@ final class BookingShowResource extends JsonResource
     {
         $viewer = $request->user();
 
-        if ($viewer?->hasRole('admin')) {
+        if ($viewer?->hasRole('admin') || $viewer?->hasRole('operations_admin')) {
             return 'admin';
         }
 

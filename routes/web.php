@@ -63,6 +63,7 @@ Route::post('/payments/midtrans/notification', [MidtransPaymentController::class
 Route::get('/help-chatbot', [HelpChatbotController::class, 'index'])
     ->name('help-chatbot.index');
 
+// User routes for bookings
 Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
     Route::post('/experts/{expert:slug}/bookings', [BookingController::class, 'store'])
         ->name('experts.bookings.store');
@@ -239,7 +240,5 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
     Route::put('/profile/skills', [ExpertProfile::class, 'updateSkills'])->name('profile.update-skills');
     Route::put('/profile/availability', [ExpertProfile::class, 'updateAvailability'])->name('profile.update-availability');
 });
-
-// Expert Dashboard (requires completed onboarding + verified)
 
 require __DIR__.'/auth.php';

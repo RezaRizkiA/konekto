@@ -24,6 +24,7 @@ class RolePermissionSeeder extends Seeder
         $clientOwnerRole = Role::create(['name' => 'client_owner', 'guard_name' => 'web']);
         $employeeRole = Role::create(['name' => 'employee', 'guard_name' => 'web']);
         $expertRole = Role::create(['name' => 'expert', 'guard_name' => 'web']);
+        $operationsAdminRole = Role::create(['name' => 'operations_admin', 'guard_name' => 'web']);
 
         // Create permissions
         $permissions = [
@@ -111,6 +112,14 @@ class RolePermissionSeeder extends Seeder
         $userRole->givePermissionTo([
             'appointments.view',
             'appointments.create',
+        ]);
+
+        // Operations admin permissions
+        $operationsAdminRole->givePermissionTo([
+            'experts.view',
+            'experts.verify',
+            'appointments.view',
+            'transactions.view',
         ]);
     }
 }

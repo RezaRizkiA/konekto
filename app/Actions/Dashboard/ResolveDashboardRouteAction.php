@@ -33,6 +33,10 @@ final class ResolveDashboardRouteAction
             return 'expert.dashboard';
         }
 
+        if ($user->hasRole('operations_admin')) {
+            return 'operations-admin.dashboard';
+        }
+
         return 'welcome';
     }
 }

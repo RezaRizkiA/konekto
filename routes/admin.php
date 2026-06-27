@@ -82,3 +82,22 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     // Settings (placeholder)
     Route::get('/settings', fn () => inertia('Admin/Settings/Index'))->name('settings.index');
 });
+
+
+// Operations_admin Dashboard
+Route::middleware(['auth', 'verified', 'role:operations_admin'])->prefix('operations-admin')->name('operations-admin.')->group(function () {
+    // Dashboard
+    Route::get('/dashboard', [App\Http\Controllers\OperationsAdmin\DashboardController::class, 'index'])->name('dashboard');
+
+    // Experts / Consultants Verification
+    Route::get('/experts', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'index'])->name('experts.index');
+    Route::get('/experts/{expert}', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'show'])->name('experts.show');
+    Route::post('/experts/{expert}/approve', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'approve'])->name('experts.approve');
+    Route::post('/experts/{expert}/reject', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'reject'])->name('experts.reject');
+
+    // Appointments monitoring
+    Route::get('/appointments', [App\Http\Controllers\OperationsAdmin\AppointmentController::class, 'index'])->name('appointments.index');
+
+    // Transactions monitoring
+    Route::get('/transactions', [App\Http\Controllers\OperationsAdmin\TransactionController::class, 'index'])->name('transactions.index');
+});
