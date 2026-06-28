@@ -1,8 +1,7 @@
 export interface DashboardStats {
+    totalB2cClients: number;
     totalUsers: number;
-    totalClients: number;
     totalExperts: number;
-    pendingClients: number;
     pendingExperts: number;
     monthlyAppointments: number;
     monthlyRevenue: number;

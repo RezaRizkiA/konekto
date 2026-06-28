@@ -7,7 +7,7 @@ namespace Tests\Unit\Actions\Auth;
 use App\Actions\Auth\ResolveAuthRedirectPathAction;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 final class ResolveAuthRedirectPathActionTest extends TestCase
 {

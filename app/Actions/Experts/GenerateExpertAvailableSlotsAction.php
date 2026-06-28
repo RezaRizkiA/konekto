@@ -26,7 +26,12 @@ final readonly class GenerateExpertAvailableSlotsAction
 
         $slots = [];
         $now = Carbon::now();
-        $durationMinutes = (int) ($expert->default_session_duration_minutes ?? 60);
+        $expert->loadMissing('consultationPackages');
+        $firstActivePackage = $expert->consultationPackages
+            ->where('is_active', true)
+            ->sortBy('sort_order')
+            ->first();
+        $durationMinutes = (int) ($firstActivePackage?->duration_minutes ?? 60);
 
         $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
         $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];

@@ -1,43 +1,116 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use App\Http\Requests\ProfileUpdateRequest;
+use App\Actions\Profile\UpdateAvatarAction;
+use App\Actions\Profile\UpdateBasicProfileInfoAction;
+use App\Actions\Profile\UpdatePasswordAction;
+use App\Http\Requests\Profile\UpdateAvatarRequest;
+use App\Http\Requests\Profile\UpdateBasicProfileRequest;
+use App\Http\Requests\Profile\UpdatePasswordRequest;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class ProfileController extends Controller
+final class ProfileController extends Controller
 {
     /**
-     * Display the user's profile form.
+     * Display the user's profile edit form.
      */
     public function edit(Request $request): Response
     {
-        return Inertia::render('Profile/Edit', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+        $user = $request->user();
+
+        if ($user !== null && $user->hasRole('expert')) {
+            $user->load('expert');
+        }
+
+        $component = match (true) {
+            $user?->hasRole('expert') => 'Experts/Profile/Edit',
+            $user?->hasRole('admin') || $user?->hasRole('operations_admin') => 'Admin/Profile/Edit',
+            default => 'User/Profile/Edit',
+        };
+
+        return Inertia::render($component, [
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),
+            'user' => [
+                'id' => $user?->id,
+                'name' => $user?->name,
+                'username' => $user?->username,
+                'email' => $user?->email,
+                'phone' => $user?->phone,
+                'gender' => $user?->gender,
+                'address' => $user?->address,
+                'timezone' => $user?->timezone ?? 'Asia/Jakarta',
+                'avatar_url' => $user?->avatar ? "/storage/{$user->avatar}" : null,
+                'roles' => $user?->getRoleNames(),
+            ],
+            'expert' => $user?->expert ? [
+                'profession' => $user->expert->profession,
+                'linkedin_url' => $user->expert->linkedin_url,
+                'portfolio_url' => $user->expert->portfolio_url,
+                'years_of_experience' => $user->expert->years_of_experience,
+                'bio' => $user->expert->bio,
+                'education' => $user->expert->education,
+                'certifications' => $user->expert->certifications ?? [],
+                'languages' => $user->expert->languages ?? [],
+                'availability_status' => $user->expert->availability_status,
+            ] : null,
         ]);
     }
 
     /**
-     * Update the user's profile information.
+     * Update the user's basic profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
-    {
-        $request->user()->fill($request->validated());
+    public function updateBasic(
+        UpdateBasicProfileRequest $request,
+        UpdateBasicProfileInfoAction $action
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        $action->handle($user, $request->validated());
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
+        return Redirect::back()->with('success', 'Informasi profil berhasil diperbarui.');
+    }
 
-        $request->user()->save();
+    /**
+     * Update the user's avatar image.
+     */
+    public function updateAvatar(
+        UpdateAvatarRequest $request,
+        UpdateAvatarAction $action
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
 
-        return Redirect::route('profile.edit');
+        /** @var UploadedFile $avatarFile */
+        $avatarFile = $request->file('avatar');
+        $action->handle($user, $avatarFile);
+
+        return Redirect::back()->with('success', 'Foto profil berhasil diperbarui.');
+    }
+
+    /**
+     * Update the user's password.
+     */
+    public function updatePassword(
+        UpdatePasswordRequest $request,
+        UpdatePasswordAction $action
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        $action->handle($user, $request->validated('password'));
+
+        return Redirect::back()->with('success', 'Kata sandi berhasil diperbarui.');
     }
 
     /**
@@ -53,7 +126,7 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        $user->delete();
+        $user?->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

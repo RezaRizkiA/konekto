@@ -60,11 +60,18 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
+        $avatarUrl = null;
+        if ($user->avatar) {
+            $avatarUrl = str_starts_with($user->avatar, 'http')
+                ? $user->avatar
+                : "/storage/{$user->avatar}";
+        }
+
         return [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'avatar' => $user->avatar,
+            'avatar' => $avatarUrl,
             'locale' => in_array($user->locale, ['id', 'en'], true) ? $user->locale : 'id',
             'email_verified_at' => $user->email_verified_at?->toISOString(),
             'roles' => $user->getRoleNames()->values()->toArray(),

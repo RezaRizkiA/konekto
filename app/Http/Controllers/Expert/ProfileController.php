@@ -1,149 +1,209 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Expert;
 
+use App\Actions\Profile\UpdateAvatarAction;
+use App\Actions\Profile\UpdateBasicProfileInfoAction;
+use App\Actions\Profile\UpdatePasswordAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Expert\UpdateExpertSkillsRequest;
-use App\Models\Skill;
+use App\Http\Requests\Profile\UpdatePasswordRequest;
+use App\Http\Requests\User\UpdateUserProfileRequest;
+use App\Models\Expert;
+use App\Models\User;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rules\File;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class ProfileController extends Controller
+final class ProfileController extends Controller
 {
     /**
-     * Show the expert profile edit form.
+     * Display the expert's profile edit form.
      */
     public function edit(Request $request): Response
     {
         $user = $request->user();
-        $expert = $user->expert;
 
-        return Inertia::render('Expert/Profile/Edit', [
-            'user' => [
-                'name' => $user->name,
-                'email' => $user->email,
-                'phone' => $user->phone,
-                'avatar' => $user->avatar ? "/storage/{$user->avatar}" : null,
-            ],
-            'expert' => [
-                'bio' => $expert->bio,
-                'experience_years' => $expert->experience_years,
-                'education' => $expert->education,
-                'certifications' => $expert->certifications,
-                'portfolio_url' => $expert->portfolio_url,
-                'linkedin_url' => $expert->linkedin_url,
-                'availability_status' => $expert->availability_status,
-            ],
-            'skills' => Skill::orderBy('name')->get(['id', 'name']),
-            'selectedSkills' => $expert->skills->pluck('id')->toArray(),
-        ]);
-    }
-
-    /**
-     * Update the expert's basic info.
-     */
-    public function updateBasicInfo(Request $request): RedirectResponse
-    {
-        $user = $request->user();
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:20'],
-        ]);
-
-        $user->update($validated);
-
-        return redirect()
-            ->route('expert.profile.edit')
-            ->with('success', 'Informasi dasar berhasil diperbarui.');
-    }
-
-    /**
-     * Update the expert's avatar.
-     */
-    public function updateAvatar(Request $request): RedirectResponse
-    {
-        $user = $request->user();
-
-        $validated = $request->validate([
-            'avatar' => ['required', File::image()->max(2048)],
-        ]);
-
-        // Delete old avatar
-        if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
+        if ($user !== null) {
+            $user->load('expert');
         }
 
-        // Store new avatar
-        $path = $request->file('avatar')->store('avatars', 'public');
-        $user->update(['avatar' => $path]);
-
-        return redirect()
-            ->route('expert.profile.edit')
-            ->with('success', 'Foto profil berhasil diperbarui.');
+        return Inertia::render('Experts/Profile/Edit', [
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
+            'status' => session('status'),
+            'user' => [
+                'id' => $user?->id,
+                'name' => $user?->name,
+                'username' => $user?->username,
+                'email' => $user?->email,
+                'phone' => $user?->phone,
+                'avatar_url' => $user?->avatar ? "/storage/{$user->avatar}" : null,
+                'roles' => $user?->getRoleNames(),
+            ],
+            'expert' => $user?->expert ? [
+                'slug' => $user->expert->slug,
+                'profession' => $user->expert->profession,
+                'linkedin_url' => $user->expert->linkedin_url,
+                'portfolio_url' => $user->expert->portfolio_url,
+                'years_of_experience' => $user->expert->years_of_experience,
+                'bio' => $user->expert->bio,
+                'education' => $user->expert->education,
+                'certifications' => $user->expert->certifications ?? [],
+                'languages' => $user->expert->languages ?? [],
+            ] : null,
+        ]);
     }
 
     /**
-     * Update the expert's professional info.
+     * Check slug availability and generate suggestions if taken.
      */
-    public function updateProfessional(Request $request): RedirectResponse
+    public function checkSlug(Request $request): JsonResponse
     {
+        $slug = trim((string) $request->query('slug', ''));
         $user = $request->user();
-        $expert = $user->expert;
 
-        $validated = $request->validate([
-            'bio' => ['required', 'string', 'min:100', 'max:2000'],
-            'experience_years' => ['required', 'integer', 'min:0', 'max:50'],
-            'education' => ['nullable', 'string', 'max:500'],
-            'certifications' => ['nullable', 'string', 'max:500'],
-            'portfolio_url' => ['nullable', 'url', 'max:255'],
-            'linkedin_url' => ['nullable', 'url', 'max:255'],
+        if ($slug === '') {
+            return response()->json([
+                'available' => false,
+                'message' => 'Slug tidak boleh kosong.',
+                'suggestions' => [],
+            ]);
+        }
+
+        // Format check: lowercase letters, numbers, hyphens only
+        if (! preg_match('/^[a-z0-9-]+$/', $slug)) {
+            return response()->json([
+                'available' => false,
+                'message' => 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).',
+                'suggestions' => [],
+            ]);
+        }
+
+        if (strlen($slug) < 3 || strlen($slug) > 60) {
+            return response()->json([
+                'available' => false,
+                'message' => 'Panjang slug harus antara 3 hingga 60 karakter.',
+                'suggestions' => [],
+            ]);
+        }
+
+        $expert = $user?->expert;
+        $exists = Expert::query()
+            ->where('slug', $slug)
+            ->when($expert !== null, function ($query) use ($expert) {
+                $query->where('id', '!=', $expert->id);
+            })
+            ->exists();
+
+        if (! $exists) {
+            return response()->json([
+                'available' => true,
+                'slug' => $slug,
+                'message' => 'Available',
+                'suggestions' => [],
+            ]);
+        }
+
+        // Generate suggestions if taken
+        $base = Str::slug($slug);
+        if (empty($base)) {
+            $base = 'expert';
+        }
+
+        $suffixes = ['id', 'pro', 'official', '88', 'expert', 'consultant', (string) rand(10, 99)];
+        $suggestions = [];
+
+        foreach ($suffixes as $suffix) {
+            $candidate = Str::limit("{$base}-{$suffix}", 60, '');
+            $candidateExists = Expert::query()
+                ->where('slug', $candidate)
+                ->when($expert !== null, function ($query) use ($expert) {
+                    $query->where('id', '!=', $expert->id);
+                })
+                ->exists();
+
+            if (! $candidateExists && ! in_array($candidate, $suggestions, true)) {
+                $suggestions[] = $candidate;
+            }
+            if (count($suggestions) >= 3) {
+                break;
+            }
+        }
+
+        return response()->json([
+            'available' => false,
+            'slug' => $slug,
+            'message' => 'Already taken',
+            'suggestions' => $suggestions,
+        ]);
+    }
+
+    /**
+     * Update the expert user's basic profile information.
+     */
+    public function update(
+        UpdateUserProfileRequest $request,
+        UpdateBasicProfileInfoAction $basicAction,
+        UpdateAvatarAction $avatarAction
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+
+        // Update basic profile info
+        $basicAction->handle($user, $request->safe()->only([
+            'name', 'email', 'phone',
+        ]));
+
+        // Update avatar if provided
+        if ($request->hasFile('avatar')) {
+            /** @var UploadedFile $avatarFile */
+            $avatarFile = $request->file('avatar');
+            $avatarAction->handle($user, $avatarFile);
+        }
+
+        return Redirect::back()->with('success', 'Informasi profil berhasil diperbarui.');
+    }
+
+    /**
+     * Update the expert user's password.
+     */
+    public function updatePassword(
+        UpdatePasswordRequest $request,
+        UpdatePasswordAction $action
+    ): RedirectResponse {
+        /** @var User $user */
+        $user = $request->user();
+        $action->handle($user, $request->string('password')->value());
+
+        return Redirect::back()->with('success', 'Kata sandi berhasil diperbarui.');
+    }
+
+    /**
+     * Delete the expert user's account.
+     */
+    public function destroy(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'password' => ['required', 'current_password'],
         ]);
 
-        $expert->update($validated);
-
-        return redirect()
-            ->route('expert.profile.edit')
-            ->with('success', 'Informasi profesional berhasil diperbarui.');
-    }
-
-    /**
-     * Update the expert's skills.
-     */
-    public function updateSkills(UpdateExpertSkillsRequest $request): RedirectResponse
-    {
         $user = $request->user();
-        $expert = $user->expert;
 
-        $validated = $request->validated();
+        Auth::logout();
 
-        $expert->skills()->sync($validated['skill_ids']);
+        $user?->delete();
 
-        return redirect()
-            ->route('expert.profile.edit')
-            ->with('success', 'Keahlian berhasil diperbarui.');
-    }
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
-    /**
-     * Update the expert's availability status.
-     */
-    public function updateAvailability(Request $request): RedirectResponse
-    {
-        $user = $request->user();
-        $expert = $user->expert;
-
-        $validated = $request->validate([
-            'availability_status' => ['required', 'in:available,busy,unavailable'],
-        ]);
-
-        $expert->update($validated);
-
-        return redirect()
-            ->route('expert.profile.edit')
-            ->with('success', 'Status ketersediaan berhasil diperbarui.');
+        return Redirect::to('/');
     }
 }

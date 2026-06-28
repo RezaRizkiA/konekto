@@ -53,14 +53,21 @@ const menuItems = computed<MenuItem[]>(() => {
   if (hasRole('user')) {
     return [
       { label: 'Dashboard', href: route('user.dashboard'), icon: LayoutDashboard },
-      { label: 'Profile Settings', href: route('profile.edit'), icon: Settings },
+      { label: 'Profile Settings', href: route('user.profile.edit'), icon: Settings },
     ];
   }
 
   return [
     { label: 'Dashboard', href: route('user.dashboard'), icon: LayoutDashboard },
-    { label: 'Profile Settings', href: route('profile.edit'), icon: Settings },
+    { label: 'Profile Settings', href: route('user.profile.edit'), icon: Settings },
   ];
+});
+const avatarUrl = computed(() => {
+  if (!props.user.avatar) return null;
+  if (props.user.avatar.startsWith('http') || props.user.avatar.startsWith('/')) {
+    return props.user.avatar;
+  }
+  return `/storage/${props.user.avatar}`;
 });
 </script>
 
@@ -71,7 +78,7 @@ const menuItems = computed<MenuItem[]>(() => {
       @click="emit('toggle')"
       class="flex items-center gap-2 rounded-full border border-transparent p-1.5 pr-3 text-on-surface transition-colors hover:bg-surface-container focus:border-outline-variant focus:outline-none">
       <div class="h-8 w-8 overflow-hidden rounded-full border border-outline-variant bg-surface-container">
-        <img v-if="user.avatar" :src="user.avatar" :alt="user.name" class="h-full w-full object-cover" />
+        <img v-if="avatarUrl" :src="avatarUrl" :alt="user.name" class="h-full w-full object-cover" />
         <div v-else class="flex h-full w-full items-center justify-center bg-primary text-sm font-bold text-on-primary">
           {{ user.name.charAt(0).toUpperCase() }}
         </div>

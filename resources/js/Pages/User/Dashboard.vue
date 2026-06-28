@@ -22,16 +22,13 @@ import DashboardBookingList from "@/Components/Dashboard/DashboardBookingList.vu
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DashboardUpcomingSessionCard from "@/Components/Dashboard/DashboardUpcomingSessionCard.vue";
 import { useLogout } from "@/composables/auth/useLogout";
+import { useUserDashboardNav } from "@/Pages/User/useUserDashboardNav";
 import type {
   BookingListItem,
   DashboardUpcomingSession,
   PageProps,
   User,
 } from "@/types";
-import type {
-  DashboardNavItem,
-  DashboardPrimaryAction,
-} from "@/Components/Dashboard/DashboardSidebar.vue";
 
 interface DashboardActionItem {
   id: string;
@@ -58,42 +55,12 @@ const props = defineProps<{
 const page = usePage<PageProps>();
 const { t } = useI18n();
 const { logout } = useLogout();
+const { navItems, primaryAction } = useUserDashboardNav();
 const localUpcomingSession = ref<DashboardUpcomingSession | null>(
   props.upcomingSession,
 );
 
 const user = computed<User | null>(() => page.props.auth.user);
-
-const navItems = computed<DashboardNavItem[]>(() => [
-  {
-    label: t("dashboard.nav.overview"),
-    href: route("user.dashboard"),
-    icon: Grid2X2,
-    active: route().current("user.dashboard"),
-  },
-  {
-    label: t("dashboard.nav.myBookings"),
-    href: route("bookings.index"),
-    icon: Calendar,
-    active: route().current("bookings.*"),
-  },
-  {
-    label: t("dashboard.nav.profile"),
-    href: route("profile.edit"),
-    icon: UserCircle,
-  },
-  {
-    label: t("dashboard.nav.settings"),
-    href: route("profile.edit"),
-    icon: Settings,
-  },
-]);
-
-const primaryAction = computed<DashboardPrimaryAction>(() => ({
-  label: t("dashboard.actions.newConsultation"),
-  href: route("experts.index"),
-  icon: Plus,
-}));
 
 const greetingName = computed<string>(
   () => user.value?.name ?? t("dashboard.hero.userFallback"),

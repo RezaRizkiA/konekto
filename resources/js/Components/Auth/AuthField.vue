@@ -2,7 +2,7 @@
 defineProps<{
   id: string;
   label: string;
-  modelValue: string;
+  modelValue: string | number;
   type?: string;
   placeholder?: string;
   autocomplete?: string;
@@ -12,7 +12,7 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: "update:modelValue", value: string): void;
+  (e: "update:modelValue", value: string | number): void;
   (e: "blur"): void;
 }>();
 </script>

@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
-import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import { useForm } from '@inertiajs/vue3';
+import AuthField from '@/Components/Auth/AuthField.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
+import { Lock, KeyRound, CheckCircle2, ShieldCheck } from 'lucide-vue-next';
 
 const passwordInput = ref<HTMLInputElement | null>(null);
 const currentPasswordInput = ref<HTMLInputElement | null>(null);
@@ -16,7 +15,11 @@ const form = useForm({
 });
 
 const updatePassword = () => {
-    form.put(route('password.update'), {
+    const targetRoute = route().current('expert.*') 
+        ? route('expert.profile.update-password') 
+        : route('user.profile.update-password');
+
+    form.put(targetRoute, {
         preserveScroll: true,
         onSuccess: () => {
             form.reset();
@@ -36,89 +39,88 @@ const updatePassword = () => {
 </script>
 
 <template>
-    <section>
-        <header>
-            <h2 class="text-lg font-medium text-gray-900">
-                Update Password
+    <div class="rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-sm overflow-hidden">
+        <!-- Card Header -->
+        <div class="p-6 border-b border-outline-variant bg-surface-container-low/30">
+            <h2 class="text-lg font-bold text-on-surface flex items-center gap-2">
+                <ShieldCheck class="w-5 h-5 text-primary" />
+                Ubah Kata Sandi
             </h2>
-
-            <p class="mt-1 text-sm text-gray-600">
-                Ensure your account is using a long, random password to stay
-                secure.
+            <p class="mt-0.5 text-sm text-on-surface-variant">
+                Pastikan akun Anda menggunakan kata sandi yang kuat dan acak untuk menjaga keamanan.
             </p>
-        </header>
+        </div>
 
-        <form @submit.prevent="updatePassword" class="mt-6 space-y-6">
-            <div>
-                <InputLabel for="current_password" value="Current Password" />
-
-                <TextInput
+        <!-- Form Content -->
+        <form @submit.prevent="updatePassword">
+            <div class="p-6 space-y-5">
+                <AuthField
                     id="current_password"
-                    ref="currentPasswordInput"
+                    label="Kata Sandi Saat Ini"
+                    type="password"
                     v-model="form.current_password"
-                    type="password"
-                    class="mt-1 block w-full"
+                    placeholder="Masukkan kata sandi saat ini"
                     autocomplete="current-password"
-                />
+                    required
+                    :error="form.errors.current_password"
+                >
+                    <template #icon>
+                        <Lock class="w-5 h-5" />
+                    </template>
+                </AuthField>
 
-                <InputError
-                    :message="form.errors.current_password"
-                    class="mt-2"
-                />
-            </div>
-
-            <div>
-                <InputLabel for="password" value="New Password" />
-
-                <TextInput
+                <AuthField
                     id="password"
-                    ref="passwordInput"
+                    label="Kata Sandi Baru"
+                    type="password"
                     v-model="form.password"
-                    type="password"
-                    class="mt-1 block w-full"
+                    placeholder="Masukkan kata sandi baru"
                     autocomplete="new-password"
-                />
+                    required
+                    :error="form.errors.password"
+                >
+                    <template #icon>
+                        <KeyRound class="w-5 h-5" />
+                    </template>
+                </AuthField>
 
-                <InputError :message="form.errors.password" class="mt-2" />
-            </div>
-
-            <div>
-                <InputLabel
-                    for="password_confirmation"
-                    value="Confirm Password"
-                />
-
-                <TextInput
+                <AuthField
                     id="password_confirmation"
-                    v-model="form.password_confirmation"
+                    label="Konfirmasi Kata Sandi Baru"
                     type="password"
-                    class="mt-1 block w-full"
+                    v-model="form.password_confirmation"
+                    placeholder="Ulangi kata sandi baru"
                     autocomplete="new-password"
-                />
-
-                <InputError
-                    :message="form.errors.password_confirmation"
-                    class="mt-2"
-                />
+                    required
+                    :error="form.errors.password_confirmation"
+                >
+                    <template #icon>
+                        <KeyRound class="w-5 h-5" />
+                    </template>
+                </AuthField>
             </div>
 
-            <div class="flex items-center gap-4">
-                <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
-
+            <!-- Card Footer -->
+            <div class="px-6 py-4 bg-surface-container-low/50 border-t border-outline-variant flex items-center justify-between">
                 <Transition
-                    enter-active-class="transition ease-in-out"
-                    enter-from-class="opacity-0"
-                    leave-active-class="transition ease-in-out"
+                    enter-active-class="transition ease-in-out duration-300"
+                    enter-from-class="opacity-0 -translate-x-2"
+                    leave-active-class="transition ease-in-out duration-200"
                     leave-to-class="opacity-0"
                 >
-                    <p
-                        v-if="form.recentlySuccessful"
-                        class="text-sm text-gray-600"
-                    >
-                        Saved.
+                    <p v-if="form.recentlySuccessful" class="text-sm font-semibold text-emerald-600 flex items-center gap-1.5">
+                        <CheckCircle2 class="w-4 h-4" /> Kata sandi berhasil diperbarui.
                     </p>
+                    <span v-else class="text-xs text-on-surface-variant">Kata sandi minimal 8 karakter.</span>
                 </Transition>
+
+                <PrimaryButton :disabled="form.processing" class="!px-6 !py-2.5 font-bold shadow-modern-sm">
+                    <span v-if="form.processing">Menyimpan...</span>
+                    <span v-else class="flex items-center gap-2">
+                        Update Kata Sandi
+                    </span>
+                </PrimaryButton>
             </div>
         </form>
-    </section>
+    </div>
 </template>

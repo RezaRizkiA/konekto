@@ -11,6 +11,7 @@ import BookingViewSwitcher from "@/Components/Bookings/BookingViewSwitcher.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DataTableToolbar from "@/Components/DataTable/DataTableToolbar.vue";
 import { useLogout } from "@/composables/auth/useLogout";
+import { useUserDashboardNav } from "@/Pages/User/useUserDashboardNav";
 import type {
   BookingCalendarRange,
   BookingCalendarViewMode,
@@ -22,10 +23,6 @@ import type {
   PageProps,
   User,
 } from "@/types";
-import type {
-  DashboardNavItem,
-  DashboardPrimaryAction,
-} from "@/Components/Dashboard/DashboardSidebar.vue";
 
 const props = defineProps<{
   bookings: BookingListItem[];
@@ -42,6 +39,7 @@ const user = computed<User | null>(() => page.props.auth.user);
 const isFilterModalOpen = ref<boolean>(false);
 const initialModalSection = ref<"filters" | "sort">("filters");
 const { logout } = useLogout();
+const { navItems, primaryAction } = useUserDashboardNav();
 
 const bookingSortOptions: BookingSortOption[] = [
   { value: "schedule_asc", label: "Jadwal terdekat" },
@@ -131,37 +129,6 @@ const emptyMessage = computed<string>(() => {
 
   return "Mulai konsultasi pertama Anda dengan memilih expert yang sesuai kebutuhan.";
 });
-
-const navItems = computed<DashboardNavItem[]>(() => [
-  {
-    label: "Overview",
-    href: route("user.dashboard"),
-    icon: Grid2X2,
-    active: route().current("user.dashboard"),
-  },
-  {
-    label: "My Bookings",
-    href: route("bookings.index"),
-    icon: Calendar,
-    active: route().current("bookings.index"),
-  },
-  {
-    label: "Profile",
-    href: route("profile.edit"),
-    icon: UserCircle,
-  },
-  {
-    label: "Settings",
-    href: route("profile.edit"),
-    icon: Settings,
-  },
-]);
-
-const primaryAction = computed<DashboardPrimaryAction>(() => ({
-  label: "New Consultation",
-  href: route("experts.index"),
-  icon: Plus,
-}));
 
 const visitWithFilters = (updates: Partial<BookingIndexFilters>): void => {
   const nextFilters: BookingIndexFilters = {

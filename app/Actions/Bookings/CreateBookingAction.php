@@ -58,7 +58,7 @@ final readonly class CreateBookingAction
 
             $appointmentDate = Carbon::createFromFormat('Y-m-d', $data['date'])->startOfDay();
             $startTime = Carbon::createFromFormat('H:i', $data['start_time']);
-            $durationMinutes = (int) ($lockedExpert->default_session_duration_minutes ?? 60);
+            $durationMinutes = (int) ($package->duration_minutes ?? 60);
             $endTime = $startTime->copy()->addMinutes($durationMinutes);
             $paymentExpiresAt = now()->addMinutes((int) config('services.midtrans.payment_expiry_minutes', 15));
 

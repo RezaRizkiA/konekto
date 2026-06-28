@@ -19,7 +19,7 @@ use App\Http\Controllers\Expert\DashboardController as ExpertDashboard;
 use App\Http\Controllers\Expert\ExpertController;
 use App\Http\Controllers\Expert\ExpertOnboardingController;
 use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
-use App\Http\Controllers\Expert\ProfileController as ExpertProfile;
+use App\Http\Controllers\Expert\ProfileController as ExpertProfileController;
 use App\Http\Controllers\Expert\ReviewController as ExpertReview;
 use App\Http\Controllers\Expert\SkillController as ExpertSkill;
 use App\Http\Controllers\Guest\LegalController;
@@ -27,8 +27,10 @@ use App\Http\Controllers\Guest\WelcomeController;
 use App\Http\Controllers\HelpChatbotController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Payment\MidtransPaymentController;
+use App\Http\Controllers\Profile\ExpertProfessionalProfileController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\DashboardController as UserDashboard;
+use App\Http\Controllers\User\ProfileController as UserProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WelcomeController::class, 'index'])
@@ -82,7 +84,9 @@ Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/basic', [ProfileController::class, 'updateBasic'])->name('profile.update-basic');
+    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.update-avatar');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.update-password');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('/bookings/{appointment}', [BookingController::class, 'show'])
@@ -155,9 +159,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 |--------------------------------------------------------------------------
 */
 
-// User Dashboard (role:user only)
+// User Dashboard & Profile (role:user only)
 Route::middleware(['auth', 'verified', 'role:user'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [UserDashboard::class, 'index'])->name('dashboard');
+
+    // Profile Management
+    Route::get('/profile', [UserProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile', [UserProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->name('profile.update-password');
+    Route::delete('/profile', [UserProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 /*
@@ -229,11 +239,11 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
     Route::put('/packages/{package}', [ExpertPackage::class, 'update'])->name('packages.update');
     Route::patch('/packages/{package}/toggle-active', [ExpertPackage::class, 'toggleActive'])->name('packages.toggle-active');
     Route::delete('/packages/{package}', [ExpertPackage::class, 'destroy'])->name('packages.destroy');
-    
+
     // Expert Skills Management
     Route::get('/skills', [ExpertSkill::class, 'index'])->name('skills.index');
     Route::put('/skills', [ExpertSkill::class, 'update'])->name('skills.update');
-    
+
     // Reviews
     Route::get('/reviews', [ExpertReview::class, 'index'])->name('reviews.index');
 
@@ -247,12 +257,12 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
     Route::get('/payouts', [ExpertPayout::class, 'index'])->name('payouts.index');
 
     // Profile
-    Route::get('/profile', [ExpertProfile::class, 'edit'])->name('profile.edit');
-    Route::put('/profile/basic', [ExpertProfile::class, 'updateBasicInfo'])->name('profile.update-basic');
-    Route::post('/profile/avatar', [ExpertProfile::class, 'updateAvatar'])->name('profile.update-avatar');
-    Route::put('/profile/professional', [ExpertProfile::class, 'updateProfessional'])->name('profile.update-professional');
-    Route::put('/profile/skills', [ExpertProfile::class, 'updateSkills'])->name('profile.update-skills');
-    Route::put('/profile/availability', [ExpertProfile::class, 'updateAvailability'])->name('profile.update-availability');
+    Route::get('/profile', [ExpertProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile/check-slug', [ExpertProfileController::class, 'checkSlug'])->name('profile.check-slug');
+    Route::post('/profile', [ExpertProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ExpertProfileController::class, 'updatePassword'])->name('profile.update-password');
+    Route::put('/profile/professional', [ExpertProfessionalProfileController::class, 'update'])->name('profile.update-professional');
+    Route::delete('/profile', [ExpertProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 require __DIR__.'/auth.php';

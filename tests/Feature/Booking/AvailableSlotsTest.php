@@ -185,7 +185,7 @@ class AvailableSlotsTest extends TestCase
     }
 
     #[Test]
-    public function slot_start_times_use_expert_default_session_duration_for_all_packages(): void
+    public function slot_start_times_use_package_duration_minutes(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
 
@@ -244,13 +244,12 @@ class AvailableSlotsTest extends TestCase
     }
 
     #[Test]
-    public function booking_duration_is_stored_from_expert_default_session_duration(): void
+    public function booking_duration_is_stored_from_package_duration_minutes(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
 
         $expert = Expert::factory()->approved()->create([
             'slug' => 'career-coach',
-            'default_session_duration_minutes' => 60,
         ]);
 
         ExpertAvailability::query()->create([
@@ -265,6 +264,7 @@ class AvailableSlotsTest extends TestCase
             'expert_id' => $expert->id,
             'tier' => 'advanced',
             'name' => 'Advanced Consultation',
+            'duration_minutes' => 60,
             'price' => 1000000,
             'features' => [],
             'is_active' => true,

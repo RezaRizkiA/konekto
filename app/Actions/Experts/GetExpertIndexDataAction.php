@@ -438,7 +438,11 @@ final class GetExpertIndexDataAction
         $timezone = config('app.timezone', 'Asia/Jakarta');
         $now = Carbon::now($timezone);
         $today = $now->copy()->startOfDay();
-        $durationMinutes = (int) ($expert->default_session_duration_minutes ?? 60);
+        $expert->loadMissing('consultationPackages');
+        $minPackageDuration = $expert->consultationPackages
+            ->where('is_active', true)
+            ->min('duration_minutes');
+        $durationMinutes = (int) ($minPackageDuration ?? 60);
 
         $expert->loadMissing('availabilities');
 

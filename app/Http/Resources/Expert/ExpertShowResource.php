@@ -25,8 +25,7 @@ final class ExpertShowResource extends JsonResource
             'totalReviews' => (int) $this->total_reviews,
             'totalAppointments' => (int) $this->total_appointments,
             'yearsOfExperience' => (int) ($this->years_of_experience ?? 0),
-            'defaultSessionDuration' => $this->default_session_duration_label,
-            'defaultSessionDurationMinutes' => (int) ($this->default_session_duration_minutes ?? 60),
+
             'linkedinUrl' => $this->linkedin_url,
             'portfolioUrl' => $this->portfolio_url,
             'isTrusted' => (bool) $this->is_trusted,

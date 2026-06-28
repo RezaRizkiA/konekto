@@ -2,11 +2,9 @@
 
 namespace App\Services\Admin;
 
-use App\Enums\ClientStatus;
 use App\Enums\ExpertStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Appointment;
-use App\Models\Client;
 use App\Models\Expert;
 use App\Models\Transaction;
 use App\Models\User;
@@ -14,6 +12,9 @@ use Illuminate\Support\Facades\Cache;
 
 class DashboardService
 {
+    private const CACHE_KEY = 'admin.dashboard.stats.v2';
+    private const LEGACY_CACHE_KEY = 'admin.dashboard.stats';
+
     /**
      * Get dashboard statistics.
      *
@@ -21,12 +22,13 @@ class DashboardService
      */
     public function getStats(): array
     {
-        return Cache::remember('admin.dashboard.stats', 300, function () {
+        return Cache::remember(self::CACHE_KEY, 300, function () {
+            $totalB2cClients = User::role('user')->count();
+
             return [
-                'totalUsers' => User::count(),
-                'totalClients' => Client::count(),
+                'totalB2cClients' => $totalB2cClients,
+                'totalUsers' => $totalB2cClients,
                 'totalExperts' => Expert::count(),
-                'pendingClients' => Client::where('status', ClientStatus::Pending)->count(),
                 'pendingExperts' => Expert::where('status', ExpertStatus::Pending)->count(),
                 'monthlyAppointments' => $this->getMonthlyAppointments(),
                 'monthlyRevenue' => $this->getMonthlyRevenue(),
@@ -60,6 +62,7 @@ class DashboardService
      */
     public function clearCache(): void
     {
-        Cache::forget('admin.dashboard.stats');
+        Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::LEGACY_CACHE_KEY);
     }
 }

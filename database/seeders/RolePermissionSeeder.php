@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -19,12 +20,12 @@ class RolePermissionSeeder extends Seeder
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         // Create roles
-        $adminRole = Role::create(['name' => 'admin', 'guard_name' => 'web']);
-        $userRole = Role::create(['name' => 'user', 'guard_name' => 'web']);
-        $clientOwnerRole = Role::create(['name' => 'client_owner', 'guard_name' => 'web']);
-        $employeeRole = Role::create(['name' => 'employee', 'guard_name' => 'web']);
-        $expertRole = Role::create(['name' => 'expert', 'guard_name' => 'web']);
-        $operationsAdminRole = Role::create(['name' => 'operations_admin', 'guard_name' => 'web']);
+        $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $userRole = Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+        $clientOwnerRole = Role::firstOrCreate(['name' => 'client_owner', 'guard_name' => 'web']);
+        $employeeRole = Role::firstOrCreate(['name' => 'employee', 'guard_name' => 'web']);
+        $expertRole = Role::firstOrCreate(['name' => 'expert', 'guard_name' => 'web']);
+        $operationsAdminRole = Role::firstOrCreate(['name' => 'operations_admin', 'guard_name' => 'web']);
 
         // Create permissions
         $permissions = [
@@ -70,20 +71,28 @@ class RolePermissionSeeder extends Seeder
             'categories.update',
             'categories.delete',
 
+            // Reports
+            'reports.view',
+            'reports.print',
+
+            // Role access management
+            'roles.view',
+            'roles.update',
+
             // Platform settings
             'settings.view',
             'settings.update',
         ];
 
         foreach ($permissions as $permission) {
-            Permission::create(['name' => $permission, 'guard_name' => 'web']);
+            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
 
         // Admin gets all permissions
-        $adminRole->givePermissionTo(Permission::all());
+        $adminRole->syncPermissions(Permission::all());
 
         // Client owner permissions
-        $clientOwnerRole->givePermissionTo([
+        $clientOwnerRole->syncPermissions([
             'clients.view',
             'clients.update',
             'appointments.view',
@@ -94,13 +103,13 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         // Employee permissions
-        $employeeRole->givePermissionTo([
+        $employeeRole->syncPermissions([
             'appointments.view',
             'appointments.create',
         ]);
 
         // Expert permissions
-        $expertRole->givePermissionTo([
+        $expertRole->syncPermissions([
             'experts.view',
             'experts.update',
             'appointments.view',
@@ -109,17 +118,19 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         // Regular user permissions
-        $userRole->givePermissionTo([
+        $userRole->syncPermissions([
             'appointments.view',
             'appointments.create',
         ]);
 
         // Operations admin permissions
-        $operationsAdminRole->givePermissionTo([
+        $operationsAdminRole->syncPermissions([
             'experts.view',
             'experts.verify',
             'appointments.view',
             'transactions.view',
+            'reports.view',
+            'reports.print',
         ]);
     }
 }

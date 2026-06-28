@@ -32,7 +32,6 @@ class ExpertFactory extends Factory
             'bio' => null,
             'years_of_experience' => $this->faker->numberBetween(1, 30),
             'verification_doc' => null,
-            'default_session_duration_minutes' => 60,
 
             'availability_status' => AvailabilityStatus::Available,
             'rating' => 0,

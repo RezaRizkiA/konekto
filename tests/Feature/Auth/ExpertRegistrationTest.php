@@ -144,7 +144,7 @@ class ExpertRegistrationTest extends TestCase
         $subCategory = SubCategory::factory()->create(['category_id' => $category->id]);
         $skills = Skill::factory()->count(3)->create(['sub_category_id' => $subCategory->id]);
 
-        $response = $this->actingAs($user)->post('register/expert/onboarding', [
+        $response = $this->actingAs($user)->put(route('expert.onboarding.profile.save'), [
             'profession' => 'Senior Developer at Google',
             'linkedin_url' => 'https://linkedin.com/in/johndoe',
             'bio' => 'I am an experienced developer with 10 years of experience building scalable applications and leading teams.',
@@ -160,45 +160,66 @@ class ExpertRegistrationTest extends TestCase
     public function expert_cannot_submit_with_invalid_skill_ids(): void
     {
         /** @var User $user */
-        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+            'onboarding_completed' => false,
+        ]);
         $user->assignRole('expert');
-        Expert::factory()->pending()->create(['user_id' => $user->id]);
-
-        $response = $this->actingAs($user)->post(route('register.expert.onboarding'), [
-            'profession' => 'Senior Developer',
-            'linkedin_url' => 'https://linkedin.com/in/johndoe',
-            'bio' => 'Experienced developer with 10 years of experience...',
-            'years_of_experience' => 10,
-            'skill_ids' => [999999], // Invalid ID
-            'terms' => true,
+        Expert::factory()->pending()->create([
+            'user_id' => $user->id,
+            'profession' => 'Senior Engineer',
+            'linkedin_url' => 'https://linkedin.com/in/test',
+            'years_of_experience' => 5,
+            'bio' => 'Experienced software developer specializing in backend engineering and system architecture.',
         ]);
 
-        // ✅ FIX: Use Inertia/Web assertions
+        $response = $this->actingAs($user)->put(route('expert.onboarding.skills.save'), [
+            'skill_ids' => [999999], // Invalid ID
+        ]);
+
         $response->assertRedirect();
         $response->assertSessionHasErrors('skill_ids.0');
     }
 
     #[Test]
-    public function expert_cannot_submit_without_accepting_terms(): void
+    public function expert_cannot_submit_without_required_documents(): void
     {
         /** @var User $user */
-        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+            'onboarding_completed' => false,
+        ]);
         $user->assignRole('expert');
-        Expert::factory()->create(['user_id' => $user->id, 'status' => 'pending']);
+        $expert = Expert::factory()->create([
+            'user_id' => $user->id,
+            'status' => 'pending',
+            'profession' => 'Senior Engineer',
+            'linkedin_url' => 'https://linkedin.com/in/test',
+            'years_of_experience' => 5,
+            'bio' => 'Experienced software developer specializing in backend engineering and system architecture.',
+        ]);
+        $skill = Skill::factory()->create();
+        $expert->skills()->attach($skill->id);
+        $expert->availabilities()->create([
+            'day_of_week' => 1,
+            'start_time' => '09:00',
+            'end_time' => '17:00',
+            'is_available' => true,
+        ]);
+        $expert->consultationPackages()->create([
+            'tier' => 'basic',
+            'name' => 'Basic Consultation',
+            'duration_minutes' => 60,
+            'price' => 100000,
+            'is_active' => true,
+        ]);
 
-        $skills = Skill::factory()->count(3)->create();
-
-        $response = $this->actingAs($user)->post('register/expert/onboarding', [
-            'profession' => 'Senior Developer',
-            'linkedin_url' => 'https://linkedin.com/in/johndoe',
-            'bio' => 'Experienced developer...',
-            'years_of_experience' => 10,
-            'skill_ids' => $skills->pluck('id')->toArray(),
-            'terms' => false, // Not accepted!
+        $response = $this->actingAs($user)->post(route('expert.onboarding.submit'), [
+            'certifications' => [],
         ]);
 
         $response->assertRedirect();
-        $response->assertSessionHasErrors('terms');
+        $response->assertSessionHasErrors('certifications');
     }
 
     #[Test]
@@ -211,13 +232,11 @@ class ExpertRegistrationTest extends TestCase
 
         $skills = Skill::factory()->count(3)->create();
 
-        $response = $this->actingAs($user)->post('register/expert/onboarding', [
+        $response = $this->actingAs($user)->put(route('expert.onboarding.profile.save'), [
             'profession' => 'Senior Developer',
             'linkedin_url' => 'https://facebook.com/johndoe', // Not LinkedIn!
-            'bio' => 'Experienced developer...',
+            'bio' => 'I am an experienced developer with 10 years of experience building scalable applications.',
             'years_of_experience' => 10,
-            'skill_ids' => $skills->pluck('id')->toArray(),
-            'terms' => true,
         ]);
 
         $response->assertRedirect();

@@ -31,7 +31,7 @@ class Expert extends Model
         'education',
         'certifications',
         'languages',
-        'default_session_duration_minutes',
+
         'availability_status',
         'rating',
         'total_appointments',
@@ -49,7 +49,7 @@ class Expert extends Model
             'rating' => 'decimal:2',
             'certifications' => 'array',
             'languages' => 'array',
-            'default_session_duration_minutes' => 'integer',
+
             'is_trusted' => 'boolean',
             'approved_at' => 'datetime',
             'suspended_at' => 'datetime',
@@ -207,13 +207,6 @@ class Expert extends Model
     public function isAvailable(): bool
     {
         return $this->availability_status === AvailabilityStatus::Available;
-    }
-
-    public function getDefaultSessionDurationLabelAttribute(): string
-    {
-        $duration = $this->default_session_duration_minutes ?? 60;
-
-        return "{$duration} Menit";
     }
 
     public function primaryBankAccount(): ?ExpertBankAccount

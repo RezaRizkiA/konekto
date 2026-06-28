@@ -73,7 +73,7 @@ class BookAppointmentRequest extends FormRequest
             return;
         }
 
-        $durationMinutes = (int) ($expert->default_session_duration_minutes ?? 60);
+        $durationMinutes = (int) ($package->duration_minutes ?? 60);
 
         $date = Carbon::parse($this->date);
         $startTime = $this->start_time;

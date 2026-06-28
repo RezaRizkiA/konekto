@@ -79,17 +79,14 @@ final class ExpertIndexFilterTest extends TestCase
             $available = $this->createExpert([
                 'rating' => 4.5,
                 'availability_status' => AvailabilityStatus::Available,
-                'default_session_duration_minutes' => 60,
             ], 500000);
             $fullyBooked = $this->createExpert([
                 'rating' => 4.5,
                 'availability_status' => AvailabilityStatus::Available,
-                'default_session_duration_minutes' => 60,
             ], 500000);
             $offline = $this->createExpert([
                 'rating' => 4.5,
                 'availability_status' => AvailabilityStatus::Offline,
-                'default_session_duration_minutes' => 60,
             ], 500000);
 
             $this->createAvailability($available, '10:00', '12:00');

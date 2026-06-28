@@ -42,7 +42,7 @@ final readonly class GetAvailableSlotsAction
 
         return $this->generate(
             expert: $expert,
-            durationMinutes: (int) ($expert->default_session_duration_minutes ?? 60),
+            durationMinutes: (int) ($package->duration_minutes ?? 60),
             days: $days,
         );
     }

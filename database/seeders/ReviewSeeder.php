@@ -98,7 +98,7 @@ class ReviewSeeder extends Seeder
                     $appointmentDate = Carbon::now()->subDays(rand(7, 180));
                     $startHour = rand(9, 16);
                     $startTime = Carbon::createFromTime($startHour, 0);
-                    $durationMinutes = (int) ($expert->default_session_duration_minutes ?? 60);
+                    $durationMinutes = (int) ($package->duration_minutes ?? 60);
                     $endTime = $startTime->copy()->addMinutes($durationMinutes);
 
                     $appointment = Appointment::create([

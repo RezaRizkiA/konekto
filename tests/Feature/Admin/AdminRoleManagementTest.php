@@ -1,0 +1,229 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Enums\UserStatus;
+use App\Models\User;
+use Closure;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+final class AdminRoleManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Config::set('scout.driver', 'null');
+        $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->seed(RolePermissionSeeder::class);
+    }
+
+    #[Test]
+    public function role_permission_seeder_is_idempotent(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $this->assertSame(1, Role::query()->where('name', 'admin')->count());
+        $this->assertSame(1, Role::query()->where('name', 'operations_admin')->count());
+        $this->assertSame(1, Permission::query()->where('name', 'reports.view')->count());
+        $this->assertTrue(Role::query()->where('name', 'admin')->firstOrFail()->hasPermissionTo('roles.update'));
+    }
+
+    #[Test]
+    public function admin_can_access_main_admin_modules(): void
+    {
+        $admin = $this->userWithRole('admin');
+
+        $routes = [
+            'admin.users.index',
+            'admin.operations-admins.index',
+            'admin.skills.index',
+            'admin.appointments.index',
+            'admin.transactions.index',
+            'admin.reports.consultations.index',
+            'admin.roles.index',
+            'admin.settings.index',
+        ];
+
+        foreach ($routes as $routeName) {
+            $this->actingAs($admin)
+                ->get(route($routeName))
+                ->assertOk();
+        }
+    }
+
+    #[Test]
+    public function operations_admin_access_is_controlled_by_permissions(): void
+    {
+        $operationsAdmin = $this->userWithRole('operations_admin');
+
+        $this->actingAs($operationsAdmin)
+            ->get(route('operations-admin.appointments.index'))
+            ->assertOk();
+
+        Role::query()
+            ->where('name', 'operations_admin')
+            ->firstOrFail()
+            ->revokePermissionTo('appointments.view');
+
+        $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->actingAs($operationsAdmin)
+            ->get(route('operations-admin.appointments.index'))
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function regular_user_cannot_access_admin_modules(): void
+    {
+        $user = $this->userWithRole('user');
+
+        $this->actingAs($user)
+            ->get(route('admin.users.index'))
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function admin_can_update_operations_admin_permissions(): void
+    {
+        $admin = $this->userWithRole('admin');
+
+        $this->actingAs($admin)
+            ->put(route('admin.roles.operations-admin.update'), [
+                'permissions' => [
+                    'experts.view',
+                    'reports.view',
+                    'reports.print',
+                ],
+            ])
+            ->assertRedirect();
+
+        $role = Role::query()->where('name', 'operations_admin')->firstOrFail();
+
+        $this->assertTrue($role->hasPermissionTo('reports.print'));
+        $this->assertFalse($role->hasPermissionTo('transactions.view'));
+    }
+
+    #[Test]
+    public function admin_can_manage_b2c_user_status(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('user');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.status.update', $user), [
+                'status' => UserStatus::Suspended->value,
+            ])
+            ->assertRedirect();
+
+        $user->refresh();
+
+        $this->assertTrue($user->isSuspended());
+        $this->assertNotNull($user->suspended_at);
+        $this->assertSame('Suspended by superadmin.', $user->suspension_reason);
+    }
+
+    #[Test]
+    public function admin_can_soft_delete_b2c_users(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('user');
+
+        $this->actingAs($admin)
+            ->delete(route('admin.users.destroy', $user))
+            ->assertRedirect();
+
+        $this->assertSoftDeleted($user);
+    }
+
+    #[Test]
+    public function admin_user_management_actions_only_target_b2c_users(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $operationsAdmin = $this->userWithRole('operations_admin');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.status.update', $operationsAdmin), [
+                'status' => UserStatus::Suspended->value,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.users.destroy', $admin))
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function admin_role_bypasses_granular_permission_middleware_as_superadmin(): void
+    {
+        $admin = $this->userWithRole('admin');
+
+        Role::query()
+            ->where('name', 'admin')
+            ->firstOrFail()
+            ->revokePermissionTo([
+                'roles.view',
+                'roles.update',
+                'settings.view',
+            ]);
+
+        $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->actingAs($admin)
+            ->get(route('admin.roles.index'))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('admin.settings.index'))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('admin.help-chatbot.index'))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->put(route('admin.roles.operations-admin.update'), [
+                'permissions' => [
+                    'experts.view',
+                    'reports.view',
+                ],
+            ])
+            ->assertRedirect();
+    }
+
+    #[Test]
+    public function admin_routes_do_not_use_closure_actions(): void
+    {
+        $adminRoutes = collect(Route::getRoutes())
+            ->filter(fn ($route): bool => str_starts_with((string) $route->getName(), 'admin.'));
+
+        $this->assertNotEmpty($adminRoutes);
+
+        foreach ($adminRoutes as $route) {
+            $this->assertNotInstanceOf(Closure::class, $route->getAction('uses'), (string) $route->getName());
+        }
+    }
+
+    private function userWithRole(string $role): User
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $user->assignRole($role);
+
+        return $user;
+    }
+}

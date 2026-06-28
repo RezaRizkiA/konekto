@@ -1,12 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Http\Controllers\Admin\AppointmentController;
+use App\Http\Controllers\Admin\AppointmentWorkflowController;
+use App\Http\Controllers\Admin\ConsultationReportController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ExpertController;
-use App\Http\Controllers\Admin\AppointmentWorkflowController;
 use App\Http\Controllers\Admin\HelpChatbotCategoryController;
 use App\Http\Controllers\Admin\HelpChatbotQuestionController;
-use App\Http\Controllers\Admin\SupportQueueController;
+use App\Http\Controllers\Admin\OperationsAdminController;
+use App\Http\Controllers\Admin\RoleAccessController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SkillController;
 use App\Http\Controllers\Admin\SupportCaseOperationsController;
+use App\Http\Controllers\Admin\SupportQueueController;
+use App\Http\Controllers\Admin\TransactionController;
+use App\Http\Controllers\Admin\UserManagementController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,68 +31,120 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     // Dashboard
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/', [DashboardController::class, 'index'])
+        ->middleware('permission:settings.view|users.view|experts.view|appointments.view|transactions.view')
+        ->name('dashboard');
 
-    // Users Management (placeholder)
-    Route::get('/users', fn () => inertia('Admin/Users/Index'))->name('users.index');
+    // Users Management
+    Route::get('/users', [UserManagementController::class, 'index'])
+        ->middleware('permission:users.view')
+        ->name('users.index');
 
-    // Clients Management (placeholder)
-    Route::get('/clients', fn () => inertia('Admin/Clients/Index'))->name('clients.index');
+    Route::patch('/users/{user}/status', [UserManagementController::class, 'updateStatus'])
+        ->middleware('permission:users.update')
+        ->name('users.status.update');
+
+    Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])
+        ->middleware('permission:users.delete')
+        ->name('users.destroy');
+
+    Route::get('/operations-admins', [OperationsAdminController::class, 'index'])
+        ->middleware('permission:users.view')
+        ->name('operations-admins.index');
 
     // Experts Management
-    Route::get('/experts', [ExpertController::class, 'index'])->name('experts.index');
-    Route::get('/experts/{expert}', [ExpertController::class, 'show'])->name('experts.show');
-    Route::post('/experts/{expert}/approve', [ExpertController::class, 'approve'])->name('experts.approve');
-    Route::post('/experts/{expert}/reject', [ExpertController::class, 'reject'])->name('experts.reject');
-    Route::post('/experts/{expert}/suspend', [ExpertController::class, 'suspend'])->name('experts.suspend');
-    Route::post('/experts/{expert}/reactivate', [ExpertController::class, 'reactivate'])->name('experts.reactivate');
+    Route::middleware('permission:experts.view')->group(function () {
+        Route::get('/experts', [ExpertController::class, 'index'])->name('experts.index');
+        Route::get('/experts/{expert}', [ExpertController::class, 'show'])->name('experts.show');
+    });
 
-    // Categories Management (placeholder)
-    Route::get('/categories', fn () => inertia('Admin/Categories/Index'))->name('categories.index');
+    Route::middleware('permission:experts.verify')->group(function () {
+        Route::post('/experts/{expert}/approve', [ExpertController::class, 'approve'])->name('experts.approve');
+        Route::post('/experts/{expert}/reject', [ExpertController::class, 'reject'])->name('experts.reject');
+        Route::post('/experts/{expert}/suspend', [ExpertController::class, 'suspend'])->name('experts.suspend');
+        Route::post('/experts/{expert}/reactivate', [ExpertController::class, 'reactivate'])->name('experts.reactivate');
+    });
 
-    // Appointments Management (placeholder)
-    Route::get('/appointments', fn () => inertia('Admin/Appointments/Index'))->name('appointments.index');
+    // Skills Management
+    Route::get('/skills', [SkillController::class, 'index'])
+        ->middleware('permission:categories.view')
+        ->name('skills.index');
 
-    // Transactions Management (placeholder)
-    Route::get('/transactions', fn () => inertia('Admin/Transactions/Index'))->name('transactions.index');
+    Route::get('/categories', [SkillController::class, 'index'])
+        ->middleware('permission:categories.view')
+        ->name('categories.index');
 
-    Route::get('/help-chatbot', [HelpChatbotCategoryController::class, 'index'])->name('help-chatbot.index');
-    Route::post('/help-chatbot/categories', [HelpChatbotCategoryController::class, 'store'])->name('help-chatbot.categories.store');
-    Route::put('/help-chatbot/categories/{category}', [HelpChatbotCategoryController::class, 'update'])->name('help-chatbot.categories.update');
-    Route::patch('/help-chatbot/categories/{category}/toggle', [HelpChatbotCategoryController::class, 'toggle'])->name('help-chatbot.categories.toggle');
-    Route::delete('/help-chatbot/categories/{category}', [HelpChatbotCategoryController::class, 'destroy'])->name('help-chatbot.categories.destroy');
-    Route::post('/help-chatbot/questions', [HelpChatbotQuestionController::class, 'store'])->name('help-chatbot.questions.store');
-    Route::put('/help-chatbot/questions/{question}', [HelpChatbotQuestionController::class, 'update'])->name('help-chatbot.questions.update');
-    Route::patch('/help-chatbot/questions/{question}/toggle', [HelpChatbotQuestionController::class, 'toggle'])->name('help-chatbot.questions.toggle');
-    Route::delete('/help-chatbot/questions/{question}', [HelpChatbotQuestionController::class, 'destroy'])->name('help-chatbot.questions.destroy');
+    // Appointments Management
+    Route::get('/appointments', [AppointmentController::class, 'index'])
+        ->middleware('permission:appointments.view')
+        ->name('appointments.index');
 
-    Route::get('/support-queue', [SupportQueueController::class, 'index'])->name('support-queue.index');
+    // Transactions Management
+    Route::get('/transactions', [TransactionController::class, 'index'])
+        ->middleware('permission:transactions.view')
+        ->name('transactions.index');
+
+    Route::get('/reports/consultations', [ConsultationReportController::class, 'index'])
+        ->middleware('permission:reports.view')
+        ->name('reports.consultations.index');
+
+    Route::get('/roles', [RoleAccessController::class, 'index'])
+        ->middleware('permission:roles.view')
+        ->name('roles.index');
+
+    Route::put('/roles/operations-admin', [RoleAccessController::class, 'update'])
+        ->middleware('permission:roles.update')
+        ->name('roles.operations-admin.update');
+
+    Route::middleware('permission:settings.view')->group(function () {
+        Route::get('/help-chatbot', [HelpChatbotCategoryController::class, 'index'])->name('help-chatbot.index');
+        Route::post('/help-chatbot/categories', [HelpChatbotCategoryController::class, 'store'])->name('help-chatbot.categories.store');
+        Route::put('/help-chatbot/categories/{category}', [HelpChatbotCategoryController::class, 'update'])->name('help-chatbot.categories.update');
+        Route::patch('/help-chatbot/categories/{category}/toggle', [HelpChatbotCategoryController::class, 'toggle'])->name('help-chatbot.categories.toggle');
+        Route::delete('/help-chatbot/categories/{category}', [HelpChatbotCategoryController::class, 'destroy'])->name('help-chatbot.categories.destroy');
+        Route::post('/help-chatbot/questions', [HelpChatbotQuestionController::class, 'store'])->name('help-chatbot.questions.store');
+        Route::put('/help-chatbot/questions/{question}', [HelpChatbotQuestionController::class, 'update'])->name('help-chatbot.questions.update');
+        Route::patch('/help-chatbot/questions/{question}/toggle', [HelpChatbotQuestionController::class, 'toggle'])->name('help-chatbot.questions.toggle');
+        Route::delete('/help-chatbot/questions/{question}', [HelpChatbotQuestionController::class, 'destroy'])->name('help-chatbot.questions.destroy');
+    });
+
+    Route::get('/support-queue', [SupportQueueController::class, 'index'])
+        ->middleware('permission:appointments.view')
+        ->name('support-queue.index');
 
     Route::post('/support-cases/{supportCase}/notes', [SupportCaseOperationsController::class, 'storeNote'])
+        ->middleware('permission:appointments.update')
         ->name('support-cases.notes.store');
 
     Route::post('/support-cases/{supportCase}/resolve', [SupportCaseOperationsController::class, 'resolve'])
+        ->middleware('permission:appointments.update')
         ->name('support-cases.resolve');
 
     Route::post('/reschedule-requests/{rescheduleRequest}/approve', [AppointmentWorkflowController::class, 'approveReschedule'])
+        ->middleware('permission:appointments.update')
         ->name('reschedule-requests.approve');
 
     Route::post('/reschedule-requests/{rescheduleRequest}/decline', [AppointmentWorkflowController::class, 'declineReschedule'])
+        ->middleware('permission:appointments.update')
         ->name('reschedule-requests.decline');
 
     Route::post('/refund-requests/{refundRequest}/approve', [AppointmentWorkflowController::class, 'approveRefund'])
+        ->middleware('permission:transactions.refund')
         ->name('refund-requests.approve');
 
     Route::post('/refund-requests/{refundRequest}/retry-gateway', [AppointmentWorkflowController::class, 'retryRefundGateway'])
+        ->middleware('permission:transactions.refund')
         ->name('refund-requests.retry-gateway');
 
     Route::post('/refund-requests/{refundRequest}/decline', [AppointmentWorkflowController::class, 'declineRefund'])
+        ->middleware('permission:transactions.refund')
         ->name('refund-requests.decline');
 
-    // Settings (placeholder)
-    Route::get('/settings', fn () => inertia('Admin/Settings/Index'))->name('settings.index');
+    // Settings
+    Route::get('/settings', [SettingsController::class, 'index'])
+        ->middleware('permission:settings.view')
+        ->name('settings.index');
 });
-
 
 // Operations_admin Dashboard
 Route::middleware(['auth', 'verified', 'role:operations_admin'])->prefix('operations-admin')->name('operations-admin.')->group(function () {
@@ -90,14 +152,26 @@ Route::middleware(['auth', 'verified', 'role:operations_admin'])->prefix('operat
     Route::get('/dashboard', [App\Http\Controllers\OperationsAdmin\DashboardController::class, 'index'])->name('dashboard');
 
     // Experts / Consultants Verification
-    Route::get('/experts', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'index'])->name('experts.index');
-    Route::get('/experts/{expert}', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'show'])->name('experts.show');
-    Route::post('/experts/{expert}/approve', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'approve'])->name('experts.approve');
-    Route::post('/experts/{expert}/reject', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'reject'])->name('experts.reject');
+    Route::get('/experts', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'index'])
+        ->middleware('permission:experts.view')
+        ->name('experts.index');
+    Route::get('/experts/{expert}', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'show'])
+        ->middleware('permission:experts.view')
+        ->name('experts.show');
+    Route::post('/experts/{expert}/approve', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'approve'])
+        ->middleware('permission:experts.verify')
+        ->name('experts.approve');
+    Route::post('/experts/{expert}/reject', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'reject'])
+        ->middleware('permission:experts.verify')
+        ->name('experts.reject');
 
     // Appointments monitoring
-    Route::get('/appointments', [App\Http\Controllers\OperationsAdmin\AppointmentController::class, 'index'])->name('appointments.index');
+    Route::get('/appointments', [App\Http\Controllers\OperationsAdmin\AppointmentController::class, 'index'])
+        ->middleware('permission:appointments.view')
+        ->name('appointments.index');
 
     // Transactions monitoring
-    Route::get('/transactions', [App\Http\Controllers\OperationsAdmin\TransactionController::class, 'index'])->name('transactions.index');
+    Route::get('/transactions', [App\Http\Controllers\OperationsAdmin\TransactionController::class, 'index'])
+        ->middleware('permission:transactions.view')
+        ->name('transactions.index');
 });

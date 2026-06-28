@@ -65,10 +65,10 @@ final class ExpertPackagePricingTest extends TestCase
         $skills = Skill::factory()->count(2)->create();
 
         $this->actingAs($expert->user)
-            ->put(route('expert.profile.update-skills'), [
+            ->put(route('expert.skills.update'), [
                 'skill_ids' => $skills->modelKeys(),
             ])
-            ->assertRedirect(route('expert.profile.edit'))
+            ->assertRedirect(route('expert.skills.index'))
             ->assertSessionHasNoErrors();
 
         $this->assertEqualsCanonicalizing(

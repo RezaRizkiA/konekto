@@ -1,25 +1,18 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Head, Link, usePage } from "@inertiajs/vue3";
+import { Head, Link } from "@inertiajs/vue3";
 import {
   ArrowRight,
   Banknote,
   CalendarClock,
   ClipboardList,
-  Grid2X2,
   LifeBuoy,
-  Settings,
   ShieldCheck,
   Users,
 } from "lucide-vue-next";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
-import { useLogout } from "@/composables/auth/useLogout";
-import type {
-  DashboardNavItem,
-  DashboardPrimaryAction,
-} from "@/Components/Dashboard/DashboardSidebar.vue";
+import { useAdminDashboardShell } from "@/Composables/Admin/useAdminDashboardShell";
 import type { DashboardStats } from "@/types/admin";
-import type { PageProps, User } from "@/types";
 import type { Component } from "vue";
 
 interface StatCard {
@@ -51,9 +44,18 @@ const props = defineProps<{
   stats: DashboardStats;
 }>();
 
-const page = usePage<PageProps>();
-const user = computed<User | null>(() => page.props.auth.user);
-const { logout } = useLogout();
+const {
+  brandHref,
+  brandName,
+  logout,
+  navItems,
+  primaryAction,
+  user,
+} = useAdminDashboardShell();
+
+const totalB2cClients = computed<number>(() =>
+  props.stats.totalB2cClients ?? props.stats.totalUsers ?? 0,
+);
 
 const formatCurrency = (value: number): string =>
   new Intl.NumberFormat("id-ID", {
@@ -63,57 +65,12 @@ const formatCurrency = (value: number): string =>
     maximumFractionDigits: 0,
   }).format(value);
 
-const navItems = computed<DashboardNavItem[]>(() => [
-  {
-    label: "Dashboard",
-    href: route("admin.dashboard"),
-    icon: Grid2X2,
-    active: route().current("admin.dashboard"),
-  },
-  {
-    label: "Appointments",
-    href: route("admin.appointments.index"),
-    icon: ClipboardList,
-    active: route().current("admin.appointments.*"),
-  },
-  {
-    label: "Support Queue",
-    href: route("admin.support-queue.index"),
-    icon: LifeBuoy,
-    active: route().current("admin.support-queue.*"),
-  },
-  {
-    label: "Experts",
-    href: route("admin.experts.index"),
-    icon: ShieldCheck,
-    active: route().current("admin.experts.*"),
-  },
-  {
-    label: "Users",
-    href: route("admin.users.index"),
-    icon: Users,
-    active: route().current("admin.users.*"),
-  },
-  {
-    label: "Settings",
-    href: route("admin.settings.index"),
-    icon: Settings,
-    active: route().current("admin.settings.*"),
-  },
-]);
-
-const primaryAction = computed<DashboardPrimaryAction>(() => ({
-  label: "Review Support",
-  href: route("admin.support-queue.index"),
-  icon: LifeBuoy,
-}));
-
 const statsCards = computed<StatCard[]>(() => [
   {
-    id: "users",
-    label: "Total Users",
-    value: props.stats.totalUsers.toLocaleString("id-ID"),
-    helper: "Akun user aktif di platform",
+    id: "b2c-clients",
+    label: "Total Client B2C",
+    value: totalB2cClients.value.toLocaleString("id-ID"),
+    helper: "Akun pengguna dengan role user",
     icon: Users,
     tone: "primary",
   },
@@ -154,17 +111,6 @@ const queueItems = computed<QueueItem[]>(() => [
         : "Tidak ada expert yang menunggu approval.",
     href: route("admin.experts.index"),
     icon: ShieldCheck,
-  },
-  {
-    id: "pending-clients",
-    label: "Client Approval",
-    value: props.stats.pendingClients,
-    helper:
-      props.stats.pendingClients > 0
-        ? "Client account menunggu proses approval."
-        : "Tidak ada client yang menunggu approval.",
-    href: route("admin.clients.index"),
-    icon: Users,
   },
 ]);
 
@@ -217,9 +163,8 @@ const statTileClasses = (cardId: string): string => {
 
   <DashboardShell
     v-if="user"
-    brand-name="Konekto"
-    portal-label="Admin Portal"
-    :brand-href="route('admin.dashboard')"
+    :brand-name="brandName"
+    :brand-href="brandHref"
     :nav-items="navItems"
     :primary-action="primaryAction"
     :user="user"
@@ -343,9 +288,9 @@ const statTileClasses = (cardId: string): string => {
             <h3 class="font-semibold text-on-surface">Platform Mix</h3>
             <dl class="mt-4 space-y-3 text-sm">
               <div class="flex items-center justify-between gap-4">
-                <dt class="text-on-surface-variant">Clients</dt>
+                <dt class="text-on-surface-variant">Client B2C</dt>
                 <dd class="font-semibold text-on-surface">
-                  {{ props.stats.totalClients.toLocaleString("id-ID") }}
+                  {{ totalB2cClients.toLocaleString("id-ID") }}
                 </dd>
               </div>
               <div class="flex items-center justify-between gap-4">
@@ -357,7 +302,7 @@ const statTileClasses = (cardId: string): string => {
               <div class="flex items-center justify-between gap-4">
                 <dt class="text-on-surface-variant">Pending approval</dt>
                 <dd class="font-semibold text-on-surface">
-                  {{ (props.stats.pendingClients + props.stats.pendingExperts).toLocaleString("id-ID") }}
+                  {{ props.stats.pendingExperts.toLocaleString("id-ID") }}
                 </dd>
               </div>
             </dl>

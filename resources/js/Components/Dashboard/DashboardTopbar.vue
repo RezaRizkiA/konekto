@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { Mail, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 import NotificationDropdown from "@/Components/Shared/NotificationDropdown.vue";
@@ -20,6 +20,14 @@ const emit = defineEmits<{
 }>();
 
 const isNotificationOpen = ref<boolean>(false);
+
+const avatarUrl = computed(() => {
+  if (!props.user.avatar) return null;
+  if (props.user.avatar.startsWith('http') || props.user.avatar.startsWith('/')) {
+    return props.user.avatar;
+  }
+  return `/storage/${props.user.avatar}`;
+});
 </script>
 
 <template>
@@ -55,8 +63,8 @@ const isNotificationOpen = ref<boolean>(false);
 
       <div class="h-11 w-11 overflow-hidden rounded-lg border border-outline-variant bg-surface-container">
         <img
-          v-if="user.avatar"
-          :src="user.avatar"
+          v-if="avatarUrl"
+          :src="avatarUrl"
           :alt="user.name"
           class="h-full w-full object-cover" />
         <div
