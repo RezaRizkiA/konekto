@@ -12,7 +12,7 @@ use App\Http\Controllers\Admin\HelpChatbotQuestionController;
 use App\Http\Controllers\Admin\OperationsAdminController;
 use App\Http\Controllers\Admin\RoleAccessController;
 use App\Http\Controllers\Admin\SettingsController;
-use App\Http\Controllers\Admin\SkillController;
+use App\Http\Controllers\Admin\SkillTaxonomyController;
 use App\Http\Controllers\Admin\SupportCaseOperationsController;
 use App\Http\Controllers\Admin\SupportQueueController;
 use App\Http\Controllers\Admin\TransactionController;
@@ -66,11 +66,50 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     });
 
     // Skills Management
-    Route::get('/skills', [SkillController::class, 'index'])
+    Route::get('/skills', [SkillTaxonomyController::class, 'index'])
         ->middleware('permission:categories.view')
         ->name('skills.index');
 
-    Route::get('/categories', [SkillController::class, 'index'])
+    Route::post('/skills/categories', [SkillTaxonomyController::class, 'storeCategory'])
+        ->middleware('permission:categories.create')
+        ->name('skills.categories.store');
+    Route::put('/skills/categories/{category}', [SkillTaxonomyController::class, 'updateCategory'])
+        ->middleware('permission:categories.update')
+        ->name('skills.categories.update');
+    Route::patch('/skills/categories/{category}/toggle', [SkillTaxonomyController::class, 'toggleCategory'])
+        ->middleware('permission:categories.update')
+        ->name('skills.categories.toggle');
+    Route::delete('/skills/categories/{category}', [SkillTaxonomyController::class, 'destroyCategory'])
+        ->middleware('permission:categories.delete')
+        ->name('skills.categories.destroy');
+
+    Route::post('/skills/sub-categories', [SkillTaxonomyController::class, 'storeSubCategory'])
+        ->middleware('permission:categories.create')
+        ->name('skills.sub-categories.store');
+    Route::put('/skills/sub-categories/{subCategory}', [SkillTaxonomyController::class, 'updateSubCategory'])
+        ->middleware('permission:categories.update')
+        ->name('skills.sub-categories.update');
+    Route::patch('/skills/sub-categories/{subCategory}/toggle', [SkillTaxonomyController::class, 'toggleSubCategory'])
+        ->middleware('permission:categories.update')
+        ->name('skills.sub-categories.toggle');
+    Route::delete('/skills/sub-categories/{subCategory}', [SkillTaxonomyController::class, 'destroySubCategory'])
+        ->middleware('permission:categories.delete')
+        ->name('skills.sub-categories.destroy');
+
+    Route::post('/skills/items', [SkillTaxonomyController::class, 'storeSkill'])
+        ->middleware('permission:categories.create')
+        ->name('skills.items.store');
+    Route::put('/skills/items/{skill}', [SkillTaxonomyController::class, 'updateSkill'])
+        ->middleware('permission:categories.update')
+        ->name('skills.items.update');
+    Route::patch('/skills/items/{skill}/toggle', [SkillTaxonomyController::class, 'toggleSkill'])
+        ->middleware('permission:categories.update')
+        ->name('skills.items.toggle');
+    Route::delete('/skills/items/{skill}', [SkillTaxonomyController::class, 'destroySkill'])
+        ->middleware('permission:categories.delete')
+        ->name('skills.items.destroy');
+
+    Route::get('/categories', [SkillTaxonomyController::class, 'index'])
         ->middleware('permission:categories.view')
         ->name('categories.index');
 

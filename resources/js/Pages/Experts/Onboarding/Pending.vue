@@ -11,20 +11,100 @@ import {
 } from "lucide-vue-next";
 import { computed } from "vue";
 
+type ExpertStatus = "pending" | "rejected" | "approved" | "suspended";
+
 interface Props {
   name: string;
   email: string;
-  status: "pending" | "rejected";
+  status: ExpertStatus;
 }
 
 const props = defineProps<Props>();
 const { logout } = useLogout();
 
 const isPending = computed(() => props.status === "pending");
+const isRejected = computed(() => props.status === "rejected");
+const isSuspended = computed(() => props.status === "suspended");
 
-const pageTitle = computed(() =>
-  isPending.value ? "Application under review" : "Application needs updates",
-);
+const pageTitle = computed(() => {
+  if (isPending.value) {
+    return "Application under review";
+  }
+
+  if (isRejected.value) {
+    return "Application needs updates";
+  }
+
+  if (isSuspended.value) {
+    return "Expert account suspended";
+  }
+
+  return "Application approved";
+});
+
+const pageDescription = computed(() => {
+  if (isPending.value) {
+    return "Your expert profile has been submitted. Our team will review it before your public profile goes live.";
+  }
+
+  if (isRejected.value) {
+    return "Your expert profile needs a few updates before it can be approved.";
+  }
+
+  if (isSuspended.value) {
+    return "Your expert access is currently suspended. Please contact support for more information.";
+  }
+
+  return "Your expert profile has been approved.";
+});
+
+const statusHeading = computed(() => {
+  if (isPending.value) {
+    return "Review in progress";
+  }
+
+  if (isRejected.value) {
+    return "Review not approved";
+  }
+
+  if (isSuspended.value) {
+    return "Account access suspended";
+  }
+
+  return "Application approved";
+});
+
+const statusSummary = computed(() => {
+  if (isPending.value) {
+    return "We will notify you when your application status changes.";
+  }
+
+  if (isRejected.value) {
+    return "You can update your profile or contact support for more detail.";
+  }
+
+  if (isSuspended.value) {
+    return "Contact support if you need clarification about this account status.";
+  }
+
+  return "You can continue to your expert dashboard.";
+});
+
+const messageTitle = computed(() => {
+  if (isPending.value) {
+    return `Thanks, ${props.name}. Your application is being reviewed.`;
+  }
+
+  if (isRejected.value) {
+    return `Sorry, ${props.name}. Your application was not approved yet.`;
+  }
+
+  if (isSuspended.value) {
+    return `${props.name}, your expert access is currently suspended.`;
+  }
+
+  return `Thanks, ${props.name}. Your application has been approved.`;
+});
 </script>
 
 <template>
@@ -39,11 +119,7 @@ const pageTitle = computed(() =>
           {{ pageTitle }}
         </h1>
         <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-          {{
-            isPending
-              ? "Your expert profile has been submitted. Our team will review it before your public profile goes live."
-              : "Your expert profile needs a few updates before it can be approved."
-          }}
+          {{ pageDescription }}
         </p>
       </header>
 
@@ -57,14 +133,10 @@ const pageTitle = computed(() =>
           </span>
           <div>
             <h2 class="text-sm font-semibold">
-              {{ isPending ? "Review in progress" : "Review not approved" }}
+              {{ statusHeading }}
             </h2>
             <p class="mt-1 text-xs leading-5 text-on-surface-variant">
-              {{
-                isPending
-                  ? "We will notify you when your application status changes."
-                  : "You can update your profile or contact support for more detail."
-              }}
+              {{ statusSummary }}
             </p>
           </div>
         </div>
@@ -85,11 +157,7 @@ const pageTitle = computed(() =>
 
             <div class="min-w-0 flex-1">
               <p class="text-base font-semibold">
-                {{
-                  isPending
-                    ? `Thanks, ${name}. Your application is being reviewed.`
-                    : `Sorry, ${name}. Your application was not approved yet.`
-                }}
+                {{ messageTitle }}
               </p>
               <p class="mt-2 text-sm leading-6 text-on-surface-variant">
                 <template v-if="isPending">
@@ -99,9 +167,19 @@ const pageTitle = computed(() =>
                   within 1-3 business days.
                 </template>
                 <template v-else>
-                  Please update the information in your expert profile, or
-                  contact our team if you need clarification about the review
-                  result.
+                  <span v-if="isRejected">
+                    Please update the information in your expert profile, or
+                    contact our team if you need clarification about the review
+                    result.
+                  </span>
+                  <span v-else-if="isSuspended">
+                    Your profile is not available for bookings while this status
+                    is active. We will send any account updates to {{ email }}.
+                  </span>
+                  <span v-else>
+                    Your expert profile has already been approved. You can
+                    continue from the expert dashboard.
+                  </span>
                 </template>
               </p>
             </div>
@@ -135,7 +213,10 @@ const pageTitle = computed(() =>
           </div>
         </div>
 
-        <div v-else class="mt-6 grid gap-3 sm:grid-cols-2">
+        <div
+          v-else
+          class="mt-6 grid gap-3"
+          :class="isRejected ? 'sm:grid-cols-2' : 'sm:grid-cols-1'">
           <a
             href="mailto:support@konekto.id"
             class="flex h-12 items-center justify-center gap-2 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-colors hover:border-primary hover:text-primary">
@@ -143,6 +224,7 @@ const pageTitle = computed(() =>
             Contact support
           </a>
           <Link
+            v-if="isRejected"
             :href="route('expert.onboarding.profile')"
             class="flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary active:scale-[0.99]">
             Update profile

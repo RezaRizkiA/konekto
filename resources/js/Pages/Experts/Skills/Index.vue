@@ -4,15 +4,15 @@ import { Head, useForm, usePage } from "@inertiajs/vue3";
 import {
   Award,
   Check,
-  Edit3,
   Loader2,
   Plus,
   Sparkles,
   X,
 } from "lucide-vue-next";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
-import SkillModal from "@/Components/Auth/SkillModal.vue";
 import InputError from "@/Components/InputError.vue";
+import SkillTaxonomyPickerDialog from "@/Components/Skills/SkillTaxonomyPickerDialog.vue";
+import { normalizeSkillTaxonomy } from "@/Components/Skills/skillTaxonomy";
 import { useLogout } from "@/composables/auth/useLogout";
 import { useExpertDashboardNav } from "@/Pages/Experts/useExpertDashboardNav";
 import type { OnboardingSkillCategory } from "@/types/expert-onboarding";
@@ -40,11 +40,12 @@ const form = useForm<SkillsForm>({
   skill_ids: [...props.selected_skill_ids],
 });
 
+const taxonomy = computed(() => normalizeSkillTaxonomy(props.categories));
 const selectedCount = computed(() => form.skill_ids.length);
 
 const getSkillName = (skillId: number): string => {
-  for (const category of props.categories) {
-    for (const subCategory of category.sub_categories) {
+  for (const category of taxonomy.value) {
+    for (const subCategory of category.subCategories) {
       const skill = subCategory.skills.find((item) => item.id === skillId);
       if (skill) return skill.name;
     }
@@ -115,18 +116,11 @@ const saveSkills = (): void => {
             </div>
           </div>
 
-          <div class="flex items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3">
             <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary border border-primary/20">
               <Sparkles class="h-3.5 w-3.5" />
               {{ selectedCount }} / 10 Dipilih
             </span>
-            <button
-              type="button"
-              class="inline-flex items-center gap-2 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container hover:border-primary hover:text-primary"
-              @click="isSkillModalOpen = true">
-              <Edit3 class="h-3.5 w-3.5" />
-              <span>{{ selectedCount > 0 ? "Ubah Keahlian" : "Pilih Keahlian" }}</span>
-            </button>
           </div>
         </div>
 
@@ -193,11 +187,12 @@ const saveSkills = (): void => {
       </form>
     </div>
 
-    <!-- Reusable Skill Picker Modal -->
-    <SkillModal
+    <SkillTaxonomyPickerDialog
       :show="isSkillModalOpen"
       :categories="categories"
       :initial-selected="form.skill_ids"
+      title="Kelola keahlian expert"
+      description="Pilih maksimal 10 skill dari taxonomy resmi Konekto agar profil Anda mudah ditemukan oleh klien yang tepat."
       @close="isSkillModalOpen = false"
       @save="onModalSave" />
   </DashboardShell>

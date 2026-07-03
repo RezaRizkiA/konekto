@@ -116,7 +116,11 @@ class EnsureExpertOnboardingCompleted
 
         if (
             $expert !== null &&
-            in_array($expert->status, [ExpertStatus::Pending, ExpertStatus::Rejected], true)
+            in_array($expert->status, [
+                ExpertStatus::Pending,
+                ExpertStatus::Rejected,
+                ExpertStatus::Suspended,
+            ], true)
         ) {
             if ($currentRoute !== 'expert.onboarding.pending') {
                 return redirect()->route('expert.onboarding.pending');

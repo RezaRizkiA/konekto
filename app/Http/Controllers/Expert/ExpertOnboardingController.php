@@ -11,6 +11,7 @@ use App\Actions\Experts\Onboarding\SaveProfileAction;
 use App\Actions\Experts\Onboarding\SaveSkillsAction;
 use App\Actions\Experts\Onboarding\SubmitApplicationAction;
 use App\Actions\Experts\UpdateAvailabilityAction;
+use App\Enums\ExpertStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Expert\Onboarding\SaveAvailabilityRequest;
 use App\Http\Requests\Expert\Onboarding\SavePackagesRequest;
@@ -212,10 +213,14 @@ final class ExpertOnboardingController extends Controller
         return redirect()->route('expert.onboarding.pending');
     }
 
-    public function pending(Request $request): Response
+    public function pending(Request $request): Response|RedirectResponse
     {
         $user   = $request->user();
         $expert = $user->expert;
+
+        if ($expert?->status === ExpertStatus::Approved) {
+            return redirect()->route('expert.dashboard');
+        }
 
         return Inertia::render('Experts/Onboarding/Pending', [
             'name'   => $user->name,

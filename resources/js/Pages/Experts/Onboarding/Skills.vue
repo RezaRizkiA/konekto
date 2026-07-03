@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import SkillModal from "@/Components/Auth/SkillModal.vue";
 import InputError from "@/Components/InputError.vue";
+import SkillTaxonomyPickerDialog from "@/Components/Skills/SkillTaxonomyPickerDialog.vue";
+import { normalizeSkillTaxonomy } from "@/Components/Skills/skillTaxonomy";
 import { useLogout } from "@/composables/auth/useLogout";
 import { useFormErrorHandler } from "@/Composables/useFormErrorHandler";
 import { useValidator } from "@/Composables/useValidator";
@@ -36,17 +37,18 @@ const form = useForm<SkillsForm>({
 
 const { getError } = useFormErrorHandler(form);
 const isSkillModalOpen = ref(false);
+const taxonomy = computed(() => normalizeSkillTaxonomy(props.categories));
 const selectedCount = computed(() => form.skill_ids.length);
 
 const getSkillName = (skillId: number): string => {
-  for (const category of props.categories) {
-    for (const subCategory of category.sub_categories) {
+  for (const category of taxonomy.value) {
+    for (const subCategory of category.subCategories) {
       const skill = subCategory.skills.find((item) => item.id === skillId);
       if (skill) return skill.name;
     }
   }
 
-  return "Unknown skill";
+  return "Keahlian tidak tersedia";
 };
 
 const removeSkill = (skillId: number): void => {
@@ -73,7 +75,7 @@ const saveSkills = (): void => {
 </script>
 
 <template>
-  <Head title="Choose your expertise" />
+  <Head title="Pilih Keahlian" />
 
   <main
     class="min-h-screen bg-surface-container-low font-jakarta text-on-surface selection:bg-primary selection:text-on-primary">
@@ -81,16 +83,16 @@ const saveSkills = (): void => {
       <header class="mx-auto mb-8 w-full max-w-sm">
         <h1
           class="text-2xl font-black tracking-tight text-on-surface sm:text-3xl">
-          Choose your expertise
+          Pilih keahlian Anda
         </h1>
         <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-          Select the skills that best describe the topics you can confidently
-          advise clients on.
+          Pilih topik yang paling menggambarkan bidang yang bisa Anda bantu
+          dengan percaya diri.
         </p>
 
         <div class="mt-5 w-full">
           <p class="text-xs font-semibold text-on-surface-variant">
-            Step 2 of 5
+            Langkah 2 dari 5
           </p>
           <div
             class="mt-2 grid grid-cols-5 gap-1.5"
@@ -117,10 +119,10 @@ const saveSkills = (): void => {
         <div class="flex items-start justify-between gap-4">
           <div>
             <h2 class="text-sm font-semibold text-on-surface">
-              Selected skills
+              Keahlian terpilih
             </h2>
             <p class="mt-1 text-xs leading-5 text-on-surface-variant">
-              Choose at least one and up to ten skills.
+              Pilih minimal satu dan maksimal sepuluh keahlian.
             </p>
           </div>
           <span
@@ -159,10 +161,10 @@ const saveSkills = (): void => {
             class="flex min-h-24 flex-col items-center justify-center text-center">
             <Sparkles class="h-6 w-6 text-on-surface-variant" />
             <p class="mt-2 text-sm font-semibold text-on-surface">
-              No skills selected yet
+              Belum ada keahlian yang dipilih
             </p>
             <p class="mt-1 text-xs text-on-surface-variant">
-              Open the skill picker to add your expertise.
+              Buka taxonomy skill untuk menambahkan bidang kepakaran Anda.
             </p>
           </div>
         </div>
@@ -173,7 +175,7 @@ const saveSkills = (): void => {
           class="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-outline-variant text-sm font-semibold transition-colors hover:border-tertiary hover:bg-surface-container-low"
           @click="isSkillModalOpen = true">
           <Plus class="h-4 w-4" />
-          {{ selectedCount > 0 ? "Edit selected skills" : "Select skills" }}
+          {{ selectedCount > 0 ? "Ubah pilihan keahlian" : "Pilih keahlian" }}
         </button>
 
         <button
@@ -181,7 +183,7 @@ const saveSkills = (): void => {
           :disabled="form.processing"
           class="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-lg bg-primary px-6 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
           <Loader2 v-if="form.processing" class="h-5 w-5 animate-spin" />
-          <span>{{ form.processing ? "Saving skills..." : "Next Step" }}</span>
+          <span>{{ form.processing ? "Menyimpan..." : "Langkah Berikutnya" }}</span>
           <ArrowRight v-if="!form.processing" class="h-5 w-5" />
         </button>
       </form>
@@ -191,14 +193,16 @@ const saveSkills = (): void => {
         class="mx-auto mt-8 flex items-center gap-2 text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
         @click="logout">
         <LogOut class="h-4 w-4" />
-        Sign out
+        Keluar
       </button>
     </div>
 
-    <SkillModal
+    <SkillTaxonomyPickerDialog
       :show="isSkillModalOpen"
       :categories="categories"
       :initial-selected="form.skill_ids"
+      title="Pilih keahlian"
+      description="Gunakan taxonomy skill untuk memilih maksimal 10 bidang yang paling relevan dengan layanan konsultasi Anda."
       @close="isSkillModalOpen = false"
       @save="onModalSave" />
   </main>
