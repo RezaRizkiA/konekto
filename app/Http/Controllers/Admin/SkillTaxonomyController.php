@@ -10,6 +10,7 @@ use App\Models\Skill;
 use App\Models\SubCategory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -78,6 +79,42 @@ final class SkillTaxonomyController extends Controller
         ]);
     }
 
+    public function reorderCategories(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'required|exists:categories,id',
+        ]);
+
+        $ids = $request->input('ids');
+
+        DB::transaction(function () use ($ids) {
+            foreach ($ids as $index => $id) {
+                Category::query()->where('id', $id)->update(['display_order' => $index + 1]);
+            }
+        });
+
+        return back()->with('success', 'Urutan kategori berhasil disimpan.');
+    }
+
+    public function reorderSubCategories(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'required|exists:sub_categories,id',
+        ]);
+
+        $ids = $request->input('ids');
+
+        DB::transaction(function () use ($ids) {
+            foreach ($ids as $index => $id) {
+                SubCategory::query()->where('id', $id)->update(['display_order' => $index + 1]);
+            }
+        });
+
+        return back()->with('success', 'Urutan subkategori berhasil disimpan.');
+    }
+
     public function storeCategory(Request $request): RedirectResponse
     {
         $data = $request->validate($this->categoryRules());
@@ -111,9 +148,9 @@ final class SkillTaxonomyController extends Controller
 
     public function destroyCategory(Category $category): RedirectResponse
     {
-        $category->update(['is_active' => false]);
+        $category->delete();
 
-        return back()->with('success', 'Kategori skill dinonaktifkan.');
+        return back()->with('success', 'Kategori skill berhasil dihapus.');
     }
 
     public function storeSubCategory(Request $request): RedirectResponse
@@ -149,9 +186,9 @@ final class SkillTaxonomyController extends Controller
 
     public function destroySubCategory(SubCategory $subCategory): RedirectResponse
     {
-        $subCategory->update(['is_active' => false]);
+        $subCategory->delete();
 
-        return back()->with('success', 'Subkategori skill dinonaktifkan.');
+        return back()->with('success', 'Subkategori skill berhasil dihapus.');
     }
 
     public function storeSkill(Request $request): RedirectResponse
@@ -185,9 +222,9 @@ final class SkillTaxonomyController extends Controller
 
     public function destroySkill(Skill $skill): RedirectResponse
     {
-        $skill->update(['is_active' => false]);
+        $skill->delete();
 
-        return back()->with('success', 'Skill dinonaktifkan.');
+        return back()->with('success', 'Skill berhasil dihapus.');
     }
 
     /**

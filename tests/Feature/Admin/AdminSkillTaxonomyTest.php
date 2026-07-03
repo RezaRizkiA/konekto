@@ -142,21 +142,58 @@ final class AdminSkillTaxonomyTest extends TestCase
         ]);
 
         $this->actingAs($admin)->patch(route('admin.skills.items.toggle', $skill))->assertRedirect();
-        $this->actingAs($admin)->delete(route('admin.skills.sub-categories.destroy', $subCategory))->assertRedirect();
-        $this->actingAs($admin)->delete(route('admin.skills.categories.destroy', $category))->assertRedirect();
-
         $this->assertDatabaseHas('skills', [
             'id' => $skill->id,
             'is_active' => false,
         ]);
-        $this->assertDatabaseHas('sub_categories', [
+
+        $this->actingAs($admin)->delete(route('admin.skills.sub-categories.destroy', $subCategory))->assertRedirect();
+        $this->actingAs($admin)->delete(route('admin.skills.categories.destroy', $category))->assertRedirect();
+
+        $this->assertDatabaseMissing('skills', [
+            'id' => $skill->id,
+        ]);
+        $this->assertDatabaseMissing('sub_categories', [
             'id' => $subCategory->id,
-            'is_active' => false,
         ]);
-        $this->assertDatabaseHas('categories', [
+        $this->assertDatabaseMissing('categories', [
             'id' => $category->id,
-            'is_active' => false,
         ]);
+    }
+
+    #[Test]
+    public function admin_can_reorder_categories(): void
+    {
+        $admin = $this->admin();
+        $categoryA = Category::factory()->active()->create(['name' => 'Cat A', 'display_order' => 1]);
+        $categoryB = Category::factory()->active()->create(['name' => 'Cat B', 'display_order' => 2]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.skills.categories.reorder'), [
+                'ids' => [$categoryB->id, $categoryA->id]
+            ])
+            ->assertRedirect();
+
+        $this->assertEquals(1, $categoryB->fresh()->display_order);
+        $this->assertEquals(2, $categoryA->fresh()->display_order);
+    }
+
+    #[Test]
+    public function admin_can_reorder_subcategories(): void
+    {
+        $admin = $this->admin();
+        $category = Category::factory()->active()->create();
+        $subA = SubCategory::factory()->active()->forCategory($category)->create(['name' => 'Sub A', 'display_order' => 1]);
+        $subB = SubCategory::factory()->active()->forCategory($category)->create(['name' => 'Sub B', 'display_order' => 2]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.skills.sub-categories.reorder'), [
+                'ids' => [$subB->id, $subA->id]
+            ])
+            ->assertRedirect();
+
+        $this->assertEquals(1, $subB->fresh()->display_order);
+        $this->assertEquals(2, $subA->fresh()->display_order);
     }
 
     #[Test]

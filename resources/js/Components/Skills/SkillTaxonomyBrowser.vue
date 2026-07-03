@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import {
   Check,
   ChevronRight,
+  GripVertical,
   Layers3,
   Search,
   Sparkles,
@@ -33,6 +34,8 @@ const emit = defineEmits<{
   (event: "toggle-skill", skillId: number): void;
   (event: "select-category", category: SkillTaxonomyCategory): void;
   (event: "select-sub-category", subCategory: SkillTaxonomySubCategory): void;
+  (event: "reorder-categories", categoryIds: number[]): void;
+  (event: "reorder-subcategories", payload: { categoryId: number; subCategoryIds: number[] }): void;
 }>();
 
 const searchQuery = ref("");
@@ -162,6 +165,85 @@ const selectSubCategory = (subCategory: SkillTaxonomySubCategory): void => {
   emit("select-sub-category", subCategory);
 };
 
+const isDraggable = computed(() => props.mode === "manage" && !searchQuery.value);
+
+const draggedCategoryIndex = ref<number | null>(null);
+const draggedSubCategoryIndex = ref<number | null>(null);
+const categoryDragOverIndex = ref<number | null>(null);
+const subCategoryDragOverIndex = ref<number | null>(null);
+
+const onCategoryDragStart = (event: DragEvent, index: number) => {
+  if (!isDraggable.value) return;
+  draggedCategoryIndex.value = index;
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = "move";
+  }
+};
+
+const onCategoryDragOver = (event: DragEvent, index: number) => {
+  if (!isDraggable.value || draggedCategoryIndex.value === null) return;
+  categoryDragOverIndex.value = index;
+};
+
+const onCategoryDragLeave = () => {
+  categoryDragOverIndex.value = null;
+};
+
+const onCategoryDrop = (event: DragEvent, targetIndex: number) => {
+  if (!isDraggable.value || draggedCategoryIndex.value === null) return;
+  
+  const fromIndex = draggedCategoryIndex.value;
+  categoryDragOverIndex.value = null;
+  draggedCategoryIndex.value = null;
+  
+  if (fromIndex === targetIndex) return;
+  
+  const reordered = [...filteredCategories.value];
+  const [removed] = reordered.splice(fromIndex, 1);
+  reordered.splice(targetIndex, 0, removed);
+  
+  emit("reorder-categories", reordered.map(c => c.id));
+};
+
+const onSubCategoryDragStart = (event: DragEvent, index: number) => {
+  if (!isDraggable.value) return;
+  draggedSubCategoryIndex.value = index;
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = "move";
+  }
+};
+
+const onSubCategoryDragOver = (event: DragEvent, index: number) => {
+  if (!isDraggable.value || draggedSubCategoryIndex.value === null) return;
+  subCategoryDragOverIndex.value = index;
+};
+
+const onSubCategoryDragLeave = () => {
+  subCategoryDragOverIndex.value = null;
+};
+
+const onSubCategoryDrop = (event: DragEvent, targetIndex: number) => {
+  if (!isDraggable.value || draggedSubCategoryIndex.value === null) return;
+  
+  const fromIndex = draggedSubCategoryIndex.value;
+  subCategoryDragOverIndex.value = null;
+  draggedSubCategoryIndex.value = null;
+  
+  if (fromIndex === targetIndex) return;
+  
+  const cat = selectedCategory.value;
+  if (!cat) return;
+  
+  const reordered = [...filteredSubCategories.value];
+  const [removed] = reordered.splice(fromIndex, 1);
+  reordered.splice(targetIndex, 0, removed);
+  
+  emit("reorder-subcategories", {
+    categoryId: cat.id,
+    subCategoryIds: reordered.map(s => s.id),
+  });
+};
+
 const canSelectSkill = (skill: SkillTaxonomySkill): boolean =>
   props.mode !== "select" ||
   selectedSkillSet.value.has(skill.id) ||
@@ -219,6 +301,11 @@ watch(
           class="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-4 pl-10 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
           placeholder="Cari kategori, subkategori, atau skill" />
       </div>
+      <p v-if="props.mode === 'manage'" class="mt-2 text-xs text-on-surface-variant flex items-center gap-1.5 select-none">
+        <Sparkles class="h-3.5 w-3.5 text-primary shrink-0" />
+        <span v-if="!searchQuery">Drag & drop item untuk mengubah urutan tampil secara instan.</span>
+        <span v-else class="text-warning-600 font-medium">Pencarian aktif. Harap bersihkan kata kunci untuk mengaktifkan drag & drop.</span>
+      </p>
     </div>
 
     <div
@@ -241,19 +328,34 @@ watch(
         <div
           class="flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-2 lg:overflow-visible lg:pb-0">
           <button
-            v-for="category in filteredCategories"
+            v-for="(category, index) in filteredCategories"
             :key="category.id"
             type="button"
-            class="flex min-w-56 items-center justify-between gap-3 rounded-lg border p-3 text-left transition-colors lg:min-w-0 lg:w-full"
-            :class="
+            :draggable="isDraggable"
+            @dragstart="onCategoryDragStart($event, index)"
+            @dragover.prevent="onCategoryDragOver($event, index)"
+            @dragleave="onCategoryDragLeave"
+            @drop="onCategoryDrop($event, index)"
+            class="flex min-w-56 items-center justify-between gap-3 rounded-lg border p-3 text-left transition-all lg:min-w-0 lg:w-full"
+            :class="[
               category.id === selectedCategory?.id
                 ? 'border-primary bg-primary text-on-primary shadow-modern-sm'
-                : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary hover:bg-surface-container'
-            "
+                : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:border-primary hover:bg-surface-container',
+              draggedCategoryIndex === index ? 'opacity-40 scale-[0.98]' : '',
+              categoryDragOverIndex === index && draggedCategoryIndex !== index ? 'border-dashed border-2 border-primary scale-[1.02] bg-primary/5' : ''
+            ]"
             @click="selectCategory(category)">
             <span class="min-w-0">
-              <span class="block truncate text-sm font-semibold">
-                {{ category.name }}
+              <span class="block truncate text-sm font-semibold flex items-center gap-2">
+                <GripVertical
+                  v-if="isDraggable"
+                  class="h-3.5 w-3.5 text-on-surface-variant cursor-grab active:cursor-grabbing shrink-0"
+                  :class="{ 'text-white/70': category.id === selectedCategory?.id }" />
+                <span class="inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-[10px] font-mono shrink-0"
+                  :class="category.id === selectedCategory?.id ? 'bg-white/20 text-white' : 'bg-surface-container-high text-on-surface-variant'">
+                  #{{ index + 1 }}
+                </span>
+                <span class="truncate">{{ category.name }}</span>
               </span>
               <span
                 class="mt-1 flex items-center gap-2 text-xs"
@@ -312,18 +414,33 @@ watch(
             </div>
             <div v-else class="flex gap-2 overflow-x-auto pb-1 xl:block xl:space-y-2 xl:overflow-visible xl:pb-0">
               <button
-                v-for="subCategory in filteredSubCategories"
+                v-for="(subCategory, index) in filteredSubCategories"
                 :key="subCategory.id"
                 type="button"
-                class="min-w-52 rounded-lg border p-3 text-left transition-colors xl:min-w-0 xl:w-full"
-                :class="
+                :draggable="isDraggable"
+                @dragstart="onSubCategoryDragStart($event, index)"
+                @dragover.prevent="onSubCategoryDragOver($event, index)"
+                @dragleave="onSubCategoryDragLeave"
+                @drop="onSubCategoryDrop($event, index)"
+                class="min-w-52 rounded-lg border p-3 text-left transition-all xl:min-w-0 xl:w-full"
+                :class="[
                   subCategory.id === selectedSubCategory?.id
                     ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-primary hover:bg-surface-container'
-                "
+                    : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-primary hover:bg-surface-container',
+                  draggedSubCategoryIndex === index ? 'opacity-40 scale-[0.98]' : '',
+                  subCategoryDragOverIndex === index && draggedSubCategoryIndex !== index ? 'border-dashed border-2 border-primary scale-[1.02] bg-primary/5' : ''
+                ]"
                 @click="selectSubCategory(subCategory)">
-                <span class="block truncate text-sm font-semibold">
-                  {{ subCategory.name }}
+                <span class="block truncate text-sm font-semibold flex items-center gap-2">
+                  <GripVertical
+                    v-if="isDraggable"
+                    class="h-3.5 w-3.5 text-on-surface-variant cursor-grab active:cursor-grabbing shrink-0"
+                    :class="{ 'text-primary/70': subCategory.id === selectedSubCategory?.id }" />
+                  <span class="inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-[10px] font-mono shrink-0"
+                    :class="subCategory.id === selectedSubCategory?.id ? 'bg-primary/20 text-primary' : 'bg-surface-container-high text-on-surface-variant'">
+                    #{{ index + 1 }}
+                  </span>
+                  <span class="truncate">{{ subCategory.name }}</span>
                 </span>
                 <span class="mt-1 flex items-center gap-2 text-xs text-on-surface-variant">
                   <span>{{ subCategory.skills.length }} skill</span>

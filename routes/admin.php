@@ -70,6 +70,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
         ->middleware('permission:categories.view')
         ->name('skills.index');
 
+    Route::put('/skills/categories/reorder', [SkillTaxonomyController::class, 'reorderCategories'])
+        ->middleware('permission:categories.update')
+        ->name('skills.categories.reorder');
+
     Route::post('/skills/categories', [SkillTaxonomyController::class, 'storeCategory'])
         ->middleware('permission:categories.create')
         ->name('skills.categories.store');
@@ -82,6 +86,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::delete('/skills/categories/{category}', [SkillTaxonomyController::class, 'destroyCategory'])
         ->middleware('permission:categories.delete')
         ->name('skills.categories.destroy');
+
+    Route::put('/skills/sub-categories/reorder', [SkillTaxonomyController::class, 'reorderSubCategories'])
+        ->middleware('permission:categories.update')
+        ->name('skills.sub-categories.reorder');
 
     Route::post('/skills/sub-categories', [SkillTaxonomyController::class, 'storeSubCategory'])
         ->middleware('permission:categories.create')

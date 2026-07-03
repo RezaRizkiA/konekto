@@ -2,6 +2,7 @@
 import AdminLayout from "@/Layouts/AdminLayout.vue";
 import { Head, router } from "@inertiajs/vue3";
 import { computed, reactive, ref } from "vue";
+import { Bot, HelpCircle, List, ArrowUpRight, Plus, RefreshCw, Pencil, CheckCircle2, EyeOff, LayoutGrid } from "lucide-vue-next";
 import type {
   AdminHelpChatbotCategory,
   AdminHelpChatbotQuestion,
@@ -227,244 +228,380 @@ const deactivateQuestion = (question: AdminHelpChatbotQuestion): void => {
 
   <AdminLayout>
     <div class="py-6">
-      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="mb-6">
-          <h1 class="text-2xl font-bold text-gray-900">Help Chatbot</h1>
-          <p class="text-sm text-gray-500">
-            Kelola kategori dan quick questions untuk widget bantuan klien baru.
-          </p>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-3">
-          <div class="rounded-lg bg-white p-4 shadow-sm">
-            <p class="text-sm text-gray-500">Kategori aktif</p>
-            <p class="mt-2 text-2xl font-bold text-gray-900">{{ activeCategories }}</p>
-          </div>
-          <div class="rounded-lg bg-white p-4 shadow-sm">
-            <p class="text-sm text-gray-500">Pertanyaan aktif</p>
-            <p class="mt-2 text-2xl font-bold text-gray-900">{{ activeQuestions }}</p>
-          </div>
-          <div class="rounded-lg bg-white p-4 shadow-sm">
-            <p class="text-sm text-gray-500">CTA allowlist</p>
-            <p class="mt-2 text-sm font-semibold text-gray-900">{{ allowedCtaRoutes.join(", ") }}</p>
+      <div class="space-y-6">
+        <!-- Header -->
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div class="flex items-center gap-3">
+            <div class="rounded-xl bg-primary/10 p-3 text-primary">
+              <Bot class="h-6 w-6" />
+            </div>
+            <div>
+              <h1 class="text-3xl font-extrabold tracking-tight text-on-surface">Help Chatbot</h1>
+              <p class="mt-1 text-sm text-on-surface-variant">
+                Kelola kategori dan quick questions untuk widget bantuan klien baru.
+              </p>
+            </div>
           </div>
         </div>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <section class="space-y-4">
-            <div class="rounded-lg bg-white p-4 shadow-sm">
-              <div class="mb-4 flex flex-wrap items-center gap-2">
+        <!-- Dashboard Stats -->
+        <div class="grid gap-4 md:grid-cols-3 mb-8">
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Kategori Aktif</p>
+              <h3 class="mt-2 text-3xl font-extrabold text-on-surface">{{ activeCategories }}</h3>
+            </div>
+            <div class="rounded-xl bg-primary/10 p-3 text-primary">
+              <LayoutGrid class="h-6 w-6" />
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Pertanyaan Aktif</p>
+              <h3 class="mt-2 text-3xl font-extrabold text-on-surface">{{ activeQuestions }}</h3>
+            </div>
+            <div class="rounded-xl bg-tertiary/10 p-3 text-tertiary">
+              <HelpCircle class="h-6 w-6" />
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
+            <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">CTA Allowlist</p>
+            <div class="mt-2 flex flex-wrap gap-1.5 max-h-16 overflow-y-auto">
+              <span v-for="routeName in allowedCtaRoutes" :key="routeName" class="rounded bg-surface-container px-2 py-0.5 text-xs font-semibold text-on-surface-variant border border-outline-variant/60 font-mono">
+                {{ routeName }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <!-- Main Content: Category Selector & Questions -->
+          <section class="space-y-6">
+            <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-sm">
+              <!-- Tabs / Category Buttons -->
+              <div class="mb-6 flex flex-wrap items-center gap-2 border-b border-outline-variant/60 pb-5">
                 <button
                   v-for="category in categories"
                   :key="category.id"
                   type="button"
-                  class="rounded-md border px-3 py-2 text-sm font-medium"
-                  :class="category.id === selectedCategory?.id
-                    ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                    : 'border-gray-200 bg-white text-gray-700 hover:border-indigo-300'"
-                  @click="selectedCategoryId = category.id">
-                  {{ category.name }}
+                  :class="[
+                    'inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-all',
+                    category.id === selectedCategory?.id
+                      ? 'border-primary bg-primary/10 text-primary shadow-modern-sm'
+                      : 'border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-primary/50 hover:bg-surface-container-lowest'
+                  ]"
+                  @click="selectedCategoryId = category.id"
+                >
+                  <List class="h-4 w-4 shrink-0" />
+                  <span>{{ category.name }}</span>
                   <span
-                    class="ml-2 rounded px-1.5 py-0.5 text-xs"
-                    :class="category.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'">
-                    {{ category.isActive ? "Aktif" : "Inactive" }}
+                    :class="[
+                      'ml-1.5 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                      category.isActive ? 'bg-success/15 text-success' : 'bg-on-surface-variant/15 text-on-surface-variant'
+                    ]"
+                  >
+                    {{ category.isActive ? "Aktif" : "Nonaktif" }}
                   </span>
                 </button>
               </div>
 
-              <div v-if="!selectedCategory" class="py-10 text-center text-sm text-gray-500">
-                Belum ada kategori chatbot.
+              <div v-if="!selectedCategory" class="py-12 text-center text-sm text-on-surface-variant font-medium">
+                Belum ada kategori chatbot. Silakan buat di menu sebelah kanan.
               </div>
 
+              <!-- Selected Category Actions and Questions -->
               <div v-else>
-                <div class="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
+                <div class="mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-outline-variant/60 pb-6">
                   <div>
-                    <h2 class="text-lg font-semibold text-gray-900">{{ selectedCategory.name }}</h2>
-                    <p class="text-sm text-gray-500">{{ selectedCategory.description || "Tanpa deskripsi." }}</p>
+                    <h2 class="text-xl font-bold text-on-surface flex items-center gap-2">
+                      {{ selectedCategory.name }}
+                      <span :class="['rounded px-2.5 py-0.5 text-xs font-semibold', selectedCategory.isActive ? 'bg-success/10 text-success' : 'bg-on-surface-variant/10 text-on-surface-variant']">
+                        {{ selectedCategory.isActive ? "Kategori Aktif" : "Nonaktif" }}
+                      </span>
+                    </h2>
+                    <p class="mt-1 text-sm text-on-surface-variant font-normal leading-relaxed">
+                      {{ selectedCategory.description || "Tanpa deskripsi." }}
+                    </p>
                   </div>
-                  <div class="flex gap-2">
+                  <div class="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      class="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                      @click="editCategory(selectedCategory)">
+                      class="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low"
+                      @click="editCategory(selectedCategory)"
+                    >
+                      <Pencil class="h-3.5 w-3.5" />
                       Edit
                     </button>
                     <button
                       type="button"
-                      class="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                      class="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low"
                       :disabled="processingKey === `category-${selectedCategory.id}`"
-                      @click="toggleCategory(selectedCategory)">
+                      @click="toggleCategory(selectedCategory)"
+                    >
+                      <CheckCircle2 class="h-3.5 w-3.5 text-success" />
                       {{ selectedCategory.isActive ? "Nonaktifkan" : "Aktifkan" }}
                     </button>
                     <button
                       type="button"
-                      class="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+                      class="inline-flex items-center gap-1 rounded-lg border border-error/20 bg-error/5 px-3 py-1.5 text-xs font-bold text-error transition-colors hover:bg-error/10"
                       :disabled="processingKey === `category-${selectedCategory.id}`"
-                      @click="deactivateCategory(selectedCategory)">
-                      Hide
+                      @click="deactivateCategory(selectedCategory)"
+                    >
+                      <EyeOff class="h-3.5 w-3.5" />
+                      Sembunyikan
                     </button>
                   </div>
                 </div>
 
-                <div class="space-y-3">
+                <!-- Questions List -->
+                <div class="space-y-4">
+                  <h3 class="text-sm font-bold uppercase tracking-wider text-on-surface-variant mb-2">Quick Questions</h3>
                   <article
                     v-for="question in selectedCategory.questions"
                     :key="question.id"
-                    class="rounded-lg border border-gray-200 p-4">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
+                    class="rounded-xl border border-outline-variant bg-surface-container-low/50 p-5 transition-colors hover:bg-surface-container-low"
+                  >
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                       <div class="min-w-0 flex-1">
-                        <div class="mb-2 flex flex-wrap items-center gap-2">
+                        <div class="mb-2 flex items-center gap-2">
                           <span
-                            class="rounded px-2 py-1 text-xs font-medium"
-                            :class="question.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'">
-                            {{ question.isActive ? "Aktif" : "Inactive" }}
+                            :class="[
+                              'rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+                              question.isActive ? 'bg-success/15 text-success' : 'bg-on-surface-variant/15 text-on-surface-variant'
+                            ]"
+                          >
+                            {{ question.isActive ? "Aktif" : "Nonaktif" }}
                           </span>
-                          <span class="text-xs text-gray-400">Order {{ question.sortOrder }}</span>
+                          <span class="text-xs text-on-surface-variant font-medium">Urutan Tampil: {{ question.sortOrder }}</span>
                         </div>
-                        <h3 class="text-sm font-semibold text-gray-900">{{ question.question }}</h3>
-                        <p class="mt-2 whitespace-pre-line text-sm leading-6 text-gray-600">{{ question.answer }}</p>
-                        <ol v-if="question.steps.length > 0" class="mt-2 list-decimal space-y-1 pl-5 text-sm text-gray-600">
-                          <li v-for="step in question.steps" :key="step">{{ step }}</li>
+                        <h4 class="text-base font-bold text-on-surface">{{ question.question }}</h4>
+                        <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-on-surface-variant">{{ question.answer }}</p>
+                        
+                        <ol v-if="question.steps.length > 0" class="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-on-surface-variant">
+                          <li v-for="step in question.steps" :key="step" class="font-normal">{{ step }}</li>
                         </ol>
-                        <p v-if="question.ctaRouteName" class="mt-2 text-xs text-indigo-700">
-                          CTA: {{ question.ctaLabel }} -> {{ question.ctaRouteName }}
+
+                        <p v-if="question.ctaRouteName" class="mt-3 text-xs font-bold text-primary inline-flex items-center gap-1.5">
+                          <span>Tombol CTA: {{ question.ctaLabel }}</span>
+                          <ArrowUpRight class="h-3.5 w-3.5" />
+                          <span class="font-mono text-on-surface-variant font-normal">({{ question.ctaRouteName }})</span>
                         </p>
                       </div>
-                      <div class="flex gap-2">
+
+                      <!-- Question Actions -->
+                      <div class="flex items-center gap-2 shrink-0 self-end sm:self-start">
                         <button
                           type="button"
-                          class="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                          @click="editQuestion(question)">
+                          class="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low"
+                          @click="editQuestion(question)"
+                        >
+                          <Pencil class="h-3.5 w-3.5" />
                           Edit
                         </button>
                         <button
                           type="button"
-                          class="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                          class="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low"
                           :disabled="processingKey === `question-${question.id}`"
-                          @click="toggleQuestion(question)">
-                          {{ question.isActive ? "Off" : "On" }}
+                          @click="toggleQuestion(question)"
+                        >
+                          {{ question.isActive ? "Matikan" : "Aktifkan" }}
                         </button>
                         <button
                           type="button"
-                          class="rounded-md border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+                          class="inline-flex items-center gap-1 rounded-lg border border-error/20 bg-error/5 px-3 py-1.5 text-xs font-bold text-error transition-colors hover:bg-error/10"
                           :disabled="processingKey === `question-${question.id}`"
-                          @click="deactivateQuestion(question)">
+                          @click="deactivateQuestion(question)"
+                        >
+                          <EyeOff class="h-3.5 w-3.5" />
                           Hide
                         </button>
                       </div>
                     </div>
                   </article>
+                  <p v-if="selectedCategory.questions.length === 0" class="text-center py-8 text-sm text-on-surface-variant font-medium">
+                    Belum ada quick questions untuk kategori ini.
+                  </p>
                 </div>
               </div>
             </div>
           </section>
 
+          <!-- Sidebar Forms: Manage Category / Manage Question -->
           <aside class="space-y-6">
-            <form class="rounded-lg bg-white p-4 shadow-sm" @submit.prevent="submitCategory">
-              <div class="mb-4 flex items-center justify-between gap-3">
-                <h2 class="text-base font-semibold text-gray-900">
-                  {{ editingCategoryId ? "Edit kategori" : "Tambah kategori" }}
+            <!-- Category Form Card -->
+            <form class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm" @submit.prevent="submitCategory">
+              <div class="mb-4 flex items-center justify-between gap-3 border-b border-outline-variant/60 pb-3">
+                <h2 class="font-bold text-on-surface text-base">
+                  {{ editingCategoryId ? "Edit Kategori" : "Tambah Kategori" }}
                 </h2>
                 <button
                   v-if="editingCategoryId"
                   type="button"
-                  class="text-sm font-medium text-gray-500 hover:text-gray-800"
-                  @click="resetCategoryForm">
+                  class="text-xs font-bold text-on-surface-variant hover:text-on-surface"
+                  @click="resetCategoryForm"
+                >
                   Batal
                 </button>
               </div>
 
-              <div class="space-y-3">
-                <label class="block text-sm font-medium text-gray-700">
-                  Nama
-                  <input v-model="categoryForm.name" required class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                </label>
-                <label class="block text-sm font-medium text-gray-700">
-                  Slug
-                  <input v-model="categoryForm.slug" class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                </label>
-                <label class="block text-sm font-medium text-gray-700">
-                  Deskripsi
-                  <textarea v-model="categoryForm.description" rows="3" class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                </label>
-                <label class="block text-sm font-medium text-gray-700">
-                  Sort order
-                  <input v-model.number="categoryForm.sort_order" type="number" min="0" class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                </label>
-                <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <input v-model="categoryForm.is_active" type="checkbox" class="rounded border-gray-300 text-indigo-600" />
-                  Aktif
+              <div class="space-y-4">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Nama Kategori</label>
+                  <input
+                    v-model="categoryForm.name"
+                    required
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                    placeholder="Contoh: Pembayaran"
+                  />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Slug (Opsional)</label>
+                  <input
+                    v-model="categoryForm.slug"
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                    placeholder="pembayaran-dan-refund"
+                  />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Deskripsi</label>
+                  <textarea
+                    v-model="categoryForm.description"
+                    rows="2"
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                    placeholder="Penjelasan singkat kategori..."
+                  />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Urutan</label>
+                  <input
+                    v-model.number="categoryForm.sort_order"
+                    type="number"
+                    min="0"
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                  />
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer mt-1">
+                  <input
+                    v-model="categoryForm.is_active"
+                    type="checkbox"
+                    class="rounded border-outline-variant text-primary focus:ring-primary bg-surface-container-lowest"
+                  />
+                  <span class="text-sm font-semibold text-on-surface">Kategori Aktif</span>
                 </label>
                 <button
                   type="submit"
-                  class="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-                  :disabled="processingKey === 'category-form'">
-                  Simpan kategori
+                  class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover shadow-modern-sm disabled:opacity-60"
+                  :disabled="processingKey === 'category-form'"
+                >
+                  <Plus class="h-4 w-4" />
+                  Simpan Kategori
                 </button>
               </div>
             </form>
 
-            <form class="rounded-lg bg-white p-4 shadow-sm" @submit.prevent="submitQuestion">
-              <div class="mb-4 flex items-center justify-between gap-3">
-                <h2 class="text-base font-semibold text-gray-900">
-                  {{ editingQuestionId ? "Edit pertanyaan" : "Tambah pertanyaan" }}
+            <!-- Question Form Card -->
+            <form class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm" @submit.prevent="submitQuestion">
+              <div class="mb-4 flex items-center justify-between gap-3 border-b border-outline-variant/60 pb-3">
+                <h2 class="font-bold text-on-surface text-base">
+                  {{ editingQuestionId ? "Edit Pertanyaan" : "Tambah Pertanyaan" }}
                 </h2>
                 <button
                   v-if="editingQuestionId"
                   type="button"
-                  class="text-sm font-medium text-gray-500 hover:text-gray-800"
-                  @click="resetQuestionForm">
+                  class="text-xs font-bold text-on-surface-variant hover:text-on-surface"
+                  @click="resetQuestionForm"
+                >
                   Batal
                 </button>
               </div>
 
-              <div class="space-y-3">
-                <label class="block text-sm font-medium text-gray-700">
-                  Kategori
-                  <select v-model.number="questionForm.chatbot_help_category_id" required class="mt-1 w-full rounded-md border-gray-300 text-sm">
+              <div class="space-y-4">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Kategori</label>
+                  <select
+                    v-model.number="questionForm.chatbot_help_category_id"
+                    required
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                  >
                     <option v-for="category in categories" :key="category.id" :value="category.id">
                       {{ category.name }}
                     </option>
                   </select>
-                </label>
-                <label class="block text-sm font-medium text-gray-700">
-                  Pertanyaan
-                  <input v-model="questionForm.question" required class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                </label>
-                <label class="block text-sm font-medium text-gray-700">
-                  Jawaban
-                  <textarea v-model="questionForm.answer" required rows="5" class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                </label>
-                <label class="block text-sm font-medium text-gray-700">
-                  Steps
-                  <textarea v-model="questionForm.stepsText" rows="4" class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                </label>
-                <label class="block text-sm font-medium text-gray-700">
-                  CTA label
-                  <input v-model="questionForm.cta_label" class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                </label>
-                <label class="block text-sm font-medium text-gray-700">
-                  CTA route
-                  <select v-model="questionForm.cta_route_name" class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Pertanyaan</label>
+                  <input
+                    v-model="questionForm.question"
+                    required
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                    placeholder="Bagaimana cara refund?"
+                  />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Jawaban</label>
+                  <textarea
+                    v-model="questionForm.answer"
+                    required
+                    rows="3"
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                    placeholder="Tulis detail jawaban di sini..."
+                  />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Steps (Garis Baru per Step)</label>
+                  <textarea
+                    v-model="questionForm.stepsText"
+                    rows="3"
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                    placeholder="Langkah 1&#10;Langkah 2"
+                  />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">CTA Label (Opsional)</label>
+                  <input
+                    v-model="questionForm.cta_label"
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                    placeholder="Hubungi Customer Support"
+                  />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">CTA Route (Opsional)</label>
+                  <select
+                    v-model="questionForm.cta_route_name"
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                  >
                     <option value="">Tanpa CTA</option>
                     <option v-for="routeName in allowedCtaRoutes" :key="routeName" :value="routeName">
                       {{ routeName }}
                     </option>
                   </select>
-                </label>
-                <label class="block text-sm font-medium text-gray-700">
-                  Sort order
-                  <input v-model.number="questionForm.sort_order" type="number" min="0" class="mt-1 w-full rounded-md border-gray-300 text-sm" />
-                </label>
-                <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <input v-model="questionForm.is_active" type="checkbox" class="rounded border-gray-300 text-indigo-600" />
-                  Aktif
+                </div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Urutan</label>
+                  <input
+                    v-model.number="questionForm.sort_order"
+                    type="number"
+                    min="0"
+                    class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                  />
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer mt-1">
+                  <input
+                    v-model="questionForm.is_active"
+                    type="checkbox"
+                    class="rounded border-outline-variant text-primary focus:ring-primary bg-surface-container-lowest"
+                  />
+                  <span class="text-sm font-semibold text-on-surface">Pertanyaan Aktif</span>
                 </label>
                 <button
                   type="submit"
-                  class="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-                  :disabled="processingKey === 'question-form'">
-                  Simpan pertanyaan
+                  class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover shadow-modern-sm disabled:opacity-60"
+                  :disabled="processingKey === 'question-form'"
+                >
+                  <Plus class="h-4 w-4" />
+                  Simpan Pertanyaan
                 </button>
               </div>
             </form>

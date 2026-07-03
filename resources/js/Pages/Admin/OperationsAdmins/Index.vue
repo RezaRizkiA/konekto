@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import AdminLayout from "@/Layouts/AdminLayout.vue";
 import { Head, Link, router } from "@inertiajs/vue3";
-
-interface Pagination<T> {
-  data: T[];
-}
+import { Search, ShieldAlert, Key, UserCheck, ShieldCheck } from "lucide-vue-next";
+import DataTablePagination from "@/Components/DataTable/DataTablePagination.vue";
 
 interface UserRow {
   id: number;
@@ -16,13 +14,24 @@ interface UserRow {
   createdAt: string | null;
 }
 
-const props = defineProps<{
-  users: Pagination<UserRow>;
+interface Props {
+  users: {
+    data: UserRow[];
+    links: any[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+  };
   filters: {
     search: string | null;
     role: string | null;
   };
-}>();
+}
+
+const props = defineProps<Props>();
 
 const applyFilters = (event: Event): void => {
   const form = event.currentTarget;
@@ -36,6 +45,17 @@ const applyFilters = (event: Event): void => {
     preserveScroll: true,
   });
 };
+
+const statusClasses = (status: string): string => {
+  const s = status.toLowerCase();
+  if (["active", "verified", "approved"].includes(s)) {
+    return "bg-success/10 text-success border border-success/20";
+  }
+  if (["pending", "inactive"].includes(s)) {
+    return "bg-warning/10 text-warning border border-warning/20";
+  }
+  return "bg-error/10 text-error border border-error/20";
+};
 </script>
 
 <template>
@@ -43,47 +63,101 @@ const applyFilters = (event: Event): void => {
 
   <AdminLayout>
     <div class="py-6">
-      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div class="space-y-6">
+        <!-- Header -->
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 class="text-2xl font-bold text-gray-900">Operations Admins</h1>
-            <p class="text-sm text-gray-500">Pantau admin operasional dan kelola hak aksesnya.</p>
+            <h1 class="text-3xl font-extrabold tracking-tight text-on-surface">Operations Admins</h1>
+            <p class="mt-1 text-sm text-on-surface-variant">
+              Pantau admin operasional dan kelola hak aksesnya.
+            </p>
           </div>
-          <Link :href="route('admin.roles.index')" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">
-            Hak Akses
+          <Link
+            :href="route('admin.roles.index')"
+            class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover shadow-modern-sm"
+          >
+            <Key class="h-4 w-4" />
+            Hak Akses Role
           </Link>
         </div>
 
-        <form class="mb-4 rounded-lg bg-white p-4 shadow-sm" @submit.prevent="applyFilters">
-          <input
-            name="search"
-            :value="props.filters.search ?? ''"
-            class="w-full rounded-lg border-gray-300 text-sm"
-            placeholder="Cari operations admin" />
-        </form>
+        <!-- Filter Bar -->
+        <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
+          <form class="relative" @submit.prevent="applyFilters" @change="applyFilters">
+            <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
+            <input
+              name="search"
+              :value="props.filters.search ?? ''"
+              class="w-full rounded-lg border border-outline-variant bg-surface-container-low pl-10 pr-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+              placeholder="Cari operations admin berdasarkan nama atau email..."
+            />
+          </form>
+        </div>
 
-        <div class="overflow-hidden rounded-lg bg-white shadow-sm">
-          <table class="min-w-full divide-y divide-gray-200 text-sm">
-            <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
-              <tr>
-                <th class="px-4 py-3">Nama</th>
-                <th class="px-4 py-3">Email</th>
-                <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3">Verified</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-              <tr v-for="user in props.users.data" :key="user.id">
-                <td class="px-4 py-3 font-medium text-gray-900">{{ user.name }}</td>
-                <td class="px-4 py-3 text-gray-700">{{ user.email }}</td>
-                <td class="px-4 py-3 text-gray-700">{{ user.status }}</td>
-                <td class="px-4 py-3 text-gray-700">{{ user.emailVerifiedAt ?? "-" }}</td>
-              </tr>
-              <tr v-if="props.users.data.length === 0">
-                <td colspan="4" class="px-4 py-8 text-center text-gray-500">Belum ada operations admin.</td>
-              </tr>
-            </tbody>
-          </table>
+        <!-- Table Container -->
+        <div class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead class="bg-surface-container-low">
+                <tr>
+                  <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Admin</th>
+                  <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Email</th>
+                  <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Status</th>
+                  <th class="px-6 py-4 text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Verification</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+                <tr
+                  v-for="admin in props.users.data"
+                  :key="admin.id"
+                  class="transition-colors hover:bg-surface-container-low/50"
+                >
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="font-bold text-on-surface flex items-center gap-2">
+                      <ShieldCheck class="h-4 w-4 text-primary" />
+                      {{ admin.name }}
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-on-surface font-medium">
+                    {{ admin.email }}
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span :class="['inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', statusClasses(admin.status)]">
+                      {{ admin.status }}
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-on-surface-variant font-medium">
+                    <span v-if="admin.emailVerifiedAt" class="inline-flex items-center gap-1 text-success text-xs font-semibold">
+                      <UserCheck class="h-4 w-4" />
+                      {{ admin.emailVerifiedAt }}
+                    </span>
+                    <span v-else class="inline-flex items-center gap-1 text-on-surface-variant text-xs">
+                      <ShieldAlert class="h-4 w-4 text-warning" />
+                      Belum Verified
+                    </span>
+                  </td>
+                </tr>
+                <tr v-if="props.users.data.length === 0">
+                  <td colspan="4" class="px-6 py-12 text-center text-on-surface-variant">
+                    Belum ada operations admin.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <DataTablePagination
+            v-if="props.users.last_page > 1"
+            :current-page="props.users.current_page"
+            :last-page="props.users.last_page"
+            :per-page="props.users.per_page"
+            :total="props.users.total"
+            :previous-page-url="props.users.prev_page_url"
+            :next-page-url="props.users.next_page_url"
+            item-label="admin"
+            class="border-t border-outline-variant bg-surface-container-lowest"
+          />
         </div>
       </div>
     </div>

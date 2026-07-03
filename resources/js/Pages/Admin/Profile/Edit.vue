@@ -24,7 +24,7 @@ defineProps<{
             </p>
         </template>
 
-        <div class="space-y-8 max-w-7xl">
+        <div class="space-y-8">
             <!-- Avatar Section -->
             <div class="bg-white p-6 shadow sm:rounded-lg sm:p-8">
                 <UpdateAvatarForm />
