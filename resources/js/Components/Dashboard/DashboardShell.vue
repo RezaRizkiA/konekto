@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
 import DashboardSidebar, {
+  type DashboardNavGroup,
   type DashboardNavItem,
   type DashboardPrimaryAction,
 } from "@/Components/Dashboard/DashboardSidebar.vue";
@@ -12,7 +13,8 @@ import type { User } from "@/types";
 interface Props {
   brandName: string;
   brandHref?: string;
-  navItems: DashboardNavItem[];
+  navItems?: DashboardNavItem[];
+  navGroups?: DashboardNavGroup[];
   primaryAction?: DashboardPrimaryAction;
   user: User;
 }
@@ -87,6 +89,7 @@ watch(isDesktopSidebarHidden, (isHidden) => {
         :brand-name="brandName"
         :brand-href="brandHref"
         :nav-items="navItems"
+        :nav-groups="navGroups"
         :primary-action="primaryAction"
         :collapsed="isDesktopSidebarHidden"
         @close="closeSidebar"
@@ -108,6 +111,7 @@ watch(isDesktopSidebarHidden, (isHidden) => {
           :brand-name="brandName"
           :brand-href="brandHref"
           :nav-items="navItems"
+          :nav-groups="navGroups"
           :primary-action="primaryAction"
           :collapsed="false"
           @close="closeSidebar"

@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import { Link } from "@inertiajs/vue3";
-import { CircleHelp, LogOut } from "lucide-vue-next";
+import { computed, ref, onMounted, watch } from "vue";
+import { Link, usePage } from "@inertiajs/vue3";
+import { CircleHelp, LogOut, ChevronDown } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
 import BrandLogo from "@/Components/Layout/Shared/BrandLogo.vue";
 import type { Component } from "vue";
+import type { PageProps } from "@/types";
 
 export interface DashboardNavItem {
-  label: string;
+  label?: string;
+  labelKey?: string;
   href: string;
   icon: Component;
   active?: boolean;
+  permission?: string;
+}
+
+export interface DashboardNavGroup {
+  labelKey?: string;
+  items: DashboardNavItem[];
+  collapsible?: boolean;
 }
 
 export interface DashboardPrimaryAction {
@@ -21,7 +31,8 @@ export interface DashboardPrimaryAction {
 interface Props {
   brandName: string;
   brandHref?: string;
-  navItems: DashboardNavItem[];
+  navItems?: DashboardNavItem[];
+  navGroups?: DashboardNavGroup[];
   primaryAction?: DashboardPrimaryAction;
   collapsed?: boolean;
 }
@@ -35,6 +46,88 @@ const emit = defineEmits<{
   close: [];
   logout: [];
 }>();
+
+const page = usePage<PageProps>();
+
+const userPermissions = computed<string[]>(() => page.props.auth?.user?.permissions ?? []);
+const userRoles = computed<string[]>(() => page.props.auth?.user?.roles ?? []);
+const isSuperAdmin = computed(() => userRoles.value.includes("admin"));
+
+const normalizedGroups = computed<DashboardNavGroup[]>(() => {
+  if (props.navGroups && props.navGroups.length > 0) {
+    return props.navGroups;
+  }
+  if (props.navItems && props.navItems.length > 0) {
+    return [
+      {
+        items: props.navItems,
+      },
+    ];
+  }
+  return [];
+});
+
+const filteredGroups = computed(() => {
+  return normalizedGroups.value
+    .map((group) => {
+      const allowedItems = group.items.filter((item) => {
+        if (!item.permission) return true;
+        if (isSuperAdmin.value) return true;
+        return userPermissions.value.includes(item.permission);
+      });
+      return {
+        ...group,
+        items: allowedItems,
+      };
+    })
+    .filter((group) => group.items.length > 0);
+});
+
+const collapsedGroups = ref<Record<string, boolean>>({});
+
+const getGroupKey = (group: DashboardNavGroup, index: number): string => {
+  return group.labelKey || `group-${index}`;
+};
+
+const toggleGroup = (group: DashboardNavGroup, index: number): void => {
+  if (!group.collapsible || props.collapsed) return;
+  const key = getGroupKey(group, index);
+  collapsedGroups.value[key] = !collapsedGroups.value[key];
+};
+
+const isGroupCollapsed = (group: DashboardNavGroup, index: number): boolean => {
+  if (props.collapsed) return false;
+  const hasActiveItem = group.items.some((item) => item.active);
+  if (hasActiveItem) return false;
+
+  const key = getGroupKey(group, index);
+  return !!collapsedGroups.value[key];
+};
+
+const sidebarStorageKey = "konekto.dashboard.collapsedGroups";
+
+onMounted(() => {
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.localStorage.getItem(sidebarStorageKey);
+      if (stored) {
+        collapsedGroups.value = JSON.parse(stored);
+      }
+    } catch (e) {
+      console.error("Failed to parse collapsed groups from localStorage", e);
+    }
+  }
+});
+
+watch(
+  collapsedGroups,
+  (newVal) => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(sidebarStorageKey, JSON.stringify(newVal));
+    }
+  },
+  { deep: true }
+);
 </script>
 
 <template>
@@ -57,27 +150,61 @@ const emit = defineEmits<{
 
     <nav
       :class="[
-        'flex-1 py-8',
+        'flex-1 overflow-y-auto py-8 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]',
         props.collapsed ? 'px-3' : 'px-5',
       ]">
-      <ul class="space-y-3">
-        <li v-for="item in navItems" :key="item.label">
-          <Link
-            :href="item.href"
+      <div class="space-y-6">
+        <div v-for="(group, groupIdx) in filteredGroups" :key="groupIdx" class="space-y-2">
+          <!-- Group Header -->
+          <div
+            v-if="group.labelKey"
             :class="[
-              'flex items-center rounded-lg py-4 text-sm font-semibold tracking-wide transition-colors',
-              props.collapsed ? 'justify-center px-0' : 'gap-4 px-5',
-              item.active
-                ? 'bg-tertiary-container text-primary'
-                : 'text-on-surface hover:bg-surface-container hover:text-primary',
+              'flex items-center justify-between text-xs font-bold uppercase tracking-wider text-on-surface-variant/70 transition-colors',
+              props.collapsed ? 'px-0 py-2 justify-center' : 'px-5 py-2',
+              group.collapsible && !props.collapsed ? 'cursor-pointer hover:text-primary' : '',
             ]"
-            :title="props.collapsed ? item.label : undefined"
-            @click="emit('close')">
-            <component :is="item.icon" class="h-5 w-5 shrink-0" />
-            <span v-if="!props.collapsed">{{ item.label }}</span>
-          </Link>
-        </li>
-      </ul>
+            @click="toggleGroup(group, groupIdx)">
+            <span v-if="!props.collapsed">{{ t(group.labelKey) }}</span>
+            <ChevronDown
+              v-if="group.collapsible && !props.collapsed"
+              :class="[
+                'h-4 w-4 transition-transform duration-200',
+                isGroupCollapsed(group, groupIdx) ? '-rotate-90' : '',
+              ]" />
+            <div v-if="props.collapsed" class="w-full h-px bg-outline-variant"></div>
+          </div>
+
+          <!-- Group Items with Collapsible Transition -->
+          <div
+            :class="[
+              'grid transition-[grid-template-rows,opacity] duration-200 ease-in-out',
+              isGroupCollapsed(group, groupIdx) ? 'grid-rows-[0fr] opacity-0 pointer-events-none' : 'grid-rows-[1fr] opacity-100'
+            ]">
+            <div class="overflow-hidden">
+              <ul class="space-y-1.5">
+                <li v-for="item in group.items" :key="item.labelKey || item.label">
+                  <Link
+                    :href="item.href"
+                    :class="[
+                      'flex items-center rounded-lg py-3 text-sm font-semibold tracking-wide transition-colors',
+                      props.collapsed ? 'justify-center px-0' : 'gap-4 px-5',
+                      item.active
+                        ? 'bg-tertiary-container text-primary'
+                        : 'text-on-surface hover:bg-surface-container hover:text-primary',
+                    ]"
+                    :title="props.collapsed ? (item.labelKey ? t(item.labelKey) : item.label) : undefined"
+                    @click="emit('close')">
+                    <component :is="item.icon" class="h-5 w-5 shrink-0" />
+                    <span v-if="!props.collapsed">
+                      {{ item.labelKey ? t(item.labelKey) : item.label }}
+                    </span>
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
     </nav>
 
     <div

@@ -6,7 +6,7 @@ const {
   brandHref,
   brandName,
   logout,
-  navItems,
+  navGroups,
   primaryAction,
   user,
 } = useAdminDashboardShell();
@@ -17,7 +17,7 @@ const {
     v-if="user"
     :brand-name="brandName"
     :brand-href="brandHref"
-    :nav-items="navItems"
+    :nav-groups="navGroups"
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">

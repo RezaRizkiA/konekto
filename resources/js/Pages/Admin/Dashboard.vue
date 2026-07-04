@@ -48,7 +48,7 @@ const {
   brandHref,
   brandName,
   logout,
-  navItems,
+  navGroups,
   primaryAction,
   user,
 } = useAdminDashboardShell();
@@ -98,7 +98,7 @@ const statsCards = computed<StatCard[]>(() => [
     icon: Banknote,
     tone: "success",
   },
-]);
+  ]);
 
 const queueItems = computed<QueueItem[]>(() => [
   {
@@ -165,7 +165,7 @@ const statTileClasses = (cardId: string): string => {
     v-if="user"
     :brand-name="brandName"
     :brand-href="brandHref"
-    :nav-items="navItems"
+    :nav-groups="navGroups"
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">

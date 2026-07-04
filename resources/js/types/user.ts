@@ -6,4 +6,5 @@ export interface User {
   locale: "id" | "en";
   email_verified_at: string | null;
   roles: string[];
+  permissions: string[];
 }

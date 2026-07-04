@@ -75,6 +75,7 @@ class HandleInertiaRequests extends Middleware
             'locale' => in_array($user->locale, ['id', 'en'], true) ? $user->locale : 'id',
             'email_verified_at' => $user->email_verified_at?->toISOString(),
             'roles' => $user->getRoleNames()->values()->toArray(),
+            'permissions' => $user->getAllPermissions()->pluck('name')->values()->toArray(),
         ];
     }
 }
