@@ -19,9 +19,12 @@ const emit = defineEmits<{
 
 <template>
   <div class="space-y-2">
-    <label :for="id" class="text-sm font-semibold text-on-surface-variant">
-      {{ label }}
-    </label>
+    <div class="flex items-center justify-between gap-3">
+      <label :for="id" class="text-sm font-semibold text-on-surface-variant">
+        {{ label }}
+      </label>
+      <slot name="label-action" />
+    </div>
     <div class="relative">
       <input
         :id="id"

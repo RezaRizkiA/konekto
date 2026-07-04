@@ -204,47 +204,36 @@ const submit = () => {
               </AuthField>
 
               <!-- Password Input -->
-              <div class="space-y-1">
-                <div class="flex items-center justify-between">
-                  <label
-                    for="password"
-                    class="block text-sm font-medium text-on-background">
-                    Password
-                  </label>
+              <AuthField
+                id="password"
+                v-model="form.password"
+                :type="showPassword ? 'text' : 'password'"
+                label="Password"
+                placeholder="••••••••"
+                :error="passwordError"
+                autocomplete="current-password">
+                <template #label-action>
                   <Link
                     :href="route('password.request')"
                     @click="close"
-                    class="text-xs text-on-background hover:text-tertiary transition-colors">
+                    class="text-xs font-medium text-on-surface-variant transition-colors hover:text-tertiary">
                     Forgot password?
                   </Link>
-                </div>
-                <div class="relative">
-                  <input
-                    :type="showPassword ? 'text' : 'password'"
-                    id="password"
-                    v-model="form.password"
-                    class="block w-full rounded-md border p-3 pr-10 text-sm text-on-background placeholder:text-on-background/50 focus:outline-none focus:ring-0 transition-colors bg-transparent"
-                    :class="
-                      passwordError
-                        ? 'border-red-500 focus:border-red-500'
-                        : 'border-outline focus:border-outline'
-                    "
-                    placeholder="••••••••" />
+                </template>
+                <template #suffix>
                   <button
                     type="button"
                     @click="showPassword = !showPassword"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 text-on-background focus:outline-none">
+                    :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                    class="text-on-surface-variant transition-colors hover:text-on-surface focus:outline-none">
                     <EyeOff v-if="showPassword" :size="18" />
                     <Eye v-else :size="18" />
                   </button>
-                </div>
-                <p
-                  v-if="passwordError"
-                  class="flex items-center gap-1 text-xs text-red-500 mt-1">
+                </template>
+                <template #error-icon>
                   <AlertCircle :size="14" />
-                  {{ passwordError }}
-                </p>
-              </div>
+                </template>
+              </AuthField>
 
               <!-- Remember Me Checkbox -->
               <div class="flex items-center">

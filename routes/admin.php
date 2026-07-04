@@ -62,9 +62,40 @@ Route::middleware(['auth', 'verified', 'role:admin,operations_admin'])->prefix('
         ->middleware('permission:users.delete')
         ->name('users.destroy');
 
+    // Operations Admins Management
     Route::get('/operations-admins', [OperationsAdminController::class, 'index'])
         ->middleware('permission:users.view')
         ->name('operations-admins.index');
+
+    Route::post('/operations-admins', [OperationsAdminController::class, 'store'])
+        ->middleware('permission:users.create')
+        ->name('operations-admins.store');
+
+    Route::get('/operations-admins/{user}', [OperationsAdminController::class, 'show'])
+        ->middleware('permission:users.view')
+        ->withTrashed()
+        ->name('operations-admins.show');
+
+    Route::patch('/operations-admins/{user}', [OperationsAdminController::class, 'update'])
+        ->middleware('permission:users.update')
+        ->name('operations-admins.update');
+
+    Route::patch('/operations-admins/{user}/status', [OperationsAdminController::class, 'updateStatus'])
+        ->middleware('permission:users.update')
+        ->name('operations-admins.status.update');
+
+    Route::patch('/operations-admins/{user}/permissions', [OperationsAdminController::class, 'updatePermissions'])
+        ->middleware('permission:users.update')
+        ->name('operations-admins.permissions.update');
+
+    Route::patch('/operations-admins/{user}/restore', [OperationsAdminController::class, 'restore'])
+        ->middleware('permission:users.update')
+        ->withTrashed()
+        ->name('operations-admins.restore');
+
+    Route::delete('/operations-admins/{user}', [OperationsAdminController::class, 'destroy'])
+        ->middleware('permission:users.delete')
+        ->name('operations-admins.destroy');
 
     // Experts Management
     Route::middleware('permission:experts.view')->group(function () {
