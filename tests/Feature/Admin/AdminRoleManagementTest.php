@@ -44,6 +44,8 @@ final class AdminRoleManagementTest extends TestCase
     #[Test]
     public function admin_can_access_main_admin_modules(): void
     {
+        $this->createPendingPaymentAppointment();
+
         $admin = $this->userWithRole('admin');
 
         $routes = [
@@ -101,7 +103,7 @@ final class AdminRoleManagementTest extends TestCase
         $admin = $this->userWithRole('admin');
 
         $this->actingAs($admin)
-            ->put(route('admin.roles.operations-admin.update'), [
+            ->put(route('admin.roles.update', 'operations_admin'), [
                 'permissions' => [
                     'experts.view',
                     'reports.view',
@@ -114,6 +116,94 @@ final class AdminRoleManagementTest extends TestCase
 
         $this->assertTrue($role->hasPermissionTo('reports.print'));
         $this->assertFalse($role->hasPermissionTo('transactions.view'));
+    }
+
+    #[Test]
+    public function admin_can_update_expert_role_permissions(): void
+    {
+        $admin = $this->userWithRole('admin');
+
+        $this->actingAs($admin)
+            ->put(route('admin.roles.update', 'expert'), [
+                'permissions' => [
+                    'experts.view',
+                    'experts.update',
+                    'appointments.view',
+                    'appointments.update',
+                    'payouts.view',
+                    'reports.view',
+                ],
+            ])
+            ->assertRedirect();
+
+        $role = Role::query()->where('name', 'expert')->firstOrFail();
+
+        $this->assertTrue($role->hasPermissionTo('reports.view'));
+        $this->assertTrue($role->hasPermissionTo('appointments.update'));
+    }
+
+    #[Test]
+    public function admin_cannot_modify_admin_role_permissions(): void
+    {
+        $admin = $this->userWithRole('admin');
+
+        $this->actingAs($admin)
+            ->put(route('admin.roles.update', 'admin'), [
+                'permissions' => ['users.view'],
+            ])
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function admin_cannot_modify_excluded_role_permissions(): void
+    {
+        $admin = $this->userWithRole('admin');
+
+        $this->actingAs($admin)
+            ->put(route('admin.roles.update', 'client_owner'), [
+                'permissions' => ['users.view'],
+            ])
+            ->assertNotFound();
+
+        $this->actingAs($admin)
+            ->put(route('admin.roles.update', 'employee'), [
+                'permissions' => ['users.view'],
+            ])
+            ->assertNotFound();
+    }
+
+    #[Test]
+    public function role_access_index_shows_all_manageable_roles(): void
+    {
+        $admin = $this->userWithRole('admin');
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.roles.index'))
+            ->assertOk();
+
+        $roles = $response->original->getData()['page']['props']['roles'];
+        $roleNames = array_column($roles, 'name');
+
+        $this->assertContains('admin', $roleNames);
+        $this->assertContains('user', $roleNames);
+        $this->assertContains('expert', $roleNames);
+        $this->assertContains('operations_admin', $roleNames);
+        $this->assertNotContains('client_owner', $roleNames);
+        $this->assertNotContains('employee', $roleNames);
+    }
+
+    #[Test]
+    public function role_access_index_accepts_role_query_parameter(): void
+    {
+        $admin = $this->userWithRole('admin');
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.roles.index', ['role' => 'expert']))
+            ->assertOk();
+
+        $selectedRole = $response->original->getData()['page']['props']['selectedRole'];
+
+        $this->assertSame('expert', $selectedRole['name']);
     }
 
     #[Test]
@@ -194,7 +284,7 @@ final class AdminRoleManagementTest extends TestCase
             ->assertOk();
 
         $this->actingAs($admin)
-            ->put(route('admin.roles.operations-admin.update'), [
+            ->put(route('admin.roles.update', 'operations_admin'), [
                 'permissions' => [
                     'experts.view',
                     'reports.view',
@@ -225,5 +315,42 @@ final class AdminRoleManagementTest extends TestCase
         $user->assignRole($role);
 
         return $user;
+    }
+
+    private function createPendingPaymentAppointment(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $expert = \App\Models\Expert::factory()->approved()->create();
+
+        $appointment = \App\Models\Appointment::query()->create([
+            'user_id' => $user->id,
+            'expert_id' => $expert->id,
+            'type' => \App\Enums\AppointmentType::Consultation,
+            'title' => 'Standard Consultation',
+            'appointment_date' => '2026-06-01',
+            'start_time' => '08:00',
+            'end_time' => '09:00',
+            'duration_minutes' => 60,
+            'status' => \App\Enums\AppointmentStatus::PendingPayment,
+            'price' => 500000,
+            'currency' => 'IDR',
+            'payment_expires_at' => now()->addMinutes(15),
+        ]);
+
+        \App\Models\Transaction::query()->create([
+            'appointment_id' => $appointment->id,
+            'user_id' => $user->id,
+            'expert_id' => $expert->id,
+            'amount' => 504440,
+            'platform_fee_percentage' => 0,
+            'platform_fee_amount' => 0,
+            'payment_gateway_fee' => 4440,
+            'expert_earning' => 500000,
+            'currency' => 'IDR',
+            'payment_status' => \App\Enums\PaymentStatus::Pending,
+            'expires_at' => now()->addMinutes(15),
+        ]);
     }
 }

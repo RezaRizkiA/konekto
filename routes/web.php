@@ -49,7 +49,7 @@ Route::get('/dashboard', DashboardRedirectController::class)
 
 /*
 |--------------------------------------------------------------------------
-| App Routes
+| start - Route Pemesanan Konsultasi
 |--------------------------------------------------------------------------
 */
 Route::get('/experts', [ExpertController::class, 'index'])
@@ -64,11 +64,7 @@ Route::get('/experts/{expert:slug}/available-slots', [BookingController::class, 
 Route::post('/payments/midtrans/notification', [MidtransPaymentController::class, 'notification'])
     ->name('payments.midtrans.notification');
 
-Route::get('/help-chatbot', [HelpChatbotController::class, 'index'])
-    ->name('help-chatbot.index');
-
-// User routes for bookings
-Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/experts/{expert:slug}/bookings', [BookingController::class, 'store'])
         ->name('experts.bookings.store');
 
@@ -81,6 +77,14 @@ Route::middleware(['auth', 'verified', 'role:user'])->group(function () {
     Route::post('/bookings/{appointment}/cancel', [BookingController::class, 'cancel'])
         ->name('bookings.cancel');
 });
+/*
+|--------------------------------------------------------------------------
+| end - Route Pemesanan Konsultasi
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/help-chatbot', [HelpChatbotController::class, 'index'])
+    ->name('help-chatbot.index');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -160,7 +164,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 */
 
 // User Dashboard & Profile (role:user only)
-Route::middleware(['auth', 'verified', 'role:user'])->prefix('user')->name('user.')->group(function () {
+Route::middleware(['auth', 'verified', 'role:user,client_owner,employee'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [UserDashboard::class, 'index'])->name('dashboard');
 
     // Profile Management

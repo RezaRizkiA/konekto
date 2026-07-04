@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
-use App\Actions\Admin\GetAdminManagementDataAction;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Spatie\Permission\Models\Permission;
 
-final class UpdateOperationsAdminPermissionsRequest extends FormRequest
+final class UpdateRolePermissionsRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -21,14 +21,14 @@ final class UpdateOperationsAdminPermissionsRequest extends FormRequest
      */
     public function rules(): array
     {
-        $allowedPermissions = app(GetAdminManagementDataAction::class)
-            ->delegableOperationsAdminPermissions()
+        $allPermissions = Permission::query()
+            ->where('guard_name', 'web')
             ->pluck('name')
             ->all();
 
         return [
             'permissions' => ['array'],
-            'permissions.*' => ['string', Rule::in($allowedPermissions)],
+            'permissions.*' => ['string', Rule::in($allPermissions)],
         ];
     }
 }

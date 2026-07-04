@@ -23,6 +23,7 @@ final class LoginRedirectTest extends TestCase
 
         $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->seed(RolePermissionSeeder::class);
+        \Illuminate\Support\Facades\Config::set('scout.driver', 'null');
     }
 
     #[Test]

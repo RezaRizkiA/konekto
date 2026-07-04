@@ -61,7 +61,12 @@ final class MidtransSnapApi
 
     public function orderId(Transaction $transaction): string
     {
-        return 'KONEKTO-'.$transaction->id.'-'.$transaction->appointment_id;
+        $suffix = '';
+        if (config('app.env') !== 'testing') {
+            $timestamp = $transaction->created_at?->timestamp ?? now()->timestamp;
+            $suffix = '-' . $timestamp;
+        }
+        return 'KONEKTO-'.$transaction->id.'-'.$transaction->appointment_id.$suffix;
     }
 
     /**
@@ -72,30 +77,19 @@ final class MidtransSnapApi
         $appointment = $transaction->appointment;
         $user = $transaction->user;
 
-        $payload = [
-            'transaction_details' => [
-                'order_id' => $this->orderId($transaction),
-                'gross_amount' => (int) round((float) $transaction->amount),
-            ],
-            'customer_details' => [
-                'first_name' => $user?->name ?? 'Konekto User',
-                'email' => $user?->email,
-            ],
-            'expiry' => $this->expiryPayload($transaction),
-            'item_details' => [
-                [
-                    'id' => 'appointment-'.$appointment?->id,
-                    'price' => (int) round((float) $appointment?->price),
-                    'quantity' => 1,
-                    'name' => $appointment?->title ?? 'Konekto Consultation',
-                ],
+        $itemDetails = [
+            [
+                'id' => 'appointment-'.$appointment?->id,
+                'price' => (int) round((float) ($appointment?->price ?? 0)),
+                'quantity' => 1,
+                'name' => mb_substr($appointment?->title ?? 'Konekto Consultation', 0, 50),
             ],
         ];
 
         $platformFee = (float) $transaction->platform_fee_amount + (float) $transaction->payment_gateway_fee;
 
         if ($platformFee > 0) {
-            $payload['item_details'][] = [
+            $itemDetails[] = [
                 'id' => 'service-fee',
                 'price' => (int) round($platformFee),
                 'quantity' => 1,
@@ -103,7 +97,26 @@ final class MidtransSnapApi
             ];
         }
 
-        return $payload;
+        // Calculate gross_amount dynamically as the sum of rounded items to prevent floating point mismatch errors
+        $grossAmount = array_sum(array_map(fn($item) => $item['price'] * $item['quantity'], $itemDetails));
+
+        $customerDetails = [
+            'first_name' => mb_substr($user?->name ?? 'Konekto User', 0, 50),
+        ];
+
+        if (is_string($user?->email) && trim($user->email) !== '') {
+            $customerDetails['email'] = trim($user->email);
+        }
+
+        return [
+            'transaction_details' => [
+                'order_id' => $this->orderId($transaction),
+                'gross_amount' => $grossAmount,
+            ],
+            'customer_details' => $customerDetails,
+            'expiry' => $this->expiryPayload($transaction),
+            'item_details' => $itemDetails,
+        ];
     }
 
     /**

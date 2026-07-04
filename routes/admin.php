@@ -139,9 +139,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
         ->middleware('permission:roles.view')
         ->name('roles.index');
 
-    Route::put('/roles/operations-admin', [RoleAccessController::class, 'update'])
+    Route::put('/roles/{role}', [RoleAccessController::class, 'update'])
         ->middleware('permission:roles.update')
-        ->name('roles.operations-admin.update');
+        ->name('roles.update');
 
     Route::middleware('permission:settings.view')->group(function () {
         Route::get('/help-chatbot', [HelpChatbotCategoryController::class, 'index'])->name('help-chatbot.index');

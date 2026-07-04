@@ -88,7 +88,7 @@ final class HandleMidtransNotificationAction
 
     private function findTransaction(string $orderId): ?Transaction
     {
-        if (preg_match('/^KONEKTO-(\d+)-(\d+)$/', $orderId, $matches) !== 1) {
+        if (preg_match('/^KONEKTO-(\d+)-(\d+)(?:-.*)?$/', $orderId, $matches) !== 1) {
             return null;
         }
 

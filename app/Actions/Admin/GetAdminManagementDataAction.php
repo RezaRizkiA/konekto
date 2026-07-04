@@ -156,7 +156,7 @@ final class GetAdminManagementDataAction
     public function appointments(array $filters): array
     {
         $query = $this->appointmentBaseQuery()
-            ->with('transaction:id,appointment_id,payment_status,amount')
+            ->with('transaction:transactions.id,transactions.appointment_id,transactions.payment_status,transactions.amount')
             ->latest('appointment_date')
             ->latest('start_time');
 
@@ -248,7 +248,7 @@ final class GetAdminManagementDataAction
     public function consultationReport(array $filters): array
     {
         $query = $this->appointmentBaseQuery()
-            ->with('transaction:id,appointment_id,payment_status,amount,platform_fee_amount,expert_earning')
+            ->with('transaction:transactions.id,transactions.appointment_id,transactions.payment_status,transactions.amount,transactions.platform_fee_amount,transactions.expert_earning')
             ->orderByDesc('appointment_date')
             ->orderByDesc('start_time');
 
@@ -276,18 +276,37 @@ final class GetAdminManagementDataAction
     /**
      * @return array<string, mixed>
      */
-    public function roleAccess(): array
+    public function roleAccess(?string $selectedRoleName = null): array
     {
-        /** @var Role $role */
-        $role = Role::query()->where('name', 'operations_admin')->where('guard_name', 'web')->firstOrFail();
-        $allowedPermissions = $this->delegableOperationsAdminPermissions();
+        $excludedRoles = ['client_owner', 'employee'];
+
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Role> $roles */
+        $roles = Role::query()
+            ->where('guard_name', 'web')
+            ->whereNotIn('name', $excludedRoles)
+            ->orderBy('name')
+            ->get();
+
+        $selectedRoleName ??= $roles->first()?->name;
+
+        /** @var Role|null $currentRole */
+        $currentRole = $roles->firstWhere('name', $selectedRoleName);
+
+        $allPermissions = Permission::query()
+            ->where('guard_name', 'web')
+            ->orderBy('name')
+            ->get();
 
         return [
-            'role' => [
+            'roles' => $roles->map(fn (Role $role): array => [
                 'name' => $role->name,
-                'permissions' => $role->permissions()->pluck('name')->sort()->values(),
-            ],
-            'permissionGroups' => $allowedPermissions
+                'permissionCount' => $role->permissions()->count(),
+            ])->values()->all(),
+            'selectedRole' => $currentRole !== null ? [
+                'name' => $currentRole->name,
+                'permissions' => $currentRole->permissions()->pluck('name')->sort()->values()->all(),
+            ] : null,
+            'permissionGroups' => $allPermissions
                 ->groupBy(fn (Permission $permission): string => str($permission->name)->before('.')->headline()->toString())
                 ->map(fn (Collection $permissions): array => $permissions
                     ->map(fn (Permission $permission): array => [

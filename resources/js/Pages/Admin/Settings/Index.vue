@@ -37,7 +37,7 @@ import { Key, Bot, ChevronRight, Settings } from "lucide-vue-next";
               <div>
                 <h2 class="font-bold text-on-surface text-base">Role Access</h2>
                 <p class="mt-1 text-sm text-on-surface-variant">
-                  Atur hak akses, permission, dan delegasi operations admin.
+                  Kelola hak akses dan permission untuk setiap role di sistem.
                 </p>
               </div>
             </div>
