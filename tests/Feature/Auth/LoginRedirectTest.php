@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\ExpertStatus;
 use App\Models\Expert;
 use App\Models\User;
-use App\Enums\ExpertStatus;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -23,7 +24,7 @@ final class LoginRedirectTest extends TestCase
 
         $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->seed(RolePermissionSeeder::class);
-        \Illuminate\Support\Facades\Config::set('scout.driver', 'null');
+        Config::set('scout.driver', 'null');
     }
 
     #[Test]
@@ -67,7 +68,7 @@ final class LoginRedirectTest extends TestCase
     }
 
     #[Test]
-    public function operations_admin_login_from_landing_page_redirects_to_operations_admin_dashboard(): void
+    public function operations_admin_login_from_landing_page_redirects_to_admin_dashboard(): void
     {
         /** @var User $user */
         $user = User::factory()->create([
@@ -82,7 +83,7 @@ final class LoginRedirectTest extends TestCase
             'redirect_to' => '/',
         ]);
 
-        $response->assertRedirect(route('operations-admin.dashboard'));
+        $response->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($user);
     }
 

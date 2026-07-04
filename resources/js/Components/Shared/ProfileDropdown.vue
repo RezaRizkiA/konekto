@@ -31,6 +31,9 @@ interface MenuItem {
 }
 
 const hasRole = (role: string): boolean => props.user.roles.includes(role);
+const hasPermission = (permission: string): boolean => (
+  hasRole('admin') || props.user.permissions.includes(permission)
+);
 
 const menuItems = computed<MenuItem[]>(() => {
   if (hasRole('admin')) {
@@ -40,6 +43,18 @@ const menuItems = computed<MenuItem[]>(() => {
       { label: 'Users', href: route('admin.users.index'), icon: Users },
       { label: 'Settings', href: route('admin.settings.index'), icon: Settings },
     ];
+  }
+
+  if (hasRole('operations_admin')) {
+    const items: MenuItem[] = [
+      { label: 'Admin Dashboard', href: route('admin.dashboard'), icon: LayoutDashboard },
+    ];
+
+    if (hasPermission('experts.view')) {
+      items.push({ label: 'Expert Verification', href: route('admin.experts.index'), icon: ShieldCheck });
+    }
+
+    return items;
   }
 
   if (hasRole('expert')) {

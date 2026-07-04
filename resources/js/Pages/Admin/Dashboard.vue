@@ -38,6 +38,7 @@ interface OpsLink {
   href: string;
   helper: string;
   icon: Component;
+  permission: string;
 }
 
 const props = defineProps<{
@@ -53,8 +54,13 @@ const {
   user,
 } = useAdminDashboardShell();
 
-const totalB2cClients = computed<number>(() =>
-  props.stats.totalB2cClients ?? props.stats.totalUsers ?? 0,
+const isSuperAdmin = computed(() => user.value?.roles.includes("admin") ?? false);
+const hasPermission = (permission: string): boolean => (
+  isSuperAdmin.value || (user.value?.permissions.includes(permission) ?? false)
+);
+
+const totalB2cClients = computed<number | null>(() =>
+  props.stats.totalB2cClients ?? props.stats.totalUsers ?? null,
 );
 
 const formatCurrency = (value: number): string =>
@@ -65,54 +71,75 @@ const formatCurrency = (value: number): string =>
     maximumFractionDigits: 0,
   }).format(value);
 
-const statsCards = computed<StatCard[]>(() => [
-  {
-    id: "b2c-clients",
-    label: "Total Client B2C",
-    value: totalB2cClients.value.toLocaleString("id-ID"),
-    helper: "Akun pengguna dengan role user",
-    icon: Users,
-    tone: "primary",
-  },
-  {
-    id: "experts",
-    label: "Total Experts",
-    value: props.stats.totalExperts.toLocaleString("id-ID"),
-    helper: "Expert terdaftar dan onboarding",
-    icon: ShieldCheck,
-    tone: "success",
-  },
-  {
-    id: "appointments",
-    label: "Appointment Bulan Ini",
-    value: props.stats.monthlyAppointments.toLocaleString("id-ID"),
-    helper: "Volume konsultasi bulan berjalan",
-    icon: CalendarClock,
-    tone: "primary",
-  },
-  {
-    id: "revenue",
-    label: "Revenue Bulan Ini",
-    value: formatCurrency(props.stats.monthlyRevenue),
-    helper: "Transaksi paid pada bulan berjalan",
-    icon: Banknote,
-    tone: "success",
-  },
-  ]);
+const statsCards = computed<StatCard[]>(() => {
+  const cards: StatCard[] = [];
 
-const queueItems = computed<QueueItem[]>(() => [
-  {
-    id: "pending-experts",
-    label: "Expert Verification",
-    value: props.stats.pendingExperts,
-    helper:
-      props.stats.pendingExperts > 0
-        ? "Butuh review dokumen dan profil expert."
-        : "Tidak ada expert yang menunggu approval.",
-    href: route("admin.experts.index"),
-    icon: ShieldCheck,
-  },
-]);
+  if (totalB2cClients.value !== null) {
+    cards.push({
+      id: "b2c-clients",
+      label: "Total Client B2C",
+      value: totalB2cClients.value.toLocaleString("id-ID"),
+      helper: "Akun pengguna dengan role user",
+      icon: Users,
+      tone: "primary",
+    });
+  }
+
+  if (props.stats.totalExperts !== null) {
+    cards.push({
+      id: "experts",
+      label: "Total Experts",
+      value: props.stats.totalExperts.toLocaleString("id-ID"),
+      helper: "Expert terdaftar dan onboarding",
+      icon: ShieldCheck,
+      tone: "success",
+    });
+  }
+
+  if (props.stats.monthlyAppointments !== null) {
+    cards.push({
+      id: "appointments",
+      label: "Appointment Bulan Ini",
+      value: props.stats.monthlyAppointments.toLocaleString("id-ID"),
+      helper: "Volume konsultasi bulan berjalan",
+      icon: CalendarClock,
+      tone: "primary",
+    });
+  }
+
+  if (props.stats.monthlyRevenue !== null) {
+    cards.push({
+      id: "revenue",
+      label: "Revenue Bulan Ini",
+      value: formatCurrency(props.stats.monthlyRevenue),
+      helper: "Transaksi paid pada bulan berjalan",
+      icon: Banknote,
+      tone: "success",
+    });
+  }
+
+  return cards;
+});
+
+const queueItems = computed<QueueItem[]>(() => {
+  if (props.stats.pendingExperts === null || !hasPermission("experts.view")) {
+    return [];
+  }
+
+  return [
+    {
+      id: "pending-experts",
+      label: "Expert Verification",
+      value: props.stats.pendingExperts,
+      helper:
+        props.stats.pendingExperts > 0
+          ? "Butuh review dokumen dan profil expert."
+          : "Tidak ada expert yang menunggu approval.",
+      href: route("admin.experts.index"),
+      icon: ShieldCheck,
+    },
+  ];
+});
 
 const opsLinks: OpsLink[] = [
   {
@@ -120,20 +147,27 @@ const opsLinks: OpsLink[] = [
     href: route("admin.support-queue.index"),
     helper: "Kelola refund, reschedule, dan support case aktif.",
     icon: LifeBuoy,
+    permission: "appointments.view",
   },
   {
     label: "Appointments",
     href: route("admin.appointments.index"),
     helper: "Pantau lifecycle booking dan sesi konsultasi.",
     icon: ClipboardList,
+    permission: "appointments.view",
   },
   {
     label: "Expert Verification",
     href: route("admin.experts.index"),
     helper: "Review expert pending, suspend, atau reactivate.",
     icon: ShieldCheck,
+    permission: "experts.view",
   },
 ];
+
+const visibleOpsLinks = computed<OpsLink[]>(() =>
+  opsLinks.filter((item) => hasPermission(item.permission)),
+);
 
 const toneClasses = (tone: StatCard["tone"]): string => {
   const classes = {
@@ -223,7 +257,7 @@ const statTileClasses = (cardId: string): string => {
             Prioritas approval
           </h2>
 
-          <div class="mt-4 grid gap-3 md:grid-cols-2">
+          <div v-if="queueItems.length > 0" class="mt-4 grid gap-3 md:grid-cols-2">
             <Link
               v-for="item in queueItems"
               :key="item.id"
@@ -248,6 +282,9 @@ const statTileClasses = (cardId: string): string => {
               </p>
             </Link>
           </div>
+          <p v-else class="mt-4 text-sm leading-6 text-on-surface-variant">
+            Tidak ada antrean review yang tersedia untuk akses Anda.
+          </p>
         </section>
 
         <aside class="space-y-6 sm:col-span-2 xl:col-span-4">
@@ -262,7 +299,7 @@ const statTileClasses = (cardId: string): string => {
 
             <div class="mt-4 space-y-3">
               <Link
-                v-for="item in opsLinks"
+                v-for="item in visibleOpsLinks"
                 :key="item.label"
                 :href="item.href"
                 class="flex min-h-16 items-center gap-3 rounded-lg border border-primary/10 bg-surface-container-lowest/90 p-3 text-on-surface shadow-modern-sm transition-colors hover:bg-surface-container-lowest">
@@ -287,19 +324,19 @@ const statTileClasses = (cardId: string): string => {
             class="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
             <h3 class="font-semibold text-on-surface">Platform Mix</h3>
             <dl class="mt-4 space-y-3 text-sm">
-              <div class="flex items-center justify-between gap-4">
+              <div v-if="totalB2cClients !== null" class="flex items-center justify-between gap-4">
                 <dt class="text-on-surface-variant">Client B2C</dt>
                 <dd class="font-semibold text-on-surface">
                   {{ totalB2cClients.toLocaleString("id-ID") }}
                 </dd>
               </div>
-              <div class="flex items-center justify-between gap-4">
+              <div v-if="props.stats.totalExperts !== null" class="flex items-center justify-between gap-4">
                 <dt class="text-on-surface-variant">Experts</dt>
                 <dd class="font-semibold text-on-surface">
                   {{ props.stats.totalExperts.toLocaleString("id-ID") }}
                 </dd>
               </div>
-              <div class="flex items-center justify-between gap-4">
+              <div v-if="props.stats.pendingExperts !== null" class="flex items-center justify-between gap-4">
                 <dt class="text-on-surface-variant">Pending approval</dt>
                 <dd class="font-semibold text-on-surface">
                   {{ props.stats.pendingExperts.toLocaleString("id-ID") }}

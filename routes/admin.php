@@ -25,11 +25,11 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Protected routes for admin panel. All routes use auth, verified,
-| and role:admin middleware.
+| admin role boundary, and granular permission middleware.
 |
 */
 
-Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'verified', 'role:admin,operations_admin'])->prefix('admin')->name('admin.')->group(function () {
     // Dashboard
     Route::get('/', [DashboardController::class, 'index'])
         ->middleware('permission:settings.view|users.view|experts.view|appointments.view|transactions.view')
@@ -61,6 +61,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::middleware('permission:experts.verify')->group(function () {
         Route::post('/experts/{expert}/approve', [ExpertController::class, 'approve'])->name('experts.approve');
         Route::post('/experts/{expert}/reject', [ExpertController::class, 'reject'])->name('experts.reject');
+    });
+
+    Route::middleware('permission:experts.update')->group(function () {
         Route::post('/experts/{expert}/suspend', [ExpertController::class, 'suspend'])->name('experts.suspend');
         Route::post('/experts/{expert}/reactivate', [ExpertController::class, 'reactivate'])->name('experts.reactivate');
     });
@@ -191,34 +194,4 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/settings', [SettingsController::class, 'index'])
         ->middleware('permission:settings.view')
         ->name('settings.index');
-});
-
-// Operations_admin Dashboard
-Route::middleware(['auth', 'verified', 'role:operations_admin'])->prefix('operations-admin')->name('operations-admin.')->group(function () {
-    // Dashboard
-    Route::get('/dashboard', [App\Http\Controllers\OperationsAdmin\DashboardController::class, 'index'])->name('dashboard');
-
-    // Experts / Consultants Verification
-    Route::get('/experts', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'index'])
-        ->middleware('permission:experts.view')
-        ->name('experts.index');
-    Route::get('/experts/{expert}', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'show'])
-        ->middleware('permission:experts.view')
-        ->name('experts.show');
-    Route::post('/experts/{expert}/approve', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'approve'])
-        ->middleware('permission:experts.verify')
-        ->name('experts.approve');
-    Route::post('/experts/{expert}/reject', [App\Http\Controllers\OperationsAdmin\ExpertController::class, 'reject'])
-        ->middleware('permission:experts.verify')
-        ->name('experts.reject');
-
-    // Appointments monitoring
-    Route::get('/appointments', [App\Http\Controllers\OperationsAdmin\AppointmentController::class, 'index'])
-        ->middleware('permission:appointments.view')
-        ->name('appointments.index');
-
-    // Transactions monitoring
-    Route::get('/transactions', [App\Http\Controllers\OperationsAdmin\TransactionController::class, 'index'])
-        ->middleware('permission:transactions.view')
-        ->name('transactions.index');
 });

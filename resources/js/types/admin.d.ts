@@ -1,10 +1,10 @@
 export interface DashboardStats {
-    totalB2cClients: number;
-    totalUsers: number;
-    totalExperts: number;
-    pendingExperts: number;
-    monthlyAppointments: number;
-    monthlyRevenue: number;
+    totalB2cClients: number | null;
+    totalUsers: number | null;
+    totalExperts: number | null;
+    pendingExperts: number | null;
+    monthlyAppointments: number | null;
+    monthlyRevenue: number | null;
 }
 
 export interface StatCardProps {

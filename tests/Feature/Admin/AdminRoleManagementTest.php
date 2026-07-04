@@ -4,12 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\AppointmentStatus;
+use App\Enums\AppointmentType;
+use App\Enums\ExpertStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\UserStatus;
+use App\Models\Appointment;
+use App\Models\Expert;
+use App\Models\Transaction;
 use App\Models\User;
 use Closure;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Permission;
@@ -67,12 +75,55 @@ final class AdminRoleManagementTest extends TestCase
     }
 
     #[Test]
+    public function operations_admin_can_access_allowed_shared_admin_modules(): void
+    {
+        $this->createPendingPaymentAppointment();
+
+        $operationsAdmin = $this->userWithRole('operations_admin');
+
+        $routes = [
+            'admin.dashboard',
+            'admin.experts.index',
+            'admin.appointments.index',
+            'admin.transactions.index',
+            'admin.reports.consultations.index',
+        ];
+
+        foreach ($routes as $routeName) {
+            $this->actingAs($operationsAdmin)
+                ->get(route($routeName))
+                ->assertOk();
+        }
+    }
+
+    #[Test]
+    public function operations_admin_cannot_access_modules_without_permissions(): void
+    {
+        $operationsAdmin = $this->userWithRole('operations_admin');
+
+        $routes = [
+            'admin.users.index',
+            'admin.operations-admins.index',
+            'admin.skills.index',
+            'admin.roles.index',
+            'admin.settings.index',
+            'admin.help-chatbot.index',
+        ];
+
+        foreach ($routes as $routeName) {
+            $this->actingAs($operationsAdmin)
+                ->get(route($routeName))
+                ->assertForbidden();
+        }
+    }
+
+    #[Test]
     public function operations_admin_access_is_controlled_by_permissions(): void
     {
         $operationsAdmin = $this->userWithRole('operations_admin');
 
         $this->actingAs($operationsAdmin)
-            ->get(route('operations-admin.appointments.index'))
+            ->get(route('admin.appointments.index'))
             ->assertOk();
 
         Role::query()
@@ -83,7 +134,7 @@ final class AdminRoleManagementTest extends TestCase
         $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->actingAs($operationsAdmin)
-            ->get(route('operations-admin.appointments.index'))
+            ->get(route('admin.appointments.index'))
             ->assertForbidden();
     }
 
@@ -93,7 +144,43 @@ final class AdminRoleManagementTest extends TestCase
         $user = $this->userWithRole('user');
 
         $this->actingAs($user)
-            ->get(route('admin.users.index'))
+            ->get(route('admin.appointments.index'))
+            ->assertForbidden();
+    }
+
+    #[Test]
+    public function operations_admin_can_verify_but_not_suspend_or_reactivate_experts_by_default(): void
+    {
+        Notification::fake();
+
+        $operationsAdmin = $this->userWithRole('operations_admin');
+        $pendingApproval = Expert::factory()->pending()->create();
+        $pendingRejection = Expert::factory()->pending()->create();
+        $approved = Expert::factory()->approved()->create();
+        $suspended = Expert::factory()->suspended()->create();
+
+        $this->actingAs($operationsAdmin)
+            ->post(route('admin.experts.approve', $pendingApproval))
+            ->assertRedirect();
+
+        $this->assertSame(ExpertStatus::Approved, $pendingApproval->refresh()->status);
+
+        $this->actingAs($operationsAdmin)
+            ->post(route('admin.experts.reject', $pendingRejection), [
+                'reason' => 'Credential mismatch.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(ExpertStatus::Rejected, $pendingRejection->refresh()->status);
+
+        $this->actingAs($operationsAdmin)
+            ->post(route('admin.experts.suspend', $approved), [
+                'reason' => 'Needs admin review.',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($operationsAdmin)
+            ->post(route('admin.experts.reactivate', $suspended))
             ->assertForbidden();
     }
 
@@ -322,24 +409,24 @@ final class AdminRoleManagementTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole('user');
 
-        $expert = \App\Models\Expert::factory()->approved()->create();
+        $expert = Expert::factory()->approved()->create();
 
-        $appointment = \App\Models\Appointment::query()->create([
+        $appointment = Appointment::query()->create([
             'user_id' => $user->id,
             'expert_id' => $expert->id,
-            'type' => \App\Enums\AppointmentType::Consultation,
+            'type' => AppointmentType::Consultation,
             'title' => 'Standard Consultation',
             'appointment_date' => '2026-06-01',
             'start_time' => '08:00',
             'end_time' => '09:00',
             'duration_minutes' => 60,
-            'status' => \App\Enums\AppointmentStatus::PendingPayment,
+            'status' => AppointmentStatus::PendingPayment,
             'price' => 500000,
             'currency' => 'IDR',
             'payment_expires_at' => now()->addMinutes(15),
         ]);
 
-        \App\Models\Transaction::query()->create([
+        Transaction::query()->create([
             'appointment_id' => $appointment->id,
             'user_id' => $user->id,
             'expert_id' => $expert->id,
@@ -349,7 +436,7 @@ final class AdminRoleManagementTest extends TestCase
             'payment_gateway_fee' => 4440,
             'expert_earning' => 500000,
             'currency' => 'IDR',
-            'payment_status' => \App\Enums\PaymentStatus::Pending,
+            'payment_status' => PaymentStatus::Pending,
             'expires_at' => now()->addMinutes(15),
         ]);
     }

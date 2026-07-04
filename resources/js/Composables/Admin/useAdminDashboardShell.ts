@@ -25,6 +25,10 @@ export function useAdminDashboardShell() {
   const page = usePage<PageProps>();
   const user = computed<User | null>(() => page.props.auth.user);
   const { logout } = useLogout();
+  const isSuperAdmin = computed(() => user.value?.roles.includes("admin") ?? false);
+  const hasPermission = (permission: string): boolean => (
+    isSuperAdmin.value || (user.value?.permissions.includes(permission) ?? false)
+  );
 
   const navGroups = computed<DashboardNavGroup[]>(() => [
     {
@@ -134,11 +138,17 @@ export function useAdminDashboardShell() {
     },
   ]);
 
-  const primaryAction = computed<DashboardPrimaryAction>(() => ({
-    label: "Review Support",
-    href: route("admin.support-queue.index"),
-    icon: CalendarClock,
-  }));
+  const primaryAction = computed<DashboardPrimaryAction | undefined>(() => {
+    if (!hasPermission("appointments.view")) {
+      return undefined;
+    }
+
+    return {
+      label: "Review Support",
+      href: route("admin.support-queue.index"),
+      icon: CalendarClock,
+    };
+  });
 
   return {
     brandHref: route("admin.dashboard"),

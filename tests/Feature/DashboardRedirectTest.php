@@ -58,6 +58,10 @@ final class DashboardRedirectTest extends TestCase
                 'role' => 'admin',
                 'expectedRoute' => 'admin.dashboard',
             ],
+            'operations admin' => [
+                'role' => 'operations_admin',
+                'expectedRoute' => 'admin.dashboard',
+            ],
             'user' => [
                 'role' => 'user',
                 'expectedRoute' => 'user.dashboard',

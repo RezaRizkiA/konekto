@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Auth;
 
-use App\Models\User;
 use App\Enums\ExpertStatus;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 final class ResolveAuthRedirectPathAction
@@ -50,7 +50,7 @@ final class ResolveAuthRedirectPathAction
             }
 
             if ($user->hasRole('operations_admin')) {
-                return route('operations-admin.dashboard');
+                return route('admin.dashboard');
             }
 
             if ($user->hasRole('expert')) {
@@ -74,4 +74,3 @@ final class ResolveAuthRedirectPathAction
         return $resolvedPath;
     }
 }
-

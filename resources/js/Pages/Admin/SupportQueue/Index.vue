@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import AdminLayout from "@/Layouts/AdminLayout.vue";
-import { Head, Link, router } from "@inertiajs/vue3";
-import { ref } from "vue";
-import { Search, RefreshCw, AlertCircle, CalendarRange, Landmark, HelpCircle, MessageSquare, Clipboard, UserMinus, ShieldAlert, ArrowUpRight, CheckCircle2, XCircle } from "lucide-vue-next";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
+import { computed, ref } from "vue";
+import { RefreshCw, CalendarRange, Landmark, HelpCircle, MessageSquare, Clipboard, ShieldAlert, ArrowUpRight, CheckCircle2, XCircle } from "lucide-vue-next";
+import type { PageProps } from "@/types";
 
 interface Filters {
   type: string;
@@ -62,6 +63,13 @@ const props = defineProps<{
 }>();
 
 const processingKey = ref<string | null>(null);
+const page = usePage<PageProps>();
+const isSuperAdmin = computed(() => page.props.auth.user?.roles.includes("admin") ?? false);
+const hasPermission = (permission: string): boolean => (
+  isSuperAdmin.value || (page.props.auth.user?.permissions.includes(permission) ?? false)
+);
+const canUpdateAppointments = computed(() => hasPermission("appointments.update"));
+const canRefundTransactions = computed(() => hasPermission("transactions.refund"));
 
 const postDecision = (url: string, key: string): void => {
   const note = window.prompt("Catatan keputusan:");
@@ -341,6 +349,7 @@ const slaBadgeClasses = (sla: string): string => {
                       <ArrowUpRight class="h-3.5 w-3.5" />
                     </Link>
                     <button
+                      v-if="canUpdateAppointments"
                       type="button"
                       :disabled="processingKey === `reschedule-${request.id}`"
                       class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-success px-3.5 py-2 text-xs font-bold text-on-success transition-colors hover:bg-success/90 disabled:opacity-60"
@@ -350,6 +359,7 @@ const slaBadgeClasses = (sla: string): string => {
                       Approve
                     </button>
                     <button
+                      v-if="canUpdateAppointments"
                       type="button"
                       :disabled="processingKey === `reschedule-${request.id}`"
                       class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-error/30 text-error bg-error/5 px-3.5 py-2 text-xs font-bold transition-colors hover:bg-error/10 disabled:opacity-60"
@@ -424,7 +434,7 @@ const slaBadgeClasses = (sla: string): string => {
                       <ArrowUpRight class="h-3.5 w-3.5" />
                     </Link>
                     <button
-                      v-if="request.canRetryGateway"
+                      v-if="request.canRetryGateway && canRefundTransactions"
                       type="button"
                       :disabled="processingKey === `refund-${request.id}`"
                       class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-warning px-3.5 py-2 text-xs font-bold text-on-warning transition-colors hover:bg-warning/90 disabled:opacity-60"
@@ -434,6 +444,7 @@ const slaBadgeClasses = (sla: string): string => {
                       Retry Gateway
                     </button>
                     <button
+                      v-if="canRefundTransactions"
                       type="button"
                       :disabled="processingKey === `refund-${request.id}`"
                       class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-success px-3.5 py-2 text-xs font-bold text-on-success transition-colors hover:bg-success/90 disabled:opacity-60"
@@ -443,6 +454,7 @@ const slaBadgeClasses = (sla: string): string => {
                       Approve
                     </button>
                     <button
+                      v-if="canRefundTransactions"
                       type="button"
                       :disabled="processingKey === `refund-${request.id}`"
                       class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-error/30 text-error bg-error/5 px-3.5 py-2 text-xs font-bold transition-colors hover:bg-error/10 disabled:opacity-60"
@@ -516,6 +528,7 @@ const slaBadgeClasses = (sla: string): string => {
                       <ArrowUpRight class="h-3.5 w-3.5" />
                     </Link>
                     <button
+                      v-if="canUpdateAppointments"
                       type="button"
                       :disabled="processingKey === `support-${supportCase.id}`"
                       class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
@@ -525,6 +538,7 @@ const slaBadgeClasses = (sla: string): string => {
                       Add Note
                     </button>
                     <button
+                      v-if="canUpdateAppointments"
                       type="button"
                       :disabled="processingKey === `support-${supportCase.id}`"
                       class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-60"

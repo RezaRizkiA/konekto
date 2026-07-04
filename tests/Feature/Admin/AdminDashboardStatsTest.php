@@ -56,4 +56,21 @@ final class AdminDashboardStatsTest extends TestCase
         $this->assertSame(2, $stats['totalB2cClients']);
         $this->assertSame(2, $stats['totalUsers']);
     }
+
+    #[Test]
+    public function operations_admin_dashboard_stats_are_permission_filtered(): void
+    {
+        User::factory()->count(2)->create()->each->assignRole('user');
+        $operationsAdmin = User::factory()->create();
+        $operationsAdmin->assignRole('operations_admin');
+
+        $stats = app(DashboardService::class)->getStats($operationsAdmin);
+
+        $this->assertNull($stats['totalB2cClients']);
+        $this->assertNull($stats['totalUsers']);
+        $this->assertNotNull($stats['totalExperts']);
+        $this->assertNotNull($stats['pendingExperts']);
+        $this->assertNotNull($stats['monthlyAppointments']);
+        $this->assertNotNull($stats['monthlyRevenue']);
+    }
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AdminLayout from "@/Layouts/AdminLayout.vue";
-import { Head, Link, useForm } from "@inertiajs/vue3";
-import { ref } from "vue";
+import { Head, Link, useForm, usePage } from "@inertiajs/vue3";
+import { computed, ref } from "vue";
 import {
   ArrowLeft,
   Award,
@@ -20,6 +20,7 @@ import {
   User,
   X,
 } from "lucide-vue-next";
+import type { PageProps } from "@/types";
 
 interface Expert {
     id: number;
@@ -74,9 +75,16 @@ const props = defineProps<{
 
 const showRejectModal = ref(false);
 const showSuspendModal = ref(false);
+const page = usePage<PageProps>();
 
 const rejectForm = useForm({ reason: "" });
 const suspendForm = useForm({ reason: "" });
+const isSuperAdmin = computed(() => page.props.auth.user?.roles.includes("admin") ?? false);
+const hasPermission = (permission: string): boolean => (
+    isSuperAdmin.value || (page.props.auth.user?.permissions.includes(permission) ?? false)
+);
+const canVerifyExperts = computed(() => hasPermission("experts.verify"));
+const canUpdateExperts = computed(() => hasPermission("experts.update"));
 
 const approve = () => {
     if (confirm("Yakin ingin menyetujui expert ini?")) {
@@ -199,7 +207,7 @@ const getStatusLabel = (status: string) => {
                         <!-- Action Buttons -->
                         <div class="flex flex-wrap gap-2 md:justify-end">
                             <button
-                                v-if="expert.status === 'pending'"
+                                v-if="expert.status === 'pending' && canVerifyExperts"
                                 @click="approve"
                                 class="inline-flex items-center gap-1.5 rounded-lg bg-success px-4 py-2.5 text-sm font-semibold text-on-success shadow-modern-sm transition-colors hover:bg-success/90"
                             >
@@ -207,7 +215,7 @@ const getStatusLabel = (status: string) => {
                                 Setujui
                             </button>
                             <button
-                                v-if="expert.status === 'pending'"
+                                v-if="expert.status === 'pending' && canVerifyExperts"
                                 @click="showRejectModal = true"
                                 class="inline-flex items-center gap-1.5 rounded-lg bg-error px-4 py-2.5 text-sm font-semibold text-on-error shadow-modern-sm transition-colors hover:bg-error/90"
                             >
@@ -215,7 +223,7 @@ const getStatusLabel = (status: string) => {
                                 Tolak
                             </button>
                             <button
-                                v-if="expert.status === 'approved'"
+                                v-if="expert.status === 'approved' && canUpdateExperts"
                                 @click="showSuspendModal = true"
                                 class="inline-flex items-center gap-1.5 rounded-lg bg-warning px-4 py-2.5 text-sm font-semibold text-on-warning shadow-modern-sm transition-colors hover:bg-warning/90"
                             >
@@ -223,7 +231,7 @@ const getStatusLabel = (status: string) => {
                                 Suspend
                             </button>
                             <button
-                                v-if="expert.status === 'suspended' || expert.status === 'rejected'"
+                                v-if="(expert.status === 'suspended' || expert.status === 'rejected') && canUpdateExperts"
                                 @click="reactivate"
                                 class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary"
                             >

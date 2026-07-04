@@ -34,7 +34,7 @@ final class ResolveDashboardRouteAction
         }
 
         if ($user->hasRole('operations_admin')) {
-            return 'operations-admin.dashboard';
+            return 'admin.dashboard';
         }
 
         return 'welcome';

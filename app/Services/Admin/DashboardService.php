@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 class DashboardService
 {
     private const CACHE_KEY = 'admin.dashboard.stats.v2';
+
     private const LEGACY_CACHE_KEY = 'admin.dashboard.stats';
 
     /**
@@ -20,9 +21,9 @@ class DashboardService
      *
      * @return array<string, mixed>
      */
-    public function getStats(): array
+    public function getStats(?User $viewer = null): array
     {
-        return Cache::remember(self::CACHE_KEY, 300, function () {
+        $stats = Cache::remember(self::CACHE_KEY, 300, function () {
             $totalB2cClients = User::role('user')->count();
 
             return [
@@ -34,6 +35,19 @@ class DashboardService
                 'monthlyRevenue' => $this->getMonthlyRevenue(),
             ];
         });
+
+        if ($viewer === null || $viewer->hasRole('admin')) {
+            return $stats;
+        }
+
+        return [
+            'totalB2cClients' => $viewer->can('users.view') ? $stats['totalB2cClients'] : null,
+            'totalUsers' => $viewer->can('users.view') ? $stats['totalUsers'] : null,
+            'totalExperts' => $viewer->can('experts.view') ? $stats['totalExperts'] : null,
+            'pendingExperts' => $viewer->can('experts.view') ? $stats['pendingExperts'] : null,
+            'monthlyAppointments' => $viewer->can('appointments.view') ? $stats['monthlyAppointments'] : null,
+            'monthlyRevenue' => $viewer->can('transactions.view') ? $stats['monthlyRevenue'] : null,
+        ];
     }
 
     /**
