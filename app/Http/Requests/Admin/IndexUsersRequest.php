@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\UserStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 final class IndexUsersRequest extends FormRequest
 {
@@ -21,11 +23,23 @@ final class IndexUsersRequest extends FormRequest
     {
         return [
             'search' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', Rule::enum(UserStatus::class)],
+            'email_verified' => ['nullable', Rule::in(['verified', 'unverified'])],
+            'deleted' => ['nullable', Rule::in(['without', 'with', 'only'])],
+            'registered_from' => ['nullable', 'date'],
+            'registered_to' => ['nullable', 'date', 'after_or_equal:registered_from'],
         ];
     }
 
     /**
-     * @return array{search: string|null}
+     * @return array{
+     *     search: string|null,
+     *     status: string|null,
+     *     email_verified: string|null,
+     *     deleted: string,
+     *     registered_from: string|null,
+     *     registered_to: string|null
+     * }
      */
     public function filters(): array
     {
@@ -34,6 +48,11 @@ final class IndexUsersRequest extends FormRequest
 
         return [
             'search' => $search !== '' ? $search : null,
+            'status' => $validated['status'] ?? null,
+            'email_verified' => $validated['email_verified'] ?? null,
+            'deleted' => $validated['deleted'] ?? 'without',
+            'registered_from' => $validated['registered_from'] ?? null,
+            'registered_to' => $validated['registered_to'] ?? null,
         ];
     }
 }

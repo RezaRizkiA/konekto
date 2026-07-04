@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Auth;
 
+use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -61,7 +64,43 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+
+        if ($user instanceof User && $this->shouldBlockForLifecycleStatus($user)) {
+            Auth::guard('web')->logout();
+            $this->session()->invalidate();
+            $this->session()->regenerateToken();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => $this->blockedStatusMessage($user),
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
+    }
+
+    private function shouldBlockForLifecycleStatus(User $user): bool
+    {
+        if ($user->hasRole('admin') || $user->hasRole('operations_admin')) {
+            return false;
+        }
+
+        return in_array($user->status, [
+            UserStatus::Inactive,
+            UserStatus::Suspended,
+            UserStatus::Banned,
+        ], true);
+    }
+
+    private function blockedStatusMessage(User $user): string
+    {
+        return match ($user->status) {
+            UserStatus::Inactive => 'Akun Anda sedang tidak aktif. Hubungi support untuk bantuan.',
+            UserStatus::Suspended => 'Akun Anda sedang ditangguhkan. Hubungi support untuk informasi lebih lanjut.',
+            UserStatus::Banned => 'Akun Anda diblokir dan tidak dapat digunakan untuk login.',
+            default => trans('auth.failed'),
+        };
     }
 
     /**

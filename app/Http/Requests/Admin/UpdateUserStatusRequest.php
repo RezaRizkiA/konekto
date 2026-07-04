@@ -23,11 +23,28 @@ final class UpdateUserStatusRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::enum(UserStatus::class)],
+            'reason' => [
+                Rule::requiredIf(fn (): bool => in_array($this->input('status'), [
+                    UserStatus::Inactive->value,
+                    UserStatus::Suspended->value,
+                    UserStatus::Banned->value,
+                ], true)),
+                'nullable',
+                'string',
+                'max:500',
+            ],
         ];
     }
 
     public function status(): UserStatus
     {
         return UserStatus::from((string) $this->validated('status'));
+    }
+
+    public function reason(): ?string
+    {
+        $reason = $this->validated('reason');
+
+        return is_string($reason) && trim($reason) !== '' ? trim($reason) : null;
     }
 }

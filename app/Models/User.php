@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Enums\UserStatus;
@@ -68,6 +70,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'calendar_connected' => 'boolean',
             'onboarding_completed' => 'boolean',
             'interests' => 'array',
+            'inactive_at' => 'datetime',
             'suspended_at' => 'datetime',
             'banned_at' => 'datetime',
             'last_login_at' => 'datetime',
@@ -129,6 +132,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function employeeInvitations(): HasMany
     {
         return $this->hasMany(EmployeeInvitation::class);
+    }
+
+    public function adminAuditEvents(): HasMany
+    {
+        return $this->hasMany(AdminUserAuditEvent::class, 'target_user_id');
+    }
+
+    public function performedAdminAuditEvents(): HasMany
+    {
+        return $this->hasMany(AdminUserAuditEvent::class, 'actor_id');
     }
 
     /*

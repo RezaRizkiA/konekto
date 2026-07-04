@@ -9,6 +9,7 @@ use App\Enums\AppointmentType;
 use App\Enums\ExpertStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\UserStatus;
+use App\Models\AdminUserAuditEvent;
 use App\Models\Appointment;
 use App\Models\Expert;
 use App\Models\Transaction;
@@ -302,6 +303,7 @@ final class AdminRoleManagementTest extends TestCase
         $this->actingAs($admin)
             ->patch(route('admin.users.status.update', $user), [
                 'status' => UserStatus::Suspended->value,
+                'reason' => 'Chargeback risk review.',
             ])
             ->assertRedirect();
 
@@ -309,7 +311,53 @@ final class AdminRoleManagementTest extends TestCase
 
         $this->assertTrue($user->isSuspended());
         $this->assertNotNull($user->suspended_at);
-        $this->assertSame('Suspended by superadmin.', $user->suspension_reason);
+        $this->assertSame('Chargeback risk review.', $user->suspension_reason);
+        $this->assertDatabaseHas('admin_user_audit_events', [
+            'actor_id' => $admin->id,
+            'target_user_id' => $user->id,
+            'action' => 'status_updated',
+            'reason' => 'Chargeback risk review.',
+        ]);
+    }
+
+    #[Test]
+    public function b2c_user_status_reason_is_required_for_blocking_statuses(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('user');
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.status.update', $user), [
+                'status' => UserStatus::Banned->value,
+            ])
+            ->assertSessionHasErrors('reason');
+    }
+
+    #[Test]
+    public function active_status_clears_lifecycle_reason_fields(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('user');
+        $user->forceFill([
+            'status' => UserStatus::Suspended,
+            'suspended_at' => now(),
+            'suspension_reason' => 'Old reason.',
+        ])->save();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.status.update', $user), [
+                'status' => UserStatus::Active->value,
+            ])
+            ->assertRedirect();
+
+        $user->refresh();
+
+        $this->assertTrue($user->isActive());
+        $this->assertNull($user->inactive_at);
+        $this->assertNull($user->suspended_at);
+        $this->assertNull($user->suspension_reason);
+        $this->assertNull($user->banned_at);
+        $this->assertNull($user->banned_reason);
     }
 
     #[Test]
@@ -323,6 +371,117 @@ final class AdminRoleManagementTest extends TestCase
             ->assertRedirect();
 
         $this->assertSoftDeleted($user);
+        $this->assertDatabaseHas('admin_user_audit_events', [
+            'actor_id' => $admin->id,
+            'target_user_id' => $user->id,
+            'action' => 'soft_deleted',
+        ]);
+    }
+
+    #[Test]
+    public function admin_can_restore_soft_deleted_b2c_users(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('user');
+        $user->delete();
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.restore', $user))
+            ->assertRedirect();
+
+        $this->assertFalse($user->refresh()->trashed());
+        $this->assertDatabaseHas('admin_user_audit_events', [
+            'actor_id' => $admin->id,
+            'target_user_id' => $user->id,
+            'action' => 'restored',
+        ]);
+    }
+
+    #[Test]
+    public function admin_users_index_supports_b2c_filters_and_deleted_scope(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $active = $this->userWithRole('user', [
+            'name' => 'Active Customer',
+            'email_verified_at' => now(),
+            'status' => UserStatus::Active,
+            'created_at' => now()->subDays(2),
+        ]);
+        $suspended = $this->userWithRole('user', [
+            'name' => 'Suspended Customer',
+            'email_verified_at' => null,
+            'status' => UserStatus::Suspended,
+            'created_at' => now(),
+        ]);
+        $deleted = $this->userWithRole('user', [
+            'name' => 'Deleted Customer',
+            'status' => UserStatus::Inactive,
+            'created_at' => now(),
+        ]);
+        $deleted->delete();
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.users.index', [
+                'status' => UserStatus::Suspended->value,
+                'email_verified' => 'unverified',
+                'deleted' => 'without',
+                'registered_from' => now()->subDay()->toDateString(),
+            ]))
+            ->assertOk();
+
+        $rows = $response->original->getData()['page']['props']['users']['data'];
+
+        $this->assertCount(1, $rows);
+        $this->assertSame($suspended->id, $rows[0]['id']);
+
+        $deletedResponse = $this->actingAs($admin)
+            ->get(route('admin.users.index', ['deleted' => 'only']))
+            ->assertOk();
+
+        $deletedRows = $deletedResponse->original->getData()['page']['props']['users']['data'];
+
+        $this->assertSame($deleted->id, $deletedRows[0]['id']);
+        $this->assertNotSame($active->id, $deletedRows[0]['id']);
+    }
+
+    #[Test]
+    public function admin_can_view_b2c_user_detail_and_update_limited_profile(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $user = $this->userWithRole('user', [
+            'name' => 'Original Name',
+            'phone' => '0811111111',
+            'timezone' => 'Asia/Jakarta',
+            'locale' => 'id',
+        ]);
+
+        $response = $this->withHeader('X-Inertia', 'true')
+            ->withHeader('X-Inertia-Version', $this->inertiaAssetVersion())
+            ->actingAs($admin)
+            ->get(route('admin.users.show', $user))
+            ->assertOk();
+
+        $props = $response->json('props');
+
+        $this->assertSame($user->id, $props['user']['id']);
+        $this->assertArrayHasKey('recentAppointments', $props);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.users.update', $user), [
+                'name' => 'Updated Name',
+                'phone' => '0822222222',
+                'timezone' => 'Asia/Makassar',
+                'locale' => 'en',
+            ])
+            ->assertRedirect();
+
+        $user->refresh();
+
+        $this->assertSame('Updated Name', $user->name);
+        $this->assertSame('0822222222', $user->phone);
+        $this->assertSame('Asia/Makassar', $user->timezone);
+        $this->assertSame('en', $user->locale);
+        $this->assertSame(1, AdminUserAuditEvent::query()->where('action', 'profile_updated')->where('target_user_id', $user->id)->count());
     }
 
     #[Test]
@@ -334,6 +493,7 @@ final class AdminRoleManagementTest extends TestCase
         $this->actingAs($admin)
             ->patch(route('admin.users.status.update', $operationsAdmin), [
                 'status' => UserStatus::Suspended->value,
+                'reason' => 'Should not work.',
             ])
             ->assertForbidden();
 
@@ -393,11 +553,14 @@ final class AdminRoleManagementTest extends TestCase
         }
     }
 
-    private function userWithRole(string $role): User
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function userWithRole(string $role, array $attributes = []): User
     {
-        $user = User::factory()->create([
+        $user = User::factory()->create(array_merge([
             'email_verified_at' => now(),
-        ]);
+        ], $attributes));
 
         $user->assignRole($role);
 
@@ -439,5 +602,12 @@ final class AdminRoleManagementTest extends TestCase
             'payment_status' => PaymentStatus::Pending,
             'expires_at' => now()->addMinutes(15),
         ]);
+    }
+
+    private function inertiaAssetVersion(): string
+    {
+        $manifest = public_path('build/manifest.json');
+
+        return file_exists($manifest) ? hash_file('xxh128', $manifest) : '';
     }
 }

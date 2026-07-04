@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\Admin\GetAdminManagementDataAction;
-use App\Enums\UserStatus;
+use App\Actions\Admin\DeleteB2cUserAction;
+use App\Actions\Admin\EnsureB2cUserManagementTargetAction;
+use App\Actions\Admin\GetAdminUserDetailDataAction;
+use App\Actions\Admin\GetAdminUserIndexDataAction;
+use App\Actions\Admin\RestoreB2cUserAction;
+use App\Actions\Admin\UpdateB2cUserProfileAction;
+use App\Actions\Admin\UpdateB2cUserStatusAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\IndexUsersRequest;
+use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Http\Requests\Admin\UpdateUserStatusRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -16,44 +22,76 @@ use Inertia\Response;
 
 final class UserManagementController extends Controller
 {
-    public function index(IndexUsersRequest $request, GetAdminManagementDataAction $action): Response
+    public function index(IndexUsersRequest $request, GetAdminUserIndexDataAction $action): Response
     {
-        return Inertia::render('Admin/Users/Index', $action->users($request->filters(), 'user'));
+        return Inertia::render('Admin/Users/Index', $action->handle($request->filters()));
     }
 
-    public function updateStatus(UpdateUserStatusRequest $request, User $user): RedirectResponse
-    {
-        $this->authorizeB2cUserManagement($request->user(), $user);
+    public function show(
+        User $user,
+        EnsureB2cUserManagementTargetAction $authorize,
+        GetAdminUserDetailDataAction $action,
+    ): Response {
+        $authorize->handle(request()->user(), $user);
 
-        $status = $request->status();
-        $timestamp = now();
+        return Inertia::render('Admin/Users/Show', $action->handle($user));
+    }
 
-        $user->forceFill([
-            'status' => $status,
-            'inactive_at' => $status === UserStatus::Inactive ? $timestamp : null,
-            'suspended_at' => $status === UserStatus::Suspended ? $timestamp : null,
-            'suspension_reason' => $status === UserStatus::Suspended ? 'Suspended by superadmin.' : null,
-            'banned_at' => $status === UserStatus::Banned ? $timestamp : null,
-            'banned_reason' => $status === UserStatus::Banned ? 'Banned by superadmin.' : null,
-        ])->save();
+    public function update(
+        UpdateUserRequest $request,
+        User $user,
+        EnsureB2cUserManagementTargetAction $authorize,
+        UpdateB2cUserProfileAction $action,
+    ): RedirectResponse {
+        $authorize->handle($request->user(), $user);
+        abort_if($user->trashed(), 404);
+
+        $action->handle($request->user(), $user, $request->payload());
+
+        return back()->with('success', "Profil user {$user->name} diperbarui.");
+    }
+
+    public function updateStatus(
+        UpdateUserStatusRequest $request,
+        User $user,
+        EnsureB2cUserManagementTargetAction $authorize,
+        UpdateB2cUserStatusAction $action,
+    ): RedirectResponse {
+        $authorize->handle($request->user(), $user);
+        abort_if($user->trashed(), 404);
+
+        $action->handle($request->user(), $user, $request->status(), $request->reason());
 
         return back()->with('success', "Status user {$user->name} diperbarui.");
     }
 
-    public function destroy(User $user): RedirectResponse
-    {
-        $this->authorizeB2cUserManagement(request()->user(), $user);
-        abort_unless(request()->user()?->can('users.delete'), 403);
+    public function restore(
+        User $user,
+        EnsureB2cUserManagementTargetAction $authorize,
+        RestoreB2cUserAction $action,
+    ): RedirectResponse {
+        $actor = request()->user();
+        $authorize->handle($actor, $user);
+        abort_unless($actor?->can('users.update'), 403);
+        abort_unless($user->trashed(), 404);
 
-        $user->delete();
+        $action->handle($actor, $user);
 
-        return back()->with('success', "User {$user->name} dihapus.");
+        return back()->with('success', "User {$user->name} dipulihkan.");
     }
 
-    private function authorizeB2cUserManagement(?User $actor, User $target): void
-    {
-        abort_unless($actor?->hasRole('admin'), 403);
-        abort_if($actor->is($target), 403);
-        abort_unless($target->hasRole('user'), 403);
+    public function destroy(
+        User $user,
+        EnsureB2cUserManagementTargetAction $authorize,
+        DeleteB2cUserAction $action,
+    ): RedirectResponse {
+        $actor = request()->user();
+        $authorize->handle($actor, $user);
+        abort_unless($actor?->can('users.delete'), 403);
+        abort_if($user->trashed(), 404);
+
+        $action->handle($actor, $user);
+
+        return back()->with('success', "User {$user->name} dihapus.");
     }
 }

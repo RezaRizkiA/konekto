@@ -40,9 +40,23 @@ Route::middleware(['auth', 'verified', 'role:admin,operations_admin'])->prefix('
         ->middleware('permission:users.view')
         ->name('users.index');
 
+    Route::get('/users/{user}', [UserManagementController::class, 'show'])
+        ->middleware('permission:users.view')
+        ->withTrashed()
+        ->name('users.show');
+
+    Route::patch('/users/{user}', [UserManagementController::class, 'update'])
+        ->middleware('permission:users.update')
+        ->name('users.update');
+
     Route::patch('/users/{user}/status', [UserManagementController::class, 'updateStatus'])
         ->middleware('permission:users.update')
         ->name('users.status.update');
+
+    Route::patch('/users/{user}/restore', [UserManagementController::class, 'restore'])
+        ->middleware('permission:users.update')
+        ->withTrashed()
+        ->name('users.restore');
 
     Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])
         ->middleware('permission:users.delete')

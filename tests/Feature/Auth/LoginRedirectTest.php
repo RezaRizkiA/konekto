@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Auth;
 
 use App\Enums\ExpertStatus;
+use App\Enums\UserStatus;
 use App\Models\Expert;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -44,6 +45,51 @@ final class LoginRedirectTest extends TestCase
         ]);
 
         $response->assertRedirect(route('experts.index'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    #[Test]
+    public function inactive_suspended_or_banned_b2c_users_cannot_login(): void
+    {
+        foreach ([UserStatus::Inactive, UserStatus::Suspended, UserStatus::Banned] as $status) {
+            /** @var User $user */
+            $user = User::factory()->create([
+                'email' => "{$status->value}@example.com",
+                'password' => bcrypt('password'),
+                'status' => $status,
+            ]);
+            $user->assignRole('user');
+
+            $this->post(route('login.store'), [
+                'email' => "{$status->value}@example.com",
+                'password' => 'password',
+                'redirect_to' => '/',
+            ])
+                ->assertRedirect()
+                ->assertSessionHasErrors('email');
+
+            $this->assertGuest();
+        }
+    }
+
+    #[Test]
+    public function admin_status_does_not_block_superadmin_login(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create([
+            'email' => 'inactive-admin@example.com',
+            'password' => bcrypt('password'),
+            'status' => UserStatus::Inactive,
+        ]);
+        $user->assignRole('admin');
+
+        $response = $this->post(route('login.store'), [
+            'email' => 'inactive-admin@example.com',
+            'password' => 'password',
+            'redirect_to' => '/',
+        ]);
+
+        $response->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($user);
     }
 
