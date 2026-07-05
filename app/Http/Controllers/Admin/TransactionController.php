@@ -14,6 +14,6 @@ final class TransactionController extends Controller
 {
     public function index(Request $request, GetAdminManagementDataAction $action): Response
     {
-        return Inertia::render('Admin/Transactions/Index', $action->transactions($request->only('search', 'status')));
+        return Inertia::render('Admin/Transactions/Index', $action->transactions($request->only('search', 'status', 'from', 'to')));
     }
 }

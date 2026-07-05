@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AdminLayout from "@/Layouts/AdminLayout.vue";
-import { Head, router } from "@inertiajs/vue3";
-import { Search, CreditCard, RefreshCw, CalendarDays } from "lucide-vue-next";
+import { Head, router, Link } from "@inertiajs/vue3";
+import { Search, CreditCard, RefreshCw, CalendarDays, ArrowUpRight } from "lucide-vue-next";
 import DataTablePagination from "@/Components/DataTable/DataTablePagination.vue";
 
 interface Option {
@@ -39,6 +39,8 @@ interface Props {
   filters: {
     search: string | null;
     status: string | null;
+    from: string | null;
+    to: string | null;
   };
   statusOptions: Option[];
 }
@@ -114,7 +116,7 @@ const resetFilters = (): void => {
 
         <!-- Filter Bar -->
         <div class="mb-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
-          <form class="grid gap-4 md:grid-cols-3" @change="applyFilters" @submit.prevent>
+          <form class="grid gap-4 md:grid-cols-5" @change="applyFilters" @submit.prevent>
             <div class="relative md:col-span-2">
               <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
               <input
@@ -136,6 +138,24 @@ const resetFilters = (): void => {
                   {{ option.label }}
                 </option>
               </select>
+            </div>
+
+            <div class="relative">
+              <input
+                name="from"
+                type="date"
+                :value="props.filters.from ?? ''"
+                class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+              />
+            </div>
+
+            <div class="relative">
+              <input
+                name="to"
+                type="date"
+                :value="props.filters.to ?? ''"
+                class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+              />
             </div>
           </form>
         </div>
@@ -165,8 +185,16 @@ const resetFilters = (): void => {
                       <CreditCard class="h-4 w-4 text-primary" />
                       <span>#{{ transaction.id }}</span>
                     </div>
-                    <div class="text-xs text-on-surface-variant mt-0.5">
-                      Booking #{{ transaction.appointmentId }} · {{ transaction.appointmentTitle ?? "-" }}
+                    <div class="text-xs text-on-surface-variant mt-0.5 inline-flex items-center gap-1 flex-wrap">
+                      <span>Booking</span>
+                      <Link
+                        :href="route('admin.appointments.show', { appointment: transaction.appointmentId })"
+                        class="text-primary hover:text-primary-hover hover:underline inline-flex items-center gap-0.5 font-medium"
+                      >
+                        <span>#{{ transaction.appointmentId }}</span>
+                        <ArrowUpRight class="h-2.5 w-2.5" />
+                      </Link>
+                      <span>· {{ transaction.appointmentTitle ?? "-" }}</span>
                     </div>
                   </td>
 

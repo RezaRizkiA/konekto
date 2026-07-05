@@ -89,6 +89,7 @@ const props = defineProps<{
   };
   summary: Summary;
   delegablePermissions: DelegablePermission[];
+  roleDefaultPermissions: string[];
   delegableCount: number;
   statusOptions: Option[];
   deletedOptions: Option[];
@@ -518,19 +519,32 @@ const statusClasses = (status: string): string => {
                         v-for="permission in permissions"
                         :key="permission.name"
                         :class="[
-                          'flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-all',
-                          createForm.permissions.includes(permission.name)
-                            ? 'border-primary bg-primary/5 hover:bg-primary/10'
-                            : 'border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low',
+                          'flex items-start gap-3 rounded-lg border p-3 transition-all',
+                          props.roleDefaultPermissions.includes(permission.name)
+                            ? 'border-outline-variant bg-surface-container-low opacity-80 cursor-not-allowed'
+                            : createForm.permissions.includes(permission.name)
+                              ? 'border-primary bg-primary/5 cursor-pointer hover:bg-primary/10'
+                              : 'border-outline-variant bg-surface-container-lowest cursor-pointer hover:bg-surface-container-low',
                         ]">
                         <input
                           type="checkbox"
-                          class="mt-0.5 cursor-pointer rounded border-outline-variant bg-surface-container-lowest text-primary focus:ring-primary"
-                          :checked="createForm.permissions.includes(permission.name)"
+                          :class="[
+                            'mt-0.5 rounded border-outline-variant bg-surface-container-lowest text-primary focus:ring-primary',
+                            props.roleDefaultPermissions.includes(permission.name) ? 'cursor-not-allowed' : 'cursor-pointer',
+                          ]"
+                          :checked="props.roleDefaultPermissions.includes(permission.name) || createForm.permissions.includes(permission.name)"
+                          :disabled="props.roleDefaultPermissions.includes(permission.name)"
                           @change="togglePermission(permission.name)"
                         />
                         <span>
-                          <span class="block text-sm font-bold text-on-surface">{{ permission.label }}</span>
+                          <span class="block text-sm font-bold text-on-surface">
+                            {{ permission.label }}
+                            <span
+                              v-if="props.roleDefaultPermissions.includes(permission.name)"
+                              class="ml-1.5 inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                              Bawaan Peran
+                            </span>
+                          </span>
                           <span class="mt-0.5 block font-mono text-xs text-on-surface-variant">{{ permission.name }}</span>
                         </span>
                       </label>

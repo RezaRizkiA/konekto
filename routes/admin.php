@@ -174,6 +174,23 @@ Route::middleware(['auth', 'verified', 'role:admin,operations_admin'])->prefix('
         ->middleware('permission:appointments.view')
         ->name('appointments.index');
 
+    Route::get('/appointments/{appointment}', [AppointmentController::class, 'show'])
+        ->middleware('permission:appointments.view')
+        ->name('appointments.show');
+
+    Route::post('/appointments/{appointment}/force-cancel', [AppointmentController::class, 'forceCancel'])
+        ->middleware('permission:appointments.update')
+        ->name('appointments.force-cancel');
+
+    Route::post('/appointments/{appointment}/force-complete', [AppointmentController::class, 'forceComplete'])
+        ->middleware('permission:appointments.update')
+        ->name('appointments.force-complete');
+
+    Route::put('/appointments/{appointment}/force-meeting-link', [AppointmentController::class, 'updateMeetingLink'])
+        ->middleware('permission:appointments.update')
+        ->name('appointments.force-meeting-link');
+
+
     // Transactions Management
     Route::get('/transactions', [TransactionController::class, 'index'])
         ->middleware('permission:transactions.view')

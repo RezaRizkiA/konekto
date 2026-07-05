@@ -39,6 +39,14 @@ final class GetOperationsAdminIndexDataAction
 
         $summaryQuery = clone $query;
 
+        $role = \Spatie\Permission\Models\Role::query()
+            ->where('name', 'operations_admin')
+            ->where('guard_name', 'web')
+            ->first();
+        $roleDefault = $role
+            ? array_values(array_intersect($role->permissions()->pluck('name')->all(), $delegableNames))
+            : [];
+
         return [
             'users' => $query->paginate(15)->withQueryString()->through(
                 fn (User $user): array => $this->row($user, $delegableNames, $delegableCount),
@@ -50,6 +58,7 @@ final class GetOperationsAdminIndexDataAction
                 'label' => str($permission->name)->after('.')->headline()->toString(),
                 'group' => str($permission->name)->before('.')->headline()->toString(),
             ])->values()->all(),
+            'roleDefaultPermissions' => $roleDefault,
             'delegableCount' => $delegableCount,
             'statusOptions' => array_map(fn (UserStatus $status): array => [
                 'value' => $status->value,

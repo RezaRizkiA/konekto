@@ -23,7 +23,16 @@ final class GetOperationsAdminDetailDataAction
 
         $delegable = $this->managementData->delegableOperationsAdminPermissions();
         $delegableNames = $delegable->pluck('name')->all();
-        $userEffective = $user->getAllPermissions()->pluck('name')->all();
+
+        $role = \Spatie\Permission\Models\Role::query()
+            ->where('name', 'operations_admin')
+            ->where('guard_name', 'web')
+            ->first();
+        $roleDefault = $role
+            ? array_values(array_intersect($role->permissions()->pluck('name')->all(), $delegableNames))
+            : [];
+
+        $directPermissions = $user->permissions->pluck('name')->all();
 
         return [
             'user' => [
@@ -47,7 +56,8 @@ final class GetOperationsAdminDetailDataAction
                 'locale' => in_array($user->locale, ['id', 'en'], true) ? $user->locale : 'id',
             ],
             'permissions' => [
-                'current' => array_values(array_intersect($userEffective, $delegableNames)),
+                'current' => array_values(array_intersect($directPermissions, $delegableNames)),
+                'roleDefault' => $roleDefault,
                 'delegable' => $delegable->map(fn ($permission): array => [
                     'name' => $permission->name,
                     'label' => str($permission->name)->after('.')->headline()->toString(),

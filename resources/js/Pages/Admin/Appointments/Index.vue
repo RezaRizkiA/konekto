@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AdminLayout from "@/Layouts/AdminLayout.vue";
-import { Head, router } from "@inertiajs/vue3";
-import { Calendar, Search, SlidersHorizontal, RefreshCw } from "lucide-vue-next";
+import { Head, router, Link } from "@inertiajs/vue3";
+import { Calendar, Search, SlidersHorizontal, RefreshCw, ArrowUpRight } from "lucide-vue-next";
 import DataTablePagination from "@/Components/DataTable/DataTablePagination.vue";
 
 interface Option {
@@ -183,9 +183,13 @@ const resetFilters = (): void => {
                 >
                   <!-- Booking Info -->
                   <td class="px-6 py-4">
-                    <div class="font-semibold text-on-surface">
-                      {{ appointment.bookingCode }}
-                    </div>
+                    <Link
+                      :href="route('admin.appointments.show', { appointment: appointment.id })"
+                      class="inline-flex items-center gap-1 font-semibold text-primary hover:text-primary-hover hover:underline"
+                    >
+                      <span>{{ appointment.bookingCode }}</span>
+                      <ArrowUpRight class="h-3 w-3" />
+                    </Link>
                     <div class="text-xs text-on-surface-variant mt-0.5">
                       {{ appointment.title ?? appointment.skillName ?? "-" }}
                     </div>

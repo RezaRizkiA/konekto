@@ -75,6 +75,7 @@ const props = defineProps<{
   user: UserDetail;
   permissions: {
     current: string[];
+    roleDefault: string[];
     delegable: DelegablePermission[];
   };
   auditEvents: AuditEventRow[];
@@ -426,8 +427,8 @@ const needsReason = (status: string): boolean =>
                       :key="permission.name"
                       :class="[
                         'flex items-start gap-3 rounded-xl border p-4 transition-all',
-                        isDeleted
-                          ? 'cursor-default opacity-60'
+                        isDeleted || props.permissions.roleDefault.includes(permission.name)
+                          ? 'border-outline-variant bg-surface-container-low opacity-80 cursor-not-allowed'
                           : permissionsForm.permissions.includes(permission.name)
                             ? 'border-primary bg-primary/5 cursor-pointer hover:bg-primary/10'
                             : 'border-outline-variant bg-surface-container-lowest cursor-pointer hover:bg-surface-container-low',
@@ -436,14 +437,21 @@ const needsReason = (status: string): boolean =>
                         type="checkbox"
                         :class="[
                           'mt-1 rounded border-outline-variant bg-surface-container-lowest text-primary focus:ring-primary',
-                          isDeleted ? 'cursor-default' : 'cursor-pointer',
+                          isDeleted || props.permissions.roleDefault.includes(permission.name) ? 'cursor-not-allowed' : 'cursor-pointer',
                         ]"
-                        :checked="permissionsForm.permissions.includes(permission.name)"
-                        :disabled="isDeleted"
+                        :checked="props.permissions.roleDefault.includes(permission.name) || permissionsForm.permissions.includes(permission.name)"
+                        :disabled="isDeleted || props.permissions.roleDefault.includes(permission.name)"
                         @change="togglePermission(permission.name)"
                       />
                       <span>
-                        <span class="block text-sm font-bold text-on-surface">{{ permission.label }}</span>
+                        <span class="block text-sm font-bold text-on-surface">
+                          {{ permission.label }}
+                          <span
+                            v-if="props.permissions.roleDefault.includes(permission.name)"
+                            class="ml-1.5 inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                            Bawaan Peran
+                          </span>
+                        </span>
                         <span class="mt-0.5 block font-mono text-xs text-on-surface-variant">{{ permission.name }}</span>
                       </span>
                     </label>

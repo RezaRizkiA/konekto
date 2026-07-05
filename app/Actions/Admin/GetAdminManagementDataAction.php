@@ -157,8 +157,7 @@ final class GetAdminManagementDataAction
     {
         $query = $this->appointmentBaseQuery()
             ->with('transaction:transactions.id,transactions.appointment_id,transactions.payment_status,transactions.amount')
-            ->latest('appointment_date')
-            ->latest('start_time');
+            ->latest('created_at');
 
         $this->applyAppointmentFilters($query, $filters);
 
@@ -205,6 +204,14 @@ final class GetAdminManagementDataAction
             $query->where('payment_status', $filters['status']);
         }
 
+        if (($filters['from'] ?? null) !== null) {
+            $query->whereDate('created_at', '>=', CarbonImmutable::parse((string) $filters['from'])->toDateString());
+        }
+
+        if (($filters['to'] ?? null) !== null) {
+            $query->whereDate('created_at', '<=', CarbonImmutable::parse((string) $filters['to'])->toDateString());
+        }
+
         if (($filters['search'] ?? null) !== null) {
             $search = trim((string) $filters['search']);
             $query->where(fn (Builder $builder) => $builder
@@ -234,6 +241,8 @@ final class GetAdminManagementDataAction
             'filters' => [
                 'search' => $filters['search'] ?? null,
                 'status' => $filters['status'] ?? null,
+                'from' => $filters['from'] ?? null,
+                'to' => $filters['to'] ?? null,
             ],
             'statusOptions' => array_map(fn (PaymentStatus $status): array => [
                 'value' => $status->value,
