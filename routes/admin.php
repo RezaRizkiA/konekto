@@ -200,6 +200,10 @@ Route::middleware(['auth', 'verified', 'role:admin,operations_admin'])->prefix('
         ->middleware('permission:reports.view')
         ->name('reports.consultations.index');
 
+    Route::get('/reports/consultations/export', [ConsultationReportController::class, 'export'])
+        ->middleware('permission:reports.view')
+        ->name('reports.consultations.export');
+
     Route::get('/roles', [RoleAccessController::class, 'index'])
         ->middleware('permission:roles.view')
         ->name('roles.index');
