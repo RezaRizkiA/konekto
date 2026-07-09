@@ -273,55 +273,62 @@ DB --> WebhookAction: Objek Appointment
 WebhookAction -> WebhookAction: applyStatusPayload()
 activate WebhookAction
 
-alt Status: settlement / capture (Pembayaran Berhasil)
-    WebhookAction -> WebhookAction: Cek fraud_status == challenge (log warning & return jika challenge)
-    WebhookAction -> WebhookAction: Check gross amount & check settlement time < expiry
-    
-    WebhookAction -> DB: Update Transaction status => Paid, paid_at => now
-    WebhookAction -> DB: Update Appointment status => PendingExpert,\nexpert_payment_notified_at => now
-    
-    WebhookAction -> DB: DB::afterCommit() - Daftarkan callback setelah commit sukses
-    
+alt Status Transaksi saat ini BUKAN Pending / Failed (Idempotency Check)
+    WebhookAction -> DB: mergeMetadata (simpan status payload dengan suffix '_ignored')
     WebhookAction -> DB: Commit Transaksi
     deactivate DB
-    
-    WebhookAction -> DB: DB::afterCommit Callback dijalankan
-    activate DB
-    
-    WebhookAction -> Notification: Kirim notifikasi 'payment_success' ke User
-    activate Notification
-    Notification --> User: Notifikasi: "Pembayaran berhasil, menunggu konfirmasi expert"
-    deactivate Notification
-    
-    opt Expert memiliki User ID terhubung
-        WebhookAction -> Notification: Kirim notifikasi 'new_paid_appointment' ke Expert
+    WebhookAction --> PaymentCtrl: Abaikan / Selesai (Idempotent)
+else Status Transaksi saat ini Pending / Failed
+    alt Status: settlement / capture (Pembayaran Berhasil)
+        WebhookAction -> WebhookAction: Cek fraud_status == challenge (log warning & return jika challenge)
+        WebhookAction -> WebhookAction: Check gross amount & check settlement time < expiry
+        
+        WebhookAction -> DB: Update Transaction status => Paid, paid_at => now
+        WebhookAction -> DB: Update Appointment status => PendingExpert,\nexpert_payment_notified_at => now
+        
+        WebhookAction -> DB: DB::afterCommit() - Daftarkan callback setelah commit sukses
+        
+        WebhookAction -> DB: Commit Transaksi
+        deactivate DB
+        
+        WebhookAction -> DB: DB::afterCommit Callback dijalankan
+        activate DB
+        
+        WebhookAction -> Notification: Kirim notifikasi 'payment_success' ke User
         activate Notification
-        Notification --> ExpertActor: Notifikasi: "Booking baru dibayar, mohon konfirmasi"
+        Notification --> User: Notifikasi: "Pembayaran berhasil, menunggu konfirmasi expert"
         deactivate Notification
-    end
-    
-    WebhookAction -> WebhookAction: Broadcast event AppointmentUpdated (payment_paid)
-    activate WebhookAction
-    deactivate WebhookAction
-    
-    deactivate DB
+        
+        opt Expert memiliki User ID terhubung
+            WebhookAction -> Notification: Kirim notifikasi 'new_paid_appointment' ke Expert
+            activate Notification
+            Notification --> ExpertActor: Notifikasi: "Booking baru dibayar, mohon konfirmasi"
+            deactivate Notification
+        end
+        
+        WebhookAction -> WebhookAction: Broadcast event AppointmentUpdated (payment_paid)
+        activate WebhookAction
+        deactivate WebhookAction
+        
+        deactivate DB
 
-    WebhookAction -> Logger: log() - Catat audit log PAYMENT_COMPLETED
-    activate Logger
-    deactivate Logger
-    
-else Status: expire (Kedaluwarsa)
-    WebhookAction -> DB: Update Transaction => Expired & Appointment => Expired
-    WebhookAction -> DB: Commit Transaksi
-    deactivate DB
-    WebhookAction -> Logger: log() - Catat audit log PAYMENT_EXPIRED
-    activate Logger
-    deactivate Logger
-    
-else Status: cancel (Dibatalkan di Midtrans)
-    WebhookAction -> DB: Update Transaction => Cancelled & Appointment => Cancelled
-    WebhookAction -> DB: Commit Transaksi
-    deactivate DB
+        WebhookAction -> Logger: log() - Catat audit log PAYMENT_COMPLETED
+        activate Logger
+        deactivate Logger
+        
+    else Status: expire (Kedaluwarsa)
+        WebhookAction -> DB: Update Transaction => Expired & Appointment => Expired
+        WebhookAction -> DB: Commit Transaksi
+        deactivate DB
+        WebhookAction -> Logger: log() - Catat audit log PAYMENT_EXPIRED
+        activate Logger
+        deactivate Logger
+        
+    else Status: cancel (Dibatalkan di Midtrans)
+        WebhookAction -> DB: Update Transaction => Cancelled & Appointment => Cancelled
+        WebhookAction -> DB: Commit Transaksi
+        deactivate DB
+    end
 end
 deactivate WebhookAction
 
