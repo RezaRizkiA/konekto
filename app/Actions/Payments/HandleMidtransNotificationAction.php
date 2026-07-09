@@ -30,9 +30,26 @@ final class HandleMidtransNotificationAction
      */
     public function handle(array $payload): void
     {
+        if (empty($payload['order_id'])) {
+            Log::warning('Midtrans Webhook: Missing order_id in payload', ['payload' => $payload]);
+            throw new HttpException(400, 'Missing order_id.');
+        }
+
+        if (empty($payload['transaction_status'])) {
+            Log::warning('Midtrans Webhook: Missing transaction_status in payload', ['payload' => $payload]);
+            throw new HttpException(400, 'Missing transaction_status.');
+        }
+
+        if (empty($payload['gross_amount'])) {
+            Log::warning('Midtrans Webhook: Missing gross_amount in payload', ['payload' => $payload]);
+            throw new HttpException(400, 'Missing gross_amount.');
+        }
+
         $this->ensureValidSignature($payload);
 
-        DB::transaction(function () use ($payload): void {
+        $mismatchException = null;
+
+        DB::transaction(function () use ($payload, &$mismatchException): void {
             $transaction = $this->findTransactionForUpdate((string) ($payload['order_id'] ?? ''));
 
             if (! $transaction instanceof Transaction) {
@@ -43,8 +60,20 @@ final class HandleMidtransNotificationAction
                 throw new HttpException(404, 'Transaction not found.');
             }
 
-            $this->applyStatusPayload($transaction, $payload, 'midtrans_notification');
+            try {
+                $this->applyStatusPayload($transaction, $payload, 'midtrans_notification');
+            } catch (HttpException $e) {
+                if (in_array($e->getStatusCode(), [400, 422], true)) {
+                    $mismatchException = $e;
+                } else {
+                    throw $e;
+                }
+            }
         }, 3);
+
+        if ($mismatchException instanceof HttpException) {
+            throw $mismatchException;
+        }
     }
 
     /**
@@ -67,6 +96,7 @@ final class HandleMidtransNotificationAction
         if (! in_array($transaction->payment_status, [
             PaymentStatus::Pending,
             PaymentStatus::Failed,
+            PaymentStatus::Challenge,
         ], true)) {
             $this->mergeMetadata($transaction, $payload, $metadataKey.'_ignored');
 
@@ -78,10 +108,8 @@ final class HandleMidtransNotificationAction
             'expire' => $this->markExpired($transaction),
             'cancel' => $this->markCancelled($transaction),
             'deny', 'failure' => $this->markFailed($transaction),
-            default => Log::info('Midtrans Webhook: Unhandled status received', [
-                'status' => $status,
-                'order_id' => $payload['order_id'] ?? null,
-            ]),
+            'pending' => $this->markPending($transaction),
+            default => $this->handleUnhandledStatus($status, $payload),
         };
     }
 
@@ -104,7 +132,17 @@ final class HandleMidtransNotificationAction
 
     private function findTransaction(string $orderId): ?Transaction
     {
-        // Try direct metadata JSON lookup first, as it is most robust.
+        // Try direct column lookup first (highly indexed & fast)
+        $transaction = Transaction::query()
+            ->where('payment_gateway_order_id', $orderId)
+            ->with('appointment')
+            ->first();
+
+        if ($transaction instanceof Transaction) {
+            return $transaction;
+        }
+
+        // Fallback to metadata JSON path lookup
         $transaction = Transaction::query()
             ->where('metadata->order_id', $orderId)
             ->with('appointment')
@@ -128,12 +166,21 @@ final class HandleMidtransNotificationAction
 
     private function findTransactionForUpdate(string $orderId): ?Transaction
     {
-        // Try direct metadata JSON lookup first
+        // Try direct column lookup first (highly indexed & fast)
         $transaction = Transaction::query()
-            ->where('metadata->order_id', $orderId)
+            ->where('payment_gateway_order_id', $orderId)
             ->lockForUpdate()
             ->first();
 
+        // Fallback to metadata JSON path lookup
+        if (! $transaction instanceof Transaction) {
+            $transaction = Transaction::query()
+                ->where('metadata->order_id', $orderId)
+                ->lockForUpdate()
+                ->first();
+        }
+
+        // Fallback to regex parsing if order ID format changed/truncated but matching the legacy pattern.
         if (! $transaction instanceof Transaction && preg_match('/^KONEKTO-(\d+)-(\d+)(?:-.*)?$/', $orderId, $matches) === 1) {
             $transaction = Transaction::query()
                 ->whereKey((int) $matches[1])
@@ -164,6 +211,7 @@ final class HandleMidtransNotificationAction
             ! in_array($transaction->payment_status, [
                 PaymentStatus::Pending,
                 PaymentStatus::Failed,
+                PaymentStatus::Challenge,
             ], true) ||
             $appointment?->status !== AppointmentStatus::PendingPayment
         ) {
@@ -174,6 +222,9 @@ final class HandleMidtransNotificationAction
             Log::warning('Midtrans Webhook: Payment challenged', [
                 'order_id' => $payload['order_id'] ?? null,
                 'payload' => $payload,
+            ]);
+            $transaction->update([
+                'payment_status' => PaymentStatus::Challenge,
             ]);
             $this->mergeMetadata($transaction, $payload, $metadataKey.'_challenge');
 
@@ -187,8 +238,7 @@ final class HandleMidtransNotificationAction
                 'received' => $payload['gross_amount'] ?? null,
             ]);
             $this->mergeMetadata($transaction, $payload, $metadataKey.'_amount_mismatch');
-
-            return;
+            throw new HttpException(400, 'Gross amount mismatch.');
         }
 
         if (! $this->wasSettledBeforeExpiry($transaction, $payload)) {
@@ -198,8 +248,7 @@ final class HandleMidtransNotificationAction
                 'settlement_time' => $payload['settlement_time'] ?? $payload['transaction_time'] ?? null,
             ]);
             $this->mergeMetadata($transaction, $payload, $metadataKey.'_expired_settlement');
-
-            return;
+            throw new HttpException(400, 'Settlement after expiry.');
         }
 
         $transaction->update([
@@ -220,7 +269,7 @@ final class HandleMidtransNotificationAction
                 user: $appointment->user_id,
                 type: 'payment_success',
                 title: 'Pembayaran berhasil',
-                message: 'Booking Anda sudah dibayar dan sedang menunggu konfirmasi expert.',
+                message: 'Booking Anda sudah dibayar and sedang menunggu konfirmasi expert.',
                 actionUrl: route('bookings.show', ['appointment' => $appointment->id], false),
                 actionText: 'Lihat Booking',
                 data: ['appointment_id' => $appointment->id],
@@ -299,6 +348,11 @@ final class HandleMidtransNotificationAction
     private function markFailed(Transaction $transaction): void
     {
         $transaction->update(['payment_status' => PaymentStatus::Failed]);
+    }
+
+    private function markPending(Transaction $transaction): void
+    {
+        $transaction->update(['payment_status' => PaymentStatus::Pending]);
     }
 
     /**
@@ -470,6 +524,18 @@ final class HandleMidtransNotificationAction
         }
 
         return Carbon::parse($settlementTime)->lessThanOrEqualTo($transaction->expires_at);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function handleUnhandledStatus(string $status, array $payload): void
+    {
+        Log::warning('Midtrans Webhook: Unhandled or unrecognized status received', [
+            'status' => $status,
+            'order_id' => $payload['order_id'] ?? null,
+        ]);
+        throw new HttpException(422, 'Unhandled or unrecognized transaction status.');
     }
 }
 

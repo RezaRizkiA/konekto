@@ -12,6 +12,7 @@ enum PaymentStatus: string
     case Refunded = 'refunded';
     case Cancelled = 'cancelled';
     case Expired = 'expired';
+    case Challenge = 'challenge';
 
     public function label(): string
     {
@@ -27,6 +28,7 @@ enum PaymentStatus: string
             self::Refunded => 'blue',
             self::Cancelled => 'gray',
             self::Expired => 'gray',
+            self::Challenge => 'orange',
         };
     }
 

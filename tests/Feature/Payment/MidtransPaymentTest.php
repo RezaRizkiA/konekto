@@ -493,7 +493,7 @@ class MidtransPaymentTest extends TestCase
 
         $response = $this->postJson(route('payments.midtrans.notification'), $payload);
 
-        $response->assertOk();
+        $response->assertStatus(400);
         $transaction->refresh();
 
         $this->assertSame(PaymentStatus::Pending, $transaction->payment_status);
@@ -517,7 +517,7 @@ class MidtransPaymentTest extends TestCase
 
         $response = $this->postJson(route('payments.midtrans.notification'), $payload);
 
-        $response->assertOk();
+        $response->assertStatus(400);
         $transaction->refresh();
 
         $this->assertSame(PaymentStatus::Pending, $transaction->payment_status);
@@ -621,6 +621,70 @@ class MidtransPaymentTest extends TestCase
             ->get(route('bookings.checkout', $appointment));
 
         $response->assertRedirect(route('bookings.show', $appointment));
+    }
+
+    #[Test]
+    public function challenge_webhook_marks_transaction_challenge(): void
+    {
+        [, $appointment] = $this->createPendingPaymentAppointment();
+        $transaction = $appointment->transaction()->firstOrFail();
+        $payload = $this->signedPayload($transaction, $appointment, 'settlement');
+        $payload['fraud_status'] = 'challenge';
+
+        // Re-hash with the new signature
+        $payload['signature_key'] = hash(
+            'sha512',
+            $payload['order_id'].$payload['status_code'].$payload['gross_amount'].'SB-Mid-server-test',
+        );
+
+        $response = $this->postJson(route('payments.midtrans.notification'), $payload);
+
+        $response->assertOk();
+        $transaction->refresh();
+
+        $this->assertSame(PaymentStatus::Challenge, $transaction->payment_status);
+        $this->assertSame(AppointmentStatus::PendingPayment, $appointment->fresh()->status);
+    }
+
+    #[Test]
+    public function webhook_requires_complete_payload(): void
+    {
+        $payloads = [
+            ['transaction_status' => 'settlement', 'gross_amount' => '100.00'], // missing order_id
+            ['order_id' => 'KONEKTO-1-1', 'gross_amount' => '100.00'], // missing transaction_status
+            ['order_id' => 'KONEKTO-1-1', 'transaction_status' => 'settlement'], // missing gross_amount
+        ];
+
+        foreach ($payloads as $payload) {
+            $this->postJson(route('payments.midtrans.notification'), $payload)
+                ->assertStatus(400);
+        }
+    }
+
+    #[Test]
+    public function cancel_booking_calls_midtrans_cancel_api(): void
+    {
+        [$user, $appointment] = $this->createPendingPaymentAppointment();
+        $transaction = $appointment->transaction()->firstOrFail();
+
+        // Update transaction order ID to test lookup consistency
+        $orderId = "KONEKTO-{$transaction->id}-{$appointment->id}-test";
+        $transaction->update(['payment_gateway_order_id' => $orderId]);
+
+        Http::fake([
+            "api.sandbox.midtrans.com/v2/{$orderId}/cancel" => Http::response([], 200),
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post(route('bookings.cancel', $appointment));
+
+        $response->assertRedirect();
+
+        Http::assertSent(fn (Request $request): bool =>
+            $request->url() === "https://api.sandbox.midtrans.com/v2/{$orderId}/cancel"
+            && $request->method() === 'POST'
+        );
     }
 
     /**

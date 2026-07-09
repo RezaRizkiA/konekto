@@ -217,22 +217,31 @@ activate PaymentCtrl
 PaymentCtrl -> TokenAction: handle(appointment)
 activate TokenAction
 
-TokenAction -> DB: Lock appointment untuk update (lockForUpdate)
+TokenAction -> DB: Mulai Transaksi (DB::transaction)
 activate DB
+TokenAction -> DB: Lock appointment untuk update (lockForUpdate)
 DB --> TokenAction: Terkunci (cek validitas status & expiry)
-deactivate DB
 
 alt Sesi Snap aktif dan belum expired ada di Database
     TokenAction -> TokenAction: Ambil token Snap dari metadata transaksi
+    TokenAction --> DB: Commit Transaksi
+    deactivate DB
 else Belum ada sesi Snap aktif / expired
+    TokenAction -> TokenAction: Generate Order ID Unik (payment_gateway_order_id)
+    TokenAction -> DB: Update Transaction (simpan payment_gateway_order_id)
+    TokenAction -> DB: Commit Transaksi
+    deactivate DB
+
     TokenAction -> MidtransSDK: createTransaction(transaction)
     activate MidtransSDK
     MidtransSDK --> TokenAction: Respon Snap Token & Redirect URL
     deactivate MidtransSDK
     
-    TokenAction -> DB: Update Transaction (simpan token & redirect URL ke metadata)
+    TokenAction -> DB: Mulai Transaksi (DB::transaction)
     activate DB
+    TokenAction -> DB: Update Transaction metadata (simpan token & redirect URL)
     DB --> TokenAction: Transaksi diperbarui
+    TokenAction --> DB: Commit Transaksi
     deactivate DB
 end
 
@@ -241,7 +250,7 @@ deactivate TokenAction
 PaymentCtrl --> Router: JsonResponse (token, redirectUrl)
 deactivate PaymentCtrl
 deactivate Router
-UI -> UI: Panggil library Midtrans Snap.js menggunakan token
+UI -> UI: Panggil library Snap.js menggunakan token
 UI --> User: Menampilkan popup pilihan metode pembayaran Midtrans
 deactivate UI
 
@@ -254,84 +263,136 @@ MidtransSDK -> Router: POST /payments/midtrans/notification (Payload Transaksi)
 activate Router
 Router -> PaymentCtrl: notification(Request)
 activate PaymentCtrl
-PaymentCtrl -> WebhookAction: handle(payload)
-activate WebhookAction
 
-WebhookAction -> WebhookAction: ensureValidSignature() - Validasi signature key Midtrans
-activate WebhookAction
-deactivate WebhookAction
+alt Payload tidak lengkap (order_id/status/amount kosong)
+    PaymentCtrl --> Router: Lempar HttpException(400, "Missing parameters")
+    Router --> MidtransSDK: HTTP 400 Bad Request
+else Payload lengkap
+    PaymentCtrl -> WebhookAction: handle(payload)
+    activate WebhookAction
 
-WebhookAction -> DB: Mulai Transaksi (DB::transaction)
-activate DB
-
-WebhookAction -> DB: findTransactionForUpdate() - Cari & Lock Transaction\n(Cari via JSON path metadata->order_id first, fallback ke regex)
-DB --> WebhookAction: Objek Transaksi
-
-WebhookAction -> DB: Lock Appointment terkait untuk update (lockForUpdate)
-DB --> WebhookAction: Objek Appointment
-
-WebhookAction -> WebhookAction: applyStatusPayload()
-activate WebhookAction
-
-alt Status Transaksi saat ini BUKAN Pending / Failed (Idempotency Check)
-    WebhookAction -> DB: mergeMetadata (simpan status payload dengan suffix '_ignored')
-    WebhookAction -> DB: Commit Transaksi
-    deactivate DB
-    WebhookAction --> PaymentCtrl: Abaikan / Selesai (Idempotent)
-else Status Transaksi saat ini Pending / Failed
-    alt Status: settlement / capture (Pembayaran Berhasil)
-        WebhookAction -> WebhookAction: Cek fraud_status == challenge (log warning & return jika challenge)
-        WebhookAction -> WebhookAction: Check gross amount & check settlement time < expiry
-        
-        WebhookAction -> DB: Update Transaction status => Paid, paid_at => now
-        WebhookAction -> DB: Update Appointment status => PendingExpert,\nexpert_payment_notified_at => now
-        
-        WebhookAction -> DB: DB::afterCommit() - Daftarkan callback setelah commit sukses
-        
-        WebhookAction -> DB: Commit Transaksi
-        deactivate DB
-        
-        WebhookAction -> DB: DB::afterCommit Callback dijalankan
+    WebhookAction -> WebhookAction: ensureValidSignature() - Validasi signature key Midtrans
+    activate WebhookAction
+    deactivate WebhookAction
+    
+    alt Signature tidak valid
+        WebhookAction --> PaymentCtrl: Lempar HttpException(401, "Invalid Signature")
+        PaymentCtrl --> Router: HTTP 401 Unauthorized
+    else Signature valid
+        WebhookAction -> DB: Mulai Transaksi (DB::transaction)
         activate DB
         
-        WebhookAction -> Notification: Kirim notifikasi 'payment_success' ke User
-        activate Notification
-        Notification --> User: Notifikasi: "Pembayaran berhasil, menunggu konfirmasi expert"
-        deactivate Notification
-        
-        opt Expert memiliki User ID terhubung
-            WebhookAction -> Notification: Kirim notifikasi 'new_paid_appointment' ke Expert
-            activate Notification
-            Notification --> ExpertActor: Notifikasi: "Booking baru dibayar, mohon konfirmasi"
-            deactivate Notification
-        end
-        
-        WebhookAction -> WebhookAction: Broadcast event AppointmentUpdated (payment_paid)
-        activate WebhookAction
-        deactivate WebhookAction
-        
-        deactivate DB
+        WebhookAction -> DB: findTransactionForUpdate() - Cari & Lock Transaction\n(Query kolom payment_gateway_order_id, fallback ke regex jika legacy)
+        DB --> WebhookAction: Objek Transaksi
 
-        WebhookAction -> Logger: log() - Catat audit log PAYMENT_COMPLETED
-        activate Logger
-        deactivate Logger
-        
-    else Status: expire (Kedaluwarsa)
-        WebhookAction -> DB: Update Transaction => Expired & Appointment => Expired
-        WebhookAction -> DB: Commit Transaksi
-        deactivate DB
-        WebhookAction -> Logger: log() - Catat audit log PAYMENT_EXPIRED
-        activate Logger
-        deactivate Logger
-        
-    else Status: cancel (Dibatalkan di Midtrans)
-        WebhookAction -> DB: Update Transaction => Cancelled & Appointment => Cancelled
-        WebhookAction -> DB: Commit Transaksi
-        deactivate DB
+        alt Transaksi tidak ditemukan
+            WebhookAction --> DB: Rollback
+            WebhookAction --> PaymentCtrl: Lempar HttpException(404, "Transaction not found")
+            PaymentCtrl --> Router: HTTP 404 Not Found
+        else Transaksi ditemukan
+            WebhookAction -> DB: Lock Appointment terkait untuk update (lockForUpdate)
+            DB --> WebhookAction: Objek Appointment
+
+            WebhookAction -> WebhookAction: applyStatusPayload()
+            activate WebhookAction
+
+            alt Status Transaksi di DB sudah final/sama (Idempotency Guard)
+                WebhookAction -> DB: mergeMetadata (simpan status payload dengan suffix '_ignored')
+                WebhookAction -> DB: Commit Transaksi
+                deactivate DB
+                WebhookAction --> PaymentCtrl: Selesai (Idempotent, HTTP 200 OK)
+            else Status Transaksi perlu diperbarui
+                alt gross_amount tidak cocok (Amount Mismatch)
+                    WebhookAction -> DB: mergeMetadata (suffix '_amount_mismatch')
+                    WebhookAction -> DB: Commit Transaksi
+                    WebhookAction --> PaymentCtrl: Lempar HttpException(400, "Gross amount mismatch")
+                    PaymentCtrl --> Router: HTTP 400 Bad Request (Metadata tersimpan untuk audit)
+                else settlement_time > expiry (Expired Settlement)
+                    WebhookAction -> DB: mergeMetadata (suffix '_expired_settlement')
+                    WebhookAction -> DB: Commit Transaksi
+                    WebhookAction --> PaymentCtrl: Lempar HttpException(400, "Settlement after expiry")
+                    PaymentCtrl --> Router: HTTP 400 Bad Request (Metadata tersimpan untuk audit)
+                else Status tidak dikenali oleh sistem
+                    WebhookAction -> DB: Commit Transaksi
+                    WebhookAction --> PaymentCtrl: Lempar HttpException(422, "Unrecognized status")
+                    PaymentCtrl --> Router: HTTP 422 Unprocessable Content
+                else Data Valid & Status Dikenali
+                    alt Status: settlement / capture & fraud_status == accept (Pembayaran Berhasil)
+                        WebhookAction -> DB: Update Transaction status => Paid, paid_at => now
+                        WebhookAction -> DB: Update Appointment status => PendingExpert,\nexpert_payment_notified_at => now
+                        WebhookAction -> DB: DB::afterCommit() - Daftarkan callback kirim notifikasi
+                        WebhookAction -> DB: Commit Transaksi
+                        deactivate DB
+                        
+                        WebhookAction -> DB: DB::afterCommit Callback dijalankan
+                        activate DB
+                        WebhookAction -> Notification: Kirim notifikasi 'payment_success' ke User
+                        Notification --> User: "Pembayaran berhasil, menunggu konfirmasi"
+                        
+                        opt Expert terhubung
+                            WebhookAction -> Notification: Kirim notifikasi 'new_paid_appointment' ke Expert
+                            Notification --> ExpertActor: "Booking baru dibayar, mohon konfirmasi"
+                        end
+                        WebhookAction -> WebhookAction: Broadcast event AppointmentUpdated (payment_paid)
+                        deactivate DB
+                        
+                        WebhookAction -> Logger: log() - Catat audit log PAYMENT_COMPLETED (jika belum tercatat)
+                        activate Logger
+                        deactivate Logger
+                    
+                    else Status: settlement / capture & fraud_status == challenge (Dicurigai Fraud)
+                        WebhookAction -> DB: Update Transaction status => Challenge (Menunggu Tinjauan / Under Review)
+                        WebhookAction -> DB: Appointment tetap status => PendingPayment
+                        WebhookAction -> DB: Commit Transaksi
+                        deactivate DB
+                        WebhookAction -> Logger: log() - Catat audit log PAYMENT_CHALLENGE (jika belum tercatat)
+                        activate Logger
+                        deactivate Logger
+                        note over WebhookAction: Kirim alert internal/admin review
+                    
+                    else Status: pending (Menunggu Pembayaran)
+                        WebhookAction -> DB: Update Transaction status => Pending
+                        WebhookAction -> DB: Commit Transaksi
+                        deactivate DB
+                        
+                    else Status: deny / failure (Pembayaran Gagal)
+                        WebhookAction -> DB: Update Transaction status => Failed
+                        WebhookAction -> DB: Commit Transaksi
+                        deactivate DB
+                        WebhookAction -> Logger: log() - Catat audit log PAYMENT_FAILED (jika belum tercatat)
+                        activate Logger
+                        deactivate Logger
+                    
+                    else Status: expire (Pembayaran Kedaluwarsa)
+                        WebhookAction -> DB: Update Transaction => Expired & Appointment => Expired
+                        WebhookAction -> DB: Commit Transaksi
+                        deactivate DB
+                        WebhookAction -> Logger: log() - Catat audit log PAYMENT_EXPIRED (jika belum tercatat)
+                        activate Logger
+                        deactivate Logger
+                    
+                    else Status: cancel (Dibatalkan)
+                        WebhookAction -> DB: Update Transaction => Cancelled & Appointment => Cancelled
+                        WebhookAction -> DB: Commit Transaksi
+                        deactivate DB
+                        WebhookAction -> Logger: log() - Catat audit log PAYMENT_CANCELLED (jika belum tercatat)
+                        activate Logger
+                        deactivate Logger
+                        
+                    else Status: refund / partial_refund / chargeback (Pengembalian Dana)
+                        WebhookAction -> DB: Update Transaction => Refunded & Appointment => Refunded/Cancelled
+                        WebhookAction -> DB: Commit Transaksi
+                        deactivate DB
+                        WebhookAction -> Logger: log() - Catat audit log PAYMENT_REFUNDED (jika belum tercatat)
+                        activate Logger
+                        deactivate Logger
+                    end
+                end
+            end
+            deactivate WebhookAction
+        end
     end
 end
-deactivate WebhookAction
-
 WebhookAction --> PaymentCtrl: Selesai
 deactivate WebhookAction
 PaymentCtrl --> Router: JsonResponse (ok => true)
@@ -387,8 +448,18 @@ UI -> Router: POST /bookings/{appointment}/cancel
 activate Router
 Router -> BookingCtrl: cancel(appointment)
 activate BookingCtrl
+
+note over BookingCtrl: Otorisasi & cek kelayakan booking untuk batal
+
 BookingCtrl -> CancelAction: handle(appointment, user)
 activate CancelAction
+
+opt Booking memiliki transaksi gateway aktif (payment_gateway_order_id terisi)
+    CancelAction -> MidtransSDK: cancelTransaction(transaction) (Panggilan API di luar DB transaction)
+    activate MidtransSDK
+    MidtransSDK --> CancelAction: Respon sukses / error (Exception di-catch & dilog agar tidak menahan DB lock)
+    deactivate MidtransSDK
+end
 
 CancelAction -> DB: Mulai Transaksi (DB::transaction)
 activate DB
@@ -400,10 +471,8 @@ alt status != PendingPayment
     CancelAction --> BookingCtrl: Lempar ValidationException (Gagal batal)
 else status == PendingPayment
     CancelAction -> DB: Update Appointment status => Cancelled, cancelled_by_user_id => user_id
-    
     CancelAction -> DB: Lock & Update Transaction status => Cancelled (untuk transaksi Pending)
-    
-    CancelAction -> Logger: log() - Catat audit log BOOKING_CANCELLED
+    CancelAction -> Logger: log() - Catat audit log BOOKING_CANCELLED (jika belum tercatat)
     activate Logger
     deactivate Logger
     

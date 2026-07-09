@@ -8,5 +8,6 @@ return [
         'refunded' => 'Refunded',
         'cancelled' => 'Cancelled',
         'expired' => 'Expired',
+        'challenge' => 'Under Review',
     ],
 ];

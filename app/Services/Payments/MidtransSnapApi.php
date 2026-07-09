@@ -59,8 +59,32 @@ final class MidtransSnapApi
             ->json();
     }
 
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws RequestException
+     */
+    public function cancelTransaction(Transaction $transaction): array
+    {
+        $serverKey = config('services.midtrans.server_key');
+
+        if (! is_string($serverKey) || $serverKey === '') {
+            throw new RuntimeException('Midtrans server key is not configured.');
+        }
+
+        return Http::withBasicAuth($serverKey, '')
+            ->acceptJson()
+            ->post(rtrim((string) config('services.midtrans.base_url'), '/').'/v2/'.rawurlencode($this->orderId($transaction)).'/cancel')
+            ->throw()
+            ->json();
+    }
+
     public function orderId(Transaction $transaction): string
     {
+        if (is_string($transaction->payment_gateway_order_id) && $transaction->payment_gateway_order_id !== '') {
+            return $transaction->payment_gateway_order_id;
+        }
+
         $suffix = '';
         if (config('app.env') !== 'testing') {
             $timestamp = $transaction->created_at?->timestamp ?? now()->timestamp;

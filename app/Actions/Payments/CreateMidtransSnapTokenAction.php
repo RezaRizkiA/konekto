@@ -48,11 +48,18 @@ final readonly class CreateMidtransSnapTokenAction
             return $this->responsePayload($transaction, $existingSnap);
         }
 
+        // Generate and store order ID explicitly prior to external API request
+        $orderId = $this->midtrans->orderId($transaction);
+        $transaction->update([
+            'payment_gateway' => 'midtrans',
+            'payment_gateway_order_id' => $orderId,
+        ]);
+
         $response = $this->midtrans->createTransaction($transaction);
         $expiresAt = $transaction->expires_at?->format('Y-m-d H:i:s')
             ?? $transaction->appointment?->payment_expires_at?->format('Y-m-d H:i:s');
 
-        $transaction = DB::transaction(function () use ($transaction, $response, $expiresAt): Transaction {
+        $transaction = DB::transaction(function () use ($transaction, $response, $expiresAt, $orderId): Transaction {
             $lockedTransaction = Transaction::query()
                 ->whereKey($transaction->id)
                 ->lockForUpdate()
@@ -65,11 +72,10 @@ final readonly class CreateMidtransSnapTokenAction
             }
 
             $lockedTransaction->update([
-                'payment_gateway' => 'midtrans',
-                'payment_gateway_ref' => $response['token'] ?? $this->midtrans->orderId($lockedTransaction),
+                'payment_gateway_ref' => $response['token'] ?? $orderId,
                 'payment_url' => $response['redirect_url'] ?? null,
                 'metadata' => array_merge($lockedTransaction->metadata ?? [], [
-                    'order_id' => $this->midtrans->orderId($lockedTransaction),
+                    'order_id' => $orderId,
                     'snap' => [
                         'token' => $response['token'] ?? null,
                         'redirect_url' => $response['redirect_url'] ?? null,

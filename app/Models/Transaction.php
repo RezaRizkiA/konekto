@@ -28,6 +28,7 @@ class Transaction extends Model
         'deducted_from_balance',
         'payment_gateway',
         'payment_gateway_ref',
+        'payment_gateway_order_id',
         'paid_at',
         'expires_at',
         'payment_url',
