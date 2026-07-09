@@ -25,9 +25,13 @@ final class ProfileController extends Controller
     /**
      * Display the user's profile edit form.
      */
-    public function edit(Request $request): Response
+    public function edit(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+
+        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee'))) {
+            return redirect()->route('user.profile.edit');
+        }
 
         if ($user !== null && $user->hasRole('expert')) {
             $user->load('expert');
@@ -77,6 +81,11 @@ final class ProfileController extends Controller
     ): RedirectResponse {
         /** @var User $user */
         $user = $request->user();
+
+        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee'))) {
+            abort(403, 'Aksi tidak diizinkan untuk role ini. Harap gunakan endpoint profil khusus.');
+        }
+
         $action->handle($user, $request->validated());
 
         return Redirect::back()->with('success', 'Informasi profil berhasil diperbarui.');
@@ -91,6 +100,10 @@ final class ProfileController extends Controller
     ): RedirectResponse {
         /** @var User $user */
         $user = $request->user();
+
+        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee'))) {
+            abort(403, 'Aksi tidak diizinkan untuk role ini. Harap gunakan endpoint profil khusus.');
+        }
 
         /** @var UploadedFile $avatarFile */
         $avatarFile = $request->file('avatar');
@@ -108,6 +121,11 @@ final class ProfileController extends Controller
     ): RedirectResponse {
         /** @var User $user */
         $user = $request->user();
+
+        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee'))) {
+            abort(403, 'Aksi tidak diizinkan untuk role ini. Harap gunakan endpoint profil khusus.');
+        }
+
         $action->handle($user, $request->validated('password'));
 
         return Redirect::back()->with('success', 'Kata sandi berhasil diperbarui.');
@@ -123,6 +141,10 @@ final class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee'))) {
+            abort(403, 'Aksi tidak diizinkan untuk role ini. Harap gunakan endpoint profil khusus.');
+        }
 
         Auth::logout();
 

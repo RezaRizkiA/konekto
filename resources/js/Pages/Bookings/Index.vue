@@ -39,7 +39,7 @@ const user = computed<User | null>(() => page.props.auth.user);
 const isFilterModalOpen = ref<boolean>(false);
 const initialModalSection = ref<"filters" | "sort">("filters");
 const { logout } = useLogout();
-const { navItems, primaryAction } = useUserDashboardNav();
+const { navGroups, primaryAction } = useUserDashboardNav();
 
 const bookingSortOptions: BookingSortOption[] = [
   { value: "schedule_asc", label: "Jadwal terdekat" },
@@ -200,7 +200,7 @@ const handleModalApply = (filters: { status: string; sort: string }): void => {
     v-if="user"
     brand-name="Konekto"
     portal-label="Client Portal"
-    :nav-items="navItems"
+    :nav-groups="navGroups"
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">

@@ -169,6 +169,7 @@ Route::middleware(['auth', 'verified', 'role:user,client_owner,employee'])->pref
 
     // Profile Management
     Route::get('/profile', [UserProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile/security', [UserProfileController::class, 'security'])->name('profile.security');
     Route::post('/profile', [UserProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [UserProfileController::class, 'updatePassword'])->name('profile.update-password');
     Route::delete('/profile', [UserProfileController::class, 'destroy'])->name('profile.destroy');

@@ -37,6 +37,7 @@ const messages = {
       sidebar: {
         helpCenter: "Pusat Bantuan",
         logout: "Keluar",
+        settings: "Pengaturan Akun",
       },
       topbar: {
         openNavigation: "Buka navigasi dashboard",
@@ -345,6 +346,7 @@ const messages = {
       sidebar: {
         helpCenter: "Help Center",
         logout: "Logout",
+        settings: "Account Settings",
       },
       topbar: {
         openNavigation: "Open dashboard navigation",

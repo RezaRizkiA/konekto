@@ -148,7 +148,7 @@ const updateBookingNote = (event: Event): void => {
                 type="button"
                 class="w-full rounded-lg bg-primary py-2.5 font-label-md text-on-primary transition-all hover:opacity-90 active:scale-95"
                 @click.stop="emit('select-package', pkg)">
-                See Times
+                Lihat Jadwal
               </button>
             </div>
           </article>

@@ -55,7 +55,7 @@ const props = defineProps<{
 const page = usePage<PageProps>();
 const { t } = useI18n();
 const { logout } = useLogout();
-const { navItems, primaryAction } = useUserDashboardNav();
+const { navGroups, primaryAction } = useUserDashboardNav();
 const localUpcomingSession = ref<DashboardUpcomingSession | null>(
   props.upcomingSession,
 );
@@ -357,7 +357,7 @@ onUnmounted(() => {
     v-if="user"
     brand-name="Konekto"
     :portal-label="t('dashboard.portalLabel')"
-    :nav-items="navItems"
+    :nav-groups="navGroups"
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">
