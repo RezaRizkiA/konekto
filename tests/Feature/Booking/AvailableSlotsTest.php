@@ -573,6 +573,7 @@ class AvailableSlotsTest extends TestCase
                 'consultation_package_id' => $package->id,
                 'date' => '2026-06-01',
                 'start_time' => '08:00',
+                'description' => 'Test description',
             ]);
 
         $response->assertNotFound();

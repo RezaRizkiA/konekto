@@ -290,9 +290,7 @@ const handleConfirmBooking = (): void => {
       consultation_package_id: packageToBook.id,
       date: slotToBook.dateIso,
       start_time: cleanTime,
-      description:
-        bookingNote.value ||
-        `Konsultasi ${packageToBook.name} dengan ${props.expert.name}`,
+      description: bookingNote.value,
     },
     {
       preserveScroll: true,

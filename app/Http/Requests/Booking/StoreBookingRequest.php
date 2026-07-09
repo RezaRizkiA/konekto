@@ -22,7 +22,7 @@ final class StoreBookingRequest extends FormRequest
             'consultation_package_id' => ['required', 'integer', 'exists:consultation_packages,id'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:'.now()->addDays(30)->format('Y-m-d')],
             'start_time' => ['required', 'date_format:H:i'],
-            'description' => ['nullable', 'string', 'max:2000'],
+            'description' => ['required', 'string', 'max:2000'],
         ];
     }
 

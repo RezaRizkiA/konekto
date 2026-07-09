@@ -16,22 +16,28 @@ final readonly class CancelBookingAction
 {
     public function handle(Appointment $appointment, User $user): Appointment
     {
-        if ($appointment->status !== AppointmentStatus::PendingPayment) {
-            throw ValidationException::withMessages([
-                'booking' => 'Booking ini tidak dapat dibatalkan.',
-            ]);
-        }
-
         return DB::transaction(function () use ($appointment, $user): Appointment {
-            $appointment->update([
+            $lockedAppointment = Appointment::query()
+                ->whereKey($appointment->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedAppointment->status !== AppointmentStatus::PendingPayment) {
+                throw ValidationException::withMessages([
+                    'booking' => 'Booking ini tidak dapat dibatalkan.',
+                ]);
+            }
+
+            $lockedAppointment->update([
                 'status' => AppointmentStatus::Cancelled,
                 'cancelled_by_user_id' => $user->id,
                 'cancellation_reason' => 'Dibatalkan oleh user sebelum pembayaran.',
                 'cancelled_at' => now(),
             ]);
 
-            $appointment->transactions()
+            $lockedAppointment->transactions()
                 ->where('payment_status', PaymentStatus::Pending)
+                ->lockForUpdate()
                 ->get()
                 ->each(function ($transaction) use ($user): void {
                     $metadata = $transaction->metadata ?? [];
@@ -45,17 +51,18 @@ final readonly class CancelBookingAction
                     ]);
                 });
 
-            $appointment->refresh();
+            $lockedAppointment->refresh();
 
             AppointmentAuditLogger::log(
-                appointment: $appointment,
+                appointment: $lockedAppointment,
                 eventType: AppointmentAuditLogger::BOOKING_CANCELLED,
                 actor: $user,
                 actorRole: 'user',
                 metadata: ['reason' => 'Dibatalkan oleh user sebelum pembayaran.'],
             );
 
-            return $appointment;
+            return $lockedAppointment;
         }, 3);
     }
 }
+

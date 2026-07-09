@@ -9,11 +9,14 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Events\AppointmentUpdated;
 use App\Events\RefundRequestUpdated;
+use App\Models\Appointment;
 use App\Models\AppointmentRefundRequest;
 use App\Models\Transaction;
 use App\Services\Notifications\NotificationService;
 use App\Support\AppointmentAuditLogger;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class HandleMidtransNotificationAction
@@ -29,13 +32,19 @@ final class HandleMidtransNotificationAction
     {
         $this->ensureValidSignature($payload);
 
-        $transaction = $this->findTransaction((string) ($payload['order_id'] ?? ''));
+        DB::transaction(function () use ($payload): void {
+            $transaction = $this->findTransactionForUpdate((string) ($payload['order_id'] ?? ''));
 
-        if (! $transaction instanceof Transaction) {
-            throw new HttpException(404, 'Transaction not found.');
-        }
+            if (! $transaction instanceof Transaction) {
+                Log::warning('Midtrans Webhook: Transaction not found', [
+                    'order_id' => $payload['order_id'] ?? null,
+                    'payload' => $payload,
+                ]);
+                throw new HttpException(404, 'Transaction not found.');
+            }
 
-        $this->applyStatusPayload($transaction, $payload, 'midtrans_notification');
+            $this->applyStatusPayload($transaction, $payload, 'midtrans_notification');
+        }, 3);
     }
 
     /**
@@ -49,7 +58,7 @@ final class HandleMidtransNotificationAction
 
         $status = (string) ($payload['transaction_status'] ?? '');
 
-        if (in_array($status, ['refund', 'partial_refund'], true)) {
+        if (in_array($status, ['refund', 'partial_refund', 'chargeback'], true)) {
             $this->markRefunded($transaction, $payload);
 
             return;
@@ -69,7 +78,10 @@ final class HandleMidtransNotificationAction
             'expire' => $this->markExpired($transaction),
             'cancel' => $this->markCancelled($transaction),
             'deny', 'failure' => $this->markFailed($transaction),
-            default => null,
+            default => Log::info('Midtrans Webhook: Unhandled status received', [
+                'status' => $status,
+                'order_id' => $payload['order_id'] ?? null,
+            ]),
         };
     }
 
@@ -82,21 +94,63 @@ final class HandleMidtransNotificationAction
         $expected = hash('sha512', ($payload['order_id'] ?? '').($payload['status_code'] ?? '').($payload['gross_amount'] ?? '').$serverKey);
 
         if (! hash_equals($expected, (string) ($payload['signature_key'] ?? ''))) {
+            Log::warning('Midtrans Webhook: Invalid signature', [
+                'order_id' => $payload['order_id'] ?? null,
+                'payload' => $payload,
+            ]);
             throw new HttpException(401, 'Invalid Midtrans signature.');
         }
     }
 
     private function findTransaction(string $orderId): ?Transaction
     {
-        if (preg_match('/^KONEKTO-(\d+)-(\d+)(?:-.*)?$/', $orderId, $matches) !== 1) {
-            return null;
-        }
-
-        return Transaction::query()
-            ->whereKey((int) $matches[1])
-            ->where('appointment_id', (int) $matches[2])
+        // Try direct metadata JSON lookup first, as it is most robust.
+        $transaction = Transaction::query()
+            ->where('metadata->order_id', $orderId)
             ->with('appointment')
             ->first();
+
+        if ($transaction instanceof Transaction) {
+            return $transaction;
+        }
+
+        // Fallback to regex parsing if order ID format changed/truncated but matching the legacy pattern.
+        if (preg_match('/^KONEKTO-(\d+)-(\d+)(?:-.*)?$/', $orderId, $matches) === 1) {
+            return Transaction::query()
+                ->whereKey((int) $matches[1])
+                ->where('appointment_id', (int) $matches[2])
+                ->with('appointment')
+                ->first();
+        }
+
+        return null;
+    }
+
+    private function findTransactionForUpdate(string $orderId): ?Transaction
+    {
+        // Try direct metadata JSON lookup first
+        $transaction = Transaction::query()
+            ->where('metadata->order_id', $orderId)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $transaction instanceof Transaction && preg_match('/^KONEKTO-(\d+)-(\d+)(?:-.*)?$/', $orderId, $matches) === 1) {
+            $transaction = Transaction::query()
+                ->whereKey((int) $matches[1])
+                ->where('appointment_id', (int) $matches[2])
+                ->lockForUpdate()
+                ->first();
+        }
+
+        if ($transaction instanceof Transaction && $transaction->appointment !== null) {
+            $appointment = Appointment::query()
+                ->whereKey($transaction->appointment_id)
+                ->lockForUpdate()
+                ->first();
+            $transaction->setRelation('appointment', $appointment);
+        }
+
+        return $transaction;
     }
 
     /**
@@ -116,13 +170,33 @@ final class HandleMidtransNotificationAction
             return;
         }
 
+        if (($payload['fraud_status'] ?? '') === 'challenge') {
+            Log::warning('Midtrans Webhook: Payment challenged', [
+                'order_id' => $payload['order_id'] ?? null,
+                'payload' => $payload,
+            ]);
+            $this->mergeMetadata($transaction, $payload, $metadataKey.'_challenge');
+
+            return;
+        }
+
         if (! $this->hasMatchingGrossAmount($transaction, $payload)) {
+            Log::warning('Midtrans Webhook: Gross amount mismatch', [
+                'order_id' => $payload['order_id'] ?? null,
+                'expected' => $transaction->amount,
+                'received' => $payload['gross_amount'] ?? null,
+            ]);
             $this->mergeMetadata($transaction, $payload, $metadataKey.'_amount_mismatch');
 
             return;
         }
 
         if (! $this->wasSettledBeforeExpiry($transaction, $payload)) {
+            Log::warning('Midtrans Webhook: Settlement after expiry', [
+                'order_id' => $payload['order_id'] ?? null,
+                'expires_at' => $transaction->expires_at,
+                'settlement_time' => $payload['settlement_time'] ?? $payload['transaction_time'] ?? null,
+            ]);
             $this->mergeMetadata($transaction, $payload, $metadataKey.'_expired_settlement');
 
             return;
@@ -141,35 +215,37 @@ final class HandleMidtransNotificationAction
         $appointment->refresh();
         $appointment->loadMissing('expert.user');
 
-        $this->notifications->create(
-            user: $appointment->user_id,
-            type: 'payment_success',
-            title: 'Pembayaran berhasil',
-            message: 'Booking Anda sudah dibayar dan sedang menunggu konfirmasi expert.',
-            actionUrl: route('bookings.show', ['appointment' => $appointment->id], false),
-            actionText: 'Lihat Booking',
-            data: ['appointment_id' => $appointment->id],
-            priority: 'normal',
-            icon: 'credit-card',
-            notifiable: $appointment,
-        );
-
-        if ($appointment->expert?->user_id !== null) {
+        DB::afterCommit(function () use ($appointment): void {
             $this->notifications->create(
-                user: $appointment->expert->user_id,
-                type: 'new_paid_appointment',
-                title: 'Booking baru menunggu konfirmasi',
-                message: 'User sudah membayar sesi. Mohon konfirmasi jadwal konsultasi.',
-                actionUrl: route('expert.dashboard', absolute: false),
-                actionText: 'Buka Dashboard',
+                user: $appointment->user_id,
+                type: 'payment_success',
+                title: 'Pembayaran berhasil',
+                message: 'Booking Anda sudah dibayar dan sedang menunggu konfirmasi expert.',
+                actionUrl: route('bookings.show', ['appointment' => $appointment->id], false),
+                actionText: 'Lihat Booking',
                 data: ['appointment_id' => $appointment->id],
-                priority: 'high',
-                icon: 'calendar-check',
+                priority: 'normal',
+                icon: 'credit-card',
                 notifiable: $appointment,
             );
-        }
 
-        broadcast(new AppointmentUpdated($appointment, 'payment_paid'));
+            if ($appointment->expert?->user_id !== null) {
+                $this->notifications->create(
+                    user: $appointment->expert->user_id,
+                    type: 'new_paid_appointment',
+                    title: 'Booking baru menunggu konfirmasi',
+                    message: 'User sudah membayar sesi. Mohon konfirmasi jadwal konsultasi.',
+                    actionUrl: route('expert.dashboard', absolute: false),
+                    actionText: 'Buka Dashboard',
+                    data: ['appointment_id' => $appointment->id],
+                    priority: 'high',
+                    icon: 'calendar-check',
+                    notifiable: $appointment,
+                );
+            }
+
+            broadcast(new AppointmentUpdated($appointment, 'payment_paid'));
+        });
 
         AppointmentAuditLogger::log(
             appointment: $appointment,
@@ -260,7 +336,9 @@ final class HandleMidtransNotificationAction
                 'resolved_at' => now(),
             ])->save();
 
-            broadcast(new RefundRequestUpdated($refundRequest, 'refunded'));
+            DB::afterCommit(function () use ($refundRequest): void {
+                broadcast(new RefundRequestUpdated($refundRequest, 'refunded'));
+            });
 
             AppointmentAuditLogger::log(
                 appointment: $refundRequest->appointment_id,
@@ -394,3 +472,4 @@ final class HandleMidtransNotificationAction
         return Carbon::parse($settlementTime)->lessThanOrEqualTo($transaction->expires_at);
     }
 }
+

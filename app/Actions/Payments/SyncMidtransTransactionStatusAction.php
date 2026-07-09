@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Appointment;
 use App\Models\Transaction;
 use App\Services\Payments\MidtransSnapApi;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final readonly class SyncMidtransTransactionStatusAction
@@ -23,7 +24,6 @@ final readonly class SyncMidtransTransactionStatusAction
     public function handle(Appointment $appointment): array
     {
         $transaction = $appointment->transaction()
-            ->with(['appointment', 'user'])
             ->first();
 
         if (! $transaction instanceof Transaction) {
@@ -37,7 +37,24 @@ final readonly class SyncMidtransTransactionStatusAction
             PaymentStatus::Failed,
         ], true)) {
             $payload = $this->midtrans->getTransactionStatus($transaction);
-            $this->handler->applyStatusPayload($transaction, $payload);
+
+            DB::transaction(function () use ($transaction, $payload): void {
+                $lockedTx = Transaction::query()
+                    ->whereKey($transaction->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($lockedTx->appointment_id !== null) {
+                    $lockedAppt = Appointment::query()
+                        ->whereKey($lockedTx->appointment_id)
+                        ->lockForUpdate()
+                        ->first();
+                    $lockedTx->setRelation('appointment', $lockedAppt);
+                }
+
+                $this->handler->applyStatusPayload($lockedTx, $payload);
+            }, 3);
+
             $transaction->refresh();
         }
 
@@ -54,3 +71,4 @@ final readonly class SyncMidtransTransactionStatusAction
         ];
     }
 }
+
