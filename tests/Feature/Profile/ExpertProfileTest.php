@@ -41,8 +41,105 @@ final class ExpertProfileTest extends TestCase
         $response->assertInertia(fn ($page) => $page
             ->component('Experts/Profile/Edit')
             ->where('user.id', $user->id)
+        );
+    }
+
+    #[Test]
+    public function expert_can_view_expert_professional_profile_page(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now(), 'onboarding_completed' => true]);
+        $user->assignRole('expert');
+
+        $expert = Expert::factory()->approved()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->get(route('expert.profile.professional'));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Experts/Profile/Professional')
             ->where('expert.profession', $expert->profession)
         );
+    }
+
+    #[Test]
+    public function expert_can_view_expert_security_page(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now(), 'onboarding_completed' => true]);
+        $user->assignRole('expert');
+
+        Expert::factory()->approved()->create(['user_id' => $user->id]);
+
+        $response = $this->actingAs($user)->get(route('expert.profile.security'));
+
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Experts/Profile/Security')
+        );
+    }
+
+    #[Test]
+    public function expert_accessing_universal_profile_edit_is_redirected_to_expert_profile_edit(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('expert');
+
+        $response = $this->actingAs($user)->get(route('profile.edit'));
+
+        $response->assertRedirect(route('expert.profile.edit'));
+    }
+
+    #[Test]
+    public function expert_cannot_update_profile_information_via_universal_endpoints(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('expert');
+
+        $responseBasic = $this->actingAs($user)->put(route('profile.update-basic'), [
+            'name' => 'New Name',
+            'username' => 'newusername',
+            'email' => 'new@example.com',
+            'timezone' => 'Asia/Jakarta',
+        ]);
+        $responseBasic->assertForbidden();
+
+        $responseAvatar = $this->actingAs($user)->post(route('profile.update-avatar'), [
+            'avatar' => \Illuminate\Http\UploadedFile::fake()->image('avatar.png', 200, 200),
+        ]);
+        $responseAvatar->assertForbidden();
+    }
+
+    #[Test]
+    public function expert_cannot_update_password_via_universal_endpoints(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        $user->assignRole('expert');
+
+        $response = $this->actingAs($user)->put(route('profile.update-password'), [
+            'current_password' => 'password',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ]);
+        $response->assertForbidden();
+    }
+
+    #[Test]
+    public function expert_cannot_delete_account_via_universal_endpoints(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create([
+            'password' => \Illuminate\Support\Facades\Hash::make('password123'),
+        ]);
+        $user->assignRole('expert');
+
+        $response = $this->actingAs($user)->delete(route('profile.destroy'), [
+            'password' => 'password123',
+        ]);
+        $response->assertForbidden();
     }
 
     #[Test]

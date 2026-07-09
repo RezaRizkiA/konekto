@@ -76,6 +76,7 @@ class HandleInertiaRequests extends Middleware
             'email_verified_at' => $user->email_verified_at?->toISOString(),
             'roles' => $user->getRoleNames()->values()->toArray(),
             'permissions' => $user->getAllPermissions()->pluck('name')->values()->toArray(),
+            'expert_slug' => $user->expert?->slug,
         ];
     }
 }

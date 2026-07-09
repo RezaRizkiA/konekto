@@ -52,7 +52,7 @@ const props = defineProps<{
 const page = usePage<PageProps>();
 const user = computed<User | null>(() => page.props.auth.user);
 const { logout } = useLogout();
-const { navItems, primaryAction } = useExpertDashboardNav();
+const { navGroups, navItems, primaryAction } = useExpertDashboardNav();
 const dashboardReloadProps = [
   "stats",
   "recentAppointments",
@@ -253,7 +253,7 @@ onUnmounted(() => {
     brand-name="Konekto"
     portal-label="Expert Portal"
     :brand-href="route('expert.dashboard')"
-    :nav-items="navItems"
+    :nav-groups="navGroups"
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">

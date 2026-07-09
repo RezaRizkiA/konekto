@@ -34,11 +34,10 @@ final class ProfileController extends Controller
         }
 
         if ($user !== null && $user->hasRole('expert')) {
-            $user->load('expert');
+            return redirect()->route('expert.profile.edit');
         }
 
         $component = match (true) {
-            $user?->hasRole('expert') => 'Experts/Profile/Edit',
             $user?->hasRole('admin') || $user?->hasRole('operations_admin') => 'Admin/Profile/Edit',
             default => 'User/Profile/Edit',
         };
@@ -58,17 +57,6 @@ final class ProfileController extends Controller
                 'avatar_url' => $user?->avatar ? "/storage/{$user->avatar}" : null,
                 'roles' => $user?->getRoleNames(),
             ],
-            'expert' => $user?->expert ? [
-                'profession' => $user->expert->profession,
-                'linkedin_url' => $user->expert->linkedin_url,
-                'portfolio_url' => $user->expert->portfolio_url,
-                'years_of_experience' => $user->expert->years_of_experience,
-                'bio' => $user->expert->bio,
-                'education' => $user->expert->education,
-                'certifications' => $user->expert->certifications ?? [],
-                'languages' => $user->expert->languages ?? [],
-                'availability_status' => $user->expert->availability_status,
-            ] : null,
         ]);
     }
 
@@ -82,7 +70,7 @@ final class ProfileController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee'))) {
+        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee') || $user->hasRole('expert'))) {
             abort(403, 'Aksi tidak diizinkan untuk role ini. Harap gunakan endpoint profil khusus.');
         }
 
@@ -101,7 +89,7 @@ final class ProfileController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee'))) {
+        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee') || $user->hasRole('expert'))) {
             abort(403, 'Aksi tidak diizinkan untuk role ini. Harap gunakan endpoint profil khusus.');
         }
 
@@ -122,7 +110,7 @@ final class ProfileController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee'))) {
+        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee') || $user->hasRole('expert'))) {
             abort(403, 'Aksi tidak diizinkan untuk role ini. Harap gunakan endpoint profil khusus.');
         }
 
@@ -142,7 +130,7 @@ final class ProfileController extends Controller
 
         $user = $request->user();
 
-        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee'))) {
+        if ($user !== null && ($user->hasRole('user') || $user->hasRole('client_owner') || $user->hasRole('employee') || $user->hasRole('expert'))) {
             abort(403, 'Aksi tidak diizinkan untuk role ini. Harap gunakan endpoint profil khusus.');
         }
 

@@ -32,10 +32,6 @@ final class ProfileController extends Controller
     {
         $user = $request->user();
 
-        if ($user !== null) {
-            $user->load('expert');
-        }
-
         return Inertia::render('Experts/Profile/Edit', [
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),
@@ -48,6 +44,21 @@ final class ProfileController extends Controller
                 'avatar_url' => $user?->avatar ? "/storage/{$user->avatar}" : null,
                 'roles' => $user?->getRoleNames(),
             ],
+        ]);
+    }
+
+    /**
+     * Display the expert's professional profile form.
+     */
+    public function professional(Request $request): Response
+    {
+        $user = $request->user();
+
+        if ($user !== null) {
+            $user->load('expert');
+        }
+
+        return Inertia::render('Experts/Profile/Professional', [
             'expert' => $user?->expert ? [
                 'slug' => $user->expert->slug,
                 'profession' => $user->expert->profession,
@@ -60,6 +71,14 @@ final class ProfileController extends Controller
                 'languages' => $user->expert->languages ?? [],
             ] : null,
         ]);
+    }
+
+    /**
+     * Display the expert's security settings form.
+     */
+    public function security(Request $request): Response
+    {
+        return Inertia::render('Experts/Profile/Security');
     }
 
     /**

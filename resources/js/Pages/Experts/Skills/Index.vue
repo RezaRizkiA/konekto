@@ -32,7 +32,7 @@ const props = defineProps<Props>();
 const page = usePage<PageProps>();
 const user = computed<User | null>(() => page.props.auth.user);
 const { logout } = useLogout();
-const { navItems, primaryAction } = useExpertDashboardNav();
+const { navGroups, navItems, primaryAction } = useExpertDashboardNav();
 
 const isSkillModalOpen = ref(false);
 
@@ -77,7 +77,7 @@ const saveSkills = (): void => {
     v-if="user"
     brand-name="Konekto"
     :brand-href="route('expert.dashboard')"
-    :nav-items="navItems"
+    :nav-groups="navGroups"
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">

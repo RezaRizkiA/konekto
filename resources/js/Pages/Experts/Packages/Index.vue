@@ -43,7 +43,7 @@ const props = defineProps<{
 const page = usePage<PageProps>();
 const user = computed<User | null>(() => page.props.auth.user);
 const { logout } = useLogout();
-const { navItems, primaryAction } = useExpertDashboardNav();
+const { navGroups, navItems, primaryAction } = useExpertDashboardNav();
 
 // Modal state
 const isModalOpen = ref<boolean>(false);
@@ -211,7 +211,7 @@ const getBadgeColorClass = (color?: string | null): string => {
     v-if="user"
     brand-name="Konekto"
     :brand-href="route('expert.dashboard')"
-    :nav-items="navItems"
+    :nav-groups="navGroups"
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">

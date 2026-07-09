@@ -38,6 +38,7 @@ const messages = {
         helpCenter: "Pusat Bantuan",
         logout: "Keluar",
         settings: "Pengaturan Akun",
+        services: "Layanan & Jadwal",
       },
       topbar: {
         openNavigation: "Buka navigasi dashboard",
@@ -347,6 +348,7 @@ const messages = {
         helpCenter: "Help Center",
         logout: "Logout",
         settings: "Account Settings",
+        services: "Services & Schedule",
       },
       topbar: {
         openNavigation: "Open dashboard navigation",

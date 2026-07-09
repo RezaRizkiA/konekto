@@ -7,4 +7,5 @@ export interface User {
   email_verified_at: string | null;
   roles: string[];
   permissions: string[];
+  expert_slug?: string | null;
 }

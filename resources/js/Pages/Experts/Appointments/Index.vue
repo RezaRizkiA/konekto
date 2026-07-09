@@ -39,7 +39,7 @@ const user = computed<User | null>(() => page.props.auth.user);
 const isFilterModalOpen = ref<boolean>(false);
 const initialModalSection = ref<"filters" | "sort">("filters");
 const { logout } = useLogout();
-const { navItems, primaryAction } = useExpertDashboardNav();
+const { navGroups, navItems, primaryAction } = useExpertDashboardNav();
 
 const consultationSortOptions: BookingSortOption[] = [
   { value: "schedule_asc", label: "Jadwal terdekat" },
@@ -206,7 +206,7 @@ const handleModalApply = (filters: { status: string; sort: string }): void => {
     brand-name="Konekto"
     portal-label="Expert Portal"
     :brand-href="route('expert.dashboard')"
-    :nav-items="navItems"
+    :nav-groups="navGroups"
     :primary-action="primaryAction"
     :user="user"
     @logout="logout">

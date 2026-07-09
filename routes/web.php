@@ -263,6 +263,8 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
 
     // Profile
     Route::get('/profile', [ExpertProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile/professional', [ExpertProfileController::class, 'professional'])->name('profile.professional');
+    Route::get('/profile/security', [ExpertProfileController::class, 'security'])->name('profile.security');
     Route::get('/profile/check-slug', [ExpertProfileController::class, 'checkSlug'])->name('profile.check-slug');
     Route::post('/profile', [ExpertProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ExpertProfileController::class, 'updatePassword'])->name('profile.update-password');
