@@ -1,0 +1,415 @@
+@startuml pemesanan-konsultasi
+title Diagram Urutan - Pemesanan Konsultasi (UML 2.5)
+autonumber
+
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+
+actor "Pengguna (User)" as User
+boundary "Browser / Antarmuka" as UI
+control "Laravel Router" as Router
+control "ExpertController" as ExpertCtrl
+control "GetExpertShowDataAction" as ShowDataAction
+control "GenerateExpertAvailableSlotsAction" as GenSlotsAction
+control "BookingController" as BookingCtrl
+control "GetAvailableSlotsAction" as SlotsAction
+control "ExpirePendingPaymentAppointmentsAction" as ExpireAction
+control "CreateBookingAction" as CreateAction
+control "PlatformFeeCalculator" as FeeCalc
+control "AppointmentAuditLogger" as Logger
+database "Basis Data" as DB
+
+== 1. GET /experts/{expert:slug} (Melihat Profil & Paket) ==
+User -> UI: Memilih Expert dari daftar
+activate UI
+UI -> Router: GET /experts/{expert:slug}
+activate Router
+Router -> ExpertCtrl: show(expert, GetExpertShowDataAction)
+activate ExpertCtrl
+ExpertCtrl -> ShowDataAction: handle(expert)
+activate ShowDataAction
+
+alt status expert != Approved
+    ShowDataAction --> ExpertCtrl: abort(404)
+    ExpertCtrl --> Router: 404 Not Found
+    Router --> UI: Tampilkan Halaman 404
+else status expert == Approved
+    ShowDataAction -> DB: Eager load relations (user, skills, reviews, packages, availabilities)
+    activate DB
+    DB --> ShowDataAction: Data Expert & Relasi
+    deactivate DB
+    ShowDataAction -> GenSlotsAction: handle(expert)
+    activate GenSlotsAction
+    GenSlotsAction -> DB: Query availability expert
+    activate DB
+    DB --> GenSlotsAction: Available slots
+    deactivate DB
+    GenSlotsAction --> ShowDataAction: slots
+    deactivate GenSlotsAction
+    ShowDataAction --> ExpertCtrl: Data profil expert & available slots
+    deactivate ShowDataAction
+    ExpertCtrl --> Router: Render Halaman Profil Expert (Inertia, Experts/Show)
+    deactivate ExpertCtrl
+    deactivate Router
+    UI --> User: Menampilkan profil & daftar paket layanan
+end
+deactivate UI
+
+== 2. GET /experts/{expert:slug}/available-slots (Memuat Slot Jadwal) ==
+User -> UI: Memilih Paket & Tanggal Konsultasi
+activate UI
+UI -> Router: GET /experts/{expert:slug}/available-slots\n(consultation_package_id, days)
+activate Router
+Router -> BookingCtrl: availableSlots(GetAvailableSlotsRequest)
+activate BookingCtrl
+note over BookingCtrl: Validasi input via GetAvailableSlotsRequest
+BookingCtrl -> SlotsAction: handle(expert, package_id, days)
+activate SlotsAction
+
+alt status expert != Approved
+    SlotsAction --> BookingCtrl: abort(404)
+    BookingCtrl --> Router: 404 Not Found
+    Router --> UI: Tampilkan Halaman 404
+else status expert == Approved
+    SlotsAction -> ExpireAction: handle(expert)
+    activate ExpireAction
+    ExpireAction -> DB: Update pending payment appointments yang past due menjadi expired
+    activate DB
+    DB --> ExpireAction: Berhasil di-expire
+    deactivate DB
+    ExpireAction --> SlotsAction: Selesai
+    deactivate ExpireAction
+    
+    SlotsAction -> DB: Query ketersediaan jadwal mingguan expert\ndan filter slot yang bertabrakan dengan booking aktif / reschedule
+    activate DB
+    DB --> SlotsAction: Daftar slot ketersediaan (available slots)
+    deactivate DB
+    SlotsAction --> BookingCtrl: Array slot waktu
+    deactivate SlotsAction
+    BookingCtrl --> Router: JsonResponse (slots)
+    deactivate BookingCtrl
+    deactivate Router
+    UI --> User: Menampilkan pilihan slot jam yang tersedia
+end
+deactivate UI
+
+== 3. POST /experts/{expert:slug}/bookings (Membuat Pemesanan) ==
+User -> UI: Mengisi deskripsi kebutuhan (wajib), memilih jam, & klik "Pesan Sekarang"
+activate UI
+UI -> Router: POST /experts/{expert:slug}/bookings\n(consultation_package_id, date, start_time, description)
+activate Router
+
+note over Router: Memeriksa Middleware ['auth', 'verified']
+
+Router -> BookingCtrl: store(StoreBookingRequest)
+activate BookingCtrl
+note over BookingCtrl: Validasi data via StoreBookingRequest\n(termasuk deskripsi wajib/required)
+
+BookingCtrl -> CreateAction: handle(user, expert, data)
+activate CreateAction
+
+CreateAction -> DB: Mulai Transaksi (DB::transaction)
+activate DB
+
+CreateAction -> DB: Lock record Expert untuk update (lockForUpdate)
+DB --> CreateAction: Expert terkunci (pastikan status == Approved)
+
+CreateAction -> DB: Query paket konsultasi terpilih (is_active == true)
+DB --> CreateAction: Detail Paket (durasi & harga)
+
+CreateAction -> CreateAction: Hitung end_time & batas waktu pembayaran (expiry)
+activate CreateAction
+deactivate CreateAction
+
+CreateAction -> CreateAction: ensureStartsInFuture() & ensureWithinAvailability()
+activate CreateAction
+deactivate CreateAction
+
+CreateAction -> DB: ensureNoScheduleConflict() - Cek bentrokan dengan booking lain
+DB --> CreateAction: Tidak ada bentrokan jadwal
+
+CreateAction -> DB: Appointment::create() - Simpan data booking awal\n(status: PendingPayment)
+DB --> CreateAction: Objek Appointment (ID)
+
+CreateAction -> FeeCalc: hitung platform fee dari harga paket
+activate FeeCalc
+FeeCalc --> CreateAction: Breakdown Platform Fee
+deactivate FeeCalc
+
+CreateAction -> CreateAction: Hitung total tagihan & payment gateway fee (+ PPN 11%)
+activate CreateAction
+deactivate CreateAction
+
+CreateAction -> DB: Transaction::create() - Buat data transaksi\n(payment_status: Pending)
+DB --> CreateAction: Objek Transaksi
+
+CreateAction -> Logger: log() - Catat audit log BOOKING_CREATED
+activate Logger
+deactivate Logger
+
+CreateAction --> DB: Commit Transaksi
+deactivate DB
+
+CreateAction --> BookingCtrl: Mengembalikan objek Appointment
+deactivate CreateAction
+
+BookingCtrl --> Router: Redirect ke route('bookings.checkout', appointment_id)
+deactivate BookingCtrl
+deactivate Router
+UI --> User: Mengarahkan pengguna ke halaman Checkout pembayaran
+deactivate UI
+
+@enduml
+
+@startuml pembayaran-konsultasi
+title Diagram Urutan - Proses Pembayaran & Notifikasi Midtrans (UML 2.5)
+autonumber
+
+skinparam BoxPadding 10
+skinparam ParticipantPadding 10
+
+actor "Pengguna (User)" as User
+boundary "Browser / Antarmuka" as UI
+control "Laravel Router" as Router
+control "BookingController" as BookingCtrl
+control "MidtransPaymentController" as PaymentCtrl
+control "CreateMidtransSnapTokenAction" as TokenAction
+control "MidtransSnapApi" as MidtransSDK
+control "HandleMidtransNotificationAction" as WebhookAction
+control "SyncMidtransTransactionStatusAction" as SyncAction
+control "CancelBookingAction" as CancelAction
+control "NotificationService" as Notification
+control "AppointmentAuditLogger" as Logger
+database "Basis Data" as DB
+actor "Expert" as ExpertActor
+
+== 1. GET /bookings/{appointment}/checkout (Memuat Halaman Checkout) ==
+User -> UI: Masuk ke halaman checkout
+activate UI
+UI -> Router: GET /bookings/{appointment}/checkout
+activate Router
+Router -> BookingCtrl: checkout(appointment)
+activate BookingCtrl
+note over BookingCtrl: Verifikasi kepemilikan booking & otorisasi Gate
+BookingCtrl -> DB: expireAppointmentIfPastDue() - Periksa batas kedaluwarsa booking
+activate DB
+DB --> BookingCtrl: Status diperbarui jika expired
+deactivate DB
+
+alt Status Appointment bukan PendingPayment
+    BookingCtrl --> Router: Redirect ke bookings.show
+    Router --> UI: Redirect ke halaman detail booking
+else Status Appointment valid (PendingPayment)
+    BookingCtrl --> Router: Render Inertia Page ("Bookings/Checkout")\n(dengan Client Key & URL Snap script)
+    deactivate BookingCtrl
+    deactivate Router
+    UI --> User: Menampilkan halaman checkout ringkasan transaksi
+    deactivate UI
+end
+
+== 2. POST .../payments/midtrans/snap-token (Mendapatkan Token Midtrans) ==
+User -> UI: Klik "Bayar Sekarang"
+activate UI
+UI -> Router: POST /bookings/{appointment}/payments/midtrans/snap-token
+activate Router
+Router -> PaymentCtrl: snapToken(appointment)
+activate PaymentCtrl
+PaymentCtrl -> TokenAction: handle(appointment)
+activate TokenAction
+
+TokenAction -> DB: Lock appointment untuk update (lockForUpdate)
+activate DB
+DB --> TokenAction: Terkunci (cek validitas status & expiry)
+deactivate DB
+
+alt Sesi Snap aktif dan belum expired ada di Database
+    TokenAction -> TokenAction: Ambil token Snap dari metadata transaksi
+else Belum ada sesi Snap aktif / expired
+    TokenAction -> MidtransSDK: createTransaction(transaction)
+    activate MidtransSDK
+    MidtransSDK --> TokenAction: Respon Snap Token & Redirect URL
+    deactivate MidtransSDK
+    
+    TokenAction -> DB: Update Transaction (simpan token & redirect URL ke metadata)
+    activate DB
+    DB --> TokenAction: Transaksi diperbarui
+    deactivate DB
+end
+
+TokenAction --> PaymentCtrl: Array token & redirect URL
+deactivate TokenAction
+PaymentCtrl --> Router: JsonResponse (token, redirectUrl)
+deactivate PaymentCtrl
+deactivate Router
+UI -> UI: Panggil library Midtrans Snap.js menggunakan token
+UI --> User: Menampilkan popup pilihan metode pembayaran Midtrans
+deactivate UI
+
+== 3. POST /payments/midtrans/notification (Webhook Notifikasi Midtrans) ==
+User -> UI: Menyelesaikan Pembayaran di Sistem Bank/E-Wallet
+activate UI
+deactivate UI
+
+MidtransSDK -> Router: POST /payments/midtrans/notification (Payload Transaksi)
+activate Router
+Router -> PaymentCtrl: notification(Request)
+activate PaymentCtrl
+PaymentCtrl -> WebhookAction: handle(payload)
+activate WebhookAction
+
+WebhookAction -> WebhookAction: ensureValidSignature() - Validasi signature key Midtrans
+activate WebhookAction
+deactivate WebhookAction
+
+WebhookAction -> DB: Mulai Transaksi (DB::transaction)
+activate DB
+
+WebhookAction -> DB: findTransactionForUpdate() - Cari & Lock Transaction\n(Cari via JSON path metadata->order_id first, fallback ke regex)
+DB --> WebhookAction: Objek Transaksi
+
+WebhookAction -> DB: Lock Appointment terkait untuk update (lockForUpdate)
+DB --> WebhookAction: Objek Appointment
+
+WebhookAction -> WebhookAction: applyStatusPayload()
+activate WebhookAction
+
+alt Status: settlement / capture (Pembayaran Berhasil)
+    WebhookAction -> WebhookAction: Cek fraud_status == challenge (log warning & return jika challenge)
+    WebhookAction -> WebhookAction: Check gross amount & check settlement time < expiry
+    
+    WebhookAction -> DB: Update Transaction status => Paid, paid_at => now
+    WebhookAction -> DB: Update Appointment status => PendingExpert,\nexpert_payment_notified_at => now
+    
+    WebhookAction -> DB: DB::afterCommit() - Daftarkan callback setelah commit sukses
+    
+    WebhookAction -> DB: Commit Transaksi
+    deactivate DB
+    
+    WebhookAction -> DB: DB::afterCommit Callback dijalankan
+    activate DB
+    
+    WebhookAction -> Notification: Kirim notifikasi 'payment_success' ke User
+    activate Notification
+    Notification --> User: Notifikasi: "Pembayaran berhasil, menunggu konfirmasi expert"
+    deactivate Notification
+    
+    opt Expert memiliki User ID terhubung
+        WebhookAction -> Notification: Kirim notifikasi 'new_paid_appointment' ke Expert
+        activate Notification
+        Notification --> ExpertActor: Notifikasi: "Booking baru dibayar, mohon konfirmasi"
+        deactivate Notification
+    end
+    
+    WebhookAction -> WebhookAction: Broadcast event AppointmentUpdated (payment_paid)
+    activate WebhookAction
+    deactivate WebhookAction
+    
+    deactivate DB
+
+    WebhookAction -> Logger: log() - Catat audit log PAYMENT_COMPLETED
+    activate Logger
+    deactivate Logger
+    
+else Status: expire (Kedaluwarsa)
+    WebhookAction -> DB: Update Transaction => Expired & Appointment => Expired
+    WebhookAction -> DB: Commit Transaksi
+    deactivate DB
+    WebhookAction -> Logger: log() - Catat audit log PAYMENT_EXPIRED
+    activate Logger
+    deactivate Logger
+    
+else Status: cancel (Dibatalkan di Midtrans)
+    WebhookAction -> DB: Update Transaction => Cancelled & Appointment => Cancelled
+    WebhookAction -> DB: Commit Transaksi
+    deactivate DB
+end
+deactivate WebhookAction
+
+WebhookAction --> PaymentCtrl: Selesai
+deactivate WebhookAction
+PaymentCtrl --> Router: JsonResponse (ok => true)
+deactivate PaymentCtrl
+deactivate Router
+
+== 4. POST .../payments/midtrans/sync-status (Sinkronisasi Manual) ==
+User -> UI: Klik "Cek Status Pembayaran" (atau Auto-sync di UI)
+activate UI
+UI -> Router: POST /bookings/{appointment}/payments/midtrans/sync-status
+activate Router
+Router -> PaymentCtrl: syncStatus(appointment)
+activate PaymentCtrl
+PaymentCtrl -> SyncAction: handle(appointment)
+activate SyncAction
+
+SyncAction -> DB: Query Transaction (tanpa lock)
+activate DB
+DB --> SyncAction: Objek Transaksi
+deactivate DB
+
+alt payment_status == Pending atau Failed
+    SyncAction -> MidtransSDK: getStatus(orderId) (Request status ke API Midtrans)
+    activate MidtransSDK
+    MidtransSDK --> SyncAction: Respon status transaksi terbaru
+    deactivate MidtransSDK
+    
+    SyncAction -> DB: Mulai Transaksi (DB::transaction)
+    activate DB
+    SyncAction -> DB: Lock Transaction & Appointment untuk update (lockForUpdate)
+    DB --> SyncAction: Terkunci
+    
+    SyncAction -> WebhookAction: applyStatusPayload() dengan status terbaru
+    activate WebhookAction
+    deactivate WebhookAction
+    
+    SyncAction -> DB: Commit Transaksi
+    deactivate DB
+end
+
+SyncAction --> PaymentCtrl: Array status transaksi terbaru
+deactivate SyncAction
+PaymentCtrl --> Router: JsonResponse (status)
+deactivate PaymentCtrl
+deactivate Router
+UI --> User: Memperbarui UI & mengarahkan ke halaman detail booking
+deactivate UI
+
+== 5. POST /bookings/{appointment}/cancel (Pembatalan Oleh User Sebelum Bayar) ==
+User -> UI: Klik "Batalkan Pemesanan" pada Halaman Checkout
+activate UI
+UI -> Router: POST /bookings/{appointment}/cancel
+activate Router
+Router -> BookingCtrl: cancel(appointment)
+activate BookingCtrl
+BookingCtrl -> CancelAction: handle(appointment, user)
+activate CancelAction
+
+CancelAction -> DB: Mulai Transaksi (DB::transaction)
+activate DB
+
+CancelAction -> DB: Lock Appointment untuk update (lockForUpdate)
+DB --> CancelAction: Appointment terkunci
+
+alt status != PendingPayment
+    CancelAction --> BookingCtrl: Lempar ValidationException (Gagal batal)
+else status == PendingPayment
+    CancelAction -> DB: Update Appointment status => Cancelled, cancelled_by_user_id => user_id
+    
+    CancelAction -> DB: Lock & Update Transaction status => Cancelled (untuk transaksi Pending)
+    
+    CancelAction -> Logger: log() - Catat audit log BOOKING_CANCELLED
+    activate Logger
+    deactivate Logger
+    
+    CancelAction --> DB: Commit Transaksi
+    deactivate DB
+end
+
+CancelAction --> BookingCtrl: Mengembalikan objek Appointment ter-cancel
+deactivate CancelAction
+BookingCtrl --> Router: Redirect ke bookings.show (dengan flash success)
+deactivate BookingCtrl
+deactivate Router
+UI --> User: Menampilkan halaman detail booking dengan status "Dibatalkan"
+deactivate UI
+
+@enduml
