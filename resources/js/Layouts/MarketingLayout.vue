@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { usePage } from "@inertiajs/vue3";
-import MarketingNavbar from "@/Components/Layout/Marketing/MarketingNavbar.vue";
+import MarketingNavbar from "@/Components/Layout/Guest/GuestNavbar.vue";
 import GuestFooter from "@/Components/Layout/Guest/GuestFooter.vue";
 import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
 import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
