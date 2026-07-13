@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import AppNavbar from "@/Components/Layout/App/AppNavbar.vue";
-import AppFooter from "@/Components/Layout/App/AppFooter.vue";
+import Footer from "@/Components/Layout/Shared/Footer.vue";
 import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
 import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
 import { useLogout } from "@/composables/auth/useLogout";
@@ -47,7 +47,7 @@ const closeDropdowns = (): void => {
       <slot />
     </main>
 
-    <AppFooter />
+    <Footer />
     <HelpChatbotWidget />
   </div>
 </template>

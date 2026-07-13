@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import GuestNavbar from "@/Components/Layout/Guest/GuestNavbar.vue";
-import GuestFooter from "@/Components/Layout/Guest/GuestFooter.vue";
+import Footer from "@/Components/Layout/Shared/Footer.vue";
 import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
 import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
 import type { MarketingLayoutPageProps } from "@/types";
@@ -27,7 +27,7 @@ const canRegister = computed<boolean>(() => page.props.canRegister ?? false);
       <slot />
     </main>
 
-    <GuestFooter />
+    <Footer />
     <HelpChatbotWidget />
   </div>
 </template>
