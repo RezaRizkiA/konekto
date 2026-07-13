@@ -61,7 +61,7 @@ class DatabaseSeeder extends Seeder
         $expert = User::create([
             'name' => 'Konsultan Narapatih',
             'username' => 'konsultan_narapatih',
-            'email' => 'konsultan@naraptih.id',
+            'email' => 'konsultan@narapatih.id',
             'email_verified_at' => now(),
             'password' => bcrypt('password'),
             'phone' => '081234567890',
