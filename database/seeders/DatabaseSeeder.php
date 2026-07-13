@@ -69,6 +69,11 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
         ]);
         $expert->assignRole('expert');
+
+        \App\Models\Expert::create([
+            'user_id' => $expert->id,
+            'slug' => \Illuminate\Support\Str::slug($expert->name) . '-' . \Illuminate\Support\Str::random(6),
+        ]);
     
 }
 }

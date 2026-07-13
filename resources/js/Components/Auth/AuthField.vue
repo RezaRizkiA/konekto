@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from "vue";
+
 defineProps<{
   id: string;
   label: string;
@@ -15,6 +17,17 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: string | number): void;
   (e: "blur"): void;
 }>();
+
+const inputRef = ref<HTMLInputElement | null>(null);
+
+const focus = () => {
+  inputRef.value?.focus();
+};
+
+defineExpose({
+  focus,
+  inputRef,
+});
 </script>
 
 <template>
@@ -27,6 +40,7 @@ const emit = defineEmits<{
     </div>
     <div class="relative">
       <input
+        ref="inputRef"
         :id="id"
         :type="type ?? 'text'"
         :value="modelValue"

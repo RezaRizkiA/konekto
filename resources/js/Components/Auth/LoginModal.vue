@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onUnmounted } from "vue";
+import { computed, ref, watch, onUnmounted, nextTick } from "vue";
 import { useForm, Link, usePage } from "@inertiajs/vue3";
 import {
   X,
@@ -17,6 +17,8 @@ import type { MarketingLayoutPageProps } from "@/types";
 const props = defineProps<{
   show: boolean;
 }>();
+
+const emailInputRef = ref<InstanceType<typeof AuthField> | null>(null);
 
 const emit = defineEmits(["close"]);
 
@@ -41,9 +43,11 @@ const form = useForm({
 
 watch(
   () => props.show,
-  value => {
+  async (value) => {
     if (value) {
       document.body.style.overflow = "hidden";
+      await nextTick();
+      emailInputRef.value?.focus();
     } else {
       document.body.style.overflow = "unset";
       form.reset();
@@ -188,6 +192,7 @@ const submit = () => {
 
               <!-- Email Input -->
               <AuthField
+                ref="emailInputRef"
                 id="email"
                 v-model="form.email"
                 type="email"
