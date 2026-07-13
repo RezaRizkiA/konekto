@@ -22,9 +22,9 @@ class DatabaseSeeder extends Seeder
 
         // Create Super Admin
         $superAdmin = User::create([
-            'name' => 'Konekto Admin',
-            'username' => 'konektoadmin',
-            'email' => 'admin@konekto.id',
+            'name' => 'Superadmin Narapatih',
+            'username' => 'superadmin',
+            'email' => 'superadmin@narapatih.id',
             'email_verified_at' => now(),
             'password' => bcrypt('password'),
             'phone' => '081234567890',
@@ -34,9 +34,9 @@ class DatabaseSeeder extends Seeder
         $superAdmin->assignRole('admin');
 
         $operationsAdmin = User::create([
-            'name' => 'Operations Admin',
-            'username' => 'operationsadmin',
-            'email' => 'operationsadmin@konekto.id',
+            'name' => 'Narapatih Support',
+            'username' => 'narapatih_support',
+            'email' => 'support@narapatih.id',
             'email_verified_at' => now(),
             'password' => bcrypt('password'),
             'phone' => '081234567890',
@@ -47,9 +47,9 @@ class DatabaseSeeder extends Seeder
         $operationsAdmin->assignRole('operations_admin');
 
         $user = User::create([
-            'name' => 'Konekto User',
-            'username' => 'konektouser',
-            'email' => 'user@konekto.id',
+            'name' => 'Klien Narapatih',
+            'username' => 'klien_narapatih',
+            'email' => 'klien@narapatih.id',
             'email_verified_at' => now(),
             'password' => bcrypt('password'),
             'phone' => '081234567890',
@@ -57,5 +57,18 @@ class DatabaseSeeder extends Seeder
             'status' => 'active',
         ]);
         $user->assignRole('user');
-    }
+    
+        $expert = User::create([
+            'name' => 'Konsultan Narapatih',
+            'username' => 'konsultan_narapatih',
+            'email' => 'konsultan@naraptih.id',
+            'email_verified_at' => now(),
+            'password' => bcrypt('password'),
+            'phone' => '081234567890',
+            'timezone' => 'Asia/Jakarta',
+            'status' => 'active',
+        ]);
+        $expert->assignRole('expert');
+    
+}
 }
