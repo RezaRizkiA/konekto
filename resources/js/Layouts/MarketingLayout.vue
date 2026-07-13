@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { usePage } from "@inertiajs/vue3";
-import MarketingNavbar from "@/Components/Layout/Guest/GuestNavbar.vue";
+import GuestNavbar from "@/Components/Layout/Guest/GuestNavbar.vue";
 import GuestFooter from "@/Components/Layout/Guest/GuestFooter.vue";
 import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
 import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
@@ -16,7 +16,7 @@ const canRegister = computed<boolean>(() => page.props.canRegister ?? false);
 <template>
   <div
     class="relative min-h-screen flex flex-col bg-background text-on-background font-jakarta tracking-wide selection:bg-primary selection:text-on-primary transition-colors duration-300">
-    <MarketingNavbar
+    <GuestNavbar
       :can-login="canLogin"
       :can-register="canRegister"
       class="bg-transparent" />
