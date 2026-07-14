@@ -26,6 +26,11 @@ final class ExpertDashboardUpcomingAppointmentResource extends JsonResource
             && $approvedExpertReschedules < 2
             && ! $this->status?->isFinal();
 
+        $isSessionActive = $paymentIsPaid
+            && in_array($this->status, [AppointmentStatus::Confirmed, AppointmentStatus::InProgress], true)
+            && $sessionWindow->serverNow->greaterThanOrEqualTo($sessionWindow->joinAvailableAt)
+            && $sessionWindow->serverNow->lessThanOrEqualTo($sessionWindow->endsAt);
+
         return [
             'id' => $this->id,
             'code' => $this->resource->bookingCode(),
@@ -55,6 +60,7 @@ final class ExpertDashboardUpcomingAppointmentResource extends JsonResource
             'meeting_link' => $this->meeting_link,
             'meeting_platform' => $this->meeting_platform?->value,
             'meeting_platform_label' => $this->meeting_platform?->label(),
+            'is_session_active' => $isSessionActive,
             'can_join_meeting' => $sessionWindow->canJoin(
                 $this->status,
                 $this->meeting_link,

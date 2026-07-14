@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Component } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import {
@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   CheckCircle2,
   ClipboardList,
+  Clock,
   Link as LinkIcon,
   MessageCircle,
   RefreshCw,
@@ -17,6 +18,7 @@ import DashboardStats from "@/Components/Experts/DashboardStats.vue";
 import RecentAppointments from "@/Components/Experts/RecentAppointments.vue";
 import UpcomingAppointments from "@/Components/Experts/UpcomingAppointments.vue";
 import WelcomeHeader from "@/Components/Experts/WelcomeHeader.vue";
+import EarningsTrendChart from "@/Components/Experts/EarningsTrendChart.vue";
 import { useLogout } from "@/composables/auth/useLogout";
 import { useExpertDashboardNav } from "@/Pages/Experts/useExpertDashboardNav";
 import type { PageProps, User } from "@/types";
@@ -223,7 +225,93 @@ const reloadExpertDashboard = (): void => {
   });
 };
 
+// Clock Ticker for Live Hero Card
+const clientNow = ref<number>(Date.now());
+const serverNowBaseline = ref<number>(Date.now());
+const clientNowBaseline = ref<number>(Date.now());
+const hasRequestedCountdownRefresh = ref<boolean>(false);
+let ticker: ReturnType<typeof window.setInterval> | null = null;
+
+const parseTimestamp = (value: string | null | undefined, fallback: number): number => {
+  if (!value) {
+    return fallback;
+  }
+  const timestamp = Date.parse(value);
+  return Number.isNaN(timestamp) ? fallback : timestamp;
+};
+
+const firstServerTimestamp = computed<number>(() =>
+  parseTimestamp(props.upcomingAppointments[0]?.server_now, Date.now())
+);
+
+const serverSyncedNow = computed<number>(
+  () => serverNowBaseline.value + (clientNow.value - clientNowBaseline.value)
+);
+
+const syncServerClock = (): void => {
+  const now = Date.now();
+  clientNow.value = now;
+  clientNowBaseline.value = now;
+  serverNowBaseline.value = firstServerTimestamp.value;
+  hasRequestedCountdownRefresh.value = false;
+};
+
+const activeUpcomingAppointment = computed<ExpertDashboardUpcomingAppointment | null>(
+  () =>
+    props.upcomingAppointments.find(
+      appointment => appointment.is_session_active || appointment.show_countdown,
+    ) ?? null,
+);
+
+const countdownLabel = computed<string>(() => {
+  const appointment = activeUpcomingAppointment.value;
+  if (!appointment || !appointment.show_countdown || !appointment.countdown_target) {
+    return "00:00";
+  }
+
+  const target = Date.parse(appointment.countdown_target);
+  if (Number.isNaN(target)) {
+    return "00:00";
+  }
+
+  const totalSeconds = Math.ceil(Math.max(target - serverSyncedNow.value, 0) / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+});
+
+const elapsedCountdownExists = computed<boolean>(
+  () => {
+    const appointment = activeUpcomingAppointment.value;
+    if (!appointment || !appointment.show_countdown || !appointment.countdown_target) {
+      return false;
+    }
+    const target = Date.parse(appointment.countdown_target);
+    return !Number.isNaN(target) && target <= serverSyncedNow.value;
+  }
+);
+
+watch(
+  () => props.upcomingAppointments.map(appointment => `${appointment.id}:${appointment.server_now}`).join("|"),
+  syncServerClock,
+);
+
+watch(elapsedCountdownExists, hasElapsed => {
+  if (!hasElapsed || hasRequestedCountdownRefresh.value) {
+    return;
+  }
+  hasRequestedCountdownRefresh.value = true;
+  reloadExpertDashboard();
+});
+
 onMounted(() => {
+  // Sync server clock for countdown
+  syncServerClock();
+  ticker = window.setInterval(() => {
+    clientNow.value = Date.now();
+  }, 1000);
+
   if (!window.Echo || !user.value) {
     return;
   }
@@ -239,6 +327,9 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (ticker) {
+    window.clearInterval(ticker);
+  }
   if (user.value) {
     window.Echo?.leave(`user.${user.value.id}`);
   }
@@ -260,6 +351,74 @@ onUnmounted(() => {
     <div class="p-4 md:p-6 xl:p-8">
       <WelcomeHeader :expert="props.expert" :stats="props.stats" />
 
+      <!-- Hero Card "Sesi Aktif Sekarang / Mendatang" -->
+      <div
+        v-if="activeUpcomingAppointment"
+        class="mt-6 overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-r from-primary to-indigo-800 text-on-primary p-6 shadow-modern-lg relative animate-pulse-slow">
+        <!-- background radial glow -->
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-tertiary/20 via-transparent to-transparent pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div class="space-y-3">
+            <span
+              v-if="activeUpcomingAppointment.is_session_active && activeUpcomingAppointment.meeting_link"
+              class="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 border border-red-500/40 px-3 py-1 text-xs font-bold text-red-200">
+              <span class="h-2 w-2 rounded-full bg-red-400 animate-ping"></span>
+              Sesi Berlangsung Sekarang
+            </span>
+            <span
+              v-else-if="activeUpcomingAppointment.is_session_active"
+              class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 px-3 py-1 text-xs font-bold text-amber-200 animate-pulse">
+              <Clock class="h-3.5 w-3.5" />
+              Sesi Sedang Berlangsung (Link Belum Diisi)
+            </span>
+            <span
+              v-else
+              class="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 px-3 py-1 text-xs font-bold text-indigo-100">
+              <Clock class="h-3.5 w-3.5" />
+              Sesi Mulai Dalam: {{ countdownLabel }}
+            </span>
+            <div>
+              <h2 class="text-xl font-bold tracking-tight text-white md:text-2xl">
+                {{ activeUpcomingAppointment.title }}
+              </h2>
+              <p v-if="activeUpcomingAppointment.is_session_active && !activeUpcomingAppointment.meeting_link" class="text-amber-200 text-sm mt-1 font-semibold">
+                ⚠️ Anda belum menyiapkan link meeting. Mohon siapkan segera agar user dapat bergabung.
+              </p>
+              <p v-else class="text-indigo-200 text-sm mt-1">
+                Klien: <span class="font-bold text-white">{{ activeUpcomingAppointment.user_name }}</span> | Jadwal: {{ activeUpcomingAppointment.start_time }} - {{ activeUpcomingAppointment.end_time }}
+              </p>
+            </div>
+          </div>
+
+          <div class="shrink-0 flex flex-wrap gap-3">
+            <Link
+              v-if="activeUpcomingAppointment.is_session_active && !activeUpcomingAppointment.meeting_link"
+              :href="activeUpcomingAppointment.detail_url"
+              class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 text-sm font-bold text-white shadow-modern-md transition-all hover:bg-amber-600 active:scale-[0.98]">
+              <Video class="h-4.5 w-4.5" />
+              Siapkan Link Rapat
+            </Link>
+            <template v-else>
+              <Link
+                :href="activeUpcomingAppointment.detail_url"
+                class="inline-flex h-11 items-center justify-center rounded-xl bg-white/10 px-5 text-sm font-semibold text-white border border-white/20 transition-all hover:bg-white/20 active:scale-[0.98]">
+                Lihat Detail
+              </Link>
+              <a
+                v-if="activeUpcomingAppointment.can_join_meeting && activeUpcomingAppointment.meeting_link"
+                :href="activeUpcomingAppointment.meeting_link"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-bold text-primary shadow-modern-md transition-all hover:bg-indigo-50 active:scale-[0.98]">
+                <Video class="h-4.5 w-4.5 animate-pulse" />
+                Gabung Rapat
+              </a>
+            </template>
+          </div>
+        </div>
+      </div>
+
       <section class="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-12 xl:items-start">
         <div class="xl:col-span-12">
           <DashboardStats
@@ -267,9 +426,13 @@ onUnmounted(() => {
             :earnings-summary="props.earningsSummary" />
         </div>
 
-        <section id="upcoming-appointments" class="xl:col-span-8">
+        <section id="upcoming-appointments" class="xl:col-span-8 space-y-6">
+          <EarningsTrendChart
+            :earnings-summary="props.earningsSummary" />
+
           <UpcomingAppointments
             :appointments="props.upcomingAppointments"
+            :synced-now="serverSyncedNow"
             @refresh-appointments="reloadExpertDashboard" />
         </section>
 

@@ -20,6 +20,7 @@ import type {
 
 const props = defineProps<{
   appointments: ExpertDashboardUpcomingAppointment[];
+  syncedNow?: number;
 }>();
 
 const emit = defineEmits<{
@@ -76,7 +77,7 @@ const firstServerTimestamp = computed<number>(() =>
 );
 
 const serverSyncedNow = computed<number>(
-  () => serverNowBaseline.value + (clientNow.value - clientNowBaseline.value),
+  () => props.syncedNow ?? (serverNowBaseline.value + (clientNow.value - clientNowBaseline.value)),
 );
 
 const activeMeetingLinkAppointment = computed<ExpertDashboardUpcomingAppointment | null>(
@@ -163,10 +164,16 @@ const submitMeetingLink = (appointmentId: number): void => {
   }
 
   processingId.value = appointmentId;
-  meetingLinkForm.transform(data => ({
-    meeting_link: data.meeting_link.trim(),
-    meeting_platform: data.meeting_platform,
-  })).put(route("expert.appointments.meeting-link.update", { appointment: appointmentId }), {
+  meetingLinkForm.transform(data => {
+    let link = data.meeting_link.trim();
+    if (link && !/^https?:\/\//i.test(link)) {
+      link = "https://" + link;
+    }
+    return {
+      meeting_link: link,
+      meeting_platform: data.meeting_platform,
+    };
+  }).put(route("expert.appointments.meeting-link.update", { appointment: appointmentId }), {
     preserveScroll: true,
     onSuccess: closeMeetingLink,
     onFinish: () => {
@@ -294,9 +301,11 @@ watch(elapsedCountdownExists, hasElapsed => {
 
 onMounted(() => {
   syncServerClock();
-  ticker = window.setInterval(() => {
-    clientNow.value = Date.now();
-  }, 1000);
+  if (props.syncedNow === undefined) {
+    ticker = window.setInterval(() => {
+      clientNow.value = Date.now();
+    }, 1000);
+  }
 });
 
 onUnmounted(() => {

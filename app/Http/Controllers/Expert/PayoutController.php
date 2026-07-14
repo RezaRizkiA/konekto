@@ -45,7 +45,7 @@ class PayoutController extends Controller
             'pending_amount' => Payout::where('expert_id', $expert->id)->pending()->sum('net_amount'),
         ];
 
-        return Inertia::render('Expert/Payouts/Index', [
+        return Inertia::render('Experts/Payouts/Index', [
             'payouts' => $payouts,
             'stats' => $stats,
         ]);

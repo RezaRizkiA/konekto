@@ -43,7 +43,7 @@ class ReviewController extends Controller
             'distribution' => $this->getRatingDistribution($expert->id),
         ];
 
-        return Inertia::render('Expert/Reviews/Index', [
+        return Inertia::render('Experts/Reviews/Index', [
             'reviews' => $reviews,
             'stats' => $stats,
         ]);

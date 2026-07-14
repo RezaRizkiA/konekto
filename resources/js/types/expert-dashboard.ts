@@ -83,6 +83,7 @@ export interface ExpertDashboardUpcomingAppointment {
   meeting_link: string | null;
   meeting_platform: ExpertDashboardMeetingPlatform | null;
   meeting_platform_label: string | null;
+  is_session_active: boolean;
   can_join_meeting: boolean;
   can_manage_meeting_link: boolean;
   can_complete: boolean;

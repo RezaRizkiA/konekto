@@ -32,7 +32,7 @@ class BankAccountController extends Controller
                 'is_verified' => $account->is_verified,
             ]);
 
-        return Inertia::render('Expert/BankAccounts/Index', [
+        return Inertia::render('Experts/BankAccounts/Index', [
             'bankAccounts' => $bankAccounts,
         ]);
     }
