@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Expert;
+
+use App\Enums\PackageTier;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+final class StoreConsultationPackageRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return $this->user()->expert()->exists();
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        $expert = $this->user()->expert()->firstOrFail();
+
+        return [
+            'name' => ['required', 'string', 'max:100'],
+            'tier' => [
+                'required',
+                Rule::enum(PackageTier::class),
+                Rule::unique('consultation_packages', 'tier')
+                    ->where('expert_id', $expert->id)
+                    ->whereNull('deleted_at'),
+            ],
+            'subtitle' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'duration_minutes' => ['nullable', 'integer', 'min:15'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'features' => ['nullable', 'array'],
+            'features.*' => ['string', 'max:255'],
+            'revisions_count' => ['nullable', 'integer', 'min:0'],
+            'deliverables' => ['nullable', 'array'],
+            'deliverables.*' => ['string', 'max:255'],
+            'follow_up_days' => ['nullable', 'integer', 'min:0'],
+            'is_popular' => ['boolean'],
+            'sort_order' => ['integer', 'min:0'],
+        ];
+    }
+
+    /**
+     * Get the validated data from the request.
+     */
+    public function validated($key = null, $default = null): array
+    {
+        $validated = parent::validated($key, $default);
+
+        $validated['duration_minutes'] = $validated['duration_minutes'] ?? 60;
+
+        return $validated;
+    }
+
+    /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (!$this->has('tier')) {
+            if ($this->has('difficulty_level')) {
+                $this->merge(['tier' => $this->input('difficulty_level')]);
+            } elseif ($this->has('key')) {
+                $this->merge(['tier' => $this->input('key')]);
+            }
+        }
+
+        $this->merge([
+            'is_popular' => $this->boolean('is_popular'),
+        ]);
+    }
+}

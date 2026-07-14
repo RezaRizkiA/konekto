@@ -39,6 +39,10 @@ final class SavePackagesAction
         foreach ($data['packages'] as $package) {
             $key = $package['tier'] ?? $package['key'];
 
+            if (! isset($defaults[$key])) {
+                continue;
+            }
+
             if ($package['is_active']) {
                 ConsultationPackage::updateOrCreate(
                     ['expert_id' => $expert->id, 'tier' => $key],

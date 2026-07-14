@@ -16,6 +16,8 @@ class ConsultationPackage extends Model
     protected $attributes = [
         'tier' => 'basic',
         'duration_minutes' => 60,
+        'features' => '[]',
+        'deliverables' => '[]',
     ];
 
     protected $fillable = [

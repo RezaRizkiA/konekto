@@ -144,7 +144,7 @@ final class ExpertOnboardingController extends Controller
         ];
 
         $existingPackages = $expert
-            ? $expert->consultationPackages()->get()->keyBy('key')
+            ? $expert->consultationPackages()->get()->keyBy('tier')
             : collect();
 
         $packages = collect($packageDefaults)
