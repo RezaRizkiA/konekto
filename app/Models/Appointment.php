@@ -27,6 +27,7 @@ class Appointment extends Model
         'expert_id',
         'skill_id',
         'consultation_package_id',
+        'package_snapshot',
         'type',
         'title',
         'description',
@@ -76,6 +77,7 @@ class Appointment extends Model
             'status' => AppointmentStatus::class,
             'type' => AppointmentType::class,
             'meeting_platform' => MeetingPlatform::class,
+            'package_snapshot' => 'array',
         ];
     }
 
@@ -102,7 +104,7 @@ class Appointment extends Model
 
     public function consultationPackage(): BelongsTo
     {
-        return $this->belongsTo(ConsultationPackage::class);
+        return $this->belongsTo(ConsultationPackage::class)->withTrashed();
     }
 
     public function cancelledBy(): BelongsTo

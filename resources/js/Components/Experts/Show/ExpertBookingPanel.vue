@@ -1,6 +1,12 @@
 <script setup lang="ts">
+import { ref } from "vue";
 import { Icon } from "@iconify/vue";
 import type { AvailableSlot, ConsultationPackage, ExpertShow } from "@/types";
+
+const expandedPackages = ref<Record<number, boolean>>({});
+const toggleExpandPackage = (id: number): void => {
+  expandedPackages.value[id] = !expandedPackages.value[id];
+};
 
 interface PageErrors {
   consultation_package_id?: string;
@@ -99,6 +105,21 @@ const updateBookingNote = (event: Event): void => {
               </p>
             </div>
 
+            <!-- Package Description (Collapsible Line-Clamp) -->
+            <div v-if="pkg.description" class="mb-4 text-[11px] leading-relaxed text-on-surface-variant bg-surface-container-low/30 rounded-lg p-2.5 border border-outline-variant/40">
+              <p :class="expandedPackages[pkg.id] ? '' : 'line-clamp-2'">
+                {{ pkg.description }}
+              </p>
+              <button
+                v-if="pkg.description.length > 85"
+                type="button"
+                class="mt-1 font-semibold text-primary hover:underline text-[10px]"
+                @click.stop="toggleExpandPackage(pkg.id)"
+              >
+                {{ expandedPackages[pkg.id] ? 'Sembunyikan' : 'Selengkapnya' }}
+              </button>
+            </div>
+
             <ul class="mb-4 space-y-1.5 text-[12px] text-on-surface-variant">
               <li
                 v-for="feature in pkg.features"
@@ -110,6 +131,30 @@ const updateBookingNote = (event: Event): void => {
                 <span>{{ feature }}</span>
               </li>
             </ul>
+
+            <!-- Scope of Work pills -->
+            <div
+              v-if="(pkg.revisionsCount ?? 0) > 0 || (pkg.deliverables && pkg.deliverables.length > 0) || (pkg.followUpDays ?? 0) > 0"
+              class="mb-4 flex flex-wrap gap-1.5">
+              <span
+                v-if="(pkg.revisionsCount ?? 0) > 0"
+                class="inline-flex items-center gap-1 rounded-md bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                <Icon icon="solar:refresh-circle-bold-duotone" class="h-3 w-3" />
+                {{ pkg.revisionsCount }}x Revisi
+              </span>
+              <span
+                v-if="(pkg.followUpDays ?? 0) > 0"
+                class="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <Icon icon="solar:calendar-bold-duotone" class="h-3 w-3" />
+                {{ pkg.followUpDays }}hr Follow-up
+              </span>
+              <span
+                v-if="pkg.deliverables && pkg.deliverables.length > 0"
+                class="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
+                <Icon icon="solar:clipboard-list-bold-duotone" class="h-3 w-3" />
+                {{ pkg.deliverables.length }} Deliverable
+              </span>
+            </div>
 
             <div class="border-t border-outline-variant/30 py-3">
               <div class="mb-3 flex items-center justify-between gap-3">

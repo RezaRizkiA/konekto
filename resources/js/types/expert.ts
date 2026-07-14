@@ -120,6 +120,9 @@ export interface ConsultationPackage {
   price: number;
   formattedPrice: string;
   features: string[];
+  revisionsCount: number;
+  deliverables: string[];
+  followUpDays: number;
   popular: boolean;
   isPopular?: boolean;
   sortOrder?: number;

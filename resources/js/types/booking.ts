@@ -192,10 +192,16 @@ export interface BookingShow {
   formattedTotalPayment: string;
   packageName: string;
   package: {
-    id: number;
-    name: string;
-    key: string;
-    difficultyLevel: string | null;
+    id: number | null;
+    name: string | null;
+    tier: string | null;
+    tierLabel: string | null;
+    price: number;
+    durationMinutes: number;
+    features: string[];
+    revisionsCount: number;
+    deliverables: string[];
+    followUpDays: number;
   } | null;
   expert: BookingExpert;
   user: {

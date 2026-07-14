@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ConsultationPackage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,13 +47,24 @@ final class ConsultationPackageController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'tier' => ['required', 'string', 'in:basic,standard,advanced,custom', 'unique:consultation_packages,tier,NULL,id,expert_id,'.$expert->id],
+            'tier' => [
+                'required',
+                'string',
+                'in:basic,standard,advanced,custom',
+                Rule::unique('consultation_packages', 'tier')
+                    ->where('expert_id', $expert->id)
+                    ->whereNull('deleted_at'),
+            ],
             'subtitle' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'duration_minutes' => ['nullable', 'integer', 'min:15'],
             'price' => ['required', 'numeric', 'min:0'],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', 'max:255'],
+            'revisions_count' => ['nullable', 'integer', 'min:0'],
+            'deliverables' => ['nullable', 'array'],
+            'deliverables.*' => ['string', 'max:255'],
+            'follow_up_days' => ['nullable', 'integer', 'min:0'],
             'is_popular' => ['boolean'],
             'sort_order' => ['integer', 'min:0'],
         ]);
@@ -83,13 +95,25 @@ final class ConsultationPackageController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'tier' => ['required', 'string', 'in:basic,standard,advanced,custom', 'unique:consultation_packages,tier,'.$package->id.',id,expert_id,'.$expert->id],
+            'tier' => [
+                'required',
+                'string',
+                'in:basic,standard,advanced,custom',
+                Rule::unique('consultation_packages', 'tier')
+                    ->ignore($package->id)
+                    ->where('expert_id', $expert->id)
+                    ->whereNull('deleted_at'),
+            ],
             'subtitle' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'duration_minutes' => ['nullable', 'integer', 'min:15'],
             'price' => ['required', 'numeric', 'min:0'],
             'features' => ['nullable', 'array'],
             'features.*' => ['string', 'max:255'],
+            'revisions_count' => ['nullable', 'integer', 'min:0'],
+            'deliverables' => ['nullable', 'array'],
+            'deliverables.*' => ['string', 'max:255'],
+            'follow_up_days' => ['nullable', 'integer', 'min:0'],
             'is_popular' => ['boolean'],
             'sort_order' => ['integer', 'min:0'],
         ]);

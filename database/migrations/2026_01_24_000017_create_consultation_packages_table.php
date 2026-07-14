@@ -21,15 +21,19 @@ return new class extends Migration
             $table->unsignedSmallInteger('duration_minutes')->default(60)->comment('Duration of the consultation in minutes');
             $table->decimal('price', 12, 2);
             $table->json('features')->nullable();
+            $table->unsignedInteger('revisions_count')->default(0);
+            $table->json('deliverables')->nullable();
+            $table->unsignedInteger('follow_up_days')->default(0);
             $table->boolean('is_popular')->default(false);
             $table->integer('sort_order')->default(0);
             $table->boolean('is_active')->default(true);
+            $table->softDeletes();
             $table->timestamps();
 
             $table->index('expert_id');
             $table->index('tier');
             $table->index('is_active');
-            $table->unique(['expert_id', 'tier']);
+            $table->index(['expert_id', 'tier']);
         });
     }
 

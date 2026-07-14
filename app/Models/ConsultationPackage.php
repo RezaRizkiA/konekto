@@ -6,10 +6,12 @@ use App\Enums\PackageTier;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ConsultationPackage extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     protected $attributes = [
         'tier' => 'basic',
@@ -25,6 +27,9 @@ class ConsultationPackage extends Model
         'duration_minutes',
         'price',
         'features',
+        'revisions_count',
+        'deliverables',
+        'follow_up_days',
         'is_popular',
         'sort_order',
         'is_active',
@@ -36,6 +41,9 @@ class ConsultationPackage extends Model
             'tier' => PackageTier::class,
             'duration_minutes' => 'integer',
             'features' => 'array',
+            'revisions_count' => 'integer',
+            'deliverables' => 'array',
+            'follow_up_days' => 'integer',
             'price' => 'decimal:2',
             'is_popular' => 'boolean',
             'is_active' => 'boolean',

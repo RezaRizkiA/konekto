@@ -33,6 +33,8 @@ return new class extends Migration
                 ->constrained()
                 ->nullOnDelete();
 
+            $table->json('package_snapshot')->nullable();
+
             $table->enum('type', ['consultation', 'mentoring', 'training', 'workshop'])
                 ->default('consultation');
 

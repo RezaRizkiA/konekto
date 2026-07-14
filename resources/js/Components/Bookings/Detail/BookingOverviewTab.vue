@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   CheckCircle2,
   Circle,
+  ClipboardList,
   Clock,
   CreditCard,
   Headphones,
@@ -760,6 +761,53 @@ const latestActivityItems = computed<
                   accentTextClasses[paymentTone],
                 ]">
                 {{ paymentMeta }}
+              </p>
+            </div>
+          </article>
+
+          <!-- Scope of Work (from package snapshot) -->
+          <article
+            v-if="props.booking.package && ((props.booking.package.revisionsCount ?? 0) > 0 || (props.booking.package.deliverables && props.booking.package.deliverables.length > 0) || (props.booking.package.followUpDays ?? 0) > 0)"
+            class="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
+            <div class="flex h-full flex-col">
+              <div class="flex items-center gap-3">
+                <span
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-low text-primary">
+                  <ClipboardList class="h-5 w-5" />
+                </span>
+                <p
+                  class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                  Cakupan Kerja
+                </p>
+              </div>
+
+              <div class="mt-5 space-y-3">
+                <div class="flex flex-wrap gap-2">
+                  <span
+                    v-if="(props.booking.package.revisionsCount ?? 0) > 0"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-blue-500/10 px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-400 border border-blue-500/20">
+                    {{ props.booking.package.revisionsCount }}x Revisi
+                  </span>
+                  <span
+                    v-if="(props.booking.package.followUpDays ?? 0) > 0"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                    {{ props.booking.package.followUpDays }} Hari Follow-up
+                  </span>
+                </div>
+
+                <ul v-if="props.booking.package.deliverables && props.booking.package.deliverables.length > 0" class="space-y-2">
+                  <li
+                    v-for="(item, idx) in props.booking.package.deliverables"
+                    :key="idx"
+                    class="flex items-start gap-2 text-sm text-on-surface">
+                    <ClipboardList class="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <span>{{ item }}</span>
+                  </li>
+                </ul>
+              </div>
+
+              <p class="mt-auto pt-4 truncate text-xs font-semibold text-primary">
+                {{ props.booking.packageName }}
               </p>
             </div>
           </article>
