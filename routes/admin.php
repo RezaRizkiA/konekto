@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\HelpChatbotQuestionController;
 use App\Http\Controllers\Admin\OperationsAdminController;
 use App\Http\Controllers\Admin\RoleAccessController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\SkillTaxonomyController;
 use App\Http\Controllers\Admin\SupportCaseOperationsController;
 use App\Http\Controllers\Admin\SupportQueueController;
@@ -260,4 +261,16 @@ Route::middleware(['auth', 'verified', 'role:admin,operations_admin'])->prefix('
     Route::get('/settings', [SettingsController::class, 'index'])
         ->middleware('permission:settings.view')
         ->name('settings.index');
+
+    Route::get('/settings/integrations', [IntegrationController::class, 'index'])
+        ->middleware('permission:settings.view')
+        ->name('settings.integrations.index');
+
+    Route::put('/settings/integrations', [IntegrationController::class, 'update'])
+        ->middleware('permission:settings.update')
+        ->name('settings.integrations.update');
+
+    Route::post('/settings/integrations/test', [IntegrationController::class, 'testConnection'])
+        ->middleware('permission:settings.update')
+        ->name('settings.integrations.test');
 });
