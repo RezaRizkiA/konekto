@@ -366,7 +366,17 @@ const activeChips = computed<FilterChip[]>(() => {
 const mobileFilterCount = computed<number>(() => activeChips.value.length);
 
 const handleExpertClick = (expert: ExpertCard): void => {
-  router.visit(route("experts.show", { expert: expert.slug }));
+  const params: Record<string, any> = { expert: expert.slug };
+  if (activeCategorySlug.value && activeCategorySlug.value !== "all") {
+    params.category = activeCategorySlug.value;
+  }
+  if (activeSubcategorySlug.value) {
+    params.subcategory = activeSubcategorySlug.value;
+  }
+  if (activeSkillSlugs.value && activeSkillSlugs.value.length > 0) {
+    params.skills = activeSkillSlugs.value.join(",");
+  }
+  router.visit(route("experts.show", params));
 };
 
 const handleScroll = (): void => {

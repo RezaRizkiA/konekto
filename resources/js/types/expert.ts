@@ -100,8 +100,11 @@ export interface ExpertShow {
   skills: Array<{
     id: number;
     name: string;
+    slug: string;
     subcategoryId: number;
     subcategoryName: string;
+    subcategorySlug: string | null;
+    categorySlug: string | null;
   }>;
   subCategories: string[];
   categories: string[];

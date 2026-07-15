@@ -40,8 +40,11 @@ final class ExpertShowResource extends JsonResource
             'skills' => $this->skills->map(fn ($skill) => [
                 'id' => $skill->id,
                 'name' => $skill->name,
+                'slug' => $skill->slug,
                 'subcategoryId' => $skill->sub_category_id,
                 'subcategoryName' => $skill->subCategory?->name,
+                'subcategorySlug' => $skill->subCategory?->slug,
+                'categorySlug' => $skill->subCategory?->category?->slug,
             ])->values()->toArray(),
             'subCategories' => $this->skills
                 ->map(fn ($skill) => $skill->subCategory?->name)

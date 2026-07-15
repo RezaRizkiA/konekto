@@ -346,7 +346,53 @@ watch(
   },
 );
 
+const autoSelectSkillFromUrl = (): void => {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const url = new URL(window.location.href);
+  const skillParam = url.searchParams.get("skills");
+  const subcategoryParam = url.searchParams.get("subcategory");
+  const categoryParam = url.searchParams.get("category");
+
+  // 1. Try matching by skills parameter (first matching skill in the list)
+  if (skillParam) {
+    const skillSlugs = skillParam.split(",");
+    const matchedSkill = props.expert.skills.find(s => s.slug && skillSlugs.includes(s.slug));
+    if (matchedSkill) {
+      selectedSkillId.value = matchedSkill.id;
+      return;
+    }
+  }
+
+  // 2. Try matching by subcategory slug
+  if (subcategoryParam) {
+    const matchedSkill = props.expert.skills.find(s => s.subcategorySlug === subcategoryParam);
+    if (matchedSkill) {
+      selectedSkillId.value = matchedSkill.id;
+      return;
+    }
+  }
+
+  // 3. Try matching by category slug
+  if (categoryParam) {
+    const matchedSkill = props.expert.skills.find(s => s.categorySlug === categoryParam);
+    if (matchedSkill) {
+      selectedSkillId.value = matchedSkill.id;
+      return;
+    }
+  }
+
+  // 4. Default: If expert has only one skill, select it automatically
+  if (props.expert.skills.length === 1) {
+    selectedSkillId.value = props.expert.skills[0].id;
+  }
+};
+
 onMounted(() => {
+  autoSelectSkillFromUrl();
+
   const packageId = readPackageIdFromUrl();
 
   if (packageId === null) {
@@ -358,6 +404,13 @@ onMounted(() => {
   if (packageFromUrl === undefined) {
     replacePackageQuery(null);
     return;
+  }
+
+  if (packageFromUrl.subcategoryId) {
+    const skillInSubcategory = props.expert.skills.find(s => s.subcategoryId === packageFromUrl.subcategoryId);
+    if (skillInSubcategory) {
+      selectedSkillId.value = skillInSubcategory.id;
+    }
   }
 
   void selectPackage(packageFromUrl);

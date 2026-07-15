@@ -269,17 +269,34 @@ class ExpertSeeder extends Seeder
                         ->toArray(),
                 ]);
 
-                foreach ($packageTemplates as $template) {
-                    $priceOptions = $packagePriceOptions[$template['tier']];
+                $preConsultationQuestionsPool = [
+                    'basic' => [
+                        ['Apa keluhan utama Anda?', 'Sejak kapan keluhan ini dirasakan?']
+                    ],
+                    'standard' => [
+                        ['Apa keluhan utama Anda?', 'Apa goal yang ingin dicapai dari sesi ini?', 'Apakah sebelumnya pernah berkonsultasi mengenai hal ini?']
+                    ],
+                    'advanced' => [
+                        ['Apa keluhan/masalah detail Anda?', 'Sebutkan ekspektasi solusi yang diinginkan.', 'Dokumen pendukung apa saja yang sudah disiapkan?', 'Tuliskan riwayat singkat masalah ini.']
+                    ]
+                ];
 
-                    ConsultationPackage::create(array_merge($template, [
-                        'expert_id' => $expert->id,
-                        'price' => $priceOptions[$expertIndex % count($priceOptions)],
-                    ]));
+                foreach ($pickedSubcategories as $subIndex => $subCategory) {
+                    foreach ($packageTemplates as $template) {
+                        $priceOptions = $packagePriceOptions[$template['tier']];
+                        $questions = $preConsultationQuestionsPool[$template['tier']][0] ?? null;
+
+                        ConsultationPackage::create(array_merge($template, [
+                            'expert_id' => $expert->id,
+                            'subcategory_id' => $subCategory->id,
+                            'price' => $priceOptions[($expertIndex + $subIndex) % count($priceOptions)],
+                            'pre_consultation_questions' => $questions,
+                        ]));
+                    }
                 }
             }
         });
 
-        $this->command->info('Successfully seeded 200 experts with availability, packages, and enriched profiles!');
+        $this->command->info('Successfully seeded 50 experts with availability, packages, and enriched profiles!');
     }
 }
