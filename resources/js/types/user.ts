@@ -8,4 +8,5 @@ export interface User {
   roles: string[];
   permissions: string[];
   expert_slug?: string | null;
+  calendar_connected?: boolean;
 }

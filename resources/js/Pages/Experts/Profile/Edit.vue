@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { Head, useForm, usePage, router } from '@inertiajs/vue3';
 import DashboardShell from '@/Components/Dashboard/DashboardShell.vue';
 import AuthField from '@/Components/Auth/AuthField.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -15,7 +15,8 @@ import {
   Upload, 
   Trash2, 
   CheckCircle2, 
-  Sparkles
+  Sparkles,
+  Calendar
 } from 'lucide-vue-next';
 import type { PageProps } from '@/types';
 import type { ProfileUserProps } from '@/types/profile';
@@ -76,6 +77,14 @@ const submitUserProfile = () => {
             userForm.avatar = null;
         },
     });
+};
+
+const disconnectCalendar = () => {
+    if (confirm('Apakah Anda yakin ingin memutuskan koneksi Google Calendar? Sinkronisasi jadwal otomatis akan terhenti.')) {
+        router.delete(route('expert.google-calendar.disconnect'), {
+            preserveScroll: true,
+        });
+    }
 };
 </script>
 
@@ -232,6 +241,62 @@ const submitUserProfile = () => {
                         </PrimaryButton>
                     </div>
                 </form>
+            </div>
+
+            <!-- Third-Party Integration Card -->
+            <div class="rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-sm overflow-hidden">
+                <div class="p-6 border-b border-outline-variant bg-surface-container-low/30">
+                    <h2 class="text-lg font-bold text-on-surface flex items-center gap-2">
+                        <Calendar class="w-5 h-5 text-primary" />
+                        Integrasi Pihak Ketiga
+                    </h2>
+                    <p class="mt-0.5 text-sm text-on-surface-variant">
+                        Hubungkan akun Konekto Anda dengan layanan luar untuk meningkatkan fungsionalitas.
+                    </p>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-outline-variant bg-surface-container-low/30">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-on-surface text-sm">Google Calendar</span>
+                                <span 
+                                    v-if="authUser?.calendar_connected"
+                                    class="inline-flex items-center gap-1 rounded bg-success/15 px-2 py-0.5 text-[10px] font-bold text-success"
+                                >
+                                    Terhubung
+                                </span>
+                                <span 
+                                    v-else
+                                    class="inline-flex items-center gap-1 rounded bg-surface-container-high px-2 py-0.5 text-[10px] font-bold text-on-surface-variant"
+                                >
+                                    Belum Terhubung
+                                </span>
+                            </div>
+                            <p class="text-xs text-on-surface-variant max-w-xl">
+                                Hubungkan Google Calendar Anda untuk menyelaraskan jadwal konsultasi di Konekto secara otomatis dan memblokir slot waktu yang sudah terisi di kalender pribadi Anda.
+                            </p>
+                        </div>
+
+                        <div class="shrink-0">
+                            <a
+                                v-if="!authUser?.calendar_connected"
+                                :href="route('expert.google-calendar.connect')"
+                                class="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-on-primary shadow-modern-sm hover:bg-primary/95 transition-all"
+                            >
+                                Hubungkan Kalender
+                            </a>
+                            <button
+                                v-else
+                                type="button"
+                                @click="disconnectCalendar"
+                                class="inline-flex h-10 items-center justify-center rounded-lg border border-error/30 bg-surface-container-lowest px-4 text-xs font-semibold text-error hover:bg-error/5 transition-all"
+                            >
+                                Putuskan Koneksi
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </DashboardShell>

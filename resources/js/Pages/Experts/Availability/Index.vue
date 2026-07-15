@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Head, useForm, usePage } from "@inertiajs/vue3";
+import { Head, Link, useForm, usePage } from "@inertiajs/vue3";
 import {
   CalendarCheck,
   Check,
@@ -95,6 +95,44 @@ const saveAvailability = (): void => {
           Klien hanya bisa membooking sesi pada waktu yang Anda aktifkan.
         </p>
       </header>
+
+      <!-- Google Calendar Sync Status Banner -->
+      <div 
+        class="mb-6 rounded-xl border p-4 flex items-start gap-3 shadow-modern-sm"
+        :class="[
+          user.calendar_connected 
+            ? 'border-success/20 bg-success/5 text-success' 
+            : 'border-amber-200 bg-amber-50/50 text-amber-800'
+        ]"
+      >
+        <span 
+          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+          :class="[
+            user.calendar_connected ? 'bg-success/10 text-success' : 'bg-amber-100 text-amber-800'
+          ]"
+        >
+          <CalendarCheck class="h-4 w-4" />
+        </span>
+        <div class="min-w-0 flex-1 space-y-0.5">
+          <h3 class="text-sm font-bold text-on-surface">
+            {{ user.calendar_connected ? 'Google Calendar Sinkronisasi Aktif' : 'Rekomendasi: Hubungkan Google Calendar' }}
+          </h3>
+          <p class="text-xs text-on-surface-variant leading-relaxed">
+            {{ user.calendar_connected 
+              ? 'Kalender Anda berhasil disinkronkan secara dua arah. Pemesanan baru akan terbuat otomatis di Google Calendar Anda, dan kesibukan luar platform akan memblokir slot ketersediaan di sini.' 
+              : 'Hubungkan Google Calendar Anda di Halaman Profil agar agenda pribadi/luar Konekto Anda dapat memblokir slot ketersediaan di sini secara otomatis guna menghindari bentrok jadwal.'
+            }}
+          </p>
+          <div v-if="!user.calendar_connected" class="pt-1.5">
+            <Link 
+              :href="route('expert.profile.edit')" 
+              class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+            >
+              Hubungkan Google Calendar Sekarang &rarr;
+            </Link>
+          </div>
+        </div>
+      </div>
 
       <!-- Schedule form card -->
       <form
