@@ -219,15 +219,23 @@ final class IntegrationController extends Controller
                 ->timeout(10)
                 ->get($baseUrl . '/v2/KONEKTO-test-connection/status');
 
-            if ($response->status() !== 404) {
+            $httpStatus = $response->status();
+            $body = $response->json();
+            $apiStatusCode = $body['status_code'] ?? null;
+
+            // Authentication is successful if we get a 404 response (transaction not found).
+            // Midtrans may return HTTP 200 with JSON status_code "404" or HTTP 404 directly.
+            $isAuthorized = ($httpStatus === 404) || ($httpStatus === 200 && $apiStatusCode === '404');
+
+            if (! $isAuthorized) {
                 Log::warning('Midtrans test connection failed.', [
-                    'status' => $response->status(),
-                    'body' => $response->json(),
+                    'status' => $httpStatus,
+                    'body' => $body,
                     'is_production' => $isProduction
                 ]);
             }
 
-            return $response->status() === 404;
+            return $isAuthorized;
         } catch (\Exception $e) {
             Log::error('Midtrans connection test failed with exception: ' . $e->getMessage());
             return false;
