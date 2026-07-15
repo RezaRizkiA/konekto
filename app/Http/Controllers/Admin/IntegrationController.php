@@ -207,6 +207,7 @@ final class IntegrationController extends Controller
     private function testMidtrans(string $serverKey, bool $isProduction): bool
     {
         if (empty($serverKey)) {
+            Log::warning('Midtrans test failed: Server Key is empty.');
             return false;
         }
 
@@ -218,11 +219,17 @@ final class IntegrationController extends Controller
                 ->timeout(10)
                 ->get($baseUrl . '/v2/KONEKTO-test-connection/status');
 
-            // 404 means auth was successful but the transaction does not exist.
-            // 401 or 403 means auth failed.
+            if ($response->status() !== 404) {
+                Log::warning('Midtrans test connection failed.', [
+                    'status' => $response->status(),
+                    'body' => $response->json(),
+                    'is_production' => $isProduction
+                ]);
+            }
+
             return $response->status() === 404;
         } catch (\Exception $e) {
-            Log::error('Midtrans connection test failed: ' . $e->getMessage());
+            Log::error('Midtrans connection test failed with exception: ' . $e->getMessage());
             return false;
         }
     }
