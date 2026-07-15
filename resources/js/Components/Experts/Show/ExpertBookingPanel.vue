@@ -27,6 +27,7 @@ const props = defineProps<{
   expert: ExpertShow;
   packages: ConsultationPackage[];
   selectedSkillId: number | null;
+  selectedSubcategoryId: number | null;
   selectedPackage: ConsultationPackage | null;
   selectedSlotIndex: number | null;
   selectedSlot: AvailableSlot | null;
@@ -52,6 +53,7 @@ const emit = defineEmits<{
   "clear-package": [];
   "select-slot-index": [index: number];
   "select-skill-id": [id: number];
+  "select-subcategory-id": [id: number];
   "open-calendar": [];
   "retry-load-slots": [];
   "update:booking-note": [note: string];
@@ -64,12 +66,31 @@ const selectedSkill = computed(() => {
   return props.expert.skills?.find(s => s.id === props.selectedSkillId) || null;
 });
 
+const uniqueSubcategories = computed(() => {
+  const map = new Map<number, { id: number; name: string }>();
+  props.expert.skills.forEach(s => {
+    if (s.subcategoryId) {
+      map.set(s.subcategoryId, { id: s.subcategoryId, name: s.subcategoryName || '' });
+    }
+  });
+  return Array.from(map.values());
+});
+
+const skillsInSelectedSubcategory = computed(() => {
+  if (!props.selectedSubcategoryId) return [];
+  return props.expert.skills.filter(s => s.subcategoryId === props.selectedSubcategoryId);
+});
+
+const selectedSubcategoryName = computed(() => {
+  const sub = uniqueSubcategories.value.find(s => s.id === props.selectedSubcategoryId);
+  return sub ? sub.name : '';
+});
+
 const filteredPackages = computed<ConsultationPackage[]>(() => {
-  if (props.selectedSkillId === null) {
+  if (props.selectedSubcategoryId === null) {
     return [];
   }
-  const subcategoryId = selectedSkill.value?.subcategoryId;
-  return props.packages.filter(pkg => !pkg.subcategoryId || pkg.subcategoryId === subcategoryId);
+  return props.packages.filter(pkg => !pkg.subcategoryId || pkg.subcategoryId === props.selectedSubcategoryId);
 });
 
 const isMatchedFromUrl = computed<boolean>(() => {
@@ -114,37 +135,57 @@ const updateBookingNote = (event: Event): void => {
           </p>
         </div>
 
-        <!-- Skill/Topic Selection -->
+        <!-- Bidang Layanan Selection (Subcategory) -->
         <div class="space-y-2 rounded-xl border border-outline-variant bg-surface-container-low/30 p-4">
-          <label for="booking_skill" class="block text-xs font-bold uppercase tracking-wider text-primary">
-            Pilih Keahlian / Topik Konsultasi <span class="text-error">*</span>
+          <label for="booking_subcategory" class="block text-xs font-bold uppercase tracking-wider text-primary">
+            Pilih Bidang Layanan <span class="text-error">*</span>
           </label>
           <select
-            id="booking_skill"
-            :value="props.selectedSkillId ?? ''"
+            id="booking_subcategory"
+            :value="props.selectedSubcategoryId ?? ''"
             class="block w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-colors"
-            @change="emit('select-skill-id', Number(($event.target as HTMLSelectElement).value))"
+            @change="emit('select-subcategory-id', Number(($event.target as HTMLSelectElement).value))"
           >
-            <option value="" disabled>-- Pilih Topik Konsultasi --</option>
-            <option v-for="skill in props.expert.skills" :key="skill.id" :value="skill.id">
-              {{ skill.name }} ({{ skill.subcategoryName }})
+            <option value="" disabled>-- Pilih Bidang Layanan --</option>
+            <option v-for="sub in uniqueSubcategories" :key="sub.id" :value="sub.id">
+              {{ sub.name }}
             </option>
           </select>
-          <div v-if="isMatchedFromUrl" class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+
+          <!-- Secondary Selector: Topik Spesifik (Skill) - Only shown if there are multiple skills in this subcategory -->
+          <template v-if="props.selectedSubcategoryId !== null && skillsInSelectedSubcategory.length > 1">
+            <div class="pt-3 border-t border-outline-variant/30 mt-3 space-y-2">
+              <label for="booking_skill" class="block text-[11px] font-bold uppercase tracking-wider text-secondary">
+                Topik Spesifik Konsultasi <span class="text-error">*</span>
+              </label>
+              <select
+                id="booking_skill"
+                :value="props.selectedSkillId ?? ''"
+                class="block w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-colors"
+                @change="emit('select-skill-id', Number(($event.target as HTMLSelectElement).value))"
+              >
+                <option v-for="skill in skillsInSelectedSubcategory" :key="skill.id" :value="skill.id">
+                  {{ skill.name }}
+                </option>
+              </select>
+            </div>
+          </template>
+
+          <div v-if="isMatchedFromUrl" class="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
             <Icon icon="solar:verified-check-bold" class="h-3.5 w-3.5 shrink-0 text-emerald-500" />
             <span>Terpilih otomatis sesuai filter pencarian Anda</span>
           </div>
-          <div v-else-if="props.selectedSkillId !== null && props.expert.skills.length > 1" class="flex items-center gap-1.5 text-[11px] text-secondary">
+          <div v-else-if="props.selectedSubcategoryId !== null && uniqueSubcategories.length > 1" class="mt-2 flex items-center gap-1.5 text-[11px] text-secondary">
             <Icon icon="solar:info-circle-bold-duotone" class="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span>Topik default terpilih. Anda dapat mengganti topik di atas.</span>
+            <span>Layanan default terpilih. Anda dapat mengganti pilihan di atas.</span>
           </div>
         </div>
 
-        <div v-if="props.selectedSkillId === null" class="flex flex-col items-center justify-center rounded-xl border border-dashed border-outline-variant py-8 px-4 text-center">
+        <div v-if="props.selectedSubcategoryId === null" class="flex flex-col items-center justify-center rounded-xl border border-dashed border-outline-variant py-8 px-4 text-center">
           <Icon icon="solar:info-circle-bold-duotone" class="h-8 w-8 text-primary/70 mb-2" />
-          <p class="text-sm font-semibold text-on-surface">Pilih Topik Terlebih Dahulu</p>
+          <p class="text-sm font-semibold text-on-surface">Pilih Bidang Layanan Terlebih Dahulu</p>
           <p class="text-xs text-secondary mt-1 max-w-[240px]">
-            Paket layanan yang tersedia akan disesuaikan dengan topik keahlian yang Anda pilih.
+            Paket layanan yang tersedia akan disesuaikan dengan bidang layanan yang Anda pilih.
           </p>
         </div>
 
@@ -154,11 +195,11 @@ const updateBookingNote = (event: Event): void => {
           </div>
           <p class="text-sm font-bold text-on-surface">Paket Layanan Belum Tersedia</p>
           <p class="text-xs text-secondary mt-1.5 max-w-[250px] leading-relaxed">
-            Expert belum mengatur paket layanan konsultasi untuk topik <span class="font-semibold text-primary">"{{ selectedSkill?.name }}"</span>.
+            Expert belum mengatur paket layanan konsultasi untuk bidang <span class="font-semibold text-primary">"{{ selectedSubcategoryName }}"</span>.
           </p>
           <div class="mt-4 rounded-lg bg-surface-container px-3 py-2 border border-outline-variant text-[11px] text-on-surface-variant flex items-center gap-1.5 max-w-[260px] text-left">
             <Icon icon="solar:info-circle-bold-duotone" class="h-4 w-4 shrink-0 text-amber-500" />
-            <span>Anda dapat memilih topik keahlian lain yang tersedia di atas.</span>
+            <span>Anda dapat memilih bidang layanan lain yang tersedia di atas.</span>
           </div>
         </div>
 

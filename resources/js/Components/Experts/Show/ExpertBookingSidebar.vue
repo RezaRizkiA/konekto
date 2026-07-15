@@ -39,6 +39,7 @@ const props = defineProps<Props>();
 const page = usePage<AppPageProps>();
 
 const selectedSkillId = ref<number | null>(null);
+const selectedSubcategoryId = ref<number | null>(null);
 const selectedPackage = ref<ConsultationPackage | null>(null);
 const selectedSlotIndex = ref<number | null>(null);
 const bookingNote = ref<string>("");
@@ -60,6 +61,30 @@ const filteredPackages = computed<ConsultationPackage[]>(() => {
   const subcategoryId = selectedSkill.value?.subcategoryId;
   return props.packages.filter(pkg => !pkg.subcategoryId || pkg.subcategoryId === subcategoryId);
 });
+
+watch(selectedSkillId, (newSkillId) => {
+  if (newSkillId !== null) {
+    const skill = props.expert.skills.find(s => s.id === newSkillId);
+    if (skill && skill.subcategoryId) {
+      selectedSubcategoryId.value = skill.subcategoryId;
+    }
+  } else {
+    selectedSubcategoryId.value = null;
+  }
+});
+
+const handleSelectSubcategory = (subcategoryId: number): void => {
+  selectedSubcategoryId.value = subcategoryId;
+  const skillsInSubcategory = props.expert.skills.filter(s => s.subcategoryId === subcategoryId);
+  if (skillsInSubcategory.length > 0) {
+    const currentSkill = props.expert.skills.find(s => s.id === selectedSkillId.value);
+    if (!currentSkill || currentSkill.subcategoryId !== subcategoryId) {
+      selectedSkillId.value = skillsInSubcategory[0].id;
+    }
+  } else {
+    selectedSkillId.value = null;
+  }
+};
 
 watch(selectedPackage, (pkg) => {
   preConsultationAnswers.value = {};
@@ -441,6 +466,7 @@ defineExpose({
       :expert="props.expert"
       :packages="props.packages"
       :selected-skill-id="selectedSkillId"
+      :selected-subcategory-id="selectedSubcategoryId"
       :selected-package="selectedPackage"
       :selected-slot-index="selectedSlotIndex"
       :selected-slot="selectedSlot"
@@ -463,6 +489,7 @@ defineExpose({
       @clear-package="clearPackage"
       @select-slot-index="selectedSlotIndex = $event"
       @select-skill-id="selectedSkillId = $event"
+      @select-subcategory-id="handleSelectSubcategory"
       @open-calendar="openCalendarModal"
       @retry-load-slots="retryLoadSlots"
       @update:booking-note="bookingNote = $event"
@@ -542,6 +569,7 @@ defineExpose({
                 :expert="props.expert"
                 :packages="props.packages"
                 :selected-skill-id="selectedSkillId"
+                :selected-subcategory-id="selectedSubcategoryId"
                 :selected-package="selectedPackage"
                 :selected-slot-index="selectedSlotIndex"
                 :selected-slot="selectedSlot"
@@ -564,6 +592,7 @@ defineExpose({
                 @clear-package="clearPackage"
                 @select-slot-index="selectedSlotIndex = $event"
                 @select-skill-id="selectedSkillId = $event"
+                @select-subcategory-id="handleSelectSubcategory"
                 @open-calendar="openCalendarModal"
                 @retry-load-slots="retryLoadSlots"
                 @update:booking-note="bookingNote = $event"
