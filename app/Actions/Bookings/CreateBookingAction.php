@@ -33,9 +33,11 @@ final readonly class CreateBookingAction
     /**
      * @param array{
      *     consultation_package_id:int,
+     *     skill_id:int,
      *     date:string,
      *     start_time:string,
-     *     description?:string|null
+     *     description?:string|null,
+     *     pre_consultation_answers?:array|null
      * } $data
      */
     public function handle(User $user, Expert $expert, array $data): Appointment
@@ -49,6 +51,17 @@ final readonly class CreateBookingAction
             abort_unless($lockedExpert->status === ExpertStatus::Approved, 404);
 
             $lockedExpert->loadMissing(['user:id,name', 'skills:id']);
+
+            // Validate that the skill belongs to the expert
+            $selectedSkillId = $data['skill_id'] ?? $lockedExpert->skills->first()?->id;
+            if ($selectedSkillId) {
+                $hasSkill = $lockedExpert->skills->contains('id', (int) $selectedSkillId);
+                if (!$hasSkill) {
+                    throw ValidationException::withMessages([
+                        'skill_id' => 'Keahlian/Topik yang dipilih tidak valid untuk expert ini.',
+                    ]);
+                }
+            }
 
             $package = ConsultationPackage::query()
                 ->where('id', $data['consultation_package_id'])
@@ -69,7 +82,7 @@ final readonly class CreateBookingAction
             $appointment = Appointment::create([
                 'user_id' => $user->id,
                 'expert_id' => $lockedExpert->id,
-                'skill_id' => $lockedExpert->skills->first()?->id,
+                'skill_id' => $selectedSkillId,
                 'consultation_package_id' => $package->id,
                 'package_snapshot' => [
                     'id' => $package->id,
@@ -94,6 +107,7 @@ final readonly class CreateBookingAction
                 'notes' => "Paket: {$package->name}",
                 'price' => $package->price,
                 'currency' => 'IDR',
+                'pre_consultation_answers' => $data['pre_consultation_answers'] ?? null,
             ]);
 
             $price = (float) $package->price;

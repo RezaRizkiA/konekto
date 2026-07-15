@@ -152,6 +152,59 @@ final class GoogleCalendarService
     }
 
     /**
+     * Mengambil daftar event dari Google Calendar untuk user tertentu dalam rentang waktu.
+     *
+     * @return array<int, array{start: Carbon, end: Carbon}>
+     */
+    public function getEvents(User $user, Carbon $startDate, Carbon $endDate): array
+    {
+        if (! $user->calendar_connected) {
+            return [];
+        }
+
+        $accessToken = $this->getValidAccessToken($user);
+        if ($accessToken === null) {
+            return [];
+        }
+
+        try {
+            $response = Http::withToken($accessToken)
+                ->get('https://www.googleapis.com/calendar/v3/calendars/primary/events', [
+                    'timeMin' => $startDate->toRfc3339String(),
+                    'timeMax' => $endDate->toRfc3339String(),
+                    'singleEvents' => 'true',
+                    'orderBy' => 'startTime',
+                ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                $items = $data['items'] ?? [];
+                $events = [];
+
+                foreach ($items as $item) {
+                    $startDateTime = $item['start']['dateTime'] ?? $item['start']['date'] ?? null;
+                    $endDateTime = $item['end']['dateTime'] ?? $item['end']['date'] ?? null;
+
+                    if ($startDateTime && $endDateTime) {
+                        $events[] = [
+                            'start' => Carbon::parse($startDateTime),
+                            'end' => Carbon::parse($endDateTime),
+                        ];
+                    }
+                }
+
+                return $events;
+            }
+
+            Log::error('Google Calendar Fetch Events Failed: ' . $response->body());
+            return [];
+        } catch (\Throwable $e) {
+            Log::error('Google Calendar Fetch Events Error: ' . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
      * Mengambil access token yang valid, merefresh token jika sudah kedaluwarsa.
      */
     private function getValidAccessToken(User $user): ?string

@@ -29,11 +29,13 @@ final class StoreConsultationPackageRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:100'],
+            'subcategory_id' => ['nullable', 'integer', 'exists:sub_categories,id'],
             'tier' => [
                 'required',
                 Rule::enum(PackageTier::class),
                 Rule::unique('consultation_packages', 'tier')
                     ->where('expert_id', $expert->id)
+                    ->where('subcategory_id', $this->input('subcategory_id'))
                     ->whereNull('deleted_at'),
             ],
             'subtitle' => ['nullable', 'string', 'max:255'],
@@ -46,6 +48,8 @@ final class StoreConsultationPackageRequest extends FormRequest
             'deliverables' => ['nullable', 'array'],
             'deliverables.*' => ['string', 'max:255'],
             'follow_up_days' => ['nullable', 'integer', 'min:0'],
+            'pre_consultation_questions' => ['nullable', 'array'],
+            'pre_consultation_questions.*' => ['string', 'max:255'],
             'is_popular' => ['boolean'],
             'sort_order' => ['integer', 'min:0'],
         ];
@@ -68,6 +72,27 @@ final class StoreConsultationPackageRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        if (!$this->has('subcategory_id')) {
+            $expert = $this->user()->expert()->first();
+            $subcategoryId = null;
+            if ($expert) {
+                $subcategoryId = $expert->skills()
+                    ->with('subCategory')
+                    ->get()
+                    ->map(fn ($skill) => $skill->sub_category_id)
+                    ->filter()
+                    ->first();
+            }
+
+            if (!$subcategoryId) {
+                $subcategoryId = \App\Models\SubCategory::value('id');
+            }
+
+            if ($subcategoryId) {
+                $this->merge(['subcategory_id' => $subcategoryId]);
+            }
+        }
+
         if (!$this->has('tier')) {
             if ($this->has('difficulty_level')) {
                 $this->merge(['tier' => $this->input('difficulty_level')]);

@@ -97,6 +97,12 @@ export interface ExpertShow {
   languages: string[];
   certifications: string[];
   skillsBySubcategory: Record<string, string[]>;
+  skills: Array<{
+    id: number;
+    name: string;
+    subcategoryId: number;
+    subcategoryName: string;
+  }>;
   subCategories: string[];
   categories: string[];
   reviews: ExpertReview[];
@@ -123,6 +129,9 @@ export interface ConsultationPackage {
   revisionsCount: number;
   deliverables: string[];
   followUpDays: number;
+  subcategoryName?: string | null;
+  subcategoryId?: number | null;
+  preConsultationQuestions?: string[];
   popular: boolean;
   isPopular?: boolean;
   sortOrder?: number;

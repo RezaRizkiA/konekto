@@ -39,7 +39,7 @@ export function useExpertDashboardNav() {
           label: "Daftar Konsultasi",
           href: route("expert.appointments.index"),
           icon: ClipboardList,
-          active: route().current("expert.appointments.*"),
+          active: route().current("expert.appointments.*") || route().current("bookings.show"),
         },
       ],
     },
@@ -131,7 +131,7 @@ export function useExpertDashboardNav() {
       label: "Daftar Konsultasi",
       href: route("expert.appointments.index"),
       icon: ClipboardList,
-      active: route().current("expert.appointments.*"),
+      active: route().current("expert.appointments.*") || route().current("bookings.show"),
     },
     {
       label: "Availability",

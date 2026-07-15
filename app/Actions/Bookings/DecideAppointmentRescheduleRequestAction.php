@@ -22,7 +22,7 @@ final readonly class DecideAppointmentRescheduleRequestAction
         $this->assertActionable($request);
         $this->assertRequestedScheduleIsComplete($request);
 
-        return DB::transaction(function () use ($request, $actor, $note): AppointmentRescheduleRequest {
+        $rescheduleRequest = DB::transaction(function () use ($request, $actor, $note): AppointmentRescheduleRequest {
             $request->loadMissing('appointment', 'supportCase');
             $appointment = $request->appointment;
 
@@ -82,12 +82,12 @@ final readonly class DecideAppointmentRescheduleRequestAction
 
         // Sync update to Google Calendar (after DB commit)
         try {
-            app(\App\Services\GoogleCalendarService::class)->updateEvent($request->appointment);
+            app(\App\Services\GoogleCalendarService::class)->updateEvent($rescheduleRequest->appointment);
         } catch (\Throwable $e) {
             report($e);
         }
 
-        return $request;
+        return $rescheduleRequest;
     }
 
     public function decline(AppointmentRescheduleRequest $request, User $actor, bool $adminOverride = false, ?string $note = null): AppointmentRescheduleRequest

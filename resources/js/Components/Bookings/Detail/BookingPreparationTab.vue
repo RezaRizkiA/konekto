@@ -596,6 +596,38 @@ onBeforeUnmount(() => {
       <form
         class="space-y-4"
         @submit.prevent="savePreparation(false)">
+        <!-- Pre-Consultation Questionnaire Answers -->
+        <article
+          v-if="props.booking.preConsultationAnswers && Object.keys(props.booking.preConsultationAnswers).length > 0"
+          class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <ClipboardList class="h-5 w-5" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <div>
+                <h3 class="text-base font-bold text-on-surface">Jawaban Kuesioner Pra-Konsultasi</h3>
+                <p class="mt-1 text-sm leading-6 text-on-surface-variant">
+                  Informasi pra-konsultasi awal yang diisi klien saat booking sesi ini.
+                </p>
+              </div>
+
+              <div class="mt-5 space-y-4">
+                <section
+                  v-for="(answer, question) in props.booking.preConsultationAnswers"
+                  :key="question"
+                  class="rounded-lg border border-outline-variant bg-surface-container-low px-4 py-4">
+                  <h4 class="text-sm font-semibold text-on-surface">
+                    {{ question }}
+                  </h4>
+                  <p class="mt-2 text-sm leading-6 text-on-surface whitespace-pre-line">
+                    {{ answer || "-" }}
+                  </p>
+                </section>
+              </div>
+            </div>
+          </div>
+        </article>
         <article
           v-if="shouldShowReadablePreparation"
           class="rounded-lg border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">

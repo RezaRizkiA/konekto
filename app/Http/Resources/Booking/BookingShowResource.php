@@ -170,6 +170,7 @@ final class BookingShowResource extends JsonResource
                     'createdAtLabel' => $document->created_at?->diffForHumans(),
                 ])->values(),
             ],
+            'preConsultationAnswers' => $this->pre_consultation_answers,
             'appointmentDate' => $this->appointment_date?->format('Y-m-d'),
             'formattedDate' => $this->appointment_date?->translatedFormat('l, d F Y'),
             'startTime' => $this->start_time,

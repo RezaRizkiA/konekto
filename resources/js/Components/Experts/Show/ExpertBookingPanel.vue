@@ -21,13 +21,17 @@ interface ScheduleSummary {
   price: string;
 }
 
+import { computed } from "vue";
+
 const props = defineProps<{
   expert: ExpertShow;
   packages: ConsultationPackage[];
+  selectedSkillId: number | null;
   selectedPackage: ConsultationPackage | null;
   selectedSlotIndex: number | null;
   selectedSlot: AvailableSlot | null;
   bookingNote: string;
+  preConsultationAnswers: Record<string, string>;
   isBooking: boolean;
   availableSlots: AvailableSlot[];
   isLoadingSlots: boolean;
@@ -47,6 +51,7 @@ const emit = defineEmits<{
   "select-package": [pkg: ConsultationPackage];
   "clear-package": [];
   "select-slot-index": [index: number];
+  "select-skill-id": [id: number];
   "open-calendar": [];
   "retry-load-slots": [];
   "update:booking-note": [note: string];
@@ -54,6 +59,18 @@ const emit = defineEmits<{
   "open-verification-page": [];
   "confirm-booking": [];
 }>();
+
+const selectedSkill = computed(() => {
+  return props.expert.skills?.find(s => s.id === props.selectedSkillId) || null;
+});
+
+const filteredPackages = computed<ConsultationPackage[]>(() => {
+  if (props.selectedSkillId === null) {
+    return [];
+  }
+  const subcategoryId = selectedSkill.value?.subcategoryId;
+  return props.packages.filter(pkg => !pkg.subcategoryId || pkg.subcategoryId === subcategoryId);
+});
 
 const updateBookingNote = (event: Event): void => {
   emit("update:booking-note", (event.target as HTMLTextAreaElement).value);
@@ -78,9 +95,35 @@ const updateBookingNote = (event: Event): void => {
           </p>
         </div>
 
-        <div class="space-y-4">
+        <!-- Skill/Topic Selection -->
+        <div class="space-y-2 rounded-xl border border-outline-variant bg-surface-container-low/30 p-4">
+          <label for="booking_skill" class="block text-xs font-bold uppercase tracking-wider text-primary">
+            Pilih Keahlian / Topik Konsultasi <span class="text-error">*</span>
+          </label>
+          <select
+            id="booking_skill"
+            :value="props.selectedSkillId ?? ''"
+            class="block w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-colors"
+            @change="emit('select-skill-id', Number(($event.target as HTMLSelectElement).value))"
+          >
+            <option value="" disabled>-- Pilih Topik Konsultasi --</option>
+            <option v-for="skill in props.expert.skills" :key="skill.id" :value="skill.id">
+              {{ skill.name }} ({{ skill.subcategoryName }})
+            </option>
+          </select>
+        </div>
+
+        <div v-if="props.selectedSkillId === null" class="flex flex-col items-center justify-center rounded-xl border border-dashed border-outline-variant py-8 px-4 text-center">
+          <Icon icon="solar:info-circle-bold-duotone" class="h-8 w-8 text-primary/70 mb-2" />
+          <p class="text-sm font-semibold text-on-surface">Pilih Topik Terlebih Dahulu</p>
+          <p class="text-xs text-secondary mt-1 max-w-[240px]">
+            Paket layanan yang tersedia akan disesuaikan dengan topik keahlian yang Anda pilih.
+          </p>
+        </div>
+
+        <div v-else class="space-y-4">
           <article
-            v-for="pkg in props.packages"
+            v-for="pkg in filteredPackages"
             :key="pkg.id"
             class="group relative rounded-xl border bg-surface-container-lowest p-4 transition-colors"
             :class="
@@ -433,6 +476,37 @@ const updateBookingNote = (event: Event): void => {
             <Icon icon="solar:info-circle-bold" class="h-4 w-4 shrink-0" />
             {{ props.errors.description }}
           </p>
+        </div>
+
+        <!-- Pre-Consultation Questions -->
+        <div
+          v-if="props.selectedPackage.preConsultationQuestions && props.selectedPackage.preConsultationQuestions.length > 0"
+          class="space-y-4 rounded-xl border border-outline-variant bg-surface-container-low/20 p-4">
+          <h4 class="text-sm font-bold text-primary flex items-center gap-1.5">
+            <Icon icon="solar:clipboard-list-bold-duotone" class="h-4 w-4 shrink-0 text-primary" />
+            Kuesioner Pra-Konsultasi
+          </h4>
+          <p class="text-xs text-secondary leading-relaxed">
+            Harap jawab beberapa pertanyaan berikut dari expert untuk mempersiapkan sesi Anda.
+          </p>
+
+          <div
+            v-for="(question, index) in props.selectedPackage.preConsultationQuestions"
+            :key="index"
+            class="space-y-1.5">
+            <label :for="`pre_q_${index}`" class="block text-xs font-semibold text-on-surface-variant">
+              {{ index + 1 }}. {{ question }} <span class="text-error">*</span>
+            </label>
+            <textarea
+              :id="`pre_q_${index}`"
+              v-model="props.preConsultationAnswers[question]"
+              rows="2"
+              maxlength="255"
+              placeholder="Tulis jawaban Anda di sini..."
+              class="w-full resize-none rounded-xl border border-outline-variant bg-surface-container-lowest p-3 text-xs text-on-surface placeholder:text-outline transition-all focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-primary/20"
+              required
+            />
+          </div>
         </div>
 
         <div

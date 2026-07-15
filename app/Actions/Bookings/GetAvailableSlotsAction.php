@@ -59,7 +59,7 @@ final readonly class GetAvailableSlotsAction
         $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
         $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-        $expert->loadMissing('availabilities');
+        $expert->loadMissing(['availabilities', 'user']);
 
         $availabilityByDay = $expert->availabilities
             ->where('is_available', true)
@@ -95,6 +95,21 @@ final readonly class GetAvailableSlotsAction
             ])
             ->get(['requested_appointment_date', 'requested_start_time', 'requested_end_time']);
 
+        // Fetch Google Calendar events if the expert user is connected
+        $googleEvents = [];
+        $expertUser = $expert->user;
+        if ($expertUser !== null && $expertUser->calendar_connected) {
+            try {
+                $googleEvents = app(\App\Services\GoogleCalendarService::class)->getEvents(
+                    user: $expertUser,
+                    startDate: $now->copy()->startOfDay(),
+                    endDate: $now->copy()->addDays($days)->endOfDay()
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Gagal mengambil Google Calendar events untuk availabilities: ' . $e->getMessage());
+            }
+        }
+
         for ($dayOffset = 0; $dayOffset <= $days; $dayOffset++) {
             $date = $now->copy()->addDays($dayOffset)->startOfDay();
             $dayAvailabilities = $availabilityByDay->get($date->dayOfWeek);
@@ -129,6 +144,7 @@ final readonly class GetAvailableSlotsAction
                     $slotStartLabel = $slotStart->format('H:i');
                     $slotEndLabel = $slotEnd->format('H:i');
 
+                    // Check conflict with local bookings or reschedule requests
                     $hasConflict = $bookings->contains(function (Appointment $booking) use ($date, $slotStartLabel, $slotEndLabel): bool {
                         if ($booking->appointment_date->format('Y-m-d') !== $date->format('Y-m-d')) {
                             return false;
@@ -148,6 +164,19 @@ final readonly class GetAvailableSlotsAction
 
                         return $slotStartLabel < $heldEnd && $slotEndLabel > $heldStart;
                     });
+
+                    // Check conflict with Google Calendar events
+                    if (! $hasConflict && ! empty($googleEvents)) {
+                        foreach ($googleEvents as $event) {
+                            $eventStart = $event['start'];
+                            $eventEnd = $event['end'];
+
+                            if ($slotStart->lt($eventEnd) && $slotEnd->gt($eventStart)) {
+                                $hasConflict = true;
+                                break;
+                            }
+                        }
+                    }
 
                     $dayLabel = $dayNames[$date->dayOfWeek];
                     $dateLabel = $date->day.' '.$monthNames[$date->month - 1];

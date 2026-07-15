@@ -29,7 +29,7 @@ final readonly class ForceCancelAppointmentAction
             ]);
         }
 
-        return DB::transaction(function () use ($appointment, $actor, $reason): Appointment {
+        $cancelledAppointment = DB::transaction(function () use ($appointment, $actor, $reason): Appointment {
             $appointment->loadMissing('transaction');
 
             $appointment->update([
@@ -88,11 +88,11 @@ final readonly class ForceCancelAppointmentAction
 
         // Delete Google Calendar Event (after DB commit)
         try {
-            app(\App\Services\GoogleCalendarService::class)->deleteEvent($appointment);
+            app(\App\Services\GoogleCalendarService::class)->deleteEvent($cancelledAppointment);
         } catch (\Throwable $e) {
             report($e);
         }
 
-        return $appointment;
+        return $cancelledAppointment;
     }
 }

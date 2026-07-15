@@ -29,6 +29,10 @@ final class AppointmentSessionWindow
         $startsAt = Carbon::parse("{$date} {$startTime}", $timezone);
         $endsAt = Carbon::parse("{$date} {$endTime}", $timezone);
 
+        if ($endsAt->lessThan($startsAt)) {
+            $endsAt = $endsAt->copy()->addDay();
+        }
+
         return new self(
             startsAt: $startsAt,
             endsAt: $endsAt,

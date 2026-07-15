@@ -17,6 +17,7 @@ final readonly class GetExpertConsultationPackagesAction
     public function handle(Expert $expert): array
     {
         $packages = $expert->consultationPackages()
+            ->with('subCategory')
             ->ordered()
             ->get();
 

@@ -271,6 +271,7 @@ export interface BookingShow {
     createdAtLabel: string | null;
   }>;
   activityTimeline: BookingAuditTimelineEvent[];
+  preConsultationAnswers?: Record<string, string> | null;
 }
 
 export interface DashboardUpcomingSession {

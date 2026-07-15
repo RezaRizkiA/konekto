@@ -37,6 +37,12 @@ final class ExpertShowResource extends JsonResource
                 ->groupBy(fn ($skill) => $skill->subCategory->name)
                 ->map(fn ($skills) => $skills->pluck('name')->values()->toArray())
                 ->toArray(),
+            'skills' => $this->skills->map(fn ($skill) => [
+                'id' => $skill->id,
+                'name' => $skill->name,
+                'subcategoryId' => $skill->sub_category_id,
+                'subcategoryName' => $skill->subCategory?->name,
+            ])->values()->toArray(),
             'subCategories' => $this->skills
                 ->map(fn ($skill) => $skill->subCategory?->name)
                 ->filter()

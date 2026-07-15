@@ -30,6 +30,8 @@ import { useLogout } from "@/composables/auth/useLogout";
 import { useBookingCountdown } from "@/composables/bookings/useBookingCountdown";
 import { useBookingMessages } from "@/composables/bookings/useBookingMessages";
 import { useBookingWorkflow } from "@/composables/bookings/useBookingWorkflow";
+import { useExpertDashboardNav } from "@/Pages/Experts/useExpertDashboardNav";
+import { useUserDashboardNav } from "@/Pages/User/useUserDashboardNav";
 import type { BookingShow, PageProps, User } from "@/types";
 import type {
   DashboardNavItem,
@@ -75,6 +77,8 @@ const viewerRole = computed<BookingShow["viewerRole"]>(() => props.booking.viewe
 const isClient = computed<boolean>(() => viewerRole.value === "user");
 const isAdmin = computed<boolean>(() => viewerRole.value === "admin");
 const isExpert = computed<boolean>(() => viewerRole.value === "expert");
+const expertNav = useExpertDashboardNav();
+const userNav = useUserDashboardNav();
 const usesClientNeedsCopy = computed<boolean>(() => !isClient.value);
 const isSyncingPayment = ref<boolean>(false);
 const preparationNotice = ref<string | null>(null);
@@ -268,6 +272,33 @@ const primaryAction = computed<DashboardPrimaryAction>(() => {
     href: route("experts.index"),
     icon: Plus,
   };
+});
+
+const computedNavGroups = computed(() => {
+  if (isExpert.value) {
+    return expertNav.navGroups.value;
+  }
+  if (isClient.value) {
+    return userNav.navGroups.value;
+  }
+  return undefined;
+});
+
+const computedNavItems = computed(() => {
+  if (isExpert.value || isClient.value) {
+    return undefined;
+  }
+  return navItems.value;
+});
+
+const computedPrimaryAction = computed(() => {
+  if (isExpert.value) {
+    return expertNav.primaryAction.value;
+  }
+  if (isClient.value) {
+    return userNav.primaryAction.value;
+  }
+  return primaryAction.value;
 });
 
 const shouldSyncMidtransPayment = computed<boolean>(() => (
@@ -867,8 +898,9 @@ onUnmounted(() => {
     v-if="user"
     brand-name="Konekto"
     :brand-href="brandHref"
-    :nav-items="navItems"
-    :primary-action="primaryAction"
+    :nav-items="computedNavItems"
+    :nav-groups="computedNavGroups"
+    :primary-action="computedPrimaryAction"
     :user="user"
     @logout="logout">
     <div class="p-4 md:p-6 xl:p-8">

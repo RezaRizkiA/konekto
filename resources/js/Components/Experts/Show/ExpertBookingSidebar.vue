@@ -38,14 +38,37 @@ const props = defineProps<Props>();
 
 const page = usePage<AppPageProps>();
 
+const selectedSkillId = ref<number | null>(null);
 const selectedPackage = ref<ConsultationPackage | null>(null);
 const selectedSlotIndex = ref<number | null>(null);
 const bookingNote = ref<string>("");
+const preConsultationAnswers = ref<Record<string, string>>({});
 const isBooking = ref<boolean>(false);
 const availableSlots = ref<AvailableSlot[]>([]);
 const isLoadingSlots = ref<boolean>(false);
 const slotLoadError = ref<string | null>(null);
 const slotFetchRequestId = ref<number>(0);
+
+const selectedSkill = computed(() => {
+  return props.expert.skills.find(s => s.id === selectedSkillId.value) || null;
+});
+
+const filteredPackages = computed<ConsultationPackage[]>(() => {
+  if (selectedSkillId.value === null) {
+    return [];
+  }
+  const subcategoryId = selectedSkill.value?.subcategoryId;
+  return props.packages.filter(pkg => !pkg.subcategoryId || pkg.subcategoryId === subcategoryId);
+});
+
+watch(selectedPackage, (pkg) => {
+  preConsultationAnswers.value = {};
+  if (pkg?.preConsultationQuestions) {
+    pkg.preConsultationQuestions.forEach(q => {
+      preConsultationAnswers.value[q] = "";
+    });
+  }
+});
 const showCalendarModal = ref<boolean>(false);
 const isLoginModalOpen = ref<boolean>(false);
 const isMobileBookingOpen = ref<boolean>(false);
@@ -288,9 +311,11 @@ const handleConfirmBooking = (): void => {
     route("experts.bookings.store", { expert: props.expert.slug }),
     {
       consultation_package_id: packageToBook.id,
+      skill_id: selectedSkillId.value,
       date: slotToBook.dateIso,
       start_time: cleanTime,
       description: bookingNote.value,
+      pre_consultation_answers: preConsultationAnswers.value,
     },
     {
       preserveScroll: true,
@@ -358,10 +383,12 @@ onBeforeUnmount(() => {
     <ExpertBookingPanel
       :expert="props.expert"
       :packages="props.packages"
+      :selected-skill-id="selectedSkillId"
       :selected-package="selectedPackage"
       :selected-slot-index="selectedSlotIndex"
       :selected-slot="selectedSlot"
       :booking-note="bookingNote"
+      :pre-consultation-answers="preConsultationAnswers"
       :is-booking="isBooking"
       :available-slots="availableSlots"
       :is-loading-slots="isLoadingSlots"
@@ -378,6 +405,7 @@ onBeforeUnmount(() => {
       @select-package="selectPackage"
       @clear-package="clearPackage"
       @select-slot-index="selectedSlotIndex = $event"
+      @select-skill-id="selectedSkillId = $event"
       @open-calendar="openCalendarModal"
       @retry-load-slots="retryLoadSlots"
       @update:booking-note="bookingNote = $event"
@@ -456,10 +484,12 @@ onBeforeUnmount(() => {
               <ExpertBookingPanel
                 :expert="props.expert"
                 :packages="props.packages"
+                :selected-skill-id="selectedSkillId"
                 :selected-package="selectedPackage"
                 :selected-slot-index="selectedSlotIndex"
                 :selected-slot="selectedSlot"
                 :booking-note="bookingNote"
+                :pre-consultation-answers="preConsultationAnswers"
                 :is-booking="isBooking"
                 :available-slots="availableSlots"
                 :is-loading-slots="isLoadingSlots"
@@ -476,6 +506,7 @@ onBeforeUnmount(() => {
                 @select-package="selectPackage"
                 @clear-package="clearPackage"
                 @select-slot-index="selectedSlotIndex = $event"
+                @select-skill-id="selectedSkillId = $event"
                 @open-calendar="openCalendarModal"
                 @retry-load-slots="retryLoadSlots"
                 @update:booking-note="bookingNote = $event"

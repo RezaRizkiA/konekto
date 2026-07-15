@@ -56,6 +56,7 @@ class Appointment extends Model
         'cancellation_reason',
         'cancelled_at',
         'completed_at',
+        'pre_consultation_answers',
     ];
 
     protected function casts(): array
@@ -79,6 +80,7 @@ class Appointment extends Model
             'type' => AppointmentType::class,
             'meeting_platform' => MeetingPlatform::class,
             'package_snapshot' => 'array',
+            'pre_consultation_answers' => 'array',
         ];
     }
 

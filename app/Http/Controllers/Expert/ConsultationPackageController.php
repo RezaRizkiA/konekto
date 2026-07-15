@@ -28,8 +28,17 @@ final class ConsultationPackageController extends Controller
     {
         $expert = $request->user()->expert()->firstOrFail();
 
+        $subcategories = $expert->skills()
+            ->with('subCategory')
+            ->get()
+            ->map(fn ($skill) => $skill->subCategory)
+            ->filter(fn ($subCategory) => $subCategory !== null && $subCategory->is_active)
+            ->unique('id')
+            ->values();
+
         return Inertia::render('Experts/Packages/Index', [
             'packages' => $this->getExpertConsultationPackages->handle($expert),
+            'subcategories' => $subcategories,
         ]);
     }
 

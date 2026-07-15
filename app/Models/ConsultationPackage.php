@@ -22,6 +22,7 @@ class ConsultationPackage extends Model
 
     protected $fillable = [
         'expert_id',
+        'subcategory_id',
         'tier',
         'name',
         'subtitle',
@@ -32,6 +33,7 @@ class ConsultationPackage extends Model
         'revisions_count',
         'deliverables',
         'follow_up_days',
+        'pre_consultation_questions',
         'is_popular',
         'sort_order',
         'is_active',
@@ -40,12 +42,14 @@ class ConsultationPackage extends Model
     protected function casts(): array
     {
         return [
+            'subcategory_id' => 'integer',
             'tier' => PackageTier::class,
             'duration_minutes' => 'integer',
             'features' => 'array',
             'revisions_count' => 'integer',
             'deliverables' => 'array',
             'follow_up_days' => 'integer',
+            'pre_consultation_questions' => 'array',
             'price' => 'decimal:2',
             'is_popular' => 'boolean',
             'is_active' => 'boolean',
@@ -61,6 +65,11 @@ class ConsultationPackage extends Model
     public function expert(): BelongsTo
     {
         return $this->belongsTo(Expert::class);
+    }
+
+    public function subCategory(): BelongsTo
+    {
+        return $this->belongsTo(SubCategory::class, 'subcategory_id');
     }
 
     /**

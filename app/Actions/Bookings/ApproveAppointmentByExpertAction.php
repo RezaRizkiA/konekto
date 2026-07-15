@@ -40,7 +40,7 @@ final readonly class ApproveAppointmentByExpertAction
             'Appointment belum paid.',
         );
 
-        return DB::transaction(function () use ($appointment): Appointment {
+        $confirmedAppointment = DB::transaction(function () use ($appointment): Appointment {
             $appointment->forceFill([
                 'status' => AppointmentStatus::Confirmed,
                 'expert_responded_at' => now(),
@@ -73,11 +73,11 @@ final readonly class ApproveAppointmentByExpertAction
 
         // Sync to Google Calendar (after DB commit so data is persisted)
         try {
-            app(\App\Services\GoogleCalendarService::class)->syncAppointment($appointment);
+            app(\App\Services\GoogleCalendarService::class)->syncAppointment($confirmedAppointment);
         } catch (\Throwable $e) {
             report($e);
         }
 
-        return $appointment;
+        return $confirmedAppointment;
     }
 }
