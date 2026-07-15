@@ -1,0 +1,19 @@
+# Ignore directories we don't need in the graph
+/tests
+/database
+/bootstrap
+/public
+/storage
+/dumps
+/docs
+/lang
+
+# Ignore configuration files in root
+/composer.json
+/composer.lock
+/package.json
+/package-lock.json
+/tsconfig.json
+/tailwind.config.js
+/vite.config.js
+/artisan

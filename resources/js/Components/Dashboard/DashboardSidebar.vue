@@ -17,6 +17,7 @@ export interface DashboardNavItem {
 }
 
 export interface DashboardNavGroup {
+  label?: string;
   labelKey?: string;
   items: DashboardNavItem[];
   collapsible?: boolean;
@@ -157,14 +158,14 @@ watch(
         <div v-for="(group, groupIdx) in filteredGroups" :key="groupIdx" class="space-y-2">
           <!-- Group Header -->
           <div
-            v-if="group.labelKey"
+            v-if="group.labelKey || group.label"
             :class="[
               'flex items-center justify-between text-xs font-bold uppercase tracking-wider text-on-surface-variant/70 transition-colors',
               props.collapsed ? 'px-0 py-2 justify-center' : 'px-5 py-2',
               group.collapsible && !props.collapsed ? 'cursor-pointer hover:text-primary' : '',
             ]"
             @click="toggleGroup(group, groupIdx)">
-            <span v-if="!props.collapsed">{{ t(group.labelKey) }}</span>
+            <span v-if="!props.collapsed">{{ group.labelKey ? t(group.labelKey) : group.label }}</span>
             <ChevronDown
               v-if="group.collapsible && !props.collapsed"
               :class="[

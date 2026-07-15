@@ -39,6 +39,7 @@ const messages = {
         logout: "Keluar",
         settings: "Pengaturan Akun",
         services: "Layanan & Jadwal",
+        finance: "Keuangan & Ulasan",
       },
       topbar: {
         openNavigation: "Buka navigasi dashboard",
@@ -349,6 +350,7 @@ const messages = {
         logout: "Logout",
         settings: "Account Settings",
         services: "Services & Schedule",
+        finance: "Finance & Reviews",
       },
       topbar: {
         openNavigation: "Open dashboard navigation",
