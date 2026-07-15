@@ -384,8 +384,8 @@ const autoSelectSkillFromUrl = (): void => {
     }
   }
 
-  // 4. Default: If expert has only one skill, select it automatically
-  if (props.expert.skills.length === 1) {
+  // 4. Default: Select the first skill automatically so the client instantly sees packages
+  if (selectedSkillId.value === null && props.expert.skills.length > 0) {
     selectedSkillId.value = props.expert.skills[0].id;
   }
 };

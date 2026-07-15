@@ -72,6 +72,25 @@ const filteredPackages = computed<ConsultationPackage[]>(() => {
   return props.packages.filter(pkg => !pkg.subcategoryId || pkg.subcategoryId === subcategoryId);
 });
 
+const isMatchedFromUrl = computed<boolean>(() => {
+  if (typeof window === "undefined" || !props.selectedSkillId) {
+    return false;
+  }
+  const url = new URL(window.location.href);
+  const skillParam = url.searchParams.get("skills");
+  const subcategoryParam = url.searchParams.get("subcategory");
+  const categoryParam = url.searchParams.get("category");
+
+  const skillObj = props.expert.skills.find(s => s.id === props.selectedSkillId);
+  if (!skillObj) return false;
+
+  if (skillParam && skillParam.split(",").includes(skillObj.slug)) return true;
+  if (subcategoryParam && skillObj.subcategorySlug === subcategoryParam) return true;
+  if (categoryParam && skillObj.categorySlug === categoryParam) return true;
+
+  return false;
+});
+
 const updateBookingNote = (event: Event): void => {
   emit("update:booking-note", (event.target as HTMLTextAreaElement).value);
 };
@@ -111,6 +130,14 @@ const updateBookingNote = (event: Event): void => {
               {{ skill.name }} ({{ skill.subcategoryName }})
             </option>
           </select>
+          <div v-if="isMatchedFromUrl" class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+            <Icon icon="solar:verified-check-bold" class="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+            <span>Terpilih otomatis sesuai filter pencarian Anda</span>
+          </div>
+          <div v-else-if="props.selectedSkillId !== null && props.expert.skills.length > 1" class="flex items-center gap-1.5 text-[11px] text-secondary">
+            <Icon icon="solar:info-circle-bold-duotone" class="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span>Topik default terpilih. Anda dapat mengganti topik di atas.</span>
+          </div>
         </div>
 
         <div v-if="props.selectedSkillId === null" class="flex flex-col items-center justify-center rounded-xl border border-dashed border-outline-variant py-8 px-4 text-center">
