@@ -170,7 +170,11 @@ const getBadgeColorClass = (color?: string | null): string => {
 
 const getSubcategoryLabel = (id: number | string): string => {
   const sc = props.subcategories.find(x => x.id === Number(id));
-  return sc ? sc.name : String(id);
+  if (sc) return sc.name;
+  if (props.packageItem && props.packageItem.subcategoryId === Number(id)) {
+    return props.packageItem.subcategoryName || String(id);
+  }
+  return String(id);
 };
 
 const getTierLabel = (tierValue: string): string => {
@@ -419,20 +423,14 @@ watch(() => props.isOpen, (newVal) => {
                   <label for="pkg_subcategory" class="block text-xs font-semibold uppercase tracking-wider text-on-surface-variant mb-1.5">
                     Subkategori Layanan <span class="text-error">*</span>
                   </label>
-                  <div v-if="props.isEditing" class="flex items-center justify-between rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2.5 text-sm text-on-surface">
-                    <span class="font-semibold text-on-surface">
-                      {{ getSubcategoryLabel(form.subcategory_id) }}
-                    </span>
-                    <span class="rounded-lg px-2 py-0.5 text-[9px] font-bold border uppercase tracking-wider shrink-0 bg-surface-container-high text-on-surface-variant">
-                      Terkunci
-                    </span>
-                  </div>
                   <select
-                    v-else
                     id="pkg_subcategory"
                     v-model="form.subcategory_id"
                     class="block w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-colors"
                     required>
+                    <option v-if="form.subcategory_id && !props.subcategories.some(sc => sc.id === Number(form.subcategory_id))" :value="form.subcategory_id" disabled>
+                      {{ getSubcategoryLabel(form.subcategory_id) }} (Keahlian dinonaktifkan di profil)
+                    </option>
                     <option v-for="sc in props.subcategories" :key="sc.id" :value="sc.id">
                       {{ sc.name }}
                     </option>

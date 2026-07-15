@@ -93,4 +93,44 @@ final class ConsultationPackageController extends Controller
             ->route('expert.packages.index')
             ->with('success', 'Paket layanan berhasil dihapus.');
     }
+
+    /**
+     * Perform bulk action on consultation packages.
+     */
+    public function bulkAction(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'ids' => ['required', 'array'],
+            'ids.*' => ['integer', 'exists:consultation_packages,id'],
+            'action' => ['required', 'string', 'in:activate,deactivate,delete'],
+        ]);
+
+        $expert = $request->user()->expert()->firstOrFail();
+        $ids = $request->input('ids');
+        $action = $request->input('action');
+
+        $packages = $expert->consultationPackages()->whereIn('id', $ids);
+
+        switch ($action) {
+            case 'activate':
+                $packages->update(['is_active' => true]);
+                $message = 'Paket layanan terpilih berhasil diaktifkan.';
+                break;
+            case 'deactivate':
+                $packages->update(['is_active' => false]);
+                $message = 'Paket layanan terpilih berhasil dinonaktifkan.';
+                break;
+            case 'delete':
+                // Since delete is a physical delete, let's execute delete
+                $packages->delete();
+                $message = 'Paket layanan terpilih berhasil dihapus.';
+                break;
+            default:
+                $message = 'Aksi tidak valid.';
+        }
+
+        return redirect()
+            ->route('expert.packages.index')
+            ->with('success', $message);
+    }
 }

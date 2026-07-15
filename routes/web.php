@@ -254,6 +254,7 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
     // Expert Consultations Package Management
     Route::get('/packages', [ExpertPackage::class, 'index'])->name('packages.index');
     Route::post('/packages', [ExpertPackage::class, 'store'])->name('packages.store');
+    Route::post('/packages/bulk', [ExpertPackage::class, 'bulkAction'])->name('packages.bulk');
     Route::put('/packages/{package}', [ExpertPackage::class, 'update'])->name('packages.update');
     Route::patch('/packages/{package}/toggle-active', [ExpertPackage::class, 'toggleActive'])->name('packages.toggle-active');
     Route::delete('/packages/{package}', [ExpertPackage::class, 'destroy'])->name('packages.destroy');

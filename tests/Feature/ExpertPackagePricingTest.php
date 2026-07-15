@@ -77,6 +77,63 @@ final class ExpertPackagePricingTest extends TestCase
         );
     }
 
+    #[Test]
+    public function expert_can_manage_packages_and_perform_bulk_actions(): void
+    {
+        $expert = Expert::factory()->approved()->create();
+        $expert->user->assignRole('expert');
+
+        $package1 = $this->createPackage($expert, 'basic', 150000, false);
+        $package2 = $this->createPackage($expert, 'standard', 300000, false);
+        $package3 = $this->createPackage($expert, 'advanced', 500000, true);
+
+        // 1. Check index page
+        $this->actingAs($expert->user)
+            ->get(route('expert.packages.index'))
+            ->assertOk();
+
+        // 2. Toggle active status
+        $this->actingAs($expert->user)
+            ->patch(route('expert.packages.toggle-active', $package1))
+            ->assertRedirect(route('expert.packages.index'));
+        $this->assertTrue((bool) $package1->fresh()->is_active);
+
+        // 3. Bulk deactivate status
+        $this->actingAs($expert->user)
+            ->post(route('expert.packages.bulk'), [
+                'ids' => [$package1->id, $package3->id],
+                'action' => 'deactivate',
+            ])
+            ->assertRedirect(route('expert.packages.index'))
+            ->assertSessionHas('success');
+        
+        $this->assertFalse((bool) $package1->fresh()->is_active);
+        $this->assertFalse((bool) $package3->fresh()->is_active);
+
+        // 4. Bulk activate status
+        $this->actingAs($expert->user)
+            ->post(route('expert.packages.bulk'), [
+                'ids' => [$package1->id, $package2->id],
+                'action' => 'activate',
+            ])
+            ->assertRedirect(route('expert.packages.index'));
+
+        $this->assertTrue((bool) $package1->fresh()->is_active);
+        $this->assertTrue((bool) $package2->fresh()->is_active);
+
+        // 5. Bulk delete
+        $this->actingAs($expert->user)
+            ->post(route('expert.packages.bulk'), [
+                'ids' => [$package1->id, $package2->id],
+                'action' => 'delete',
+            ])
+            ->assertRedirect(route('expert.packages.index'));
+
+        $this->assertNull(ConsultationPackage::find($package1->id));
+        $this->assertNull(ConsultationPackage::find($package2->id));
+        $this->assertNotNull(ConsultationPackage::find($package3->id));
+    }
+
     private function createPackage(
         Expert $expert,
         string $key,
