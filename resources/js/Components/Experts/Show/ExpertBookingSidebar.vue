@@ -429,6 +429,10 @@ onBeforeUnmount(() => {
     document.body.style.overflow = "";
   }
 });
+
+defineExpose({
+  selectedSkillId,
+});
 </script>
 
 <template>

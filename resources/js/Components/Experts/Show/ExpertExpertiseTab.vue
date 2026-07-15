@@ -34,6 +34,27 @@ const hasMoreSubcategories = computed<boolean>(() => {
 const hasExpertiseContent = computed<boolean>(() => {
     return skillsBySubcategory.value !== null || props.expert.certifications.length > 0;
 });
+
+const emit = defineEmits<{
+    (e: 'select-skill', skillId: number): void;
+}>();
+
+const selectSkillByName = (skillName: string): void => {
+    const skillObj = props.expert.skills.find(s => s.name === skillName);
+    if (skillObj) {
+        emit('select-skill', skillObj.id);
+        if (typeof window !== 'undefined') {
+            const bookingPanel = document.getElementById('booking_skill') || document.querySelector('aside');
+            if (bookingPanel) {
+                bookingPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                // If it is the select element, focus it
+                if (bookingPanel instanceof HTMLSelectElement) {
+                    bookingPanel.focus();
+                }
+            }
+        }
+    }
+};
 </script>
 
 <template>
@@ -78,14 +99,16 @@ const hasExpertiseContent = computed<boolean>(() => {
                         </h4>
 
                         <div class="flex flex-wrap gap-1.5">
-                            <span
+                            <button
                                 v-for="skill in skills"
                                 :key="skill"
-                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container-high text-on-surface-variant border border-outline-variant/40"
+                                type="button"
+                                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface-container-high text-on-surface hover:text-primary hover:border-primary hover:bg-primary/5 border border-outline-variant/50 transition-all active:scale-[0.97] cursor-pointer text-left"
+                                @click="selectSkillByName(skill)"
                             >
-                                <span class="w-1 h-1 rounded-full bg-primary/50" />
+                                <span class="w-1.5 h-1.5 rounded-full bg-primary/70" />
                                 {{ skill }}
-                            </span>
+                            </button>
                         </div>
                     </div>
                 </div>

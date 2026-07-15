@@ -121,6 +121,20 @@ const updateBookingNote = (event: Event): void => {
           </p>
         </div>
 
+        <div v-else-if="filteredPackages.length === 0" class="flex flex-col items-center justify-center rounded-xl border border-dashed border-outline-variant py-10 px-6 text-center">
+          <div class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10 text-amber-500 mb-3 animate-pulse">
+            <Icon icon="solar:sad-square-bold-duotone" class="h-6 w-6" />
+          </div>
+          <p class="text-sm font-bold text-on-surface">Paket Layanan Belum Tersedia</p>
+          <p class="text-xs text-secondary mt-1.5 max-w-[250px] leading-relaxed">
+            Expert belum mengatur paket layanan konsultasi untuk topik <span class="font-semibold text-primary">"{{ selectedSkill?.name }}"</span>.
+          </p>
+          <div class="mt-4 rounded-lg bg-surface-container px-3 py-2 border border-outline-variant text-[11px] text-on-surface-variant flex items-center gap-1.5 max-w-[260px] text-left">
+            <Icon icon="solar:info-circle-bold-duotone" class="h-4 w-4 shrink-0 text-amber-500" />
+            <span>Anda dapat memilih topik keahlian lain yang tersedia di atas.</span>
+          </div>
+        </div>
+
         <div v-else class="space-y-4">
           <article
             v-for="pkg in filteredPackages"
@@ -215,7 +229,7 @@ const updateBookingNote = (event: Event): void => {
                     icon="solar:clock-circle-bold-duotone"
                     class="h-4 w-4" />
                   <span class="text-[11px] font-medium">
-                    {{ props.expert.defaultSessionDuration }}
+                    {{ pkg.durationMinutes }} Menit
                   </span>
                 </div>
               </div>
@@ -289,7 +303,7 @@ const updateBookingNote = (event: Event): void => {
               <Icon
                 icon="solar:clock-circle-bold-duotone"
                 class="h-3.5 w-3.5" />
-              {{ props.expert.defaultSessionDuration }}
+              {{ props.selectedPackage.durationMinutes }} Menit
             </span>
           </div>
         </div>

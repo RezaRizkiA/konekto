@@ -12,6 +12,8 @@ interface Props {
 const props = defineProps<Props>();
 
 const linkCopied = ref<boolean>(false);
+const showMessageNotice = ref<boolean>(false);
+let noticeTimeout: number | null = null;
 
 const copyShareLink = async (): Promise<void> => {
     await navigator.clipboard.writeText(window.location.href);
@@ -21,6 +23,16 @@ const copyShareLink = async (): Promise<void> => {
     window.setTimeout(() => {
         linkCopied.value = false;
     }, 2000);
+};
+
+const triggerMessageNotice = (): void => {
+    showMessageNotice.value = true;
+    if (noticeTimeout) {
+        window.clearTimeout(noticeTimeout);
+    }
+    noticeTimeout = window.setTimeout(() => {
+        showMessageNotice.value = false;
+    }, 4500);
 };
 
 const handleBack = (): void => {
@@ -107,6 +119,7 @@ const handleBack = (): void => {
                     <button
                         type="button"
                         class="inline-flex items-center gap-2 px-6 py-2 rounded-xl border border-outline text-primary font-semibold text-sm hover:bg-surface-container-low transition-all"
+                        @click="triggerMessageNotice"
                     >
                         <Icon
                             icon="solar:chat-round-dots-bold-duotone"
@@ -151,4 +164,30 @@ const handleBack = (): void => {
             </div>
         </div>
     </section>
+
+    <Teleport to="body">
+        <Transition
+            enter-active-class="transition duration-300 ease-out transform"
+            enter-from-class="translate-y-4 opacity-0 scale-95"
+            enter-to-class="translate-y-0 opacity-100 scale-100"
+            leave-active-class="transition duration-200 ease-in transform"
+            leave-from-class="translate-y-0 opacity-100 scale-100"
+            leave-to-class="translate-y-4 opacity-0 scale-95"
+        >
+            <div
+                v-if="showMessageNotice"
+                class="fixed bottom-6 right-6 z-100 flex max-w-sm items-center gap-3.5 rounded-2xl border border-primary/25 bg-surface-container-lowest p-4.5 shadow-modern-lg"
+            >
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Icon icon="solar:chat-round-dots-bold-duotone" class="h-6 h-6" />
+                </span>
+                <div class="min-w-0">
+                    <h4 class="text-xs font-bold text-primary">Fitur Kirim Pesan</h4>
+                    <p class="mt-0.5 text-xs text-secondary leading-relaxed">
+                        Fitur chat sedang disiapkan. Silakan lakukan pemesanan sesi konsultasi untuk mulai berdiskusi secara terjadwal dengan Expert.
+                    </p>
+                </div>
+            </div>
+        </Transition>
+    </Teleport>
 </template>

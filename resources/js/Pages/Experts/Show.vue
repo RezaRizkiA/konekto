@@ -28,6 +28,14 @@ const tabs = [
 const isOnline = computed<boolean>(
   () => props.expert.availabilityStatus === "available",
 );
+
+const bookingSidebarRef = ref<any>(null);
+
+const handleSelectSkill = (skillId: number) => {
+  if (bookingSidebarRef.value) {
+    bookingSidebarRef.value.selectedSkillId = skillId;
+  }
+};
 </script>
 
 <template>
@@ -46,7 +54,8 @@ const isOnline = computed<boolean>(
 
         <ExpertExpertiseTab
           v-show="activeTab === 'keahlian'"
-          :expert="props.expert" />
+          :expert="props.expert"
+          @select-skill="handleSelectSkill" />
 
         <ExpertReviewsTab
           v-show="activeTab === 'ulasan'"
@@ -55,6 +64,7 @@ const isOnline = computed<boolean>(
 
       <aside class="w-full lg:w-95 lg:shrink-0">
         <ExpertBookingSidebar
+          ref="bookingSidebarRef"
           :expert="props.expert"
           :packages="props.packages" />
       </aside>
