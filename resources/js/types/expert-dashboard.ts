@@ -27,6 +27,7 @@ export interface ExpertDashboardSummary {
   isTrusted: boolean;
   status: ExpertDashboardExpertStatus | null;
   statusLabel: string;
+  calendar_connected: boolean;
 }
 
 export interface ExpertDashboardStats {

@@ -2,6 +2,15 @@
 import { BadgeCheck, MessageSquareText, Star, Wallet } from "lucide-vue-next";
 import { computed } from "vue";
 import type { Component } from "vue";
+import { router } from "@inertiajs/vue3";
+
+const disconnectCalendar = () => {
+  if (confirm("Apakah Anda yakin ingin memutuskan sinkronisasi Google Calendar?")) {
+    router.delete(route("expert.google-calendar.disconnect"), {
+      preserveScroll: true,
+    });
+  }
+};
 import DashboardStatusBadge from "@/Components/Dashboard/DashboardStatusBadge.vue";
 import type {
   ExpertDashboardMoney,
@@ -130,6 +139,24 @@ const headerStats = computed<HeaderStat[]>(() => [
           <BadgeCheck class="h-3.5 w-3.5" />
           Trusted Expert
         </span>
+
+        <!-- Google Calendar Connection Button -->
+        <a
+          v-if="!props.expert.calendar_connected"
+          :href="route('expert.google-calendar.connect')"
+          class="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition active:scale-95">
+          <span>📅</span> Hubungkan Google Calendar
+        </a>
+        <div v-else class="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 rounded-full px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          Calendar Terhubung
+          <span class="text-white/20 select-none">|</span>
+          <button
+            @click="disconnectCalendar"
+            class="text-red-500 hover:text-red-700 font-semibold underline transition">
+            Putuskan
+          </button>
+        </div>
       </div>
     </div>
 

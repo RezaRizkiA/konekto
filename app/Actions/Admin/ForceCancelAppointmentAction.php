@@ -85,5 +85,14 @@ final readonly class ForceCancelAppointmentAction
 
             return $appointment->refresh();
         });
+
+        // Delete Google Calendar Event (after DB commit)
+        try {
+            app(\App\Services\GoogleCalendarService::class)->deleteEvent($appointment);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $appointment;
     }
 }

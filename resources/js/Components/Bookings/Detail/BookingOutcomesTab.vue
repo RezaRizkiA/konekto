@@ -27,6 +27,10 @@ const props = defineProps<{
   booking: BookingShow;
 }>();
 
+const emit = defineEmits<{
+  updated: [];
+}>();
+
 const isCompleted = computed<boolean>(() => props.booking.status === "completed");
 const hasOutcome = computed<boolean>(() => props.booking.outcome !== null);
 const outcome = computed(() => props.booking.outcome);
@@ -378,6 +382,7 @@ const saveOutcome = async (): Promise<void> => {
     });
     outcomeMessage.value = "Outcome berhasil dipublikasikan.";
     router.reload({ only: ["booking"] });
+    emit("updated");
   } catch (error) {
     outcomeError.value = axios.isAxiosError(error)
       ? error.response?.data?.message ?? "Gagal menyimpan outcome."
@@ -409,6 +414,7 @@ const saveArtifacts = async (): Promise<void> => {
     });
     outcomeMessage.value = "Session artifacts berhasil diperbarui.";
     router.reload({ only: ["booking"] });
+    emit("updated");
   } catch (error) {
     outcomeError.value = axios.isAxiosError(error)
       ? error.response?.data?.message ?? "Gagal menyimpan session artifacts."
@@ -441,6 +447,7 @@ const uploadDeliverable = async (): Promise<void> => {
       deliverableInput.value.value = "";
     }
     router.reload({ only: ["booking", "flash"] });
+    emit("updated");
   } catch (error) {
     outcomeError.value = axios.isAxiosError(error)
       ? error.response?.data?.message ?? "Gagal mengupload deliverable."
@@ -462,6 +469,7 @@ const deleteDeliverable = async (deliverableId: number): Promise<void> => {
     }));
     outcomeError.value = null;
     router.reload({ only: ["booking", "flash"] });
+    emit("updated");
   } catch (error) {
     outcomeError.value = axios.isAxiosError(error)
       ? error.response?.data?.message ?? "Gagal menghapus deliverable."
@@ -506,6 +514,7 @@ const saveReview = async (): Promise<void> => {
     outcomeMessage.value = "Review berhasil dikirim.";
     isReviewModalOpen.value = false;
     router.reload({ only: ["booking"] });
+    emit("updated");
   } catch (error) {
     outcomeError.value = axios.isAxiosError(error)
       ? error.response?.data?.message ?? "Gagal mengirim review."

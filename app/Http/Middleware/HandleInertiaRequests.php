@@ -77,6 +77,7 @@ class HandleInertiaRequests extends Middleware
             'roles' => $user->getRoleNames()->values()->toArray(),
             'permissions' => $user->getAllPermissions()->pluck('name')->values()->toArray(),
             'expert_slug' => $user->expert?->slug,
+            'calendar_connected' => (bool) $user->calendar_connected,
         ];
     }
 }

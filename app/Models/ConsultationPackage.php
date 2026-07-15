@@ -63,6 +63,14 @@ class ConsultationPackage extends Model
         return $this->belongsTo(Expert::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<PackageClickLog, $this>
+     */
+    public function clickLogs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(PackageClickLog::class);
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Scopes

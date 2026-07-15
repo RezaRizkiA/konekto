@@ -4,9 +4,11 @@ import {
   CalendarClock,
   CreditCard,
   Eye,
+  FileOutput,
   Headphones,
   Video,
 } from "lucide-vue-next";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import BookingStatusPill from "@/Components/Bookings/BookingStatusPill.vue";
 import { getBookingPrimaryAction } from "@/composables/bookings/useBookingPrimaryAction";
@@ -16,7 +18,14 @@ const props = defineProps<{
   booking: BookingListItem;
 }>();
 
+const emit = defineEmits<{
+  "manage-outcomes": [bookingId: number];
+}>();
+
 const { t } = useI18n();
+
+const isExpertPortal = computed(() => route().current('expert.*'));
+const isCompleted = computed(() => props.booking.status === 'completed');
 
 const displayStatus = (): { status: string | null; label: string | null } => {
   if (props.booking.requiresSupportReview) {
@@ -146,5 +155,14 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
       <Eye v-else class="h-4 w-4" />
       {{ primaryAction().label }}
     </Link>
+
+    <button
+      v-if="isExpertPortal && isCompleted"
+      type="button"
+      class="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-medium text-primary transition-colors hover:border-primary hover:bg-surface-container-low"
+      @click="emit('manage-outcomes', props.booking.id)">
+      <FileOutput class="h-4 w-4" />
+      Kelola Hasil Sesi
+    </button>
   </article>
 </template>

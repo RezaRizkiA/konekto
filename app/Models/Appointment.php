@@ -48,6 +48,7 @@ class Appointment extends Model
         'expert_rejection_reason',
         'notes',
         'meeting_link',
+        'google_calendar_event_id',
         'meeting_platform',
         'price',
         'currency',

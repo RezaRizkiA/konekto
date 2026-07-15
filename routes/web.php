@@ -8,6 +8,7 @@ use App\Http\Controllers\Booking\AppointmentPreparationController;
 use App\Http\Controllers\Booking\AppointmentReviewController;
 use App\Http\Controllers\Booking\AppointmentWorkflowController as BookingAppointmentWorkflow;
 use App\Http\Controllers\Booking\BookingController;
+use App\Http\Controllers\Booking\CheckoutRedirectController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Expert\AppointmentController as ExpertAppointment;
 use App\Http\Controllers\Expert\AppointmentOutcomeController as ExpertAppointmentOutcome;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Expert\ExpertController;
 use App\Http\Controllers\Expert\ExpertOnboardingController;
 use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfileController;
+use App\Http\Controllers\Auth\GoogleCalendarController;
 use App\Http\Controllers\Expert\ReviewController as ExpertReview;
 use App\Http\Controllers\Expert\SkillController as ExpertSkill;
 use App\Http\Controllers\Guest\LegalController;
@@ -57,6 +59,9 @@ Route::get('/experts', [ExpertController::class, 'index'])
 
 Route::get('/experts/{expert:slug}', [ExpertController::class, 'show'])
     ->name('experts.show');
+
+Route::get('/checkout/packages/{package}', [CheckoutRedirectController::class, 'redirect'])
+    ->name('packages.checkout');
 
 Route::get('/experts/{expert:slug}/available-slots', [BookingController::class, 'availableSlots'])
     ->name('experts.available-slots');
@@ -203,9 +208,17 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
 
     Route::get('/dashboard', [ExpertDashboard::class, 'index'])->name('dashboard');
 
+    // Google Calendar Sync
+    Route::get('/google-calendar/connect', [GoogleCalendarController::class, 'redirect'])->name('google-calendar.connect');
+    Route::get('/google-calendar/callback', [GoogleCalendarController::class, 'callback'])->name('google-calendar.callback');
+    Route::delete('/google-calendar/disconnect', [GoogleCalendarController::class, 'disconnect'])->name('google-calendar.disconnect');
+
     // expert appointments management.
     Route::get('/appointments', [ExpertAppointment::class, 'index'])
         ->name('appointments.index');
+
+    Route::get('/appointments/{appointment}/json', [ExpertAppointment::class, 'showJson'])
+        ->name('appointments.show-json');
 
     Route::post('/appointments/{appointment}/approve', [ExpertAppointmentWorkflow::class, 'approve'])
         ->name('appointments.approve');

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Expert;
 
+use App\Actions\Bookings\GetBookingShowDataAction;
 use App\Actions\Experts\GetExpertAppointmentIndexDataAction;
 use App\Http\Controllers\Controller;
+use App\Models\Appointment;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,4 +31,15 @@ final class AppointmentController extends Controller
             ],
         ));
     }
+
+    public function showJson(Request $request, Appointment $appointment, GetBookingShowDataAction $action): JsonResponse
+    {
+        abort_unless($appointment->expert?->user_id === $request->user()->id, 403);
+
+        return response()->json($action->handle(
+            user: $request->user(),
+            appointment: $appointment,
+        ));
+    }
 }
+

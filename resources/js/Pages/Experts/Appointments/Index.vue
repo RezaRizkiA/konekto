@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { Head, router, usePage } from "@inertiajs/vue3";
-import { Calendar } from "lucide-vue-next";
+import axios from "axios";
+import { Calendar, X } from "lucide-vue-next";
 import BookingCalendarView from "@/Components/Bookings/BookingCalendarView.vue";
 import BookingCardView from "@/Components/Bookings/BookingCardView.vue";
 import BookingFilterModal from "@/Components/Bookings/BookingFilterModal.vue";
 import type { BookingSortOption } from "@/Components/Bookings/BookingFilterModal.vue";
 import BookingTableView from "@/Components/Bookings/BookingTableView.vue";
 import BookingViewSwitcher from "@/Components/Bookings/BookingViewSwitcher.vue";
+import BookingOutcomesTab from "@/Components/Bookings/Detail/BookingOutcomesTab.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DataTableToolbar from "@/Components/DataTable/DataTableToolbar.vue";
 import { useLogout } from "@/composables/auth/useLogout";
@@ -18,6 +20,7 @@ import type {
   BookingIndexFilters,
   BookingListItem,
   BookingPagination,
+  BookingShow,
   BookingStatusTab,
   BookingViewMode,
   PageProps,
@@ -196,6 +199,76 @@ const handleModalApply = (filters: { status: string; sort: string }): void => {
     date: null,
   });
 };
+
+// --- Outcomes Modal ---
+const isOutcomesModalOpen = ref<boolean>(false);
+const isOutcomesModalLoading = ref<boolean>(false);
+const outcomesModalError = ref<string | null>(null);
+const outcomesBookingDetail = ref<BookingShow | null>(null);
+
+const openOutcomesModal = async (bookingId: number): Promise<void> => {
+  isOutcomesModalOpen.value = true;
+  isOutcomesModalLoading.value = true;
+  outcomesModalError.value = null;
+  outcomesBookingDetail.value = null;
+
+  try {
+    const response = await axios.get<{ booking: BookingShow }>(
+      route("expert.appointments.show-json", { appointment: bookingId }),
+    );
+    outcomesBookingDetail.value = response.data.booking;
+  } catch (error) {
+    outcomesModalError.value = axios.isAxiosError(error)
+      ? error.response?.data?.message ?? "Gagal memuat data sesi."
+      : "Gagal memuat data sesi.";
+  } finally {
+    isOutcomesModalLoading.value = false;
+  }
+};
+
+const closeOutcomesModal = (): void => {
+  isOutcomesModalOpen.value = false;
+  outcomesBookingDetail.value = null;
+  outcomesModalError.value = null;
+};
+
+const handleOutcomesUpdated = async (): Promise<void> => {
+  if (!outcomesBookingDetail.value) return;
+
+  try {
+    const response = await axios.get<{ booking: BookingShow }>(
+      route("expert.appointments.show-json", { appointment: outcomesBookingDetail.value.id }),
+    );
+    outcomesBookingDetail.value = response.data.booking;
+  } catch {
+    // Silently fail — the user can close and reopen.
+  }
+};
+
+const handleOutcomesModalKeydown = (event: KeyboardEvent): void => {
+  if (event.key === "Escape" && isOutcomesModalOpen.value) {
+    closeOutcomesModal();
+  }
+};
+
+watch(isOutcomesModalOpen, (isOpen) => {
+  if (typeof document !== "undefined") {
+    document.body.style.overflow = isOpen ? "hidden" : "";
+  }
+});
+
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", handleOutcomesModalKeydown);
+}
+
+onBeforeUnmount(() => {
+  if (typeof window !== "undefined") {
+    window.removeEventListener("keydown", handleOutcomesModalKeydown);
+  }
+  if (typeof document !== "undefined") {
+    document.body.style.overflow = "";
+  }
+});
 </script>
 
 <template>
@@ -255,7 +328,8 @@ const handleModalApply = (filters: { status: string; sort: string }): void => {
         :empty-fallback-href="emptyFallbackHref"
         empty-fallback-label="Atur Availability"
         item-label="konsultasi"
-        @clear-date="visitWithFilters({ date: null })" />
+        @clear-date="visitWithFilters({ date: null })"
+        @manage-outcomes="openOutcomesModal" />
 
       <BookingTableView
         v-else-if="props.filters.view === 'table'"
@@ -271,7 +345,8 @@ const handleModalApply = (filters: { status: string; sort: string }): void => {
         :empty-fallback-href="emptyFallbackHref"
         empty-fallback-label="Atur Availability"
         item-label="konsultasi"
-        @clear-date="visitWithFilters({ date: null })" />
+        @clear-date="visitWithFilters({ date: null })"
+        @manage-outcomes="openOutcomesModal" />
 
       <BookingCalendarView
         v-else
@@ -316,5 +391,70 @@ const handleModalApply = (filters: { status: string; sort: string }): void => {
       resource-label="Konsultasi"
       @close="isFilterModalOpen = false"
       @apply="handleModalApply" />
+
+    <!-- Outcomes Modal -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition-opacity duration-200 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-150 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0">
+        <div
+          v-if="isOutcomesModalOpen"
+          class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-on-surface/60 px-4 py-8 backdrop-blur-sm md:py-12"
+          @click.self="closeOutcomesModal">
+          <div class="relative w-full max-w-4xl rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between border-b border-outline-variant px-6 py-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
+                  Kelola Hasil Sesi
+                </p>
+                <h2 class="mt-1 text-lg font-semibold text-on-surface">
+                  {{ outcomesBookingDetail?.title ?? 'Memuat...' }}
+                </h2>
+              </div>
+              <button
+                type="button"
+                class="flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+                aria-label="Tutup modal"
+                @click="closeOutcomesModal">
+                <X class="h-5 w-5" />
+              </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="max-h-[70vh] overflow-y-auto p-6">
+              <!-- Loading Skeleton -->
+              <div v-if="isOutcomesModalLoading" class="space-y-4" aria-busy="true" aria-label="Memuat data sesi">
+                <div class="h-6 w-3/4 animate-pulse rounded-lg bg-surface-container" />
+                <div class="h-32 animate-pulse rounded-lg bg-surface-container" />
+                <div class="h-24 animate-pulse rounded-lg bg-surface-container" />
+                <div class="h-20 animate-pulse rounded-lg bg-surface-container" />
+              </div>
+
+              <!-- Error State -->
+              <div v-else-if="outcomesModalError" class="rounded-lg border border-error/20 bg-error-container px-6 py-8 text-center">
+                <p class="text-sm font-medium text-on-error-container">{{ outcomesModalError }}</p>
+                <button
+                  type="button"
+                  class="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-colors hover:bg-tertiary"
+                  @click="closeOutcomesModal">
+                  Tutup
+                </button>
+              </div>
+
+              <!-- Outcomes Tab Content -->
+              <BookingOutcomesTab
+                v-else-if="outcomesBookingDetail"
+                :booking="outcomesBookingDetail"
+                @updated="handleOutcomesUpdated" />
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </DashboardShell>
 </template>

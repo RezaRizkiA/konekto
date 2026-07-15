@@ -79,6 +79,15 @@ final readonly class DecideAppointmentRescheduleRequestAction
 
             return $request;
         });
+
+        // Sync update to Google Calendar (after DB commit)
+        try {
+            app(\App\Services\GoogleCalendarService::class)->updateEvent($request->appointment);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $request;
     }
 
     public function decline(AppointmentRescheduleRequest $request, User $actor, bool $adminOverride = false, ?string $note = null): AppointmentRescheduleRequest

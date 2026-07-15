@@ -109,6 +109,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Notification::class);
     }
 
+    public function oauthCredentials(): HasMany
+    {
+        return $this->hasMany(UserOAuthCredential::class);
+    }
+
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);

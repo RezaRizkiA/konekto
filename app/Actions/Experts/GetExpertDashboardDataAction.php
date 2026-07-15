@@ -33,7 +33,8 @@ final class GetExpertDashboardDataAction
         $expert->load([
             'consultationPackages' => fn ($query) => $query
                 ->active()
-                ->select(['id', 'expert_id', 'price']),
+                ->withCount('clickLogs')
+                ->select(['id', 'expert_id', 'price', 'name', 'tier']),
         ]);
         $activePackages = $expert->consultationPackages;
         $startingPackagePrice = $activePackages->min('price');
@@ -51,8 +52,17 @@ final class GetExpertDashboardDataAction
                 'isTrusted' => (bool) $expert->is_trusted,
                 'status' => $expert->status?->value,
                 'statusLabel' => $expert->status?->label() ?? 'Status belum tersedia',
+                'calendar_connected' => (bool) $user->calendar_connected,
             ],
             'stats' => $this->stats($expert),
+            'packages' => $activePackages->map(fn ($pkg) => [
+                'id' => $pkg->id,
+                'name' => $pkg->name,
+                'price' => (float) $pkg->price,
+                'tier' => $pkg->tier instanceof \App\Enums\PackageTier ? $pkg->tier->value : $pkg->tier,
+                'checkout_url' => route('packages.checkout', ['package' => $pkg->id]),
+                'clicks_count' => (int) $pkg->click_logs_count,
+            ])->toArray(),
             'recentAppointments' => ExpertDashboardRecentAppointmentResource::collection(
                 $this->recentAppointments($expert),
             )->resolve(),
@@ -63,6 +73,7 @@ final class GetExpertDashboardDataAction
                 $this->pendingRescheduleRequests($expert),
             )->resolve(),
             'earningsSummary' => $this->earningsSummary($expert),
+            'completedWithoutDeliverables' => $this->completedWithoutDeliverables($expert),
         ];
     }
 
@@ -222,6 +233,10 @@ final class GetExpertDashboardDataAction
             ])
             ->where('status', 'pending_expert')
             ->where('waiting_on', 'expert')
+            ->where(function (Builder $query) {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
             ->whereHas(
                 'appointment',
                 fn (Builder $query): Builder => $query->where('expert_id', $expert->id),
@@ -264,6 +279,36 @@ final class GetExpertDashboardDataAction
                     $now->subMonth()->endOfMonth(),
                 ])
                 ->sum('expert_earning'),
+        ];
+    }
+
+    /**
+     * Find the most recent completed appointment that has no deliverables.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function completedWithoutDeliverables(Expert $expert): ?array
+    {
+        $appointment = Appointment::query()
+            ->where('expert_id', $expert->id)
+            ->where('status', AppointmentStatus::Completed)
+            ->whereDoesntHave('deliverables')
+            ->with('user:id,name,avatar')
+            ->orderByDesc('updated_at')
+            ->first();
+
+        if ($appointment === null) {
+            return null;
+        }
+
+        return [
+            'id' => $appointment->id,
+            'title' => $appointment->title,
+            'user_name' => $appointment->user?->name,
+            'user_avatar' => $appointment->user?->avatar
+                ? "/storage/{$appointment->user->avatar}"
+                : null,
+            'show_url' => route('expert.appointments.index'),
         ];
     }
 }

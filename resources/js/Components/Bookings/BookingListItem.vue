@@ -3,9 +3,11 @@ import { Link } from "@inertiajs/vue3";
 import {
   CreditCard,
   Eye,
+  FileOutput,
   Headphones,
   Video,
 } from "lucide-vue-next";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import BookingStatusPill from "@/Components/Bookings/BookingStatusPill.vue";
 import type { BookingListItem } from "@/types";
@@ -16,6 +18,13 @@ interface Props {
 
 const props = defineProps<Props>();
 const { t } = useI18n();
+
+const emit = defineEmits<{
+  "manage-outcomes": [bookingId: number];
+}>();
+
+const isExpertPortal = computed(() => route().current('expert.*'));
+const isCompleted = computed(() => props.booking.status === 'completed');
 
 const canReviewSupportOptions = (): boolean => (
   props.booking.requiresSupportReview
@@ -144,39 +153,50 @@ const primaryAction = (): {
     </td>
 
     <td class="px-4 py-4 text-right align-middle">
-      <a
-        v-if="primaryAction().type === 'external'"
-        :href="primaryAction().href"
-        target="_blank"
-        rel="noopener noreferrer"
-        :class="[
-          'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors xl:w-auto',
-          primaryAction().variant === 'primary'
-            ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
-            : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',
-        ]">
-        <Headphones v-if="primaryAction().icon === 'support'" class="h-4 w-4" />
-        <CreditCard v-else-if="primaryAction().icon === 'payment'" class="h-4 w-4" />
-        <Video v-else-if="primaryAction().icon === 'meeting'" class="h-4 w-4" />
-        <Eye v-else class="h-4 w-4" />
-        {{ primaryAction().label }}
-      </a>
+      <div class="flex flex-col items-end gap-2">
+        <a
+          v-if="primaryAction().type === 'external'"
+          :href="primaryAction().href"
+          target="_blank"
+          rel="noopener noreferrer"
+          :class="[
+            'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors xl:w-auto',
+            primaryAction().variant === 'primary'
+              ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
+              : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',
+          ]">
+          <Headphones v-if="primaryAction().icon === 'support'" class="h-4 w-4" />
+          <CreditCard v-else-if="primaryAction().icon === 'payment'" class="h-4 w-4" />
+          <Video v-else-if="primaryAction().icon === 'meeting'" class="h-4 w-4" />
+          <Eye v-else class="h-4 w-4" />
+          {{ primaryAction().label }}
+        </a>
 
-      <Link
-        v-else
-        :href="primaryAction().href"
-        :class="[
-          'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors xl:w-auto',
-          primaryAction().variant === 'primary'
-            ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
-            : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',
-        ]">
-        <Headphones v-if="primaryAction().icon === 'support'" class="h-4 w-4" />
-        <CreditCard v-else-if="primaryAction().icon === 'payment'" class="h-4 w-4" />
-        <Video v-else-if="primaryAction().icon === 'meeting'" class="h-4 w-4" />
-        <Eye v-else class="h-4 w-4" />
-        {{ primaryAction().label }}
-      </Link>
+        <Link
+          v-else
+          :href="primaryAction().href"
+          :class="[
+            'inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors xl:w-auto',
+            primaryAction().variant === 'primary'
+              ? 'bg-primary text-on-primary shadow-modern-sm hover:bg-tertiary'
+              : 'border border-outline-variant bg-surface-container-lowest text-primary hover:border-primary hover:bg-surface-container-low',
+          ]">
+          <Headphones v-if="primaryAction().icon === 'support'" class="h-4 w-4" />
+          <CreditCard v-else-if="primaryAction().icon === 'payment'" class="h-4 w-4" />
+          <Video v-else-if="primaryAction().icon === 'meeting'" class="h-4 w-4" />
+          <Eye v-else class="h-4 w-4" />
+          {{ primaryAction().label }}
+        </Link>
+
+        <button
+          v-if="isExpertPortal && isCompleted"
+          type="button"
+          class="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:border-primary hover:bg-surface-container-low xl:w-auto"
+          @click="emit('manage-outcomes', props.booking.id)">
+          <FileOutput class="h-3.5 w-3.5" />
+          Kelola Hasil Sesi
+        </button>
+      </div>
     </td>
   </tr>
 </template>

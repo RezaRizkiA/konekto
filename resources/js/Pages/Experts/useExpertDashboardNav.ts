@@ -69,6 +69,31 @@ export function useExpertDashboardNav() {
       ],
     },
     {
+      labelKey: "dashboard.sidebar.finance",
+      label: "Keuangan & Ulasan",
+      collapsible: true,
+      items: [
+        {
+          label: "Pencairan Dana",
+          href: route("expert.payouts.index"),
+          icon: Banknote,
+          active: route().current("expert.payouts.*"),
+        },
+        {
+          label: "Rekening Bank",
+          href: route("expert.bank-accounts.index"),
+          icon: WalletCards,
+          active: route().current("expert.bank-accounts.*"),
+        },
+        {
+          label: "Ulasan Klien",
+          href: route("expert.reviews.index"),
+          icon: Star,
+          active: route().current("expert.reviews.*"),
+        },
+      ],
+    },
+    {
       labelKey: "dashboard.sidebar.settings",
       label: "Pengaturan Akun",
       collapsible: true,
@@ -125,6 +150,24 @@ export function useExpertDashboardNav() {
       href: route("expert.skills.index"),
       icon: Sparkles,
       active: route().current("expert.skills.*"),
+    },
+    {
+      label: "Pencairan Dana",
+      href: route("expert.payouts.index"),
+      icon: Banknote,
+      active: route().current("expert.payouts.*"),
+    },
+    {
+      label: "Rekening Bank",
+      href: route("expert.bank-accounts.index"),
+      icon: WalletCards,
+      active: route().current("expert.bank-accounts.*"),
+    },
+    {
+      label: "Ulasan Klien",
+      href: route("expert.reviews.index"),
+      icon: Star,
+      active: route().current("expert.reviews.*"),
     },
     {
       label: "Informasi Akun",

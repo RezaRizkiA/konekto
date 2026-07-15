@@ -174,6 +174,12 @@ const chartOptions = computed(() => ({
         :options="chartOptions"
         :series="chartSeries"
       />
+      <!-- Empty State Overlay if no earnings -->
+      <div v-if="isMounted && chartComponent && (Number(earningsSummary.total_earnings) || 0) === 0" class="absolute inset-0 bg-surface-container-lowest/70 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center">
+        <p class="text-xs font-semibold text-on-surface-variant max-w-[280px]">
+          Belum ada grafik tren. Mulai konfirmasi order dan jalankan sesi berbayar pertama Anda untuk mengaktifkan grafik.
+        </p>
+      </div>
       <!-- Loading Skeleton/Placeholder during client-side hydration -->
       <div v-else class="h-[200px] w-full flex items-center justify-center text-xs font-medium text-on-surface-variant/50">
         Loading analytics...

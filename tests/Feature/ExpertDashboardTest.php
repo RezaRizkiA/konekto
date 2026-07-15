@@ -159,6 +159,57 @@ final class ExpertDashboardTest extends TestCase
     }
 
     #[Test]
+    public function dashboard_excludes_expired_reschedule_requests(): void
+    {
+        $expert = $this->createExpert();
+        $appointment = $this->createAppointment(
+            expert: $expert,
+            status: AppointmentStatus::Confirmed,
+            paymentStatus: PaymentStatus::Paid,
+        );
+
+        $activeRequest = AppointmentRescheduleRequest::query()->create([
+            'appointment_id' => $appointment->id,
+            'requested_by_user_id' => $appointment->user_id,
+            'requested_by_role' => 'user',
+            'old_appointment_date' => $appointment->appointment_date,
+            'old_start_time' => $appointment->start_time,
+            'old_end_time' => $appointment->end_time,
+            'requested_appointment_date' => now()->addDays(4)->toDateString(),
+            'requested_start_time' => '13:00',
+            'requested_end_time' => '14:00',
+            'reason' => 'Active reschedule.',
+            'status' => 'pending_expert',
+            'waiting_on' => 'expert',
+            'expires_at' => now()->addHours(2),
+        ]);
+
+        $expiredRequest = AppointmentRescheduleRequest::query()->create([
+            'appointment_id' => $appointment->id,
+            'requested_by_user_id' => $appointment->user_id,
+            'requested_by_role' => 'user',
+            'old_appointment_date' => $appointment->appointment_date,
+            'old_start_time' => $appointment->start_time,
+            'old_end_time' => $appointment->end_time,
+            'requested_appointment_date' => now()->addDays(5)->toDateString(),
+            'requested_start_time' => '14:00',
+            'requested_end_time' => '15:00',
+            'reason' => 'Expired reschedule.',
+            'status' => 'pending_expert',
+            'waiting_on' => 'expert',
+            'expires_at' => now()->subMinutes(10),
+        ]);
+
+        $this->actingAs($expert->user)
+            ->get(route('expert.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('rescheduleRequests', 1)
+                ->where('rescheduleRequests.0.id', $activeRequest->id)
+            );
+    }
+
+    #[Test]
     public function upcoming_appointment_query_count_does_not_grow_per_card(): void
     {
         $expert = $this->createExpert();

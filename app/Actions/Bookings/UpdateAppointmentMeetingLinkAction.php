@@ -49,6 +49,9 @@ final class UpdateAppointmentMeetingLinkAction
             ],
         );
 
+        // Sync update to Google Calendar
+        app(\App\Services\GoogleCalendarService::class)->updateEvent($appointment);
+
         return $appointment;
     }
 }

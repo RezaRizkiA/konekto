@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  FileOutput,
   Link as LinkIcon,
   MessageCircle,
   RefreshCw,
@@ -19,6 +20,8 @@ import RecentAppointments from "@/Components/Experts/RecentAppointments.vue";
 import UpcomingAppointments from "@/Components/Experts/UpcomingAppointments.vue";
 import WelcomeHeader from "@/Components/Experts/WelcomeHeader.vue";
 import EarningsTrendChart from "@/Components/Experts/EarningsTrendChart.vue";
+import InlineMeetingLinkModal from "@/Components/Experts/InlineMeetingLinkModal.vue";
+import ShareablePackageRow from "@/Components/Experts/ShareablePackageRow.vue";
 import { useLogout } from "@/composables/auth/useLogout";
 import { useExpertDashboardNav } from "@/Pages/Experts/useExpertDashboardNav";
 import type { PageProps, User } from "@/types";
@@ -49,12 +52,36 @@ const props = defineProps<{
   upcomingAppointments: ExpertDashboardUpcomingAppointment[];
   rescheduleRequests: ExpertDashboardRescheduleRequest[];
   earningsSummary: ExpertDashboardEarningsSummary;
+  packages?: Array<{
+    id: number;
+    name: string;
+    price: number;
+    tier: string;
+    checkout_url: string;
+    clicks_count: number;
+  }>;
+  completedWithoutDeliverables?: {
+    id: number;
+    title: string;
+    user_name: string | null;
+    user_avatar: string | null;
+    show_url: string;
+  } | null;
 }>();
 
 const page = usePage<PageProps>();
 const user = computed<User | null>(() => page.props.auth.user);
 const { logout } = useLogout();
 const { navGroups, navItems, primaryAction } = useExpertDashboardNav();
+
+const isMeetingModalOpen = ref(false);
+const selectedAppointmentForMeeting = ref<any>(null);
+
+const openMeetingModal = (appointment: any) => {
+  selectedAppointmentForMeeting.value = appointment;
+  isMeetingModalOpen.value = true;
+};
+
 const dashboardReloadProps = [
   "stats",
   "recentAppointments",
@@ -185,6 +212,18 @@ const priorityActions = computed<ExpertActionItem[]>(() => {
     tone: "primary",
   });
 
+  if (props.completedWithoutDeliverables) {
+    actions.push({
+      id: "deliverables",
+      label: "Unggah hasil sesi",
+      description: `Sesi dengan ${props.completedWithoutDeliverables.user_name ?? 'klien'} selesai — unggah berkas atau catatan untuk klien.`,
+      value: "Perlu diunggah",
+      href: props.completedWithoutDeliverables.show_url,
+      icon: FileOutput,
+      tone: "warning",
+    });
+  }
+
   return actions;
 });
 
@@ -256,12 +295,24 @@ const syncServerClock = (): void => {
   hasRequestedCountdownRefresh.value = false;
 };
 
-const activeUpcomingAppointment = computed<ExpertDashboardUpcomingAppointment | null>(
+const currentActiveSessionIndex = ref(0);
+
+const activeUpcomingAppointments = computed<ExpertDashboardUpcomingAppointment[]>(
   () =>
-    props.upcomingAppointments.find(
+    props.upcomingAppointments.filter(
       appointment => appointment.is_session_active || appointment.show_countdown,
-    ) ?? null,
+    )
 );
+
+const activeUpcomingAppointment = computed<ExpertDashboardUpcomingAppointment | null>(() => {
+  if (activeUpcomingAppointments.value.length === 0) {
+    return null;
+  }
+  if (currentActiveSessionIndex.value >= activeUpcomingAppointments.value.length) {
+    currentActiveSessionIndex.value = 0;
+  }
+  return activeUpcomingAppointments.value[currentActiveSessionIndex.value];
+});
 
 const countdownLabel = computed<string>(() => {
   const appointment = activeUpcomingAppointment.value;
@@ -358,6 +409,30 @@ onUnmounted(() => {
         <!-- background radial glow -->
         <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-tertiary/20 via-transparent to-transparent pointer-events-none"></div>
 
+        <!-- Pager Nav jika ada lebih dari 1 sesi aktif -->
+        <div v-if="activeUpcomingAppointments.length > 1" class="relative z-10 flex items-center justify-between pb-3 mb-3 border-b border-white/15 text-xs font-semibold">
+          <span class="text-white/80 flex items-center gap-1.5">
+            <span>🔔</span> Ada {{ activeUpcomingAppointments.length }} sesi aktif/mendatang secara bersamaan
+          </span>
+          <div class="flex items-center gap-2">
+            <button
+              @click="currentActiveSessionIndex = (currentActiveSessionIndex - 1 + activeUpcomingAppointments.length) % activeUpcomingAppointments.length"
+              class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 transition active:scale-95 text-white"
+              title="Sesi Sebelumnya">
+              ◀
+            </button>
+            <span class="text-white select-none">
+              {{ currentActiveSessionIndex + 1 }} / {{ activeUpcomingAppointments.length }}
+            </span>
+            <button
+              @click="currentActiveSessionIndex = (currentActiveSessionIndex + 1) % activeUpcomingAppointments.length"
+              class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 transition active:scale-95 text-white"
+              title="Sesi Selanjutnya">
+              ▶
+            </button>
+          </div>
+        </div>
+
         <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div class="space-y-3">
             <span
@@ -392,13 +467,13 @@ onUnmounted(() => {
           </div>
 
           <div class="shrink-0 flex flex-wrap gap-3">
-            <Link
+            <button
               v-if="activeUpcomingAppointment.is_session_active && !activeUpcomingAppointment.meeting_link"
-              :href="activeUpcomingAppointment.detail_url"
+              @click="openMeetingModal(activeUpcomingAppointment)"
               class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 text-sm font-bold text-white shadow-modern-md transition-all hover:bg-amber-600 active:scale-[0.98]">
               <Video class="h-4.5 w-4.5" />
               Siapkan Link Rapat
-            </Link>
+            </button>
             <template v-else>
               <Link
                 :href="activeUpcomingAppointment.detail_url"
@@ -513,6 +588,24 @@ onUnmounted(() => {
               </Link>
             </div>
           </section>
+
+          <section
+            v-if="props.packages && props.packages.length > 0"
+            class="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm mt-5">
+            <p
+              class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+              Storefront Checkout
+            </p>
+            <h2 class="mt-1 text-lg font-semibold text-on-surface mb-4">
+              Link Pembelian Paket
+            </h2>
+            <div class="space-y-3">
+              <ShareablePackageRow
+                v-for="pkg in props.packages"
+                :key="pkg.id"
+                :package-item="pkg" />
+            </div>
+          </section>
         </aside>
 
         <section
@@ -544,4 +637,13 @@ onUnmounted(() => {
       </section>
     </div>
   </DashboardShell>
+
+  <InlineMeetingLinkModal
+    v-if="selectedAppointmentForMeeting"
+    :show="isMeetingModalOpen"
+    :appointment-id="selectedAppointmentForMeeting.id"
+    :user-name="selectedAppointmentForMeeting.user_name"
+    :current-link="selectedAppointmentForMeeting.meeting_link"
+    :current-platform="selectedAppointmentForMeeting.meeting_platform"
+    @close="isMeetingModalOpen = false" />
 </template>

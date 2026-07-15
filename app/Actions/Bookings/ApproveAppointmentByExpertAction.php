@@ -70,5 +70,14 @@ final readonly class ApproveAppointmentByExpertAction
 
             return $appointment;
         });
+
+        // Sync to Google Calendar (after DB commit so data is persisted)
+        try {
+            app(\App\Services\GoogleCalendarService::class)->syncAppointment($appointment);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $appointment;
     }
 }

@@ -22,6 +22,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   "clear-date": [];
+  "manage-outcomes": [bookingId: number];
 }>();
 </script>
 
@@ -47,7 +48,8 @@ const emit = defineEmits<{
       <BookingListCard
         v-for="booking in props.bookings"
         :key="booking.id"
-        :booking="booking" />
+        :booking="booking"
+        @manage-outcomes="emit('manage-outcomes', $event)" />
     </div>
 
     <DashboardEmptyPanel
