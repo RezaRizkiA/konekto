@@ -61,7 +61,7 @@ const selectedSkillSet = computed<Set<string>>(() => new Set(props.activeSkillSl
   <div class="space-y-8">
     <section class="space-y-4">
       <h2 class="text-sm font-black uppercase tracking-wider text-primary">
-        Keahlian
+        Jenis Layanan
       </h2>
 
       <div class="flex flex-col gap-3">
@@ -83,7 +83,7 @@ const selectedSkillSet = computed<Set<string>>(() => new Set(props.activeSkillSl
       v-if="activeSubcategories.length > 0"
       class="space-y-4">
       <h2 class="text-sm font-black uppercase tracking-wider text-primary">
-        Sub Keahlian
+        Bidang Layanan
       </h2>
 
       <div class="flex flex-col gap-3">
@@ -105,7 +105,7 @@ const selectedSkillSet = computed<Set<string>>(() => new Set(props.activeSkillSl
       v-if="availableSkills.length > 0"
       class="space-y-4">
       <h2 class="text-sm font-black uppercase tracking-wider text-primary">
-        Skill
+        Topik Konsultasi
       </h2>
 
       <div class="flex flex-col gap-3">
