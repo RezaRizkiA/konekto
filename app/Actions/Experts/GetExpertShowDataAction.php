@@ -7,6 +7,7 @@ namespace App\Actions\Experts;
 use App\Enums\ExpertStatus;
 use App\Http\Resources\Expert\ConsultationPackageResource;
 use App\Http\Resources\Expert\ExpertShowResource;
+use App\Models\ConsultationPackage;
 use App\Models\Expert;
 
 final readonly class GetExpertShowDataAction
@@ -32,7 +33,15 @@ final readonly class GetExpertShowDataAction
 
         return [
             'expert' => ExpertShowResource::make($expert)->resolve(),
-            'packages' => ConsultationPackageResource::collection($expert->consultationPackages)->resolve(),
+            'packages' => $expert->consultationPackages
+                ->map(fn (ConsultationPackage $package): array => [
+                    ...ConsultationPackageResource::make($package)->resolve(),
+                    'nearestAvailableSlot' => collect(
+                        $this->generateExpertAvailableSlots->handle($expert, 7, $package),
+                    )->firstWhere('isAvailable', true),
+                ])
+                ->values()
+                ->all(),
             'available_slots' => $this->generateExpertAvailableSlots->handle($expert),
         ];
     }

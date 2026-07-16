@@ -1,14 +1,19 @@
-# Ignore directories we don't need in the graph
+# Ignore generated/dependency directories
 /tests
-/database
-/bootstrap
 /public
 /storage
 /dumps
 /docs
-/lang
+/vendor
+/node_modules
+/.opencode/node_modules
+/graphify-out
 
-# Ignore configuration files in root
+# Ignore Laravel generated cache and SSR build output, but keep bootstrap/app.php and providers.php visible
+/bootstrap/cache
+/bootstrap/ssr
+
+# Ignore root config/package files
 /composer.json
 /composer.lock
 /package.json

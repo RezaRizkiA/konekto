@@ -37,6 +37,7 @@ const props = defineProps<{
   availableSlots: AvailableSlot[];
   isLoadingSlots: boolean;
   slotLoadError: string | null;
+  slotSelectionNotice: string | null;
   visibleSlots: AvailableSlot[];
   hiddenSlotCount: number;
   selectedScheduleSummary: ScheduleSummary | null;
@@ -50,6 +51,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   "select-package": [pkg: ConsultationPackage];
+  "quick-select-slot": [payload: { pkg: ConsultationPackage; slot: AvailableSlot }];
   "clear-package": [];
   "select-slot-index": [index: number];
   "select-skill-id": [id: number];
@@ -93,6 +95,37 @@ const filteredPackages = computed<ConsultationPackage[]>(() => {
   return props.packages.filter(pkg => pkg.subcategoryId === props.selectedSubcategoryId);
 });
 
+const localDateIso = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const formatNearestSlotLabel = (slot: AvailableSlot): string => {
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate() + 1);
+
+  if (slot.dateIso === localDateIso(now)) {
+    return `Hari ini ${slot.startTime} WIB`;
+  }
+
+  if (slot.dateIso === localDateIso(tomorrow)) {
+    return `Besok ${slot.startTime} WIB`;
+  }
+
+  const date = new Date(`${slot.dateIso}T00:00:00`);
+  const dateLabel = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+  }).format(date);
+
+  return `${dateLabel} ${slot.startTime} WIB`;
+};
+
 const isMatchedFromUrl = computed<boolean>(() => {
   if (typeof window === "undefined" || !props.selectedSkillId) {
     return false;
@@ -133,6 +166,27 @@ const updateBookingNote = (event: Event): void => {
             Pilih layanan berdasarkan tingkat kebutuhan dan kompleksitas
             masalah.
           </p>
+        </div>
+
+        <div class="rounded-xl border border-outline-variant bg-surface-container-low p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">
+            Alur booking
+          </p>
+          <ol class="mt-3 grid gap-2 text-xs font-semibold text-on-surface-variant">
+            <li class="flex items-center gap-2">
+              <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-on-primary">1</span>
+              Pilih bidang dan paket konsultasi
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-on-primary">2</span>
+              Ambil jadwal yang tersedia
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-on-primary">3</span>
+              Bayar lalu masuk ke ruang booking
+            </li>
+          </ol>
+
         </div>
 
         <!-- Bidang Layanan Selection (Subcategory) -->
@@ -302,16 +356,24 @@ const updateBookingNote = (event: Event): void => {
                 </div>
               </div>
 
-              <div class="mb-4 flex items-center gap-1.5 text-secondary">
+              <div
+                v-if="pkg.nearestAvailableSlot"
+                class="mb-4 flex items-center gap-1.5 text-secondary">
                 <Icon
                   icon="solar:calendar-bold-duotone"
                   class="h-4 w-4 shrink-0" />
 
-                <span class="text-[11px]">
-                  Klik
-                  <span class="font-semibold text-primary">See Times</span>
-                  untuk melihat jadwal tersedia
-                </span>
+                <button
+                  type="button"
+                  class="text-left text-[11px] transition-colors hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-container-lowest"
+                  :aria-label="`Pilih ${pkg.name} dengan slot terdekat ${formatNearestSlotLabel(pkg.nearestAvailableSlot)}`"
+                  @click.stop="emit('quick-select-slot', { pkg, slot: pkg.nearestAvailableSlot })">
+                  Slot terdekat
+                  <span class="font-semibold text-primary">
+                    {{ formatNearestSlotLabel(pkg.nearestAvailableSlot) }}
+                  </span>
+                  tersedia.
+                </button>
               </div>
 
               <button
@@ -425,6 +487,15 @@ const updateBookingNote = (event: Event): void => {
 
         <div class="space-y-3">
           <h4 class="text-base font-bold text-primary">Waktu & Tanggal</h4>
+
+          <p
+            v-if="props.slotSelectionNotice"
+            class="flex items-start gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+            <Icon
+              icon="solar:info-circle-bold-duotone"
+              class="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{{ props.slotSelectionNotice }}</span>
+          </p>
 
           <div
             v-if="props.isLoadingSlots"
@@ -618,6 +689,27 @@ const updateBookingNote = (event: Event): void => {
               </p>
             </div>
           </div>
+
+          <p class="mt-3 text-[11px] leading-relaxed text-secondary">
+            Total akhir dapat mencakup biaya platform dan payment gateway di
+            halaman pembayaran.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-outline-variant bg-surface-container-low p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">
+            Setelah pesan
+          </p>
+          <ul class="mt-3 space-y-2 text-xs text-on-surface-variant">
+            <li class="flex gap-2">
+              <Icon icon="solar:card-transfer-bold-duotone" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>Anda diarahkan ke pembayaran dan slot di-hold sementara.</span>
+            </li>
+            <li class="flex gap-2">
+              <Icon icon="solar:chat-round-dots-bold-duotone" class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <span>Detail booking, pesan, dan persiapan sesi tersedia setelah booking dibuat.</span>
+            </li>
+          </ul>
         </div>
 
         <button

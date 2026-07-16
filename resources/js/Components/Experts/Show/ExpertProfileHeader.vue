@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import { Icon } from '@iconify/vue';
 import type { ExpertShow } from '@/types';
 
@@ -35,30 +35,49 @@ const triggerMessageNotice = (): void => {
     }, 4500);
 };
 
-const handleBack = (): void => {
-    if (window.history.length > 1) {
-        window.history.back();
-        return;
+const expertsIndexHref = computed<string>(() => {
+    if (typeof window === 'undefined') {
+        return route('experts.index');
     }
 
-    router.visit(route('experts.index'));
-};
+    const currentParams = new URL(window.location.href).searchParams;
+    const discoveryQueryKeys = [
+        'category',
+        'subcategory',
+        'skills',
+        'sort',
+        'search',
+        'min_rating',
+        'price',
+        'available',
+    ];
+    const query: Record<string, string> = {};
+
+    discoveryQueryKeys.forEach((key) => {
+        const value = currentParams.get(key);
+
+        if (value !== null && value !== '') {
+            query[key] = value;
+        }
+    });
+
+    return route('experts.index', query);
+});
 </script>
 
 <template>
     <section class="space-y-6 mb-10">
         <nav class="inline-flex items-center gap-2 text-sm font-medium">
-            <button
-                type="button"
+            <Link
+                :href="expertsIndexHref"
                 class="inline-flex items-center gap-1.5 text-text-secondary hover:text-text-primary transition-colors group"
-                @click="handleBack"
             >
                 <Icon
                     icon="solar:alt-arrow-left-linear"
                     class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform"
                 />
                 Back to Experts
-            </button>
+            </Link>
 
             <div class="text-on-background/50 font-semibold">/</div>
 
@@ -87,7 +106,7 @@ const handleBack = (): void => {
                 </div>
             </div>
 
-            <div class="space-y-2 text-center md:text-left flex-grow">
+            <div class="space-y-2 text-center md:text-left grow">
                 <div class="flex items-center justify-center md:justify-start gap-2">
                     <span
                         class="w-2 h-2 rounded-full"
@@ -179,7 +198,7 @@ const handleBack = (): void => {
                 class="fixed bottom-6 right-6 z-100 flex max-w-sm items-center gap-3.5 rounded-2xl border border-primary/25 bg-surface-container-lowest p-4.5 shadow-modern-lg"
             >
                 <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Icon icon="solar:chat-round-dots-bold-duotone" class="h-6 h-6" />
+                    <Icon icon="solar:chat-round-dots-bold-duotone" class="h-6" />
                 </span>
                 <div class="min-w-0">
                     <h4 class="text-xs font-bold text-primary">Fitur Kirim Pesan</h4>

@@ -8,6 +8,7 @@ use App\Actions\Bookings\ExpirePendingPaymentAppointmentsAction;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentRescheduleRequest;
+use App\Models\ConsultationPackage;
 use App\Models\Expert;
 use Carbon\Carbon;
 
@@ -20,18 +21,19 @@ final readonly class GenerateExpertAvailableSlotsAction
     /**
      * @return array<int, array<string, string>>
      */
-    public function handle(Expert $expert, int $days = 7): array
+    public function handle(Expert $expert, int $days = 7, ?ConsultationPackage $package = null): array
     {
         $this->expirePendingPayments->handle($expert);
 
         $slots = [];
-        $now = Carbon::now();
+        $timezone = config('app.timezone', 'Asia/Jakarta');
+        $now = Carbon::now($timezone);
         $expert->loadMissing('consultationPackages');
         $firstActivePackage = $expert->consultationPackages
             ->where('is_active', true)
             ->sortBy('sort_order')
             ->first();
-        $durationMinutes = (int) ($firstActivePackage?->duration_minutes ?? 60);
+        $durationMinutes = (int) ($package?->duration_minutes ?? $firstActivePackage?->duration_minutes ?? 60);
 
         $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
         $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -68,8 +70,8 @@ final readonly class GenerateExpertAvailableSlotsAction
             ])
             ->get(['requested_appointment_date', 'requested_start_time', 'requested_end_time']);
 
-        for ($dayOffset = 1; $dayOffset <= $days; $dayOffset++) {
-            $date = $now->copy()->addDays($dayOffset);
+        for ($dayOffset = 0; $dayOffset <= $days; $dayOffset++) {
+            $date = $now->copy()->addDays($dayOffset)->startOfDay();
             $dayAvailabilities = $availabilityByDay->get($date->dayOfWeek);
 
             if ($dayAvailabilities === null || $dayAvailabilities->isEmpty()) {
@@ -77,11 +79,25 @@ final readonly class GenerateExpertAvailableSlotsAction
             }
 
             foreach ($dayAvailabilities as $availability) {
-                $start = Carbon::parse($availability->start_time);
-                $end = Carbon::parse($availability->end_time);
+                $start = Carbon::createFromFormat(
+                    'Y-m-d H:i',
+                    $date->toDateString().' '.Carbon::parse($availability->start_time)->format('H:i'),
+                    $timezone,
+                );
+                $end = Carbon::createFromFormat(
+                    'Y-m-d H:i',
+                    $date->toDateString().' '.Carbon::parse($availability->end_time)->format('H:i'),
+                    $timezone,
+                );
 
                 while ($start->copy()->addMinutes($durationMinutes)->lte($end)) {
                     $slotEnd = $start->copy()->addMinutes($durationMinutes);
+
+                    if ($start->lessThanOrEqualTo($now)) {
+                        $start->addMinutes($durationMinutes);
+
+                        continue;
+                    }
 
                     $slotStartLabel = $start->format('H:i');
                     $slotEndLabel = $slotEnd->format('H:i');

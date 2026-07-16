@@ -48,6 +48,7 @@ const isBooking = ref<boolean>(false);
 const availableSlots = ref<AvailableSlot[]>([]);
 const isLoadingSlots = ref<boolean>(false);
 const slotLoadError = ref<string | null>(null);
+const slotSelectionNotice = ref<string | null>(null);
 const slotFetchRequestId = ref<number>(0);
 
 const selectedSkill = computed(() => {
@@ -220,6 +221,7 @@ const fetchAvailableSlots = async (pkg: ConsultationPackage): Promise<void> => {
   slotFetchRequestId.value = requestId;
   isLoadingSlots.value = true;
   slotLoadError.value = null;
+  slotSelectionNotice.value = null;
   availableSlots.value = [];
   selectedSlotIndex.value = null;
 
@@ -263,9 +265,32 @@ const selectPackage = async (pkg: ConsultationPackage): Promise<void> => {
   selectedPackage.value = pkg;
   selectedSlotIndex.value = null;
   bookingNote.value = "";
+  slotSelectionNotice.value = null;
   replacePackageQuery(pkg.id);
 
   await fetchAvailableSlots(pkg);
+};
+
+const selectPackageAndSlot = async (pkg: ConsultationPackage, slot: AvailableSlot): Promise<void> => {
+  await selectPackage(pkg);
+
+  const slotIndex = availableSlots.value.findIndex(availableSlot => {
+    return (
+      availableSlot.dateIso === slot.dateIso &&
+      availableSlot.startTime === slot.startTime &&
+      availableSlot.isAvailable
+    );
+  });
+
+  if (slotIndex === -1) {
+    selectedSlotIndex.value = null;
+    slotSelectionNotice.value =
+      "Slot terdekat baru saja tidak tersedia. Silakan pilih jadwal lain.";
+    return;
+  }
+
+  slotSelectionNotice.value = null;
+  selectedSlotIndex.value = slotIndex;
 };
 
 const clearPackage = (): void => {
@@ -274,6 +299,7 @@ const clearPackage = (): void => {
   bookingNote.value = "";
   availableSlots.value = [];
   slotLoadError.value = null;
+  slotSelectionNotice.value = null;
   replacePackageQuery(null);
 };
 
@@ -524,6 +550,7 @@ defineExpose({
       :available-slots="availableSlots"
       :is-loading-slots="isLoadingSlots"
       :slot-load-error="slotLoadError"
+      :slot-selection-notice="slotSelectionNotice"
       :visible-slots="visibleSlots"
       :hidden-slot-count="hiddenSlotCount"
       :selected-schedule-summary="selectedScheduleSummary"
@@ -534,6 +561,7 @@ defineExpose({
       :verification-processing="verificationForm.processing"
       mode="desktop"
       @select-package="selectPackage"
+      @quick-select-slot="selectPackageAndSlot($event.pkg, $event.slot)"
       @clear-package="clearPackage"
       @select-slot-index="selectedSlotIndex = $event"
       @select-skill-id="selectedSkillId = $event"
@@ -627,6 +655,7 @@ defineExpose({
                 :available-slots="availableSlots"
                 :is-loading-slots="isLoadingSlots"
                 :slot-load-error="slotLoadError"
+                :slot-selection-notice="slotSelectionNotice"
                 :visible-slots="visibleSlots"
                 :hidden-slot-count="hiddenSlotCount"
                 :selected-schedule-summary="selectedScheduleSummary"
@@ -637,6 +666,7 @@ defineExpose({
                 :verification-processing="verificationForm.processing"
                 mode="modal"
                 @select-package="selectPackage"
+                @quick-select-slot="selectPackageAndSlot($event.pkg, $event.slot)"
                 @clear-package="clearPackage"
                 @select-slot-index="selectedSlotIndex = $event"
                 @select-skill-id="selectedSkillId = $event"

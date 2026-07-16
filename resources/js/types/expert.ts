@@ -139,6 +139,7 @@ export interface ConsultationPackage {
   isPopular?: boolean;
   sortOrder?: number;
   isActive?: boolean;
+  nearestAvailableSlot: AvailableSlot | null;
 }
 
 export interface AvailableSlot {

@@ -8,10 +8,7 @@ import ExpertProfileTab from "@/Components/Experts/Show/ExpertProfileTab.vue";
 import ExpertExpertiseTab from "@/Components/Experts/Show/ExpertExpertiseTab.vue";
 import ExpertReviewsTab from "@/Components/Experts/Show/ExpertReviewsTab.vue";
 import ExpertBookingSidebar from "@/Components/Experts/Show/ExpertBookingSidebar.vue";
-import type {
-  ExpertShowPageProps,
-  ExpertShowTabKey,
-} from "@/types";
+import type { ExpertShowPageProps, ExpertShowTabKey } from "@/types";
 
 defineOptions({ layout: AppLayout });
 
