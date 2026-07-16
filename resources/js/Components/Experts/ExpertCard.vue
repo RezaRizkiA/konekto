@@ -5,6 +5,7 @@ import type { ExpertCard } from "@/types";
 
 interface Props {
   expert: ExpertCard;
+  profileHref?: string;
 }
 
 const props = defineProps<Props>();
@@ -72,7 +73,7 @@ const fallbackImage = (): string => {
 
       <div class="pt-3 lg:pt-4">
         <a
-          :href="route('experts.show', { expert: props.expert.slug })"
+          :href="props.profileHref ?? route('experts.show', { expert: props.expert.slug })"
           class="block rounded-lg border border-outline-variant px-3 py-2 text-center text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container"
           @click.stop>
           Lihat Profil

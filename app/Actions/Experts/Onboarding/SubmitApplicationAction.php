@@ -37,7 +37,7 @@ final class SubmitApplicationAction
             throw new RuntimeException('Availability not set.');
         }
 
-        if ($expert->consultationPackages()->count() === 0) {
+        if ($expert->consultationPackages()->active()->whereNotNull('subcategory_id')->count() === 0) {
             throw new RuntimeException('Consultation packages not set.');
         }
 

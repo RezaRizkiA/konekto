@@ -7,10 +7,13 @@ use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Models\Appointment;
 use App\Models\AppointmentRescheduleRequest;
+use App\Models\Category;
 use App\Models\ConsultationPackage;
 use App\Models\Expert;
 use App\Models\ExpertAvailability;
 use App\Models\PlatformFee;
+use App\Models\Skill;
+use App\Models\SubCategory;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\Carbon;
@@ -285,6 +288,83 @@ class AvailableSlotsTest extends TestCase
         $this->assertSame($package->name, $appointment->title);
         $this->assertSame('08:00', Carbon::parse($appointment->start_time)->format('H:i'));
         $this->assertSame('09:00', Carbon::parse($appointment->end_time)->format('H:i'));
+    }
+
+    #[Test]
+    public function booking_rejects_unowned_skills_and_skill_package_subcategory_mismatches(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+
+        [$expert, $selectedSkill, $otherDomainPackage] = $this->createExpertSkillAndMismatchedPackage();
+        $unownedSkill = Skill::factory()->create();
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '12:00',
+            'is_available' => true,
+        ]);
+
+        try {
+            app(CreateBookingAction::class)->handle(
+                user: User::factory()->create(),
+                expert: $expert,
+                data: [
+                    'consultation_package_id' => $otherDomainPackage->id,
+                    'skill_id' => $unownedSkill->id,
+                    'date' => '2026-06-01',
+                    'start_time' => '08:00',
+                    'description' => 'Need help.',
+                ],
+            );
+
+            $this->fail('Expected validation exception for an unowned skill.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('skill_id', $exception->errors());
+        }
+
+        try {
+            app(CreateBookingAction::class)->handle(
+                user: User::factory()->create(),
+                expert: $expert,
+                data: [
+                    'consultation_package_id' => $otherDomainPackage->id,
+                    'skill_id' => $selectedSkill->id,
+                    'date' => '2026-06-01',
+                    'start_time' => '08:00',
+                    'description' => 'Need help.',
+                ],
+            );
+
+            $this->fail('Expected validation exception for a mismatched package.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('consultation_package_id', $exception->errors());
+        }
+
+        $this->assertDatabaseMissing('appointments', [
+            'expert_id' => $expert->id,
+            'consultation_package_id' => $otherDomainPackage->id,
+            'appointment_date' => '2026-06-01',
+        ]);
+    }
+
+    #[Test]
+    public function available_slots_reject_skill_package_subcategory_mismatches(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+
+        [$expert, $selectedSkill, $otherDomainPackage] = $this->createExpertSkillAndMismatchedPackage();
+
+        $response = $this->getJson(route('experts.available-slots', [
+            'expert' => $expert,
+            'consultation_package_id' => $otherDomainPackage->id,
+            'skill_id' => $selectedSkill->id,
+            'days' => 7,
+        ]));
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('consultation_package_id');
     }
 
     #[Test]
@@ -581,5 +661,45 @@ class AvailableSlotsTest extends TestCase
             'expert_id' => $expert->id,
             'user_id' => $user->id,
         ]);
+    }
+
+    /**
+     * @return array{0: Expert, 1: Skill, 2: ConsultationPackage}
+     */
+    private function createExpertSkillAndMismatchedPackage(): array
+    {
+        $expert = Expert::factory()->approved()->create([
+            'slug' => 'domain-mismatch',
+        ]);
+
+        $category = Category::factory()->create();
+        $selectedSubCategory = SubCategory::factory()
+            ->forCategory($category)
+            ->create();
+        $otherSubCategory = SubCategory::factory()
+            ->forCategory($category)
+            ->create();
+
+        $selectedSkill = Skill::factory()->create([
+            'sub_category_id' => $selectedSubCategory->id,
+        ]);
+        $otherSkill = Skill::factory()->create([
+            'sub_category_id' => $otherSubCategory->id,
+        ]);
+
+        $expert->skills()->attach([$selectedSkill->id, $otherSkill->id]);
+
+        $otherDomainPackage = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'subcategory_id' => $otherSubCategory->id,
+            'tier' => 'standard',
+            'name' => 'Other Domain Consultation',
+            'duration_minutes' => 60,
+            'price' => 500000,
+            'features' => [],
+            'is_active' => true,
+        ]);
+
+        return [$expert, $selectedSkill, $otherDomainPackage];
     }
 }

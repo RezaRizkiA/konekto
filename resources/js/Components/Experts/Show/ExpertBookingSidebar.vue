@@ -59,7 +59,7 @@ const filteredPackages = computed<ConsultationPackage[]>(() => {
     return [];
   }
   const subcategoryId = selectedSkill.value?.subcategoryId;
-  return props.packages.filter(pkg => !pkg.subcategoryId || pkg.subcategoryId === subcategoryId);
+  return props.packages.filter(pkg => pkg.subcategoryId === subcategoryId);
 });
 
 watch(selectedSkillId, (newSkillId) => {
@@ -67,9 +67,18 @@ watch(selectedSkillId, (newSkillId) => {
     const skill = props.expert.skills.find(s => s.id === newSkillId);
     if (skill && skill.subcategoryId) {
       selectedSubcategoryId.value = skill.subcategoryId;
+      if (
+        selectedPackage.value !== null &&
+        selectedPackage.value.subcategoryId !== skill.subcategoryId
+      ) {
+        clearPackage();
+      }
     }
   } else {
     selectedSubcategoryId.value = null;
+    if (selectedPackage.value !== null) {
+      clearPackage();
+    }
   }
 });
 
@@ -220,6 +229,7 @@ const fetchAvailableSlots = async (pkg: ConsultationPackage): Promise<void> => {
       {
         params: {
           consultation_package_id: pkg.id,
+          skill_id: selectedSkillId.value,
           days: 30,
         },
       },
@@ -402,16 +412,49 @@ const autoSelectSkillFromUrl = (): void => {
 
   // 3. Try matching by category slug
   if (categoryParam) {
-    const matchedSkill = props.expert.skills.find(s => s.categorySlug === categoryParam);
-    if (matchedSkill) {
+    const categorySkills = props.expert.skills.filter(s => s.categorySlug === categoryParam);
+    const categorySubcategoryIds = new Set(
+      categorySkills
+        .map(skill => skill.subcategoryId)
+        .filter((id): id is number => Number.isInteger(id)),
+    );
+    const bookableSubcategoryIds = new Set(
+      props.packages
+        .map(pkg => pkg.subcategoryId)
+        .filter((id): id is number => id !== null && id !== undefined && categorySubcategoryIds.has(id)),
+    );
+
+    if (bookableSubcategoryIds.size === 1) {
+      const [subcategoryId] = Array.from(bookableSubcategoryIds);
+      const matchedSkill = categorySkills.find(s => s.subcategoryId === subcategoryId);
+      if (matchedSkill) {
+        selectedSkillId.value = matchedSkill.id;
+      }
+      return;
+    }
+
+    if (categorySkills.length === 1) {
+      const [matchedSkill] = categorySkills;
       selectedSkillId.value = matchedSkill.id;
       return;
     }
+
+    return;
   }
 
-  // 4. Default: Select the first skill automatically so the client instantly sees packages
-  if (selectedSkillId.value === null && props.expert.skills.length > 0) {
-    selectedSkillId.value = props.expert.skills[0].id;
+  // 4. Direct profile visit: auto-select only when there is one clear bookable domain.
+  const bookableSubcategoryIds = new Set(
+    props.packages
+      .map(pkg => pkg.subcategoryId)
+      .filter((id): id is number => id !== null && id !== undefined),
+  );
+
+  if (bookableSubcategoryIds.size === 1) {
+    const [subcategoryId] = Array.from(bookableSubcategoryIds);
+    const matchedSkill = props.expert.skills.find(s => s.subcategoryId === subcategoryId);
+    if (matchedSkill) {
+      selectedSkillId.value = matchedSkill.id;
+    }
   }
 };
 
@@ -431,13 +474,18 @@ onMounted(() => {
     return;
   }
 
-  if (packageFromUrl.subcategoryId) {
-    const skillInSubcategory = props.expert.skills.find(s => s.subcategoryId === packageFromUrl.subcategoryId);
-    if (skillInSubcategory) {
-      selectedSkillId.value = skillInSubcategory.id;
-    }
+  if (!packageFromUrl.subcategoryId) {
+    replacePackageQuery(null);
+    return;
   }
 
+  const skillInSubcategory = props.expert.skills.find(s => s.subcategoryId === packageFromUrl.subcategoryId);
+  if (!skillInSubcategory) {
+    replacePackageQuery(null);
+    return;
+  }
+
+  selectedSkillId.value = skillInSubcategory.id;
   void selectPackage(packageFromUrl);
 });
 

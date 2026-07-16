@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace App\Actions\Experts\Onboarding;
 
-use App\Enums\PackageTier;
 use App\Models\ConsultationPackage;
 use App\Models\Expert;
 use App\Models\User;
+use RuntimeException;
 
 final class SavePackagesAction
 {
     public function handle(array $data, User $user): void
     {
         $expert = Expert::where('user_id', $user->id)->firstOrFail();
+        $subCategoryId = $expert->skills()
+            ->whereNotNull('skills.sub_category_id')
+            ->value('skills.sub_category_id');
+
+        if ($subCategoryId === null) {
+            throw new RuntimeException('Skills not set.');
+        }
 
         $defaults = [
             'basic' => [
@@ -45,7 +52,11 @@ final class SavePackagesAction
 
             if ($package['is_active']) {
                 ConsultationPackage::updateOrCreate(
-                    ['expert_id' => $expert->id, 'tier' => $key],
+                    [
+                        'expert_id' => $expert->id,
+                        'subcategory_id' => $subCategoryId,
+                        'tier' => $key,
+                    ],
                     [
                         'name'             => $defaults[$key]['name'],
                         'subtitle'         => $defaults[$key]['subtitle'],
@@ -59,6 +70,7 @@ final class SavePackagesAction
                 );
             } else {
                 ConsultationPackage::where('expert_id', $expert->id)
+                    ->where('subcategory_id', $subCategoryId)
                     ->where('tier', $key)
                     ->delete();
             }

@@ -12,235 +12,101 @@ class CategorySeeder extends Seeder
 {
     public function run(): void
     {
-        // Data Struktur: Category -> Sub Categories -> Skills
+        // Structure: service families -> bookable domains -> skills/topics.
         $data = [
-            'Psychological Counseling' => [
-                'Psychological Fundamental' => [
-                    'Psychological model (CBT, Psychodynamic, Humanistic, etc.)',
+            'Konseling & Terapi' => [
+                'Psychological Counseling' => [
+                    'Cognitive Behavioral Therapy',
+                    'Acceptance & Commitment Therapy',
+                    'Person-Centered Therapy',
+                    'Narrative therapy',
+                    'Solution-Focused Brief Therapy',
+                    'Psychoeducation',
                     'Mental health',
-                    'Code of ethics',
-                    'Confidentiality',
-                    'Social sensitivity',
                     'Trauma',
                     'Phobia',
                     'Disorder',
-                ],
-                'Counseling Skills' => [
-                    'Listening',
-                    'Empathic',
-                    'Questioning',
-                    'Clarification',
-                    'Summarization',
-                    'Goal-setting',
-                ],
-                'Assessment & Diagnosis' => [
-                    'Mental status',
+                    'Mental status assessment',
                     'Psychological tests',
                     'Case formulation',
-                    'Risk assessment (self-harm, suicide, abuse)',
+                    'Risk assessment',
                     'Differential diagnosis',
-                ],
-                'Intervention' => [
-                    'Cognitive Behavioral Therapy (CBT)',
-                    'Acceptance & Commitment Therapy (ACT)',
-                    'Person-Centered Therapy (PCT)',
-                    'Narrative therapy',
-                    'Solution-Focused Brief Therapy (SFBT)',
-                    'Psychoeducation',
-                ],
-                'Communication & Relational' => [
-                    'Building connection',
-                    'Verbal communication',
-                    'Non-verbal communication',
-                    'Managing transference',
-                    'Boundary setting',
-                    'Feedback delivery',
-                ],
-                'Mental Health (Clinical)' => [
-                    'Psychiatric assessment',
-                    'Psychopharmacology',
                     'Crisis intervention',
                     'Case management',
                     'Community mental health',
+                    'Listening & Empathic communication',
+                    'Boundary setting',
                 ],
-            ],
-
-            'Hypnotherapy' => [
-                'Hypnotherapy Techniques' => [
-                    'Hypnotherapy',
+                'Hypnotherapy' => [
                     'Clinical Hypnotherapy',
-                    'Neuro-Linguistic Programming (NLP)',
-                    'Mindfulness-Based Cognitive Therapy (MBCT)',
-                    'Eye Movement Desensitization and Reprocessing (EMDR)',
-                ],
-                'Complementary Therapy' => [
+                    'Neuro-Linguistic Programming',
+                    'Mindfulness-Based Cognitive Therapy',
+                    'Eye Movement Desensitization and Reprocessing',
                     'Art therapy',
                     'Play therapy',
-                    'Narrative therapy',
-                    'Psychoeducation',
-                ],
-                'Foundational Support Skills' => [
-                    'Listening',
-                    'Empathic',
-                    'Building connection',
-                    'Boundary setting',
-                    'Goal-setting',
                 ],
             ],
 
-            'Business/Career Coaching' => [
-                'Strategic Management' => [
-                    'Strategic planning',
-                    'Visioning & goal setting',
+            'Coaching' => [
+                'Business/Career Coaching' => [
+                    'Strategic planning & Visioning',
                     'Business model analysis',
                     'Risk management',
                     'Performance monitoring',
-                ],
-                'Leadership & Teamwork' => [
-                    'Team motivation',
+                    'Team motivation & Leadership',
                     'Conflict resolution',
                     'Delegation & supervision',
-                    'Coaching & mentoring',
                     'Change management',
-                ],
-                'Coaching & Mentoring' => [
-                    'One-on-one coaching',
-                    'Goal-oriented mentoring',
-                    'Behavioral coaching',
+                    'One-on-one coaching & Mentoring',
                     'Career guidance',
                     'Growth mindset facilitation',
-                ],
-                'Sales & Business Development' => [
-                    'Negotiation & closing',
-                    'Prospecting & lead conversion',
+                    'Negotiation & Sales conversion',
                     'Sales funnel management',
-                    'Relationship management',
-                    'Key account handling',
-                ],
-                'Marketing & Branding' => [
-                    'Market analysis',
+                    'Market analysis & Brand positioning',
                     'Digital marketing',
-                    'Brand positioning',
-                    'Customer segmentation',
-                    'Marketing campaign planning',
-                ],
-                'Human Resource' => [
-                    'Talent acquisition',
-                    'Employee development',
+                    'Talent acquisition & HR development',
                     'Performance appraisal',
-                    'Industrial relations',
-                    'Compensation & benefits',
                 ],
             ],
 
-            'Financial' => [
-                'Personal Finance' => [
-                    'Budgeting & saving',
-                    'Debt management',
-                    'Insurance planning',
+            'Konsultasi Ahli / Advisory' => [
+                'Financial' => [
+                    'Personal Budgeting & saving',
+                    'Debt & Insurance planning',
                     'Retirement planning',
-                    'Financial goal setting',
-                ],
-                'Investment Analysis' => [
-                    'Fundamental analysis',
-                    'Technical analysis',
-                    'Portfolio management',
-                    'Asset allocation',
-                    'Risk-return assessment',
-                ],
-                'Corporate Finance' => [
-                    'Capital structure optimization',
-                    'Valuation methods (DCF, comparable)',
+                    'Fundamental & Technical investment analysis',
+                    'Portfolio management & Asset allocation',
+                    'Corporate Capital structure optimization',
+                    'Valuation methods',
                     'M&A analysis',
-                    'Working capital management',
-                    'Financial modeling',
-                ],
-                'Financial Reporting & Accounting' => [
-                    'Financial reporting',
-                    'Budgeting & forecasting',
-                    'Cost control',
-                    'Cash flow management',
-                    'Financial statement analysis',
-                ],
-                'Accounting & Audit' => [
+                    'Financial modeling & forecasting',
+                    'Cost control & Cash flow management',
                     'IFRS/GAAP standards',
-                    'Internal audit',
-                    'External audit procedures',
+                    'Internal & External audit procedures',
                     'Forensic accounting',
-                    'Management accounting',
+                    'Financial Risk Management',
                 ],
-                'Financial Risk Management' => [
-                    'Market risk',
-                    'Credit risk',
-                    'Operational risk',
-                    'Hedging strategies',
-                    'Stress testing',
-                ],
-            ],
-
-            'Taxes' => [
-                'Personal Taxation' => [
-                    'Tax planning',
-                    'Tax reporting',
-                    'Tax compliance',
-                    'Financial goal setting (tax-efficient)',
-                ],
-                'Corporate Taxation' => [
+                'Taxes' => [
+                    'Personal Tax planning & compliance',
                     'Corporate tax compliance',
                     'Transfer pricing',
                     'International taxation',
-                    'Financial regulation',
-                ],
-                'Tax Law & Dispute' => [
                     'Tax dispute resolution',
                     'VAT & customs law',
-                    'Tax compliance',
-                    'Transfer pricing (legal)',
+                    'Import/export documentation & Customs clearance',
+                    'Trade compliance & Incoterms',
                 ],
-                'Trade & Customs' => [
-                    'Import/export documentation',
-                    'Customs clearance',
-                    'Trade compliance',
-                    'Incoterms',
-                    'Tariff classification',
-                ],
-            ],
-
-            'Health/Nutrition' => [
-                'Clinical Skills' => [
-                    'Patient assessment',
-                    'Physical examination',
-                    'Medical history taking',
-                    'Diagnosis formulation',
-                    'Clinical documentation',
-                ],
-                'Nursing & Patient Care' => [
-                    'Wound care & dressing',
+                'Health & Nutrition' => [
+                    'Patient assessment & Clinical documentation',
                     'Vital sign monitoring',
                     'Patient education',
-                    'IV therapy',
-                    'Infection control',
-                ],
-                'Nutrition & Wellness' => [
-                    'Nutritional assessment',
-                    'Dietary planning & meal design',
-                    'Weight management',
+                    'Nutritional assessment & Dietary planning',
+                    'Weight & Clinical nutrition management',
                     'Sports nutrition',
-                    'Clinical nutrition',
-                ],
-                'Public Health & Prevention' => [
-                    'Epidemiology',
-                    'Health promotion & prevention',
-                    'Community health assessment',
-                    'Disease surveillance',
-                    'Health policy advocacy',
-                ],
-                'Rehabilitation' => [
+                    'Epidemiology & Health promotion',
                     'Physiotherapy techniques',
-                    'Occupational therapy',
-                    'Speech & language therapy',
+                    'Occupational & Speech therapy',
                     'Functional rehabilitation',
-                    'Assistive device training',
                 ],
             ],
         ];

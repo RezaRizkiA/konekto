@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Rules\SkillsWithinSingleCategory;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
@@ -43,7 +44,7 @@ class RegisterExpertRequest extends FormRequest
             'bio' => ['required', 'string', 'min:50', 'max:2000'],
             'years_of_experience' => ['required', 'integer', 'min:1', 'max:50'],
             'cv_file' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
-            'skill_ids' => ['required', 'array', 'min:1', 'max:10'],
+            'skill_ids' => ['required', 'array', 'min:1', 'max:10', new SkillsWithinSingleCategory()],
             'skill_ids.*' => ['exists:skills,id'],
 
             // Terms & Conditions

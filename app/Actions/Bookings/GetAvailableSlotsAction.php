@@ -22,7 +22,7 @@ final readonly class GetAvailableSlotsAction
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function handle(Expert $expert, int $consultationPackageId, int $days = 30): array
+    public function handle(Expert $expert, int $consultationPackageId, ?int $skillId = null, int $days = 30): array
     {
         abort_unless($expert->status === ExpertStatus::Approved, 404);
 
@@ -38,6 +38,24 @@ final readonly class GetAvailableSlotsAction
             throw ValidationException::withMessages([
                 'consultation_package_id' => 'Paket konsultasi tidak valid.',
             ]);
+        }
+
+        if ($skillId !== null) {
+            $skill = $expert->skills()
+                ->where('skills.id', $skillId)
+                ->first(['skills.id', 'skills.sub_category_id']);
+
+            if ($skill === null) {
+                throw ValidationException::withMessages([
+                    'skill_id' => 'Keahlian/Topik yang dipilih tidak valid untuk expert ini.',
+                ]);
+            }
+
+            if ((int) $package->subcategory_id !== (int) $skill->sub_category_id) {
+                throw ValidationException::withMessages([
+                    'consultation_package_id' => 'Paket konsultasi tidak sesuai dengan topik yang dipilih.',
+                ]);
+            }
         }
 
         return $this->generate(

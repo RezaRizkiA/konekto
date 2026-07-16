@@ -365,8 +365,8 @@ const activeChips = computed<FilterChip[]>(() => {
 
 const mobileFilterCount = computed<number>(() => activeChips.value.length);
 
-const handleExpertClick = (expert: ExpertCard): void => {
-  const params: Record<string, any> = { expert: expert.slug };
+const buildExpertShowParams = (expert: ExpertCard): Record<string, string> => {
+  const params: Record<string, string> = { expert: expert.slug };
   if (activeCategorySlug.value && activeCategorySlug.value !== "all") {
     params.category = activeCategorySlug.value;
   }
@@ -376,7 +376,16 @@ const handleExpertClick = (expert: ExpertCard): void => {
   if (activeSkillSlugs.value && activeSkillSlugs.value.length > 0) {
     params.skills = activeSkillSlugs.value.join(",");
   }
-  router.visit(route("experts.show", params));
+
+  return params;
+};
+
+const expertProfileHref = (expert: ExpertCard): string => {
+  return route("experts.show", buildExpertShowParams(expert));
+};
+
+const handleExpertClick = (expert: ExpertCard): void => {
+  router.visit(expertProfileHref(expert));
 };
 
 const handleScroll = (): void => {
@@ -503,6 +512,7 @@ onUnmounted(() => {
               v-for="expert in visibleExperts"
               :key="expert.id"
               :expert="expert"
+              :profile-href="expertProfileHref(expert)"
               class="h-full"
               @click="handleExpertClick(expert)" />
           </div>

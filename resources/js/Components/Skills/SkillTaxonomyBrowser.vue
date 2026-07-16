@@ -21,12 +21,16 @@ const props = withDefaults(
     mode?: "select" | "manage";
     maxSelected?: number;
     showInactive?: boolean;
+    disabledSkillIds?: number[];
+    disabledSkillReason?: string;
   }>(),
   {
     selectedSkillIds: () => [],
     mode: "select",
     maxSelected: 10,
     showInactive: false,
+    disabledSkillIds: () => [],
+    disabledSkillReason: "Skill ini tidak dapat dipilih.",
   },
 );
 
@@ -46,6 +50,9 @@ const selectedSubCategoryId = ref<number | null>(
 
 const selectedSkillSet = computed<Set<number>>(
   () => new Set(props.selectedSkillIds),
+);
+const disabledSkillSet = computed<Set<number>>(
+  () => new Set(props.disabledSkillIds),
 );
 
 const selectedCount = computed<number>(() => props.selectedSkillIds.length);
@@ -244,10 +251,15 @@ const onSubCategoryDrop = (event: DragEvent, targetIndex: number) => {
   });
 };
 
+const isSkillDisabled = (skill: SkillTaxonomySkill): boolean =>
+  props.mode === "select" &&
+  !selectedSkillSet.value.has(skill.id) &&
+  disabledSkillSet.value.has(skill.id);
+
 const canSelectSkill = (skill: SkillTaxonomySkill): boolean =>
   props.mode !== "select" ||
   selectedSkillSet.value.has(skill.id) ||
-  !isAtLimit.value;
+  (!isAtLimit.value && !isSkillDisabled(skill));
 
 const toggleSkill = (skill: SkillTaxonomySkill): void => {
   if (!canSelectSkill(skill)) return;
@@ -322,7 +334,7 @@ watch(
 
     <div
       v-else
-      class="grid min-h-[28rem] grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)]">
+      class="grid min-h-112 grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside
         class="border-b border-outline-variant bg-surface-container-low p-3 lg:border-b-0 lg:border-r">
         <div
@@ -545,7 +557,12 @@ watch(
                         {{ skill.appointmentsCount ?? 0 }} konsultasi
                       </span>
                       <span
-                        v-if="mode === 'select' && !canSelectSkill(skill)"
+                        v-if="mode === 'select' && isSkillDisabled(skill)"
+                        class="mt-1 block text-xs font-semibold text-error">
+                        {{ disabledSkillReason }}
+                      </span>
+                      <span
+                        v-else-if="mode === 'select' && !canSelectSkill(skill)"
                         class="mt-1 block text-xs font-semibold text-error">
                         Maksimal {{ maxSelected }} keahlian
                       </span>

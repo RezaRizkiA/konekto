@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Expert;
 
 use App\Enums\PackageTier;
+use App\Rules\ExpertSelectedSubCategory;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,7 +30,12 @@ final class StoreConsultationPackageRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:100'],
-            'subcategory_id' => ['nullable', 'integer', 'exists:sub_categories,id'],
+            'subcategory_id' => [
+                'required',
+                'integer',
+                'exists:sub_categories,id',
+                new ExpertSelectedSubCategory($expert->id),
+            ],
             'tier' => [
                 'required',
                 Rule::enum(PackageTier::class),
@@ -72,27 +78,6 @@ final class StoreConsultationPackageRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if (!$this->has('subcategory_id')) {
-            $expert = $this->user()->expert()->first();
-            $subcategoryId = null;
-            if ($expert) {
-                $subcategoryId = $expert->skills()
-                    ->with('subCategory')
-                    ->get()
-                    ->map(fn ($skill) => $skill->sub_category_id)
-                    ->filter()
-                    ->first();
-            }
-
-            if (!$subcategoryId) {
-                $subcategoryId = \App\Models\SubCategory::value('id');
-            }
-
-            if ($subcategoryId) {
-                $this->merge(['subcategory_id' => $subcategoryId]);
-            }
-        }
-
         if (!$this->has('tier')) {
             if ($this->has('difficulty_level')) {
                 $this->merge(['tier' => $this->input('difficulty_level')]);

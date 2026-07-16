@@ -90,7 +90,7 @@ const filteredPackages = computed<ConsultationPackage[]>(() => {
   if (props.selectedSubcategoryId === null) {
     return [];
   }
-  return props.packages.filter(pkg => !pkg.subcategoryId || pkg.subcategoryId === props.selectedSubcategoryId);
+  return props.packages.filter(pkg => pkg.subcategoryId === props.selectedSubcategoryId);
 });
 
 const isMatchedFromUrl = computed<boolean>(() => {

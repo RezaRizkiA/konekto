@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\ConsultationPackage;
 use App\Models\Expert;
 use App\Models\Skill;
+use App\Models\SubCategory;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,7 +63,10 @@ final class ExpertPackagePricingTest extends TestCase
     {
         $expert = Expert::factory()->approved()->create();
         $expert->user->assignRole('expert');
-        $skills = Skill::factory()->count(2)->create();
+        $subCategory = SubCategory::factory()->create();
+        $skills = Skill::factory()->count(2)->create([
+            'sub_category_id' => $subCategory->id,
+        ]);
 
         $this->actingAs($expert->user)
             ->put(route('expert.skills.update'), [

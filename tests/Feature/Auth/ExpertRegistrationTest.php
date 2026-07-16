@@ -182,6 +182,39 @@ class ExpertRegistrationTest extends TestCase
     }
 
     #[Test]
+    public function expert_cannot_save_onboarding_skills_across_multiple_service_families(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+            'onboarding_completed' => false,
+        ]);
+        $user->assignRole('expert');
+        $expert = Expert::factory()->pending()->create([
+            'user_id' => $user->id,
+            'profession' => 'Senior Consultant',
+            'linkedin_url' => 'https://linkedin.com/in/test',
+            'years_of_experience' => 5,
+            'bio' => 'Experienced consultant with a structured approach to helping clients understand problems and decide practical next steps.',
+        ]);
+
+        $counselingFamily = Category::factory()->create(['name' => 'Konseling & Terapi']);
+        $advisoryFamily = Category::factory()->create(['name' => 'Konsultasi Ahli / Advisory']);
+        $counselingDomain = SubCategory::factory()->create(['category_id' => $counselingFamily->id]);
+        $advisoryDomain = SubCategory::factory()->create(['category_id' => $advisoryFamily->id]);
+        $counselingSkill = Skill::factory()->create(['sub_category_id' => $counselingDomain->id]);
+        $advisorySkill = Skill::factory()->create(['sub_category_id' => $advisoryDomain->id]);
+
+        $response = $this->actingAs($user)->put(route('expert.onboarding.skills.save'), [
+            'skill_ids' => [$counselingSkill->id, $advisorySkill->id],
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('skill_ids');
+        $this->assertSame(0, $expert->skills()->count());
+    }
+
+    #[Test]
     public function expert_cannot_submit_without_required_documents(): void
     {
         /** @var User $user */

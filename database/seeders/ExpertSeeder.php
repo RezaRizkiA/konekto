@@ -35,8 +35,8 @@ class ExpertSeeder extends Seeder
             return $cat->subCategories->contains(fn ($sub) => $sub->skills->isNotEmpty());
         });
 
-        if ($validCategories->count() < 2) {
-            $this->command->warn('Need at least 2 categories with skills. Please run CategorySeeder first.');
+        if ($validCategories->isEmpty()) {
+            $this->command->warn('Need at least 1 category with skills. Please run CategorySeeder first.');
 
             return;
         }
@@ -68,7 +68,7 @@ class ExpertSeeder extends Seeder
             'ITIL Foundation',
         ];
 
-        // bio pool
+        // Bio pool keyed by Level 2 bookable domain.
         $bioPool = [
             'Psychological Counseling' => [
                 [
@@ -124,7 +124,7 @@ class ExpertSeeder extends Seeder
                 ],
             ],
 
-            'Health/Nutrition' => [
+            'Health & Nutrition' => [
                 [
                     'Profesional kesehatan dengan kompetensi di bidang asesmen klinis, perencanaan nutrisi, manajemen berat badan, edukasi pasien, dan promosi kesehatan berbasis bukti. Membantu klien membangun kebiasaan yang lebih sehat melalui pendekatan yang realistis, bertahap, dan sesuai kondisi masing-masing.',
                     'Sesi konsultasi berfokus pada pemahaman pola makan, aktivitas harian, riwayat kesehatan, tujuan pribadi, dan hambatan yang sering muncul dalam perubahan gaya hidup. Klien akan dibantu menyusun rencana yang praktis, mudah diterapkan, serta berorientasi pada hasil jangka panjang, bukan solusi instan yang sulit dipertahankan.',
@@ -141,7 +141,7 @@ class ExpertSeeder extends Seeder
             'Business/Career Coaching' => 'Business & Career Coach',
             'Financial' => 'Financial Planning Consultant',
             'Taxes' => 'Tax Consultant',
-            'Health/Nutrition' => 'Health & Nutrition Consultant',
+            'Health & Nutrition' => 'Health & Nutrition Consultant',
         ];
 
         $basicPackagePriceOptions = [
@@ -219,11 +219,11 @@ class ExpertSeeder extends Seeder
                     $expert->user->assignRole('expert');
                 }
 
-                $pickedCategories = $validCategories->random(2);
+                $pickedCategory = $validCategories->random();
 
-                $allSubcategories = $pickedCategories->flatMap(function ($cat) {
-                    return $cat->subCategories->filter(fn ($sub) => $sub->skills->isNotEmpty());
-                })->shuffle();
+                $allSubcategories = $pickedCategory->subCategories
+                    ->filter(fn ($sub) => $sub->skills->isNotEmpty())
+                    ->shuffle();
 
                 $subcategoryCount = min(5, $allSubcategories->count());
                 $pickedSubcategories = $allSubcategories->take($subcategoryCount);
@@ -245,16 +245,16 @@ class ExpertSeeder extends Seeder
 
                 $expert->skills()->attach($skillIds->unique()->toArray());
 
-                $primaryCategoryName = $pickedCategories->first()->name;
+                $primaryDomainName = $pickedSubcategories->first()->name;
                 $defaultBioPool = [
                     'Berpengalaman membantu klien memahami masalah utama, menyusun opsi solusi, dan menentukan langkah berikutnya secara lebih jelas dan terarah.',
                     'Membantu klien menyelesaikan tantangan profesional maupun personal melalui pendekatan konsultasi yang praktis, terstruktur, dan mudah diterapkan.',
                 ];
 
-                $profession = $professionPool[$primaryCategoryName]
-                    ?? "{$primaryCategoryName} Specialist";
+                $profession = $professionPool[$primaryDomainName]
+                    ?? "{$primaryDomainName} Specialist";
 
-                $bioParagraphs = collect($bioPool[$primaryCategoryName] ?? $defaultBioPool)->random();
+                $bioParagraphs = collect($bioPool[$primaryDomainName] ?? $defaultBioPool)->random();
 
                 $expert->update([
                     'profession' => $profession,

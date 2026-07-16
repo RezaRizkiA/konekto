@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Skill;
 use App\Models\SubCategory;
 use App\Models\User;
+use Database\Seeders\CategorySeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
@@ -27,6 +28,42 @@ final class AdminSkillTaxonomyTest extends TestCase
         Config::set('scout.driver', 'null');
         $this->app->make(PermissionRegistrar::class)->forgetCachedPermissions();
         $this->seed(RolePermissionSeeder::class);
+    }
+
+    #[Test]
+    public function category_seeder_uses_service_family_bookable_domain_and_topic_levels(): void
+    {
+        $this->seed(CategorySeeder::class);
+
+        $this->assertDatabaseHas('categories', [
+            'name' => 'Konseling & Terapi',
+            'slug' => 'konseling-terapi',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('categories', [
+            'name' => 'Coaching',
+            'slug' => 'coaching',
+            'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('categories', [
+            'name' => 'Konsultasi Ahli / Advisory',
+            'slug' => 'konsultasi-ahli-advisory',
+            'is_active' => true,
+        ]);
+
+        $advisory = Category::query()->where('slug', 'konsultasi-ahli-advisory')->firstOrFail();
+        $healthNutrition = SubCategory::query()
+            ->where('category_id', $advisory->id)
+            ->where('slug', 'health-nutrition')
+            ->firstOrFail();
+
+        $this->assertSame('Health & Nutrition', $healthNutrition->name);
+        $this->assertDatabaseMissing('sub_categories', ['name' => 'Health/Nutrition']);
+        $this->assertDatabaseHas('skills', [
+            'sub_category_id' => $healthNutrition->id,
+            'name' => 'Nutritional assessment & Dietary planning',
+            'slug' => 'nutritional-assessment-dietary-planning',
+        ]);
     }
 
     #[Test]

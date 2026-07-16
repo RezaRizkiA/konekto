@@ -50,13 +50,14 @@ final readonly class CreateBookingAction
 
             abort_unless($lockedExpert->status === ExpertStatus::Approved, 404);
 
-            $lockedExpert->loadMissing(['user:id,name', 'skills:id']);
+            $lockedExpert->loadMissing(['user:id,name', 'skills:id,sub_category_id']);
 
             // Validate that the skill belongs to the expert
             $selectedSkillId = $data['skill_id'] ?? $lockedExpert->skills->first()?->id;
+            $selectedSkill = null;
             if ($selectedSkillId) {
-                $hasSkill = $lockedExpert->skills->contains('id', (int) $selectedSkillId);
-                if (!$hasSkill) {
+                $selectedSkill = $lockedExpert->skills->firstWhere('id', (int) $selectedSkillId);
+                if ($selectedSkill === null) {
                     throw ValidationException::withMessages([
                         'skill_id' => 'Keahlian/Topik yang dipilih tidak valid untuk expert ini.',
                     ]);
@@ -68,6 +69,12 @@ final readonly class CreateBookingAction
                 ->where('expert_id', $lockedExpert->id)
                 ->where('is_active', true)
                 ->firstOrFail();
+
+            if ($selectedSkill !== null && (int) $package->subcategory_id !== (int) $selectedSkill->sub_category_id) {
+                throw ValidationException::withMessages([
+                    'consultation_package_id' => 'Paket konsultasi tidak sesuai dengan topik yang dipilih.',
+                ]);
+            }
 
             $appointmentDate = Carbon::createFromFormat('Y-m-d', $data['date'])->startOfDay();
             $startTime = Carbon::createFromFormat('H:i', $data['start_time']);

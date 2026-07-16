@@ -85,7 +85,7 @@ class EnsureExpertOnboardingCompleted
 
             if (
                 $expert !== null &&
-                $expert->consultationPackages()->count() === 0 &&
+                $expert->consultationPackages()->active()->whereNotNull('subcategory_id')->count() === 0 &&
                 in_array($currentRoute, $routesAfterPackages, true)
             ) {
                 return redirect()->route('expert.onboarding.packages');

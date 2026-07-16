@@ -6,12 +6,13 @@ namespace Tests\Feature;
 
 use App\Actions\Bookings\CreateBookingAction;
 use App\Enums\AppointmentStatus;
-use App\Enums\PackageTier;
 use App\Http\Resources\Booking\BookingShowResource;
 use App\Models\Appointment;
+use App\Models\Category;
 use App\Models\ConsultationPackage;
 use App\Models\Expert;
 use App\Models\Skill;
+use App\Models\SubCategory;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,13 +37,13 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
     #[Test]
     public function expert_can_manage_consultation_packages_with_scope_of_work(): void
     {
-        $expert = Expert::factory()->approved()->create();
-        $expert->user->assignRole('expert');
+        [$expert, $subCategory] = $this->createExpertWithSelectedSubCategory();
 
         // 1. Create a package with scope of work
         $response = $this->actingAs($expert->user)
             ->post(route('expert.packages.store'), [
                 'name' => 'Premium Consultation',
+                'subcategory_id' => $subCategory->id,
                 'tier' => 'standard',
                 'subtitle' => 'Detailed strategy planning',
                 'description' => 'We will do a deep-dive analysis of your codebase.',
@@ -75,6 +76,7 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
         $updateResponse = $this->actingAs($expert->user)
             ->put(route('expert.packages.update', $package), [
                 'name' => 'Premium Consultation V2',
+                'subcategory_id' => $subCategory->id,
                 'tier' => 'standard',
                 'subtitle' => 'Even more detail',
                 'description' => 'Updated package description.',
@@ -100,10 +102,123 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
     }
 
     #[Test]
+    public function package_create_and_update_require_a_selected_subcategory(): void
+    {
+        [$expert, $subCategory] = $this->createExpertWithSelectedSubCategory();
+        $unselectedSubCategory = SubCategory::factory()
+            ->forCategory(Category::factory()->create())
+            ->create();
+
+        $missingResponse = $this->actingAs($expert->user)
+            ->post(route('expert.packages.store'), [
+                'name' => 'Basic Review',
+                'tier' => 'basic',
+                'duration_minutes' => 30,
+                'price' => 150000,
+            ]);
+
+        $missingResponse->assertSessionHasErrors('subcategory_id');
+        $this->assertDatabaseMissing('consultation_packages', [
+            'expert_id' => $expert->id,
+            'name' => 'Basic Review',
+        ]);
+
+        $mismatchedResponse = $this->actingAs($expert->user)
+            ->post(route('expert.packages.store'), [
+                'name' => 'Mismatched Basic Review',
+                'subcategory_id' => $unselectedSubCategory->id,
+                'tier' => 'basic',
+                'duration_minutes' => 30,
+                'price' => 150000,
+            ]);
+
+        $mismatchedResponse->assertSessionHasErrors('subcategory_id');
+        $this->assertDatabaseMissing('consultation_packages', [
+            'expert_id' => $expert->id,
+            'name' => 'Mismatched Basic Review',
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'subcategory_id' => $subCategory->id,
+            'tier' => 'basic',
+            'name' => 'Existing Basic Review',
+            'duration_minutes' => 30,
+            'price' => 150000,
+            'is_active' => true,
+        ]);
+
+        $updateResponse = $this->actingAs($expert->user)
+            ->put(route('expert.packages.update', $package), [
+                'name' => 'Existing Basic Review Updated',
+                'subcategory_id' => $unselectedSubCategory->id,
+                'tier' => 'basic',
+                'duration_minutes' => 45,
+                'price' => 175000,
+            ]);
+
+        $updateResponse->assertSessionHasErrors('subcategory_id');
+        $this->assertSame($subCategory->id, $package->fresh()->subcategory_id);
+    }
+
+    #[Test]
+    public function duplicate_tier_is_scoped_to_the_same_expert_and_subcategory(): void
+    {
+        [$expert, $firstSubCategory] = $this->createExpertWithSelectedSubCategory();
+        $secondSubCategory = SubCategory::factory()
+            ->forCategory($firstSubCategory->category)
+            ->create();
+        $secondSkill = Skill::factory()->create(['sub_category_id' => $secondSubCategory->id]);
+        $expert->skills()->attach($secondSkill->id);
+
+        ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'subcategory_id' => $firstSubCategory->id,
+            'tier' => 'basic',
+            'name' => 'First Domain Basic',
+            'duration_minutes' => 30,
+            'price' => 150000,
+            'is_active' => true,
+        ]);
+
+        $sameDomainResponse = $this->actingAs($expert->user)
+            ->post(route('expert.packages.store'), [
+                'name' => 'Duplicate First Domain Basic',
+                'subcategory_id' => $firstSubCategory->id,
+                'tier' => 'basic',
+                'duration_minutes' => 30,
+                'price' => 175000,
+            ]);
+
+        $sameDomainResponse->assertSessionHasErrors('tier');
+
+        $differentDomainResponse = $this->actingAs($expert->user)
+            ->post(route('expert.packages.store'), [
+                'name' => 'Second Domain Basic',
+                'subcategory_id' => $secondSubCategory->id,
+                'tier' => 'basic',
+                'duration_minutes' => 30,
+                'price' => 175000,
+            ]);
+
+        $differentDomainResponse
+            ->assertRedirect(route('expert.packages.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('consultation_packages', [
+            'expert_id' => $expert->id,
+            'subcategory_id' => $secondSubCategory->id,
+            'tier' => 'basic',
+            'name' => 'Second Domain Basic',
+        ]);
+    }
+
+    #[Test]
     public function creating_booking_creates_immutable_package_snapshot(): void
     {
         $expert = Expert::factory()->approved()->create();
-        $skill = Skill::factory()->create();
+        $subCategory = SubCategory::factory()->create();
+        $skill = Skill::factory()->create(['sub_category_id' => $subCategory->id]);
         $expert->skills()->attach($skill);
 
         $user = User::factory()->create();
@@ -112,6 +227,7 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
         // Create package
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
+            'subcategory_id' => $subCategory->id,
             'tier' => 'advanced',
             'name' => 'Advanced Consultation',
             'duration_minutes' => 60,
@@ -136,6 +252,7 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
         $action = app(CreateBookingAction::class);
         $appointment = $action->handle($user, $expert, [
             'consultation_package_id' => $package->id,
+            'skill_id' => $skill->id,
             'date' => $availabilityDate->toDateString(),
             'start_time' => '13:00',
             'description' => 'Need help with systems architecture.',
@@ -155,12 +272,12 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
     #[Test]
     public function soft_deleted_packages_do_not_cause_integrity_issues_and_allow_tier_recreation(): void
     {
-        $expert = Expert::factory()->approved()->create();
-        $expert->user->assignRole('expert');
+        [$expert, $subCategory] = $this->createExpertWithSelectedSubCategory();
 
         // 1. Create a basic package
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
+            'subcategory_id' => $subCategory->id,
             'tier' => 'basic',
             'name' => 'Basic Q&A',
             'duration_minutes' => 30,
@@ -172,6 +289,7 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
         $response = $this->actingAs($expert->user)
             ->post(route('expert.packages.store'), [
                 'name' => 'Another Basic package',
+                'subcategory_id' => $subCategory->id,
                 'tier' => 'basic',
                 'duration_minutes' => 30,
                 'price' => 200000,
@@ -191,6 +309,7 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
         $response2 = $this->actingAs($expert->user)
             ->post(route('expert.packages.store'), [
                 'name' => 'New Basic Q&A',
+                'subcategory_id' => $subCategory->id,
                 'tier' => 'basic',
                 'duration_minutes' => 45,
                 'price' => 250000,
@@ -200,6 +319,7 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
 
         $this->assertDatabaseHas('consultation_packages', [
             'expert_id' => $expert->id,
+            'subcategory_id' => $subCategory->id,
             'tier' => 'basic',
             'name' => 'New Basic Q&A',
             'deleted_at' => null,
@@ -298,5 +418,24 @@ final class ExpertConsultationPackageIntegrityTest extends TestCase
         // 5. Legacy appointment still loads soft-deleted package details thanks to withTrashed() fallback relation
         $resourceLegacyAfterDelete = (new BookingShowResource($appointmentLegacy->refresh()))->resolve();
         $this->assertSame('Standard Strategy Session', $resourceLegacyAfterDelete['title']);
+    }
+
+    /**
+     * @return array{0: Expert, 1: SubCategory}
+     */
+    private function createExpertWithSelectedSubCategory(): array
+    {
+        $expert = Expert::factory()->approved()->create();
+        $expert->user->assignRole('expert');
+
+        $category = Category::factory()->create();
+        $subCategory = SubCategory::factory()
+            ->forCategory($category)
+            ->create();
+        $skill = Skill::factory()->create(['sub_category_id' => $subCategory->id]);
+
+        $expert->skills()->attach($skill->id);
+
+        return [$expert, $subCategory];
     }
 }

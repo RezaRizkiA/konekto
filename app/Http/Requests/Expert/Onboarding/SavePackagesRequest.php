@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Expert\Onboarding;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 use Illuminate\Validation\Rule;
 
 final class SavePackagesRequest extends FormRequest
@@ -39,5 +40,17 @@ final class SavePackagesRequest extends FormRequest
             'packages.*.price.min'       => 'Harga paket minimal Rp 50.000.',
             'packages.*.features.max'    => 'Maksimal 10 fitur per paket.',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $hasActivePackage = collect($this->input('packages', []))
+                ->contains(fn (mixed $package): bool => is_array($package) && (bool) ($package['is_active'] ?? false));
+
+            if (! $hasActivePackage) {
+                $validator->errors()->add('packages', 'Aktifkan minimal satu paket konsultasi.');
+            }
+        });
     }
 }

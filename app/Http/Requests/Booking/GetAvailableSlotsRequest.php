@@ -20,6 +20,7 @@ final class GetAvailableSlotsRequest extends FormRequest
     {
         return [
             'consultation_package_id' => ['required', 'integer', 'exists:consultation_packages,id'],
+            'skill_id' => ['nullable', 'integer', 'exists:skills,id'],
             'days' => ['nullable', 'integer', 'min:7', 'max:30'],
         ];
     }

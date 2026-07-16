@@ -43,6 +43,36 @@ const selectedSkills = computed(() =>
   })),
 );
 
+const selectedCategory = computed<SkillTaxonomyCategory | null>(() => {
+  const firstSelectedSkillId = localSelected.value[0];
+  if (firstSelectedSkillId === undefined) return null;
+
+  for (const category of taxonomy.value) {
+    if (
+      category.subCategories.some((subCategory) =>
+        subCategory.skills.some((skill) => skill.id === firstSelectedSkillId),
+      )
+    ) {
+      return category;
+    }
+  }
+
+  return null;
+});
+
+const disabledSkillIds = computed<number[]>(() => {
+  const category = selectedCategory.value;
+  if (!category) return [];
+
+  return taxonomy.value
+    .filter((item) => item.id !== category.id)
+    .flatMap((item) =>
+      item.subCategories.flatMap((subCategory) =>
+        subCategory.skills.map((skill) => skill.id),
+      ),
+    );
+});
+
 const toggleSkill = (skillId: number): void => {
   const existingIndex = localSelected.value.indexOf(skillId);
 
@@ -52,6 +82,7 @@ const toggleSkill = (skillId: number): void => {
   }
 
   if (localSelected.value.length >= props.maxSelected) return;
+  if (disabledSkillIds.value.includes(skillId)) return;
 
   localSelected.value.push(skillId);
 };
@@ -106,6 +137,8 @@ watch(
           mode="select"
           :max-selected="maxSelected"
           :show-inactive="false"
+          :disabled-skill-ids="disabledSkillIds"
+          disabled-skill-reason="Pilih skill dari kategori layanan utama yang sama"
           @toggle-skill="toggleSkill" />
       </div>
 
@@ -124,6 +157,11 @@ watch(
                 Maksimal {{ maxSelected }} keahlian
               </p>
             </div>
+            <p
+              v-if="selectedCategory"
+              class="mt-2 text-xs font-medium text-on-surface-variant">
+              Kategori layanan utama: {{ selectedCategory.name }}. Hapus semua pilihan untuk mengganti kategori.
+            </p>
             <div
               v-if="selectedSkills.length > 0"
               class="mt-3 flex max-h-20 flex-wrap gap-2 overflow-y-auto pr-1">

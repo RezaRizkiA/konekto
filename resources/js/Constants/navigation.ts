@@ -2,28 +2,15 @@ import type { CategoryNavItem } from "@/types";
 
 export const CONSULTATION_AREAS: CategoryNavItem[] = [
   {
-    label: "Business/Career Coaching",
-    slug: "business-career-coaching",
+    label: "Konseling & Terapi",
+    slug: "konseling-terapi",
   },
   {
-    label: "Psychological Counseling",
-    slug: "psychological-counseling",
+    label: "Coaching",
+    slug: "coaching",
   },
   {
-    label: "Financial",
-    slug: "financial",
-  },
-  {
-    label: "Taxes",
-    slug: "taxes",
-  },
-  {
-    label: "Health/Nutrition",
-    slug: "health-nutrition",
-  },
-  {
-    label: "Hypnotherapy",
-    slug: "hypnotherapy",
+    label: "Konsultasi Ahli / Advisory",
+    slug: "konsultasi-ahli-advisory",
   },
 ];
-

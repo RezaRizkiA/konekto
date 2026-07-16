@@ -66,6 +66,7 @@ final class BookingController extends Controller
             'slots' => $action->handle(
                 expert: $expert,
                 consultationPackageId: (int) $data['consultation_package_id'],
+                skillId: isset($data['skill_id']) ? (int) $data['skill_id'] : null,
                 days: (int) ($data['days'] ?? 30),
             ),
         ]);

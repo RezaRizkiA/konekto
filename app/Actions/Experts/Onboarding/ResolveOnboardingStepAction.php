@@ -30,7 +30,7 @@ final class ResolveOnboardingStepAction
             return 'expert.onboarding.availability';
         }
 
-        if ($expert->consultationPackages()->count() === 0) {
+        if ($expert->consultationPackages()->active()->whereNotNull('subcategory_id')->count() === 0) {
             return 'expert.onboarding.packages';
         }
 

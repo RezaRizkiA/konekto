@@ -245,7 +245,7 @@ final class ExpertOnboardingController extends Controller
             'profile_complete'  => filled($expert?->profession) && filled($expert?->bio),
             'skills_complete'   => ($expert?->skills()->count() ?? 0) >= 1,
             'availability_set'  => ($expert?->availabilities()->count() ?? 0) > 0,
-            'packages_set'      => ($expert?->consultationPackages()->count() ?? 0) > 0,
+            'packages_set'      => ($expert?->consultationPackages()->active()->whereNotNull('subcategory_id')->count() ?? 0) > 0,
         ];
     }
 

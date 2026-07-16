@@ -94,6 +94,42 @@ final class ExpertSkillsTest extends TestCase
     }
 
     #[Test]
+    public function an_expert_cannot_update_skills_across_multiple_service_families(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now(), 'onboarding_completed' => true]);
+        $user->assignRole('expert');
+
+        $expert = Expert::factory()->approved()->create(['user_id' => $user->id]);
+
+        $counselingFamily = Category::factory()->create(['name' => 'Konseling & Terapi']);
+        $advisoryFamily = Category::factory()->create(['name' => 'Konsultasi Ahli / Advisory']);
+        $counselingDomain = SubCategory::factory()->create(['category_id' => $counselingFamily->id]);
+        $advisoryDomain = SubCategory::factory()->create(['category_id' => $advisoryFamily->id]);
+        $currentSkill = Skill::factory()->create(['sub_category_id' => $counselingDomain->id]);
+        $crossFamilySkill = Skill::factory()->create(['sub_category_id' => $advisoryDomain->id]);
+
+        $expert->skills()->attach($currentSkill->id);
+
+        $response = $this->actingAs($user)
+            ->put(route('expert.skills.update'), [
+                'skill_ids' => [$currentSkill->id, $crossFamilySkill->id],
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('skill_ids');
+
+        $this->assertDatabaseHas('expert_skills', [
+            'expert_id' => $expert->id,
+            'skill_id' => $currentSkill->id,
+        ]);
+        $this->assertDatabaseMissing('expert_skills', [
+            'expert_id' => $expert->id,
+            'skill_id' => $crossFamilySkill->id,
+        ]);
+    }
+
+    #[Test]
     public function guests_cannot_access_expert_skills_management(): void
     {
         $response = $this->get(route('expert.skills.index'));
