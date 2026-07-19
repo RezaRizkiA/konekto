@@ -5,12 +5,15 @@ import GuestNavbar from "@/Components/Layout/Guest/GuestNavbar.vue";
 import Footer from "@/Components/Layout/Shared/Footer.vue";
 import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
 import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
+import { useSmoothScroll } from "@/Composables/useSmoothScroll";
 import type { MarketingLayoutPageProps } from "@/types";
 
 const page = usePage<MarketingLayoutPageProps>();
 
 const canLogin = computed<boolean>(() => page.props.canLogin ?? false);
 const canRegister = computed<boolean>(() => page.props.canRegister ?? false);
+
+useSmoothScroll();
 </script>
 
 <template>

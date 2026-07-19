@@ -1,4 +1,5 @@
 import "../css/app.css";
+import "lenis/dist/lenis.css";
 import "./bootstrap";
 import "./realtime";
 
