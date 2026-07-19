@@ -11,6 +11,7 @@ Semua proses pengembangan harus tunduk pada sistem **24 Agent-Skills** dan atura
 2. **Minimalis & Aman:** Utamakan perubahan terkecil yang tetap aman. Jangan menulis ulang file yang tidak berkaitan.
 3. **Validasi Mandiri:** Setiap kode logika baru harus diverifikasi dengan Feature/Unit Test di Laravel atau verifikasi runtime via browser.
 4. **Interaksi Manusia:** Jika ada *Open Questions* di dalam dokumen perencanaan, tanyakan langsung di chat dan tunggu jawaban pengguna sebelum melakukan pembuatan kode otomatis.
+5. **Baca dan pahami: DESIGN.md** Untuk membuat ui/ux design dan ekosistem digital yang konsisten.
 
 ---
 
