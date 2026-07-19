@@ -9,6 +9,7 @@ use App\Actions\Experts\GetExpertShowDataAction;
 use App\Http\Controllers\Controller;
 use App\Models\Expert;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,7 +20,10 @@ final class ExpertController extends Controller
      */
     public function index(Request $request, GetExpertIndexDataAction $action): Response
     {
-        return Inertia::render('Experts/Index', $action->handle($request));
+        return Inertia::render('Experts/Index', array_merge($action->handle($request), [
+            'canLogin' => Route::has('login'),
+            'canRegister' => Route::has('register'),
+        ]));
     }
 
     /**
@@ -27,6 +31,9 @@ final class ExpertController extends Controller
      */
     public function show(Expert $expert, GetExpertShowDataAction $action): Response
     {
-        return Inertia::render('Experts/Show', $action->handle($expert));
+        return Inertia::render('Experts/Show', array_merge($action->handle($expert), [
+            'canLogin' => Route::has('login'),
+            'canRegister' => Route::has('register'),
+        ]));
     }
 }
