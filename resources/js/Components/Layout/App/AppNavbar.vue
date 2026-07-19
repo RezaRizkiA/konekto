@@ -1,31 +1,29 @@
 <script setup lang="ts">
-import { Link } from "@inertiajs/vue3";
-import { ref } from "vue";
+import { Link, usePage } from "@inertiajs/vue3";
+import { computed, ref } from "vue";
 import { Icon } from "@iconify/vue";
 import BaseButton from "@/Components/UI/BaseButton.vue";
 import LoginModal from "@/Components/Auth/LoginModal.vue";
 import BrandLogo from "@/Components/Layout/Shared/BrandLogo.vue";
 import ThemeToggle from "@/Components/Layout/Shared/ThemeToggle.vue";
 import NavbarAuthActions from "@/Components/Layout/Shared/NavbarAuthActions.vue";
-import type { User } from "@/types";
+import { useLogout } from "@/composables/auth/useLogout";
+import type { AppLayoutPageProps, User } from "@/types";
 
-interface Props {
-    user: User | null;
-    isNotificationOpen: boolean;
-    isProfileOpen: boolean;
-}
+const page = usePage<AppLayoutPageProps>();
 
-defineProps<Props>();
-
-defineEmits<{
-    logout: [];
-    "toggle-notification": [];
-    "toggle-profile": [];
-    "close-dropdowns": [];
-}>();
-
+const isNotificationOpen = ref<boolean>(false);
+const isProfileOpen = ref<boolean>(false);
 const isLoginModalOpen = ref<boolean>(false);
 const isMenuOpen = ref<boolean>(false);
+
+const user = computed<User | null>(() => page.props.auth.user);
+const { logout } = useLogout();
+
+const closeDropdowns = (): void => {
+  isNotificationOpen.value = false;
+  isProfileOpen.value = false;
+};
 
 const getCurrentRedirectPath = (): string => {
     if (typeof window === "undefined") {
@@ -60,10 +58,10 @@ const getCurrentRedirectPath = (): string => {
             :is-profile-open="isProfileOpen"
             show-notifications
             @login="isLoginModalOpen = true"
-            @logout="$emit('logout')"
-            @toggle-notification="$emit('toggle-notification')"
-            @toggle-profile="$emit('toggle-profile')"
-            @close-dropdowns="$emit('close-dropdowns')" />
+            @logout="logout"
+            @toggle-notification="isNotificationOpen = !isNotificationOpen"
+            @toggle-profile="isProfileOpen = !isProfileOpen"
+            @close-dropdowns="closeDropdowns" />
         </div>
 
         <button
@@ -137,7 +135,7 @@ const getCurrentRedirectPath = (): string => {
               v-if="user"
               variant="primary"
               class="w-full justify-center py-2.5! sm:py-3!"
-              @click="$emit('logout')">
+              @click="logout">
               Logout
             </BaseButton>
           </div>
