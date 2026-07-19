@@ -1,109 +1,141 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { router } from "@inertiajs/vue3";
-import { Icon } from "@iconify/vue";
+import { Link, router } from "@inertiajs/vue3";
+import { Search } from "lucide-vue-next";
 import { useScrollReveal } from "@/Composables/useScrollReveal";
 
 const { reveal } = useScrollReveal();
 const searchQuery = ref<string>("");
 
-const handleSearch = (): void => {
-    const query = searchQuery.value.trim();
+const trustedCompanies = [
+  { name: "BRI", logo: "/images/company/bank_bri.svg" },
+  {
+    name: "Telkomsel",
+    logo: "/images/company/Telkomsel_idIm1_cNgs_1.svg",
+  },
+  {
+    name: "Indofood",
+    logo: "/images/company/Indofood_id9KXr8AT4_1.svg",
+  },
+];
 
-    router.visit(route("experts.index", query !== "" ? { search: query } : {}));
+const handleSearch = (): void => {
+  const query = searchQuery.value.trim();
+
+  router.visit(route("experts.index", query !== "" ? { search: query } : {}));
 };
 
-// Hero animates immediately on mount (already in viewport)
-reveal(".hero-heading", { immediate: true, y: 30, scale: 0.97, duration: 0.9 });
-reveal(".hero-subtext", { immediate: true, delay: 0.15 });
-reveal(".hero-search", { immediate: true, delay: 0.3, y: 24 });
-reveal(".hero-dashboard", {
-    immediate: true,
-    delay: 0.5,
-    y: 60,
-    scale: 0.95,
-    duration: 1.1,
+reveal(".hero-eyebrow", { immediate: true, y: 12, duration: 0.5 });
+reveal(".hero-heading", { immediate: true, y: 20, duration: 0.65 });
+reveal(".hero-subtext", { immediate: true, delay: 0.1, y: 16 });
+reveal(".hero-actions", { immediate: true, delay: 0.2, y: 16 });
+reveal(".hero-visual", {
+  immediate: true,
+  delay: 0.25,
+  y: 24,
+  duration: 0.75,
 });
 </script>
 
 <template>
-    <section
-        class="relative w-full font-sans min-h-dvh flex flex-col justify-center overflow-hidden"
-    >
-        <div
-            class="absolute inset-0 bg-cover bg-center"
-            style="background-image: url(&quot;/images/bg/hand-shake.jpg&quot;)"
-        ></div>
+  <section
+    class="w-full bg-marketing-canvas py-20 font-marketing text-marketing-ink md:py-24 lg:py-28">
+    <div class="app-container">
+      <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <p class="hero-eyebrow mb-6 text-sm font-medium text-marketing-muted">
+            Expert guidance, exactly when you need it
+          </p>
 
-        <div class="absolute inset-0 bg-linear-to-t from-primary/70 to-primary/80"></div>
-        <div
-            class="app-container relative z-10 flex-center flex-col gap-6 lg:gap-8 text-center"
-        >
-            <h1
-                class="hero-heading max-w-6xl font-extrabold tracking-normal text-on-primary leading-[1.08] text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl 2xl:text-[6.5rem] font-sans capitalize"
-            >
-                <span class="block">The new standard for</span>
-                <span class="block"
-                    >connecting with
-                    <span
-                        class="bg-linear-to-r from-on-primary to-tertiary bg-clip-text text-transparent"
-                        >Experts.</span
-                    ></span
-                >
-            </h1>
+          <h1
+            class="hero-heading max-w-2xl text-4xl font-medium leading-[1.1] text-marketing-ink sm:text-5xl">
+            Make better decisions with the right expert beside you.
+          </h1>
 
-            <p
-                class="hero-subtext max-w-xs sm:max-w-sm md:max-w-xl lg:max-w-2xl xl:max-w-3xl font-jakarta text-xs sm:text-sm md:text-base lg:text-lg xl:text-xl text-on-primary leading-relaxed"
-            >
-                Browse our verified consultants, check their real-time
-                availability, and secure your session instantly with automated
-                payments.
-            </p>
+          <p
+            class="hero-subtext mt-6 max-w-xl text-lg font-normal leading-8 text-marketing-body sm:text-xl">
+            Find verified specialists, compare their consultation focus and
+            availability, then book a focused session without the usual back and
+            forth.
+          </p>
 
+          <div class="hero-actions mt-10 max-w-2xl">
             <form
-                @submit.prevent="handleSearch"
-                class="hero-search mt-2 lg:mt-6 w-full max-w-xs sm:max-w-sm md:max-w-lg lg:max-w-2xl xl:max-w-3xl flex items-center p-1 sm:p-1.5 lg:p-2 border border-outline rounded-lg lg:rounded-2xl transition-colors focus-within:border-outline-variant bg-transparent"
-            >
-                <Icon
-                    icon="lucide:search"
-                    class="w-3.5 h-3.5 sm:w-4 sm:h-4 lg:w-5 lg:h-5 text-on-primary ml-2 lg:ml-4 shrink-0"
-                />
+              class="flex flex-col gap-3 sm:flex-row"
+              role="search"
+              @submit.prevent="handleSearch">
+              <label for="expert-search" class="sr-only">
+                Search experts, skills, or topics
+              </label>
+
+              <div
+                class="flex min-h-14 flex-1 items-center rounded-md border border-marketing-hairline bg-marketing-canvas px-4 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+                <Search
+                  class="h-5 w-5 shrink-0 text-marketing-muted"
+                  aria-hidden="true" />
                 <input
-                    type="text"
-                    v-model="searchQuery"
-                    placeholder="Search for experts, skills, or topics..."
-                    class="flex-1 bg-transparent border-none outline-none text-on-primary placeholder:text-on-primary/50 placeholder:font-normal font-medium text-[11px] sm:text-xs md:text-sm lg:text-base focus:ring-0 px-2 sm:px-3 lg:px-4 w-full"
-                />
-                <button
-                    type="submit"
-                    class="flex items-center gap-1.5 lg:gap-2 bg-background text-on-background px-4 py-2.5 sm:px-5 sm:py-3 lg:px-8 lg:py-4 hover:opacity-90 shrink-0 rounded-md sm:rounded-lg lg:rounded-xl transition-opacity"
-                >
-                    <span
-                        class="text-[10px] sm:text-xs md:text-sm lg:text-base font-bold uppercase tracking-widest"
-                        >Search</span
-                    >
-                    <Icon
-                        icon="lucide:arrow-right"
-                        class="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-5 lg:h-5"
-                    />
-                </button>
+                  id="expert-search"
+                  v-model="searchQuery"
+                  type="search"
+                  autocomplete="off"
+                  placeholder="Search experts, skills, or topics"
+                  class="w-full border-0 bg-transparent px-3 py-3 text-sm text-marketing-ink placeholder:text-marketing-muted focus:ring-0" />
+              </div>
+
+              <button
+                type="submit"
+                class="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-marketing-ink px-6 text-base font-medium text-white transition-colors hover:bg-marketing-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                Find an expert
+                <Search class="h-4 w-4" aria-hidden="true" />
+              </button>
             </form>
+
+            <div class="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div class="flex -space-x-2">
+                <span
+                  v-for="company in trustedCompanies"
+                  :key="company.name"
+                  class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white p-2 shadow-sm">
+                  <img
+                    :src="company.logo"
+                    :alt="company.name"
+                    class="h-full w-full object-contain" />
+                </span>
+              </div>
+
+              <div class="text-sm text-marketing-muted">
+                <p class="font-medium text-marketing-ink">
+                  Trusted by 323+ Institutionsas as Collaborative Technology Partners
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
-    </section>
+
+        <div class="hero-visual relative">
+          <div
+            class="overflow-hidden rounded-xl border border-marketing-hairline bg-marketing-soft">
+            <img
+              src="/images/banner.webp"
+              alt="A consulting team collaborating around project plans in a bright office"
+              class="aspect-4/3 h-full w-full object-cover lg:h-125"
+              width="1365"
+              height="768"
+              fetchpriority="high"
+              decoding="async" />
+          </div>
+
+          <div
+            class="absolute -bottom-6 left-6 right-6 rounded-xl border border-marketing-hairline bg-white p-5 sm:left-8 sm:right-auto sm:max-w-sm">
+            <p class="text-sm font-medium text-marketing-ink">
+              From expertise to a booked session in one clear flow.
+            </p>
+            <p class="mt-1 text-sm leading-6 text-marketing-muted">
+              Review fit, packages, and schedules before you commit.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 </template>
-
-<style scoped>
-.dashboard-perspective {
-    perspective: 1200px;
-}
-
-.dashboard-perspective > div {
-    transform: rotateX(4deg);
-    transform-origin: center top;
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.dashboard-perspective:hover > div {
-    transform: rotateX(0deg);
-}
-</style>

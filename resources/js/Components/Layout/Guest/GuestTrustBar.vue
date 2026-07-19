@@ -1,71 +1,80 @@
 <script setup lang="ts">
-import TrustLogo from "./GuestLogo.vue";
+import {
+  BadgeCheck,
+  CalendarCheck2,
+  LockKeyhole,
+  MessagesSquare,
+} from "lucide-vue-next";
 import { useScrollReveal } from "@/Composables/useScrollReveal";
 
-const { reveal } = useScrollReveal();
-
-reveal('.tb-heading', { y: 20 });
-reveal('.tb-marquee', { y: 0, duration: 1, delay: 0.15 });
-
-// Company logos from public/images/company folder
-const companies = [
-  { name: "BRI", logo: "/images/company/bank_bri.svg" },
-  { name: "BCA Syariah", logo: "/images/company/BCA_Syariah.svg" },
-  { name: "CIMB Niaga", logo: "/images/company/CIMB_Niaga_logo.svg" },
-  { name: "PermataBank", logo: "/images/company/Permata_Bank_(2024).svg" },
-  { name: "Bank Danamon", logo: "/images/company/danamon.svg" },
-  { name: "Kredivo", logo: "/images/company/Kredivo_ide-FBfRzw_0.svg" },
-  { name: "Prudential", logo: "/images/company/Prudential_id-wNmm1SQ_1.svg" },
-  { name: "Telkomsel", logo: "/images/company/Telkomsel_idIm1_cNgs_1.svg" },
-  { name: "Indofood", logo: "/images/company/Indofood_id9KXr8AT4_1.svg" },
-  { name: "Astra Honda", logo: "/images/company/Logo_AHM.svg" },
-  { name: "DB Schenker", logo: "/images/company/Logo_DB_Schenker.svg" },
-  { name: "Manulife", logo: "/images/company/Manulife_logo_(2018).svg" },
-  { name: "PPI", logo: "/images/company/PPI.svg" },
-  { name: "Al Azka", logo: "/images/company/alazka.png" },
-  { name: "Hillcon", logo: "/images/company/hillcon.png" },
-  { name: "Kemenkes", logo: "/images/company/kemenkes.svg" },
-  { name: "Privy", logo: "/images/company/privy.png" },
-  { name: "Surveyor Indonesia", logo: "/images/company/surveyorindonesia.png" },
+const benefits = [
+  {
+    icon: BadgeCheck,
+    title: "Verified expertise",
+    description:
+      "Review professional profiles and consultation focus before choosing who fits your needs.",
+  },
+  {
+    icon: CalendarCheck2,
+    title: "Transparent scheduling",
+    description:
+      "See real availability and choose a time that works without lengthy coordination.",
+  },
+  {
+    icon: MessagesSquare,
+    title: "Focused 1:1 sessions",
+    description:
+      "Bring a specific challenge and work directly with an expert in a dedicated session.",
+  },
+  {
+    icon: LockKeyhole,
+    title: "Clear, secure booking",
+    description:
+      "Understand the package and price before completing a protected booking flow.",
+  },
 ];
+
+const { reveal, stagger } = useScrollReveal();
+
+reveal(".tb-heading", { y: 20 });
+reveal(".tb-subtext", { y: 16, delay: 0.1 });
+stagger(".tb-grid", ".tb-card", { stagger: 0.08, delay: 0.15 });
 </script>
 
 <template>
-  <section class="py-8 sm:py-10 lg:py-14 overflow-hidden bg-surface-container-lowest flex flex-col justify-center">
+  <section
+    aria-labelledby="trust-heading"
+    class="bg-marketing-soft py-24 font-marketing text-marketing-ink">
     <div class="app-container">
-      <!-- Heading -->
-      <p class="tb-heading text-center text-xs sm:text-sm lg:text-base xl:text-xl font-medium text-on-surface-variant tracking-wider mb-6 sm:mb-8 lg:mb-10">
-        Trusted by 300+ our client
-      </p>
+      <div class="mx-auto mb-12 max-w-3xl text-center">
+        <h2
+          id="trust-heading"
+          class="tb-heading text-3xl font-normal leading-tight text-marketing-ink sm:text-4xl lg:text-[40px]">
+          A clearer way to find and book expert guidance.
+        </h2>
+        <p class="tb-subtext mt-4 text-base leading-7 text-marketing-body">
+          Everything you need to evaluate fit, understand the process, and move
+          confidently into a consultation.
+        </p>
+      </div>
 
-      <!-- Marquee wrapper with edge blur -->
-      <div class="tb-marquee marquee-wrapper relative">
-        <!-- Left/right blur edges -->
-        <div class="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-20 lg:w-32 z-10 bg-linear-to-r from-surface-container-low to-transparent"></div>
-        <div class="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-20 lg:w-32 z-10 bg-linear-to-l from-surface-container-low to-transparent"></div>
-
-        <!-- Scrolling track -->
-        <div class="overflow-hidden">
-          <div class="marquee-track flex items-center gap-6 sm:gap-8 md:gap-10 lg:gap-14 w-max animate-infinite-scroll">
-            <template v-for="i in 3" :key="i">
-              <TrustLogo
-                v-for="company in companies"
-                :key="i + '-' + company.name"
-                :name="company.name"
-                :logo="company.logo"
-              />
-            </template>
+      <div class="tb-grid grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <article
+          v-for="benefit in benefits"
+          :key="benefit.title"
+          class="tb-card rounded-xl border border-marketing-hairline bg-marketing-canvas p-8">
+          <div
+            class="flex h-11 w-11 items-center justify-center rounded-lg border border-marketing-hairline text-marketing-ink">
+            <component :is="benefit.icon" class="h-5 w-5" aria-hidden="true" />
           </div>
-        </div>
+          <h3 class="mt-6 text-lg font-medium text-marketing-ink">
+            {{ benefit.title }}
+          </h3>
+          <p class="mt-3 text-sm leading-6 text-marketing-muted">
+            {{ benefit.description }}
+          </p>
+        </article>
       </div>
     </div>
   </section>
 </template>
-
-<style scoped>
-.marquee-track {
-  will-change: transform;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-}
-</style>

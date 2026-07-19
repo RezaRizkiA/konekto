@@ -1,6 +1,8 @@
 import type { ExpertCard } from "./expert";
 
-export type GuestExpertItem = ExpertCard;
+export type GuestExpertItem = ExpertCard & {
+  bio: string | null;
+};
 
 export interface GuestCategoryItem {
   id: number;

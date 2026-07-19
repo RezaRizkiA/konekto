@@ -7,6 +7,7 @@ import MarketingMobileNavigation from "@/Components/Layout/Guest/GuestMobileNavi
 import LoginModal from "@/Components/Auth/LoginModal.vue";
 import BrandLogo from "@/Components/Layout/Shared/BrandLogo.vue";
 import NavbarAuthActions from "@/Components/Layout/Shared/NavbarAuthActions.vue";
+import ThemeToggle from "@/Components/Layout/Shared/ThemeToggle.vue";
 import { useLogout } from "@/composables/auth/useLogout";
 import type { MarketingLayoutPageProps, User } from "@/types";
 
@@ -86,9 +87,9 @@ watch(
 <template>
   <header
     v-bind="$attrs"
-    class="app-container sticky top-0 z-50 h-16 transition-all duration-300">
+    class="sticky top-0 z-50 h-16 border-b border-marketing-hairline bg-marketing-canvas font-marketing text-marketing-ink">
     <div
-      class="flex-between h-full px-4 md:px-6 bg-surface/70 backdrop-blur-sm border border-outline-variant rounded-full shadow-glow-primary">
+      class="app-container flex h-full items-center justify-between">
       <div class="flex flex-1">
         <BrandLogo href="/" />
       </div>
@@ -96,6 +97,8 @@ watch(
       <MarketingDesktopNavigation />
 
       <div class="flex flex-1 items-center justify-end gap-4">
+        <ThemeToggle />
+
         <div class="hidden lg:flex items-center gap-3">
           <NavbarAuthActions
             :user="user"
@@ -110,7 +113,9 @@ watch(
 
         <button
           type="button"
-          class="flex-center h-10 w-10 rounded-lg text-secondary transition-all lg:hidden!"
+          class="flex-center h-10 w-10 rounded-full text-marketing-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:hidden!"
+          :aria-expanded="isMenuOpen"
+          aria-label="Toggle navigation menu"
           @click="toggleMobileMenu">
           <X v-if="isMenuOpen" class="h-6 w-6" />
           <Menu v-else class="h-6 w-6" />
