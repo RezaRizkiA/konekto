@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
-import AppLayout from "@/Layouts/AppLayout.vue";
+import MarketingLayout from "@/Layouts/MarketingLayout.vue";
 import ExpertProfileHeader from "@/Components/Experts/Show/ExpertProfileHeader.vue";
 import ExpertTabs from "@/Components/Experts/Show/ExpertTabs.vue";
 import ExpertProfileTab from "@/Components/Experts/Show/ExpertProfileTab.vue";
@@ -10,7 +10,7 @@ import ExpertReviewsTab from "@/Components/Experts/Show/ExpertReviewsTab.vue";
 import ExpertBookingSidebar from "@/Components/Experts/Show/ExpertBookingSidebar.vue";
 import type { ExpertShowPageProps, ExpertShowTabKey } from "@/types";
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: MarketingLayout });
 
 const props = defineProps<ExpertShowPageProps>();
 

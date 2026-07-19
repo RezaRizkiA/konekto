@@ -6,7 +6,7 @@ import AppHero from "@/Components/Layout/App/AppHero.vue";
 import ExpertDiscoveryFilterModal from "@/Components/Experts/ExpertDiscoveryFilterModal.vue";
 import ExpertDiscoveryFilters from "@/Components/Experts/ExpertDiscoveryFilters.vue";
 import ExpertCardItem from "@/Components/Experts/ExpertCard.vue";
-import AppLayout from "@/Layouts/AppLayout.vue";
+import MarketingLayout from "@/Layouts/MarketingLayout.vue";
 import type {
   CategoryFilterOption,
   ExpertCard,
@@ -14,7 +14,7 @@ import type {
   ExpertIndexQuery,
 } from "@/types";
 
-defineOptions({ layout: AppLayout });
+defineOptions({ layout: MarketingLayout });
 
 const props = defineProps<ExpertIndexPageProps>();
 
