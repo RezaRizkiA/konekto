@@ -240,8 +240,12 @@ const applyMobileFilters = (filters: DiscoveryOverrides): void => {
   isMobileFilterOpen.value = false;
 };
 
-const handleSearch = (search: string): void => {
-  navigateDiscovery({ search });
+const handleSearch = (filters: { search: string; category: string; available: string | null }): void => {
+  navigateDiscovery({
+    search: filters.search,
+    category: filters.category === "all" ? null : filters.category,
+    available: filters.available,
+  });
 };
 
 const selectCategory = (category: string): void => {
@@ -423,7 +427,10 @@ onUnmounted(() => {
 
     <AppHero
       :initial-search="activeSearch"
-      @update:search="handleSearch" />
+      :initial-category="activeCategorySlug"
+      :initial-available="props.filters.available"
+      :categories="categories"
+      @search="handleSearch" />
 
     <main class="app-container pt-8 pb-28 md:pt-10 md:pb-32 lg:py-10">
       <div class="flex flex-col gap-8 lg:flex-row lg:items-start">
