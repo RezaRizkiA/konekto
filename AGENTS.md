@@ -11,14 +11,16 @@ Semua proses pengembangan harus tunduk pada sistem **24 Agent-Skills** dan atura
 2. **Minimalis & Aman:** Utamakan perubahan terkecil yang tetap aman. Jangan menulis ulang file yang tidak berkaitan.
 3. **Validasi Mandiri:** Setiap kode logika baru harus diverifikasi dengan Feature/Unit Test di Laravel atau verifikasi runtime via browser.
 4. **Interaksi Manusia:** Jika ada *Open Questions* di dalam dokumen perencanaan, tanyakan langsung di chat dan tunggu jawaban pengguna sebelum melakukan pembuatan kode otomatis.
-5. **Baca dan pahami: DESIGN.md** Untuk membuat ui/ux design dan ekosistem digital yang konsisten.
+5. **Baca dan pahami: DESIGN.md** Untuk membuat ui/ux design dan ekosistem digital yang konsisten tapi DESIGN.md hanya reference untuk app.css.
 
 ---
 
 ## Struktur Repositori & Konten Konten (Context Gate)
 
-Semua pengetahuan permanen, spesifikasi fitur, dan panduan kode disimpan di dalam direktori `docs/`.
-
+Semua pengetahuan permanen, spesifikasi fitur, dan panduan kode disimpan di dalam direktori `context/`.
+- `context/README.md` adalah gerbang utama status proyek.
+- Jika status di `context/README.md` adalah `TEMPLATE` atau `DRAFT`, AI harus mengonfirmasi batasan sistem terlebih dahulu kepada pengguna sebelum mengeksekusi kode berskala besar.
+- Jika berstatus `APPROVED`, file di dalam folder `context/` dapat dijadikan sebagai sumber kebenaran mutlak.
 
 ---
 

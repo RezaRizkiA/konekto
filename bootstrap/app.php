@@ -3,7 +3,6 @@
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnsureExpertIsApproved;
 use App\Http\Middleware\EnsureExpertOnboardingCompleted;
-use App\Http\Middleware\EnsureOnboardingCompleted;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetUserLocale;
 use Illuminate\Foundation\Application;
@@ -43,7 +42,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => CheckRole::class,
             'permission' => PermissionMiddleware::class,
-            'onboarding' => EnsureOnboardingCompleted::class,
             'expert.approved' => EnsureExpertIsApproved::class,
             'expert.onboarding' => EnsureExpertOnboardingCompleted::class,
         ]);
