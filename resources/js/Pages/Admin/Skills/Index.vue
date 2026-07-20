@@ -9,6 +9,7 @@ import {
 } from "@/Components/Skills/skillTaxonomy";
 import { Head, router } from "@inertiajs/vue3";
 import { computed, reactive, ref, watch } from "vue";
+import { Icon } from "@iconify/vue";
 import { Plus, X, Folder, Layers, Sparkles } from "lucide-vue-next";
 
 interface CategoryForm {
@@ -772,17 +773,15 @@ const handleReorderSubCategories = (payload: { categoryId: number; subCategoryId
                 <div>
                   <label class="block text-sm font-semibold text-on-surface mb-1.5">Nama Ikon</label>
                   <div class="relative flex items-center">
-                    <span v-if="categoryForm.icon" class="material-symbols-outlined absolute left-3 text-primary text-xl">
-                      {{ categoryForm.icon }}
-                    </span>
+                    <Icon v-if="categoryForm.icon" :icon="categoryForm.icon.includes(':') ? categoryForm.icon : 'lucide:' + categoryForm.icon" class="absolute left-3 text-primary text-xl" />
                     <input
                       v-model="categoryForm.icon"
                       class="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
                       :class="{ 'pl-10': categoryForm.icon }"
-                      placeholder="Contoh: code, palette, monitor" />
+                      placeholder="Contoh: lucide:code, lucide:palette, lucide:monitor" />
                   </div>
                   <p class="mt-1 text-[11px] text-on-surface-variant leading-normal">
-                    Gunakan nama ikon dari Material Symbols (misal: <span class="font-mono text-primary">code</span>, <span class="font-mono text-primary">payments</span>, <span class="font-mono text-primary">settings</span>).
+                    Gunakan nama ikon Iconify (misal: <span class="font-mono text-primary">lucide:code</span>, <span class="font-mono text-primary">lucide:wallet</span>, <span class="font-mono text-primary">lucide:settings</span>).
                   </p>
                 </div>
 

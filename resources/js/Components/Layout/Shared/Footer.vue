@@ -68,7 +68,7 @@ const resolveHref = (link: FooterLink): string =>
 </script>
 
 <template>
-    <footer class="bg-marketing-ink py-16 font-marketing text-white lg:py-24">
+    <footer class="bg-ink py-16 font-sans text-white lg:py-24">
         <div class="app-container">
             <div
                 class="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-4 lg:gap-8"
@@ -96,7 +96,7 @@ const resolveHref = (link: FooterLink): string =>
                             :href="social.href"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/20 text-white transition-colors hover:border-marketing-peach hover:text-marketing-peach focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/20 text-white transition-colors hover:border-signature-peach hover:text-signature-peach focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                             :aria-label="social.label"
                         >
                             <Icon
@@ -122,7 +122,7 @@ const resolveHref = (link: FooterLink): string =>
                         <li v-for="link in group.links" :key="link.label">
                             <Link
                                 :href="resolveHref(link)"
-                                class="inline-flex min-h-7 items-center text-sm leading-6 text-white/65 transition-colors hover:text-marketing-peach focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                                class="inline-flex min-h-7 items-center text-sm leading-6 text-white/65 transition-colors hover:text-signature-peach focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                             >
                                 {{ link.label }}
                             </Link>

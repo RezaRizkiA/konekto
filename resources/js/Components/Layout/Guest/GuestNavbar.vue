@@ -87,7 +87,7 @@ watch(
 <template>
   <header
     v-bind="$attrs"
-    class="sticky top-0 z-50 h-16 border-b border-marketing-hairline bg-marketing-canvas font-marketing text-marketing-ink">
+    class="sticky top-0 z-50 h-16 border-b border-hairline bg-canvas font-sans text-ink">
     <div
       class="app-container flex h-full items-center justify-between">
       <div class="flex flex-1">
@@ -113,7 +113,7 @@ watch(
 
         <button
           type="button"
-          class="flex-center h-10 w-10 rounded-full text-marketing-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:hidden!"
+          class="flex-center h-10 w-10 rounded-full text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:hidden!"
           :aria-expanded="isMenuOpen"
           aria-label="Toggle navigation menu"
           @click="toggleMobileMenu">

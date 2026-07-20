@@ -5,12 +5,12 @@ import { ArrowRight } from "lucide-vue-next";
 
 <template>
     <section
-        class="bg-marketing-canvas pb-24 font-marketing"
+        class="bg-canvas pb-24 font-sans"
         aria-labelledby="final-cta-title"
     >
         <div class="app-container">
             <div
-                class="rounded-xl bg-marketing-forest px-6 py-16 text-center text-white sm:px-10 lg:px-12 lg:py-20"
+                class="rounded-xl bg-signature-forest px-6 py-16 text-center text-white sm:px-10 lg:px-12 lg:py-20"
             >
                 <h2
                     id="final-cta-title"
@@ -27,7 +27,7 @@ import { ArrowRight } from "lucide-vue-next";
                 </p>
                 <Link
                     :href="route('experts.index')"
-                    class="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-base font-medium text-marketing-forest transition-colors hover:bg-marketing-peach focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                    class="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-base font-medium text-signature-forest transition-colors hover:bg-signature-peach focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                 >
                     Find your expert
                     <ArrowRight class="h-5 w-5" aria-hidden="true" />

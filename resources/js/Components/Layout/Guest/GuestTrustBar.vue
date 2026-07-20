@@ -44,15 +44,15 @@ stagger(".tb-grid", ".tb-card", { stagger: 0.08, delay: 0.15 });
 <template>
   <section
     aria-labelledby="trust-heading"
-    class="bg-marketing-soft py-24 font-marketing text-marketing-ink">
+    class="bg-surface-soft py-24 font-sans text-ink">
     <div class="app-container">
       <div class="mx-auto mb-12 max-w-3xl text-center">
         <h2
           id="trust-heading"
-          class="tb-heading text-3xl font-normal leading-tight text-marketing-ink sm:text-4xl lg:text-[40px]">
+          class="tb-heading text-3xl font-normal leading-tight text-ink sm:text-4xl lg:text-[40px]">
           A clearer way to find and book expert guidance.
         </h2>
-        <p class="tb-subtext mt-4 text-base leading-7 text-marketing-body">
+        <p class="tb-subtext mt-4 text-base leading-7 text-body">
           Everything you need to evaluate fit, understand the process, and move
           confidently into a consultation.
         </p>
@@ -62,15 +62,15 @@ stagger(".tb-grid", ".tb-card", { stagger: 0.08, delay: 0.15 });
         <article
           v-for="benefit in benefits"
           :key="benefit.title"
-          class="tb-card rounded-xl border border-marketing-hairline bg-marketing-canvas p-8">
+          class="tb-card rounded-xl border border-hairline bg-canvas p-8">
           <div
-            class="flex h-11 w-11 items-center justify-center rounded-lg border border-marketing-hairline text-marketing-ink">
+            class="flex h-11 w-11 items-center justify-center rounded-lg border border-hairline text-ink">
             <component :is="benefit.icon" class="h-5 w-5" aria-hidden="true" />
           </div>
-          <h3 class="mt-6 text-lg font-medium text-marketing-ink">
+          <h3 class="mt-6 text-lg font-medium text-ink">
             {{ benefit.title }}
           </h3>
-          <p class="mt-3 text-sm leading-6 text-marketing-muted">
+          <p class="mt-3 text-sm leading-6 text-muted">
             {{ benefit.description }}
           </p>
         </article>

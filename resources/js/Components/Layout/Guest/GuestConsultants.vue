@@ -100,19 +100,19 @@ onMounted(() => {
 <template>
   <section
     id="experts"
-    class="bg-marketing-canvas py-24 font-marketing text-marketing-ink">
+    class="bg-canvas py-24 font-sans text-ink">
     <div class="app-container">
       <div class="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div class="max-w-3xl">
-          <p class="mb-3 text-sm font-medium text-marketing-coral">
+          <p class="mb-3 text-sm font-medium text-signature-coral">
             Konekto featured experts
           </p>
           <h2
-            class="gc-heading text-3xl font-normal leading-tight text-marketing-ink sm:text-4xl lg:text-[40px]">
+            class="gc-heading text-3xl font-normal leading-tight text-ink sm:text-4xl lg:text-[40px]">
             Guidance from specialists who understand the work.
           </h2>
           <p
-            class="gc-subtext mt-4 max-w-2xl text-base leading-7 text-marketing-body">
+            class="gc-subtext mt-4 max-w-2xl text-base leading-7 text-body">
             Compare expertise, consultation focus, and pricing before choosing
             the right person for your next decision.
           </p>
@@ -120,7 +120,7 @@ onMounted(() => {
 
         <Link
           :href="allExpertsHref"
-          class="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg text-base font-medium text-marketing-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 md:self-auto">
+          class="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg text-base font-medium text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 md:self-auto">
           View all experts
           <ArrowRight class="h-4 w-4" aria-hidden="true" />
         </Link>
@@ -138,8 +138,8 @@ onMounted(() => {
             class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             :class="
               activeCategory === null
-                ? 'border-marketing-ink bg-marketing-ink text-white'
-                : 'border-marketing-hairline bg-marketing-canvas text-marketing-body hover:border-marketing-ink'
+                ? 'border-ink bg-ink text-white'
+                : 'border-hairline bg-canvas text-body hover:border-ink'
             "
             :aria-pressed="activeCategory === null"
             @click="selectCategory(null)">
@@ -153,8 +153,8 @@ onMounted(() => {
             class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             :class="
               activeCategory === category.slug
-                ? 'border-marketing-ink bg-marketing-ink text-white'
-                : 'border-marketing-hairline bg-marketing-canvas text-marketing-body hover:border-marketing-ink'
+                ? 'border-ink bg-ink text-white'
+                : 'border-hairline bg-canvas text-body hover:border-ink'
             "
             :aria-pressed="activeCategory === category.slug"
             @click="selectCategory(category)">
@@ -173,7 +173,7 @@ onMounted(() => {
         <div
           v-for="item in 3"
           :key="`skeleton-${item}`"
-          class="overflow-hidden rounded-xl border border-marketing-hairline bg-marketing-canvas">
+          class="overflow-hidden rounded-xl border border-hairline bg-canvas">
           <div class="aspect-4/3 skeleton-shimmer" />
           <div class="space-y-4 p-6">
             <div class="h-3 w-1/3 rounded skeleton-shimmer" />
@@ -191,42 +191,42 @@ onMounted(() => {
         <article
           v-for="expert in featuredExperts"
           :key="expert.id"
-          class="gc-card group flex h-full flex-col overflow-hidden rounded-xl border border-marketing-hairline bg-marketing-canvas transition-colors hover:border-marketing-ink">
-          <div class="relative aspect-4/3 overflow-hidden bg-marketing-soft">
+          class="gc-card group flex h-full flex-col overflow-hidden rounded-xl border border-hairline bg-canvas transition-colors hover:border-ink">
+          <div class="relative aspect-4/3 overflow-hidden bg-surface-soft">
             <img
               :src="expert.image ?? fallbackImage(expert)"
               :alt="`Portrait of ${expert.name}`"
               class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
 
             <div
-              class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-sm font-medium text-marketing-ink backdrop-blur-sm">
+              class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-sm font-medium text-ink backdrop-blur-sm">
               <Star
-                class="h-4 w-4 fill-current text-marketing-coral"
+                class="h-4 w-4 fill-current text-signature-coral"
                 aria-hidden="true" />
               <span>{{ expert.rating.toFixed(1) }}</span>
             </div>
 
             <div
               v-if="expert.isTrusted"
-              class="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-marketing-ink backdrop-blur-sm">
+              class="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-ink backdrop-blur-sm">
               <BadgeCheck
-                class="h-4 w-4 text-marketing-forest"
+                class="h-4 w-4 text-signature-forest"
                 aria-hidden="true" />
               Verified
             </div>
           </div>
 
           <div class="flex flex-1 flex-col p-6">
-            <p class="text-xs font-medium uppercase tracking-wider text-marketing-coral">
+            <p class="text-xs font-medium uppercase tracking-wider text-signature-coral">
               {{ categoryLabel }}
             </p>
-            <h3 class="mt-2 text-2xl font-normal leading-snug text-marketing-ink">
+            <h3 class="mt-2 text-2xl font-normal leading-snug text-ink">
               {{ expert.name }}
             </h3>
-            <p class="mt-1 text-sm font-medium text-marketing-body">
+            <p class="mt-1 text-sm font-medium text-body">
               {{ expert.title }}
             </p>
-            <p class="mt-4 line-clamp-3 text-sm leading-6 text-marketing-muted">
+            <p class="mt-4 line-clamp-3 text-sm leading-6 text-muted">
               {{
                 expert.bio ??
                 "Explore this expert's profile, consultation focus, and available packages."
@@ -234,17 +234,17 @@ onMounted(() => {
             </p>
 
             <div
-              class="mt-6 flex flex-col gap-4 border-t border-marketing-hairline pt-5 sm:flex-row sm:items-end sm:justify-between md:flex-col md:items-stretch xl:flex-row xl:items-end">
+              class="mt-6 flex flex-col gap-4 border-t border-hairline pt-5 sm:flex-row sm:items-end sm:justify-between md:flex-col md:items-stretch xl:flex-row xl:items-end">
               <div>
-                <p class="text-xs text-marketing-muted">Consultation packages</p>
-                <p class="mt-1 text-base font-medium text-marketing-ink">
+                <p class="text-xs text-muted">Consultation packages</p>
+                <p class="mt-1 text-base font-medium text-ink">
                   {{ expert.price }}
                 </p>
               </div>
 
               <Link
                 :href="route('experts.show', { expert: expert.slug })"
-                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-marketing-ink px-5 text-sm font-medium text-white transition-colors hover:bg-marketing-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-ink px-5 text-sm font-medium text-white transition-colors hover:bg-ink-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
                 View profile
               </Link>
             </div>
@@ -254,17 +254,17 @@ onMounted(() => {
 
       <div
         v-else
-        class="gc-grid rounded-xl border border-marketing-hairline bg-marketing-soft px-6 py-16 text-center"
+        class="gc-grid rounded-xl border border-hairline bg-surface-soft px-6 py-16 text-center"
         role="status">
-        <h3 class="text-xl font-normal text-marketing-ink">
+        <h3 class="text-xl font-normal text-ink">
           No experts found in this area yet.
         </h3>
-        <p class="mt-2 text-sm text-marketing-muted">
+        <p class="mt-2 text-sm text-muted">
           Explore all specialists or choose another consultation area.
         </p>
         <Link
           :href="route('experts.index')"
-          class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-marketing-ink px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+          class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
           Browse all experts
         </Link>
       </div>
@@ -276,9 +276,9 @@ onMounted(() => {
 .skeleton-shimmer {
   background: linear-gradient(
     110deg,
-    var(--color-marketing-soft) 8%,
-    var(--color-marketing-canvas) 18%,
-    var(--color-marketing-soft) 33%
+    var(--color-surface-soft) 8%,
+    var(--color-canvas) 18%,
+    var(--color-surface-soft) 33%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;

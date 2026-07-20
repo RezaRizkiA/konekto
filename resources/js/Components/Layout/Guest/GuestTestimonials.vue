@@ -20,12 +20,12 @@ const testimonials = [
 <template>
     <section
         id="testimonials"
-        class="bg-marketing-ink py-24 font-marketing text-white"
+        class="bg-ink py-24 font-sans text-white"
         aria-labelledby="testimonials-title"
     >
         <div class="app-container">
             <div class="mx-auto mb-12 max-w-3xl text-center">
-                <p class="mb-3 text-sm font-medium text-marketing-peach">
+                <p class="mb-3 text-sm font-medium text-signature-peach">
                     Client stories
                 </p>
                 <h2
@@ -44,7 +44,7 @@ const testimonials = [
                 >
                     <div>
                         <div
-                            class="mb-6 flex gap-1 text-marketing-peach"
+                            class="mb-6 flex gap-1 text-signature-peach"
                             role="img"
                             aria-label="5 out of 5 stars"
                         >

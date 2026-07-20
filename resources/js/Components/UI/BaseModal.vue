@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue';
+import { Icon } from '@iconify/vue';
 
 interface Props {
     show: boolean;
@@ -71,7 +72,7 @@ const maxWidthClass = computed(() => {
                             @click="closeModal"
                             class="h-10 w-10 border-2 border-black flex items-center justify-center hover:bg-red-50 hover:text-red-600 transition-colors"
                         >
-                            <span class="material-symbols-outlined font-bold">close</span>
+                            <Icon icon="lucide:x" class="h-6 w-6 font-bold" />
                         </button>
                     </div>
 

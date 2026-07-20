@@ -19,7 +19,7 @@ const props = defineProps<WelcomePageProps>();
 <template>
   <Head title="Konekto - Connect with World-Class Industry Experts" />
 
-  <div class="bg-marketing-canvas text-marketing-ink">
+  <div class="bg-canvas text-ink">
     <GuestHero />
     <GuestTrustBar />
     <GuestHowitWork />

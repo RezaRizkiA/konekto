@@ -20,12 +20,12 @@ const questions = [
 <template>
     <section
         id="faq"
-        class="bg-marketing-canvas py-24 font-marketing text-marketing-ink"
+        class="bg-canvas py-24 font-sans text-ink"
         aria-labelledby="faq-title"
     >
         <div class="mx-auto max-w-3xl px-6 lg:px-8">
             <div class="mb-12 text-center">
-                <p class="mb-3 text-sm font-medium text-marketing-coral">
+                <p class="mb-3 text-sm font-medium text-signature-coral">
                     Frequently asked questions
                 </p>
                 <h2
@@ -40,7 +40,7 @@ const questions = [
                 <details
                     v-for="(item, index) in questions"
                     :key="item.question"
-                    class="group rounded-xl bg-marketing-soft px-5 py-1 sm:px-6"
+                    class="group rounded-xl bg-surface-soft px-5 py-1 sm:px-6"
                     :open="index === 0"
                 >
                     <summary
@@ -55,7 +55,7 @@ const questions = [
                         />
                     </summary>
                     <p
-                        class="border-t border-marketing-hairline pb-5 pt-4 text-base leading-7 text-marketing-muted sm:pb-6"
+                        class="border-t border-hairline pb-5 pt-4 text-base leading-7 text-muted sm:pb-6"
                     >
                         {{ item.answer }}
                     </p>

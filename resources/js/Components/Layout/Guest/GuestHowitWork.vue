@@ -102,10 +102,10 @@ watch(activeTab, async () => {
   <section
     id="how-it-works"
     aria-labelledby="how-it-works-heading"
-    class="bg-marketing-canvas py-24 font-marketing text-marketing-ink">
+    class="bg-canvas py-24 font-sans text-ink">
     <div class="app-container">
       <div
-        class="relative overflow-hidden rounded-xl bg-marketing-coral px-6 py-10 text-white sm:px-8 lg:p-12">
+        class="relative overflow-hidden rounded-xl bg-signature-coral px-6 py-10 text-white sm:px-8 lg:p-12">
         <TrendingUp
           class="pointer-events-none absolute -right-10 -top-8 h-52 w-52 rotate-12 text-white/10"
           aria-hidden="true" />
@@ -141,7 +141,7 @@ watch(activeTab, async () => {
                 class="inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 :class="
                   activeTab === 'user'
-                    ? 'bg-white text-marketing-coral'
+                    ? 'bg-white text-signature-coral'
                     : 'text-white hover:bg-white/10'
                 "
                 @click="activeTab = 'user'">
@@ -157,7 +157,7 @@ watch(activeTab, async () => {
                 class="inline-flex min-h-11 items-center gap-2 rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 :class="
                   activeTab === 'expert'
-                    ? 'bg-white text-marketing-coral'
+                    ? 'bg-white text-signature-coral'
                     : 'text-white hover:bg-white/10'
                 "
                 @click="activeTab = 'expert'">
