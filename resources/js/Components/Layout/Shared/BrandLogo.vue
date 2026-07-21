@@ -7,11 +7,13 @@ withDefaults(
     href?: string;
     compact?: boolean;
     iconOnly?: boolean;
+    textClass?: string;
   }>(),
   {
     href: "/",
     compact: false,
     iconOnly: false,
+    textClass: "text-primary",
   },
 );
 </script>
@@ -26,8 +28,9 @@ withDefaults(
 
     <h1
       v-if="!iconOnly"
-      class="uppercase font-bold tracking-tight text-primary"
-      :class="compact ? 'text-lg sm:text-xl lg:text-2xl' : 'text-2xl'">
+      class="uppercase font-bold tracking-tight"
+      :class="[compact ? 'text-lg sm:text-xl lg:text-2xl' : 'text-2xl', textClass]"
+    >
       Konekto
     </h1>
   </Link>

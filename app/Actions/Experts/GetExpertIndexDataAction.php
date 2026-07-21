@@ -398,7 +398,7 @@ final class GetExpertIndexDataAction
                     }
                 }
 
-                if ($availableFilter === 'today' && ! $this->hasAvailableSlotToday($expert)) {
+                if ($availableFilter !== null && $availableFilter !== '' && ! $this->hasAvailableSlotForFilter($expert, $availableFilter)) {
                     return false;
                 }
 
@@ -429,15 +429,56 @@ final class GetExpertIndexDataAction
         return $price !== null ? (float) $price : null;
     }
 
-    private function hasAvailableSlotToday(Expert $expert): bool
+    private function hasAvailableSlotForFilter(Expert $expert, string $availableFilter): bool
     {
         if ($expert->availability_status !== AvailabilityStatus::Available) {
             return false;
         }
 
         $timezone = config('app.timezone', 'Asia/Jakarta');
+
+        if ($availableFilter === 'today') {
+            return $this->hasAvailableSlotOnDate($expert, Carbon::today($timezone));
+        }
+
+        if (str_contains($availableFilter, ',')) {
+            [$startStr, $endStr] = explode(',', $availableFilter, 2);
+            try {
+                $startDate = Carbon::parse($startStr, $timezone)->startOfDay();
+                $endDate = Carbon::parse($endStr, $timezone)->startOfDay();
+
+                $current = $startDate->copy();
+                while ($current->lte($endDate)) {
+                    if ($this->hasAvailableSlotOnDate($expert, $current)) {
+                        return true;
+                    }
+                    $current->addDay();
+                }
+
+                return false;
+            } catch (\Throwable) {
+                return true;
+            }
+        }
+
+        try {
+            $targetDate = Carbon::parse($availableFilter, $timezone)->startOfDay();
+
+            return $this->hasAvailableSlotOnDate($expert, $targetDate);
+        } catch (\Throwable) {
+            return true;
+        }
+    }
+
+    private function hasAvailableSlotOnDate(Expert $expert, Carbon $targetDate): bool
+    {
+        $timezone = config('app.timezone', 'Asia/Jakarta');
         $now = Carbon::now($timezone);
-        $today = $now->copy()->startOfDay();
+
+        if ($targetDate->lt($now->copy()->startOfDay())) {
+            return false;
+        }
+
         $expert->loadMissing('consultationPackages');
         $minPackageDuration = $expert->consultationPackages
             ->where('is_active', true)
@@ -448,7 +489,7 @@ final class GetExpertIndexDataAction
 
         $availabilities = $expert->availabilities
             ->where('is_available', true)
-            ->where('day_of_week', $today->dayOfWeek);
+            ->where('day_of_week', $targetDate->dayOfWeek);
 
         if ($availabilities->isEmpty()) {
             return false;
@@ -456,7 +497,7 @@ final class GetExpertIndexDataAction
 
         $bookings = Appointment::query()
             ->where('expert_id', $expert->id)
-            ->whereDate('appointment_date', $today->toDateString())
+            ->whereDate('appointment_date', $targetDate->toDateString())
             ->whereIn('status', [
                 AppointmentStatus::PendingPayment,
                 AppointmentStatus::PendingExpert,
@@ -468,12 +509,12 @@ final class GetExpertIndexDataAction
         foreach ($availabilities as $availability) {
             $availableStart = Carbon::createFromFormat(
                 'Y-m-d H:i',
-                $today->toDateString().' '.Carbon::parse($availability->start_time)->format('H:i'),
+                $targetDate->toDateString().' '.Carbon::parse($availability->start_time)->format('H:i'),
                 $timezone,
             );
             $availableEnd = Carbon::createFromFormat(
                 'Y-m-d H:i',
-                $today->toDateString().' '.Carbon::parse($availability->end_time)->format('H:i'),
+                $targetDate->toDateString().' '.Carbon::parse($availability->end_time)->format('H:i'),
                 $timezone,
             );
 
