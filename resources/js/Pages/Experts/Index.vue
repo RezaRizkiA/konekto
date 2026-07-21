@@ -240,10 +240,18 @@ const applyMobileFilters = (filters: DiscoveryOverrides): void => {
   isMobileFilterOpen.value = false;
 };
 
-const handleSearch = (filters: { search: string; category: string; available: string | null }): void => {
+const handleSearch = (filters: {
+  search: string;
+  category: string;
+  subcategory: string | null;
+  skills: string[];
+  available: string | null;
+}): void => {
   navigateDiscovery({
     search: filters.search,
     category: filters.category === "all" ? null : filters.category,
+    subcategory: filters.subcategory,
+    skills: filters.skills,
     available: filters.available,
   });
 };
@@ -428,7 +436,9 @@ onUnmounted(() => {
     <AppHero
       :initial-search="activeSearch"
       :initial-category="activeCategorySlug"
-      :initial-available="props.filters.available"
+      :initial-subcategory="activeSubcategorySlug"
+      :initial-skills="activeSkillSlugs"
+      :initial-available="filters.available"
       :categories="categories"
       @search="handleSearch" />
 

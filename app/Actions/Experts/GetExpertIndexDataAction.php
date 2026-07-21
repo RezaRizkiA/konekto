@@ -182,7 +182,19 @@ final class GetExpertIndexDataAction
 
     private function resolveAvailableFilter(mixed $available): ?string
     {
-        return $available === 'today' ? 'today' : null;
+        if (! is_string($available)) {
+            return null;
+        }
+
+        if ($available === 'today') {
+            return 'today';
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}(,\d{4}-\d{2}-\d{2})?$/', $available)) {
+            return $available;
+        }
+
+        return null;
     }
 
     /**
