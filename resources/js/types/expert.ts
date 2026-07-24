@@ -11,6 +11,8 @@ export interface ExpertCard {
   image: string | null;
   isTopRated: boolean;
   isTrusted: boolean;
+  category: string | null;
+  bio: string | null;
 }
 
 export interface ExpertGroup {

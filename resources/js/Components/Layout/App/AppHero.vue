@@ -209,6 +209,15 @@ const month2Title = computed(() =>
   }),
 );
 
+const isPrevMonthDisabled = computed(() => {
+  const today = new Date();
+  return (
+    currentViewDate.value.getFullYear() < today.getFullYear() ||
+    (currentViewDate.value.getFullYear() === today.getFullYear() &&
+      currentViewDate.value.getMonth() <= today.getMonth())
+  );
+});
+
 const buildMonthDays = (baseDate: Date): CalendarDay[] => {
   const year = baseDate.getFullYear();
   const month = baseDate.getMonth();
@@ -288,6 +297,10 @@ const handleDateClick = (dateStr: string): void => {
 };
 
 const getDayClasses = (day: CalendarDay): string => {
+  if (!day.isCurrentMonth || !day.dateStr) {
+    return "";
+  }
+
   if (day.isPast) {
     return "text-muted/30 opacity-40 cursor-not-allowed";
   }
@@ -316,6 +329,7 @@ const toggleDatePicker = (): void => {
   if (isDatePickerOpen.value) {
     isSearchFocused.value = false;
     isCategoryOpen.value = false;
+    searchInputRef.value?.blur();
   }
 };
 
@@ -336,6 +350,15 @@ const clearCategory = (e?: Event): void => {
   selectedSubcategory.value = null;
   selectedSkills.value = [];
   submitSearch();
+};
+
+const toggleCategory = (): void => {
+  isCategoryOpen.value = !isCategoryOpen.value;
+  if (isCategoryOpen.value) {
+    isDatePickerOpen.value = false;
+    isSearchFocused.value = false;
+    searchInputRef.value?.blur();
+  }
 };
 
 // Clear search input
@@ -388,6 +411,8 @@ const handleSearchFocus = (): void => {
     blurTimeout = null;
   }
   isSearchFocused.value = true;
+  isDatePickerOpen.value = false;
+  isCategoryOpen.value = false;
 };
 
 const handleSearchBlur = (): void => {
@@ -624,7 +649,7 @@ const submitSearch = (): void => {
           <!-- Category Selector Dropdown -->
           <button
             type="button"
-            @click="isCategoryOpen = !isCategoryOpen; if(isCategoryOpen) { isDatePickerOpen = false; isSearchFocused = false; }"
+            @click="toggleCategory"
             :class="isCategoryOpen ? 'bg-surface-soft' : ''"
             class="w-full md:w-56 md:h-full flex items-center justify-between gap-2 px-4 md:px-lg py-2 md:py-0 cursor-pointer hover:bg-surface-soft transition-colors duration-200 group">
             <div class="flex items-center gap-sm min-w-0">
@@ -745,7 +770,8 @@ const submitSearch = (): void => {
                   <button
                     type="button"
                     @click="prevMonth"
-                    class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 border border-hairline"
+                    :disabled="isPrevMonthDisabled"
+                    class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 border border-hairline disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Bulan sebelumnya">
                     <Icon icon="lucide:chevron-left" class="text-ink text-lg" />
                   </button>
@@ -753,7 +779,7 @@ const submitSearch = (): void => {
                     class="font-medium text-ink text-base md:text-lg capitalize">
                     {{ month1Title }}
                   </span>
-                  <div class="w-8 md:hidden"></div>
+                  <div class="w-10"></div>
                 </div>
 
                 <!-- Month 1 Days Header -->

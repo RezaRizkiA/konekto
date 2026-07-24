@@ -6,6 +6,7 @@ namespace App\Http\Resources\Expert;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 final class ExpertCardResource extends JsonResource
 {
@@ -31,6 +32,8 @@ final class ExpertCardResource extends JsonResource
       'image' => $this->user?->avatar,
       'isTopRated' => (float) ($this->rating ?? 0) >= 4.5,
       'isTrusted' => (bool) $this->is_trusted,
+      'bio' => $this->bio !== null ? Str::limit($this->bio, 100) : null,
+      'category' => $this->skills->first()?->subCategory?->category?->name ?? null,
     ];
   }
 }

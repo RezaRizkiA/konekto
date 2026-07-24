@@ -2,7 +2,8 @@
 import { computed, nextTick, onMounted, ref } from "vue";
 import { Link } from "@inertiajs/vue3";
 import axios from "axios";
-import { ArrowRight, BadgeCheck, Star } from "lucide-vue-next";
+import { ArrowRight, Star } from "lucide-vue-next";
+import ExpertCard from "@/Components/Experts/ExpertCard.vue";
 import { useScrollReveal } from "@/Composables/useScrollReveal";
 import type { GuestCategoryItem, GuestExpertItem } from "@/types";
 
@@ -28,21 +29,6 @@ const allExpertsHref = computed<string>(() =>
     ? route("experts.index")
     : route("experts.index", { category: activeCategory.value }),
 );
-
-const categoryLabel = computed<string>(() => {
-  if (activeCategory.value === null) {
-    return "Featured specialist";
-  }
-
-  return (
-    props.categories.find(
-      (category) => category.slug === activeCategory.value,
-    )?.name ?? "Featured specialist"
-  );
-});
-
-const fallbackImage = (expert: GuestExpertItem): string =>
-  `https://ui-avatars.com/api/?name=${encodeURIComponent(expert.name)}&background=181d26&color=ffffff&size=640`;
 
 const selectCategory = async (
   category: GuestCategoryItem | null,
@@ -187,69 +173,14 @@ onMounted(() => {
 
       <div
         v-else-if="featuredExperts.length > 0"
-        class="gc-grid grid grid-cols-1 gap-6 md:grid-cols-3 lg:gap-8">
-        <article
+        class="gc-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        <ExpertCard
           v-for="expert in featuredExperts"
           :key="expert.id"
-          class="gc-card group flex h-full flex-col overflow-hidden rounded-xl border border-hairline bg-canvas transition-colors hover:border-ink">
-          <div class="relative aspect-4/3 overflow-hidden bg-surface-soft">
-            <img
-              :src="expert.image ?? fallbackImage(expert)"
-              :alt="`Portrait of ${expert.name}`"
-              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-
-            <div
-              class="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-sm font-medium text-ink backdrop-blur-sm">
-              <Star
-                class="h-4 w-4 fill-current text-signature-coral"
-                aria-hidden="true" />
-              <span>{{ expert.rating.toFixed(1) }}</span>
-            </div>
-
-            <div
-              v-if="expert.isTrusted"
-              class="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-ink backdrop-blur-sm">
-              <BadgeCheck
-                class="h-4 w-4 text-signature-forest"
-                aria-hidden="true" />
-              Verified
-            </div>
-          </div>
-
-          <div class="flex flex-1 flex-col p-6">
-            <p class="text-xs font-medium uppercase tracking-wider text-signature-coral">
-              {{ categoryLabel }}
-            </p>
-            <h3 class="mt-2 text-2xl font-normal leading-snug text-ink">
-              {{ expert.name }}
-            </h3>
-            <p class="mt-1 text-sm font-medium text-body">
-              {{ expert.title }}
-            </p>
-            <p class="mt-4 line-clamp-3 text-sm leading-6 text-muted">
-              {{
-                expert.bio ??
-                "Explore this expert's profile, consultation focus, and available packages."
-              }}
-            </p>
-
-            <div
-              class="mt-6 flex flex-col gap-4 border-t border-hairline pt-5 sm:flex-row sm:items-end sm:justify-between md:flex-col md:items-stretch xl:flex-row xl:items-end">
-              <div>
-                <p class="text-xs text-muted">Consultation packages</p>
-                <p class="mt-1 text-base font-medium text-ink">
-                  {{ expert.price }}
-                </p>
-              </div>
-
-              <Link
-                :href="route('experts.show', { expert: expert.slug })"
-                class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-ink px-5 text-sm font-medium text-white transition-colors hover:bg-ink-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-                View profile
-              </Link>
-            </div>
-          </div>
-        </article>
+          :expert="expert"
+          :profile-href="route('experts.show', { expert: expert.slug })"
+          class="w-full"
+        />
       </div>
 
       <div
