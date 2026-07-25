@@ -104,7 +104,7 @@ const handleLinkClick = (event: Event, link: FooterLink): void => {
 </script>
 
 <template>
-    <footer class="bg-ink py-16 font-sans text-white lg:py-24">
+    <footer class="bg-surface-dark py-16 font-sans text-white lg:py-24">
         <div class="app-container">
             <div
                 class="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-5 lg:gap-8"

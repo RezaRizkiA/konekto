@@ -32,22 +32,22 @@ const fallbackImage = (): string => {
         :alt="props.expert.name"
         class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
 
-      <!-- Rating Badge (Desktop) -->
-      <div
-        class="hidden md:inline-flex absolute left-4 top-4 items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-sm font-medium text-ink backdrop-blur-sm"
-      >
-        <Star class="h-4 w-4 fill-current text-signature-coral" aria-hidden="true" />
-        <span>{{ props.expert.rating.toFixed(1) }}</span>
-      </div>
+<!-- Rating Badge (Desktop) -->
+<div
+class="hidden md:inline-flex absolute left-4 top-4 items-center gap-1.5 rounded-full bg-canvas/95 px-3 py-1.5 text-sm font-medium text-ink backdrop-blur-sm"
+>
+<Star class="h-4 w-4 fill-current text-signature-coral" aria-hidden="true" />
+<span>{{ props.expert.rating.toFixed(1) }}</span>
+</div>
 
-      <!-- Verified Badge (Desktop) -->
-      <div
-        v-if="props.expert.isTrusted"
-        class="hidden md:inline-flex absolute right-4 top-4 items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-ink backdrop-blur-sm"
-      >
-        <Icon icon="lucide:badge-check" class="h-4 w-4 text-signature-forest" aria-hidden="true" />
-        <span>Verified</span>
-      </div>
+<!-- Verified Badge (Desktop) -->
+<div
+v-if="props.expert.isTrusted"
+class="hidden md:inline-flex absolute right-4 top-4 items-center gap-1.5 rounded-full bg-canvas/95 px-3 py-1.5 text-xs font-medium text-ink backdrop-blur-sm"
+>
+<Icon icon="lucide:badge-check" class="h-4 w-4 text-signature-forest" aria-hidden="true" />
+<span>Verified</span>
+</div>
     </div>
 
     <!-- Area Detail Info -->
@@ -94,13 +94,13 @@ const fallbackImage = (): string => {
           </p>
         </div>
 
-        <Link
-          :href="props.profileHref ?? route('experts.show', { expert: props.expert.slug })"
-          class="hidden md:inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-ink px-5 text-sm font-medium text-white transition-colors hover:bg-ink-active"
-          @click.stop
-        >
-          View profile
-        </Link>
+<Link
+:href="props.profileHref ? route('experts.show', { expert: props.expert.slug }) : '#'"
+class="hidden md:inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-ink px-5 text-sm font-medium text-canvas transition-colors hover:bg-ink-active"
+@click.stop
+>
+View profile
+</Link>
       </div>
     </div>
   </article>

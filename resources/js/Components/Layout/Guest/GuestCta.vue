@@ -9,9 +9,9 @@ import { ArrowRight } from "lucide-vue-next";
         aria-labelledby="final-cta-title"
     >
         <div class="app-container">
-            <div
-                class="rounded-xl bg-signature-forest px-6 py-16 text-center text-white sm:px-10 lg:px-12 lg:py-20"
-            >
+    <div
+      class="rounded-xl bg-signature-forest dark:bg-emerald-950 px-6 py-16 text-center text-white sm:px-10 lg:px-12 lg:py-20"
+    >
                 <h2
                     id="final-cta-title"
                     class="mx-auto max-w-4xl text-3xl font-normal leading-tight sm:text-4xl lg:text-5xl"
@@ -25,10 +25,10 @@ import { ArrowRight } from "lucide-vue-next";
                     consultation, and turn your next challenge into a clear
                     plan.
                 </p>
-                <Link
-                    :href="route('experts.index')"
-                    class="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-base font-medium text-signature-forest transition-colors hover:bg-signature-peach focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-                >
+      <Link
+        :href="route('experts.index')"
+        class="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-base font-medium text-signature-forest dark:text-emerald-950 transition-colors hover:bg-signature-peach focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+      >
                     Find your expert
                     <ArrowRight class="h-5 w-5" aria-hidden="true" />
                 </Link>

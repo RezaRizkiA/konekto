@@ -48,12 +48,12 @@ reveal(".hero-visual", {
           </p>
 
           <h1
-            class="hero-heading max-w-[42rem] text-4xl font-medium leading-[1.1] text-ink sm:text-5xl">
+            class="hero-heading max-w-2xl text-4xl font-medium leading-[1.1] text-ink sm:text-5xl">
             Make better decisions with the right expert beside you.
           </h1>
 
           <p
-            class="hero-subtext mt-6 max-w-[36rem] text-lg font-normal leading-8 text-body sm:text-xl">
+            class="hero-subtext mt-6 max-w-144 text-lg font-normal leading-8 text-body sm:text-xl">
             Find verified specialists, compare their consultation focus and
             availability, then book a focused session without the usual back and
             forth.
@@ -84,7 +84,7 @@ reveal(".hero-visual", {
 
               <button
                 type="submit"
-                class="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-ink px-6 text-base font-medium text-white transition-colors hover:bg-ink-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                class="inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-ink px-6 text-base font-medium text-canvas transition-colors hover:bg-ink-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
                 Find an expert
                 <Search class="h-4 w-4" aria-hidden="true" />
               </button>
@@ -95,7 +95,7 @@ reveal(".hero-visual", {
                 <span
                   v-for="company in trustedCompanies"
                   :key="company.name"
-                  class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white p-2 shadow-sm">
+                  class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-canvas bg-canvas p-2 shadow-sm">
                   <img
                     :src="company.logo"
                     :alt="company.name"
@@ -126,7 +126,7 @@ reveal(".hero-visual", {
           </div>
 
           <div
-            class="absolute -bottom-6 left-6 right-6 rounded-xl border border-hairline bg-white p-5 sm:left-8 sm:right-auto sm:max-w-[24rem]">
+            class="absolute -bottom-6 left-6 right-6 rounded-xl border border-hairline bg-canvas p-5 sm:left-8 sm:right-auto sm:max-w-[24rem]">
             <p class="text-sm font-medium text-ink">
               From expertise to a booked session in one clear flow.
             </p>
