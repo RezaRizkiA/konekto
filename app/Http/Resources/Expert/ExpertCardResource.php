@@ -29,7 +29,7 @@ final class ExpertCardResource extends JsonResource
         : 'Harga belum tersedia',
       'startingPrice' => $startingPrice !== null ? (float) $startingPrice : null,
       'rating' => (float) ($this->rating ?? 0),
-      'image' => $this->user?->avatar,
+      'image' => $this->user?->avatar_url,
       'isTopRated' => (float) ($this->rating ?? 0) >= 4.5,
       'isTrusted' => (bool) $this->is_trusted,
       'bio' => $this->bio !== null ? Str::limit($this->bio, 100) : null,

@@ -170,8 +170,11 @@ export function useScrollReveal() {
 
         let targets: gsap.TweenTarget;
         if (typeof selector === "string") {
-            targets = document.querySelectorAll(selector);
+            const els = document.querySelectorAll(selector);
+            if (els.length === 0) return;
+            targets = els;
         } else {
+            if (!selector || (selector as any).length === 0) return;
             targets = selector;
         }
 

@@ -53,7 +53,7 @@ const activeSearch = computed<string>(() => props.filters.search?.trim() ?? "");
 const activeMinRating = computed<number | null>(() => props.filters.min_rating);
 const activePrice = computed<string>(() => props.filters.price ?? "");
 const isAvailableTodayActive = computed<boolean>(
-  () => props.filters.available === "today",
+  () => Boolean(props.filters.available),
 );
 
 // Mobile filter count is no longer needed as filters are in AppHero
@@ -164,6 +164,7 @@ const hasActiveFilters = computed<boolean>(() => {
     isAvailableTodayActive.value
   );
 });
+
 const hasActiveDiscoveryState = computed<boolean>(() => {
   return isSearchActive.value || hasActiveFilters.value;
 });

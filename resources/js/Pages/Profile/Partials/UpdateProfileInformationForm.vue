@@ -43,7 +43,7 @@ const submitBasicInfo = () => {
 <template>
     <section class="space-y-6">
         <header>
-            <h2 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+            <h2 class="text-lg font-semibold text-ink dark:text-canvas flex items-center gap-2">
                 <UserIcon class="w-5 h-5 text-indigo-600" />
                 Informasi Pengguna
             </h2>

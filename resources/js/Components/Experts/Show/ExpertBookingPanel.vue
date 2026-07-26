@@ -168,27 +168,6 @@ const updateBookingNote = (event: Event): void => {
           </p>
         </div>
 
-        <div class="rounded-xl border border-outline-variant bg-surface-container-low p-4">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-secondary">
-            Alur booking
-          </p>
-          <ol class="mt-3 grid gap-2 text-xs font-semibold text-on-surface-variant">
-            <li class="flex items-center gap-2">
-              <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-on-primary">1</span>
-              Pilih bidang dan paket konsultasi
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-on-primary">2</span>
-              Ambil jadwal yang tersedia
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary text-[10px] font-bold text-on-primary">3</span>
-              Bayar lalu masuk ke ruang booking
-            </li>
-          </ol>
-
-        </div>
-
         <!-- Bidang Layanan Selection (Subcategory) -->
         <div class="space-y-2 rounded-xl border border-outline-variant bg-surface-container-low/30 p-4">
           <label for="booking_subcategory" class="block text-xs font-bold uppercase tracking-wider text-primary">

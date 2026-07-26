@@ -522,7 +522,7 @@ const submitSearch = (): void => {
 
 <template>
   <!-- Hero & Smart Search -->
-  <section class="bg-white py-section border-b border-hairline">
+  <section class="bg-canvas py-section border-b border-hairline">
     <div class="app-container px-6 lg:px-16">
       <div class="max-w-3xl mb-8">
         <h1 class="font-display-xl text-display-xl mb-sm leading-tight">
@@ -538,7 +538,7 @@ const submitSearch = (): void => {
           ref="searchFormRef"
           id="hero-search-form"
           @submit.prevent="submitSearch"
-          class="flex flex-col md:flex-row items-center bg-white rounded-lg md:rounded-full border-2 border-hairline p-0 md:h-16 gap-2 md:gap-0 relative">
+          class="flex flex-col md:flex-row items-center bg-canvas rounded-lg md:rounded-full border-2 border-hairline p-0 md:h-16 gap-2 md:gap-0 relative">
           <!-- Keyword Input -->
           <div
             class="flex-1 w-full md:h-full flex items-center gap-sm px-4 md:px-lg py-2 md:py-0 group/search transition-colors duration-200 focus-within:bg-surface-soft rounded-lg md:rounded-l-full">
@@ -586,7 +586,7 @@ const submitSearch = (): void => {
           <!-- Quick Tags Dropdown (Form Level Position) -->
           <div
             v-if="isSearchFocused && !searchQuery.trim()"
-            class="absolute top-[calc(100%+12px)] left-0 right-0 bg-white rounded-lg border-2 border-hairline z-50 p-4 w-full shadow-modern-md"
+            class="absolute top-[calc(100%+12px)] left-0 right-0 bg-canvas rounded-lg border-2 border-hairline z-50 p-4 w-full shadow-modern-md"
             @click.stop>
             <div class="mb-3">
               <span class="text-xs font-bold text-muted uppercase"
@@ -644,123 +644,10 @@ const submitSearch = (): void => {
             </button>
           </button>
 
-          <div class="hidden md:block h-8 w-px bg-hairline shrink-0"></div>
-
-          <!-- Category Selector Dropdown -->
-          <button
-            type="button"
-            @click="toggleCategory"
-            :class="isCategoryOpen ? 'bg-surface-soft' : ''"
-            class="w-full md:w-56 md:h-full flex items-center justify-between gap-2 px-4 md:px-lg py-2 md:py-0 cursor-pointer hover:bg-surface-soft transition-colors duration-200 group">
-            <div class="flex items-center gap-sm min-w-0">
-              <Icon
-                icon="lucide:layout-grid"
-                class="text-xl shrink-0 transition-colors duration-200"
-                :class="
-                  selectedCategory !== 'all' || isCategoryOpen
-                    ? 'text-ink-active font-medium'
-                    : 'text-muted'
-                " />
-              <span
-                class="text-sm md:text-base font-body-md truncate transition-colors duration-200"
-                :class="
-                  selectedCategory !== 'all' || isCategoryOpen
-                    ? 'text-ink-active font-medium'
-                    : 'text-muted/80'
-                ">
-                {{ categoryDisplayLabel }}
-              </span>
-            </div>
-
-            <!-- Right Icon: Clear button if category selected -->
-            <div class="flex items-center shrink-0 ml-2">
-              <button
-                v-if="selectedCategory !== 'all'"
-                type="button"
-                @click.stop.prevent="clearCategory"
-                class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 shrink-0"
-                title="Hapus kategori">
-                <Icon icon="lucide:x" class="text-muted text-sm" />
-              </button>
-              <Icon v-else icon="lucide:chevron-down" class="text-muted text-sm" />
-            </div>
-          </button>
-
-          <!-- Category Overlay -->
-          <div
-            v-if="isCategoryOpen"
-            class="absolute top-full left-0 right-0 mt-3 bg-white rounded-lg border-2 border-hairline z-50 p-6 w-full cursor-default shadow-modern-md"
-            @click.stop>
-            <div class="flex flex-wrap gap-2 mb-6">
-              <template v-for="cat in props.categories" :key="cat.slug">
-                <button
-                  v-if="cat.slug !== 'all'"
-                  type="button"
-                  @click="selectedCategory = cat.slug; selectedSubcategory = null; selectedSkills = []"
-                  :class="selectedCategory === cat.slug ? 'bg-ink-active text-white' : 'bg-surface-soft text-ink hover:bg-surface-strong'"
-                  class="px-4 py-2 rounded-full text-sm font-medium transition-colors">
-                  {{ cat.label }}
-                </button>
-              </template>
-            </div>
-            <div class="h-px bg-hairline mb-6"></div>
-            <div class="flex flex-col md:flex-row gap-6">
-              <!-- Kolom Kiri: Subkategori -->
-              <div class="flex-1">
-                <div v-if="selectedCategory === 'all'" class="text-sm text-muted italic">
-                  — Pilih Kategori Utama di atas untuk melihat daftar sub-kategori.
-                </div>
-                <div v-else class="max-h-55 overflow-y-auto pr-2 space-y-1">
-                  <button
-                    v-for="sub in (props.categories.find(c => c.slug === selectedCategory)?.subcategories || [])"
-                    :key="sub.slug"
-                    type="button"
-                    @click="selectedSubcategory = sub.slug; selectedSkills = []"
-                    :class="selectedSubcategory === sub.slug ? 'bg-surface-soft' : ''"
-                    class="w-full flex items-center justify-between p-3 rounded-lg hover:bg-surface-soft transition-colors text-left text-sm font-medium">
-                    <div class="flex items-center gap-2">
-                      <div 
-                        :class="selectedSubcategory === sub.slug ? 'border-ink-active bg-ink-active' : 'border-muted/40 bg-white'"
-                        class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0">
-                        <div v-if="selectedSubcategory === sub.slug" class="w-2 h-2 rounded-full bg-white"></div>
-                      </div>
-                      {{ sub.label }}
-                    </div>
-                    <Icon v-if="selectedSubcategory === sub.slug" icon="lucide:chevron-right" class="text-muted" />
-                  </button>
-                </div>
-              </div>
-              <!-- Kolom Kanan: Skills -->
-              <div class="flex-1 pl-0 md:pl-6 border-l-0 md:border-l border-hairline">
-                <div v-if="!selectedSubcategory" class="text-sm text-muted italic">
-                  Pilih Sub-Kategori di sebelah kiri untuk melihat spesifikasi layanan (Opsional).
-                </div>
-                <div v-else class="max-h-55 overflow-y-auto pr-2 space-y-1">
-                   <button
-                    v-for="skill in (props.categories.find(c => c.slug === selectedCategory)?.subcategories?.find(s => s.slug === selectedSubcategory)?.skills || [])"
-                    :key="skill.slug"
-                    type="button"
-                    @click="selectedSkills.includes(skill.slug) ? selectedSkills = selectedSkills.filter(s => s !== skill.slug) : selectedSkills.push(skill.slug)"
-                    class="w-full flex items-center gap-2 p-3 rounded-lg hover:bg-surface-soft transition-colors text-left text-sm">
-                    <input type="checkbox" :checked="selectedSkills.includes(skill.slug)" class="rounded text-ink-active" />
-                    {{ skill.label }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Search button -->
-          <button
-            type="submit"
-            class="w-full md:w-auto bg-ink-active text-on-primary px-xl h-12 md:h-full rounded-xl md:rounded-r-full font-button text-button hover:bg-primary transition-all duration-200 active:scale-95 flex items-center justify-center shrink-0">
-            Cari
-          </button>
-
           <!-- Full-Width Custom Dual-Month Calendar Overlay Container -->
           <div
             v-if="isDatePickerOpen"
-            class="absolute top-full left-0 right-0 mt-3 bg-white rounded-lg border-2 border-hairline z-50 p-6 w-full cursor-default"
+            class="absolute top-full left-0 right-0 mt-3 bg-canvas rounded-lg border-2 border-hairline z-50 p-6 w-full cursor-default"
             @click.stop>
             <div class="flex flex-col md:flex-row gap-8 w-full">
               <!-- Month 1 Column (Left 50%) -->
@@ -864,6 +751,121 @@ const submitSearch = (): void => {
               </div>
             </div>
           </div>
+
+          <div class="hidden md:block h-8 w-px bg-hairline shrink-0"></div>
+
+          <!-- Category Selector Dropdown -->
+          <button
+            type="button"
+            @click="toggleCategory"
+            :class="isCategoryOpen ? 'bg-surface-soft' : ''"
+            class="w-full md:w-56 md:h-full flex items-center justify-between gap-2 px-4 md:px-lg py-2 md:py-0 cursor-pointer hover:bg-surface-soft transition-colors duration-200 group">
+            <div class="flex items-center gap-sm min-w-0">
+              <Icon
+                icon="lucide:layout-grid"
+                class="text-xl shrink-0 transition-colors duration-200"
+                :class="
+                  selectedCategory !== 'all' || isCategoryOpen
+                    ? 'text-ink-active font-medium'
+                    : 'text-muted'
+                " />
+              <span
+                class="text-sm md:text-base font-body-md truncate transition-colors duration-200"
+                :class="
+                  selectedCategory !== 'all' || isCategoryOpen
+                    ? 'text-ink-active font-medium'
+                    : 'text-muted/80'
+                ">
+                {{ categoryDisplayLabel }}
+              </span>
+            </div>
+
+            <!-- Right Icon: Clear button if category selected -->
+            <div class="flex items-center shrink-0 ml-2">
+              <button
+                v-if="selectedCategory !== 'all'"
+                type="button"
+                @click.stop.prevent="clearCategory"
+                class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 shrink-0"
+                title="Hapus kategori">
+                <Icon icon="lucide:x" class="text-muted text-sm" />
+              </button>
+              <Icon v-else icon="lucide:chevron-down" class="text-muted text-sm" />
+            </div>
+          </button>
+
+          <!-- Category Overlay -->
+          <div
+            v-if="isCategoryOpen"
+            class="absolute top-full left-0 right-0 mt-3 bg-canvas rounded-lg border-2 border-hairline z-50 p-6 w-full cursor-default shadow-modern-md"
+            @click.stop>
+            <div class="flex flex-wrap gap-2 mb-6">
+              <template v-for="cat in props.categories" :key="cat.slug">
+                <button
+                  v-if="cat.slug !== 'all'"
+                  type="button"
+                  @click="selectedCategory = cat.slug; selectedSubcategory = null; selectedSkills = []"
+                  :class="selectedCategory === cat.slug ? 'bg-ink-active text-white' : 'bg-surface-soft text-ink hover:bg-surface-strong'"
+                  class="px-4 py-2 rounded-full text-sm font-medium transition-colors">
+                  {{ cat.label }}
+                </button>
+              </template>
+            </div>
+            <div class="h-px bg-hairline mb-6"></div>
+            <div class="flex flex-col md:flex-row gap-6">
+              <!-- Kolom Kiri: Subkategori -->
+              <div class="flex-1">
+                <div v-if="selectedCategory === 'all'" class="text-sm text-muted italic">
+                  — Pilih Kategori Utama di atas untuk melihat daftar sub-kategori.
+                </div>
+                <div v-else class="max-h-55 overflow-y-auto pr-2 space-y-1">
+                  <button
+                    v-for="sub in (props.categories.find(c => c.slug === selectedCategory)?.subcategories || [])"
+                    :key="sub.slug"
+                    type="button"
+                    @click="selectedSubcategory = sub.slug; selectedSkills = []"
+                    :class="selectedSubcategory === sub.slug ? 'bg-surface-soft' : ''"
+                    class="w-full flex items-center justify-between p-3 rounded-lg hover:bg-surface-soft transition-colors text-left text-sm font-medium">
+                    <div class="flex items-center gap-2">
+                      <div 
+                        :class="selectedSubcategory === sub.slug ? 'border-ink-active bg-ink-active' : 'border-muted/40 bg-canvas'"
+                        class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0">
+                        <div v-if="selectedSubcategory === sub.slug" class="w-2 h-2 rounded-full bg-canvas"></div>
+                      </div>
+                      {{ sub.label }}
+                    </div>
+                    <Icon v-if="selectedSubcategory === sub.slug" icon="lucide:chevron-right" class="text-muted" />
+                  </button>
+                </div>
+              </div>
+              <!-- Kolom Kanan: Skills -->
+              <div class="flex-1 pl-0 md:pl-6 border-l-0 md:border-l border-hairline">
+                <div v-if="!selectedSubcategory" class="text-sm text-muted italic">
+                  Pilih Sub-Kategori di sebelah kiri untuk melihat spesifikasi layanan (Opsional).
+                </div>
+                <div v-else class="max-h-55 overflow-y-auto pr-2 space-y-1">
+                   <button
+                    v-for="skill in (props.categories.find(c => c.slug === selectedCategory)?.subcategories?.find(s => s.slug === selectedSubcategory)?.skills || [])"
+                    :key="skill.slug"
+                    type="button"
+                    @click="selectedSkills.includes(skill.slug) ? selectedSkills = selectedSkills.filter(s => s !== skill.slug) : selectedSkills.push(skill.slug)"
+                    class="w-full flex items-center gap-2 p-3 rounded-lg hover:bg-surface-soft transition-colors text-left text-sm">
+                    <input type="checkbox" :checked="selectedSkills.includes(skill.slug)" class="rounded text-ink-active" />
+                    {{ skill.label }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Search button -->
+          <button
+            type="submit"
+            class="w-full md:w-auto bg-ink-active text-on-primary px-xl h-12 md:h-full rounded-xl md:rounded-r-full font-button text-button hover:bg-primary transition-all duration-200 active:scale-95 flex items-center justify-center shrink-0">
+            Cari
+          </button>
+
+          
         </form>
       </div>
     </div>

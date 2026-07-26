@@ -26,12 +26,12 @@ const getRatingStars = (rating: number) => {
         <div
             v-for="review in reviews"
             :key="review.id"
-            class="bg-white rounded-lg border border-gray-100 p-4"
+            class="bg-canvas dark:bg-surface-dark rounded-lg border border-hairline p-4"
         >
             <div class="flex items-start gap-3">
                 <!-- Avatar -->
                 <div
-                    class="w-10 h-10 rounded-full bg-gray-100 overflow-hidden shrink-0"
+                    class="w-10 h-10 rounded-full bg-surface dark:bg-surface-bright overflow-hidden shrink-0"
                 >
                     <img
                         v-if="review.user_avatar"
@@ -41,7 +41,7 @@ const getRatingStars = (rating: number) => {
                     />
                     <div
                         v-else
-                        class="w-full h-full flex items-center justify-center text-gray-400"
+                        class="w-full h-full flex items-center justify-center text-muted/60"
                     >
                         <Icon icon="lucide:user" class="w-6 h-6" />
                     </div>
@@ -50,10 +50,10 @@ const getRatingStars = (rating: number) => {
                 <div class="flex-1 min-w-0">
                     <!-- Header -->
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-medium text-gray-900">{{
+                        <span class="font-medium text-ink dark:text-canvas">{{
                             review.user_name
                         }}</span>
-                        <span class="text-xs text-gray-500">{{
+                        <span class="text-xs text-muted">{{
                             review.created_at
                         }}</span>
                     </div>
@@ -96,7 +96,7 @@ const getRatingStars = (rating: number) => {
 
         <p
             v-if="reviews.length === 0"
-            class="text-center text-gray-500 text-sm py-8"
+            class="text-center text-muted text-sm py-8"
         >
             Belum ada review
         </p>

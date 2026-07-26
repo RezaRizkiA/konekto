@@ -19,9 +19,7 @@ final class ExpertDashboardRescheduleRequestResource extends JsonResource
             'id' => $this->id,
             'appointment_id' => $this->appointment_id,
             'user_name' => $this->appointment?->user?->name,
-            'user_avatar' => $this->appointment?->user?->avatar
-                ? "/storage/{$this->appointment->user->avatar}"
-                : null,
+            'user_avatar' => $this->appointment?->user?->avatar_url,
             'skill' => $this->appointment?->skill?->name ?? 'Konsultasi Umum',
             'title' => $this->appointment?->consultationPackage?->name
                 ?? $this->appointment?->title

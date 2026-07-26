@@ -7,7 +7,7 @@ import ExpertTabs from "@/Components/Experts/Show/ExpertTabs.vue";
 import ExpertProfileTab from "@/Components/Experts/Show/ExpertProfileTab.vue";
 import ExpertExpertiseTab from "@/Components/Experts/Show/ExpertExpertiseTab.vue";
 import ExpertReviewsTab from "@/Components/Experts/Show/ExpertReviewsTab.vue";
-import ExpertBookingSidebar from "@/Components/Experts/Show/ExpertBookingSidebar.vue";
+import ConsultationPackages from "@/Components/Experts/Show/ConsultationPackages.vue";
 import type { ExpertShowPageProps, ExpertShowTabKey } from "@/types";
 
 defineOptions({ layout: MarketingLayout });
@@ -60,7 +60,7 @@ const handleSelectSkill = (skillId: number) => {
       </main>
 
       <aside class="w-full lg:w-95 lg:shrink-0">
-        <ExpertBookingSidebar
+        <ConsultationPackages
           ref="bookingSidebarRef"
           :expert="props.expert"
           :packages="props.packages" />

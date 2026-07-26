@@ -7,12 +7,15 @@ namespace App\Models;
 use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -168,5 +171,29 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isBanned(): bool
     {
         return $this->status === UserStatus::Banned;
+    }
+
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::make(
+            get: function () {
+                if (! $this->avatar) {
+                    return null;
+                }
+
+                // If already a full URL, return as is
+                if (Str::startsWith($this->avatar, ['http://', 'https://'])) {
+                    return $this->avatar;
+                }
+
+                $path = ltrim($this->avatar, '/');
+
+                if (config('filesystems.default') === 's3') {
+                    return Storage::disk('s3')->url($path);
+                }
+
+                return "/storage/{$path}";
+            }
+        );
     }
 }

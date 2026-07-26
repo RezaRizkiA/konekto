@@ -16,7 +16,9 @@ const props = defineProps<Props>();
 
 const { reveal, animate } = useScrollReveal();
 
-const activeCategory = ref<string | null>(null);
+const activeCategory = ref<string | null>(
+  props.categories.length > 0 ? props.categories[0].slug : null,
+);
 const displayedExperts = ref<GuestExpertItem[]>(props.experts);
 const isLoading = ref<boolean>(false);
 
@@ -24,18 +26,13 @@ const featuredExperts = computed<GuestExpertItem[]>(() =>
   displayedExperts.value.slice(0, 3),
 );
 
-const allExpertsHref = computed<string>(() =>
-  activeCategory.value === null
-    ? route("experts.index")
-    : route("experts.index", { category: activeCategory.value }),
-);
-
 const selectCategory = async (
   category: GuestCategoryItem | null,
+  force = false,
 ): Promise<void> => {
   const categorySlug = category?.slug ?? null;
 
-  if (categorySlug === activeCategory.value) {
+  if (categorySlug === activeCategory.value && !force) {
     return;
   }
 
@@ -80,15 +77,17 @@ onMounted(() => {
   reveal(".gc-subtext", { y: 16, delay: 0.1 });
   reveal(".gc-filters", { y: 12, delay: 0.15 });
   reveal(".gc-grid", { y: 24, delay: 0.2 });
+  if (props.categories.length > 0) {
+    selectCategory(props.categories[0], true);
+  }
 });
 </script>
 
 <template>
-  <section
-    id="experts"
-    class="bg-canvas py-24 font-sans text-ink">
+  <section id="experts" class="bg-canvas py-24 font-sans text-ink">
     <div class="app-container">
-      <div class="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <div
+        class="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div class="max-w-3xl">
           <p class="mb-3 text-sm font-medium text-signature-coral">
             Konekto featured experts
@@ -97,15 +96,14 @@ onMounted(() => {
             class="gc-heading text-3xl font-normal leading-tight text-ink sm:text-4xl lg:text-[40px]">
             Guidance from specialists who understand the work.
           </h2>
-          <p
-            class="gc-subtext mt-4 max-w-2xl text-base leading-7 text-body">
+          <p class="gc-subtext mt-4 max-w-2xl text-base leading-7 text-body">
             Compare expertise, consultation focus, and pricing before choosing
             the right person for your next decision.
           </p>
         </div>
 
         <Link
-          :href="allExpertsHref"
+          :href="route('experts.index')"
           class="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg text-base font-medium text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 md:self-auto">
           View all experts
           <ArrowRight class="h-4 w-4" aria-hidden="true" />
@@ -116,22 +114,9 @@ onMounted(() => {
         v-if="props.categories.length > 0"
         class="gc-filters mb-10 overflow-x-auto pb-2">
         <div
-          class="flex min-w-max items-center gap-2"
+          class="flex min-w-max items-center p-2 gap-2"
           role="group"
           aria-label="Filter experts by consultation area">
-          <button
-            type="button"
-            class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            :class="
-              activeCategory === null
-                ? 'border-ink bg-ink text-white'
-                : 'border-hairline bg-canvas text-body hover:border-ink'
-            "
-            :aria-pressed="activeCategory === null"
-            @click="selectCategory(null)">
-            All expertise
-          </button>
-
           <button
             v-for="category in props.categories"
             :key="category.id"
@@ -139,7 +124,7 @@ onMounted(() => {
             class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             :class="
               activeCategory === category.slug
-                ? 'border-ink bg-ink text-white'
+                ? 'border-ink bg-ink text-canvas'
                 : 'border-hairline bg-canvas text-body hover:border-ink'
             "
             :aria-pressed="activeCategory === category.slug"
@@ -159,7 +144,7 @@ onMounted(() => {
         <div
           v-for="item in 3"
           :key="`skeleton-${item}`"
-          class="overflow-hidden rounded-xl border border-hairline bg-canvas">
+          class="gc-card overflow-hidden rounded-xl border border-hairline bg-canvas">
           <div class="aspect-4/3 skeleton-shimmer" />
           <div class="space-y-4 p-6">
             <div class="h-3 w-1/3 rounded skeleton-shimmer" />
@@ -179,8 +164,7 @@ onMounted(() => {
           :key="expert.id"
           :expert="expert"
           :profile-href="route('experts.show', { expert: expert.slug })"
-          class="w-full"
-        />
+          class="gc-card w-full" />
       </div>
 
       <div
@@ -195,7 +179,7 @@ onMounted(() => {
         </p>
         <Link
           :href="route('experts.index')"
-          class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+          class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 text-sm font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
           Browse all experts
         </Link>
       </div>

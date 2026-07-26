@@ -18,9 +18,7 @@ final class ExpertDashboardRecentAppointmentResource extends JsonResource
             'id' => $this->id,
             'code' => $this->resource->bookingCode(),
             'user_name' => $this->user?->name ?? 'User Konekto',
-            'user_avatar' => $this->user?->avatar
-                ? "/storage/{$this->user->avatar}"
-                : null,
+            'user_avatar' => $this->user?->avatar_url,
             'title' => $this->consultationPackage?->name ?? $this->title,
             'appointment_date' => $this->appointment_date?->translatedFormat('d M Y'),
             'start_time' => $this->start_time

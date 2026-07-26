@@ -15,11 +15,13 @@ final readonly class UpdateAvatarAction
      */
     public function handle(User $user, UploadedFile $file): string
     {
+        $disk = config('filesystems.default') === 's3' ? 's3' : 'public';
+
         if ($user->avatar) {
-            Storage::disk('public')->delete($user->avatar);
+            Storage::disk($disk)->delete(ltrim($user->avatar, '/'));
         }
 
-        $path = $file->store('avatars', 'public');
+        $path = $file->store('avatars', $disk);
         $user->update(['avatar' => $path]);
 
         return $path;

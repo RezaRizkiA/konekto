@@ -54,7 +54,7 @@ final class ProfileController extends Controller
                 'gender' => $user?->gender,
                 'address' => $user?->address,
                 'timezone' => $user?->timezone ?? 'Asia/Jakarta',
-                'avatar_url' => $user?->avatar ? "/storage/{$user->avatar}" : null,
+                'avatar_url' => $user?->avatar_url,
                 'roles' => $user?->getRoleNames(),
             ],
         ]);

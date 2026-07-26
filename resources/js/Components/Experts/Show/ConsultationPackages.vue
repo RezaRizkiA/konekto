@@ -13,6 +13,7 @@ import axios from "axios";
 import CalendarModal from "@/Components/Layout/App/CalendarModal.vue";
 import LoginModal from "@/Components/Auth/LoginModal.vue";
 import ExpertBookingPanel from "@/Components/Experts/Show/ExpertBookingPanel.vue";
+import BookingGuideModal from "@/Components/Experts/Show/BookingGuideModal.vue";
 
 interface Props {
   expert: ExpertShow;
@@ -110,6 +111,9 @@ const isMobileBookingOpen = ref<boolean>(false);
 const shouldReopenMobileBookingAfterCalendar = ref<boolean>(false);
 const verificationLinkSent = ref<boolean>(false);
 const verificationForm = useForm({});
+
+const isBookingGuideShown = ref<boolean>(false);
+const DISMISSED_KEY = "konekto_booking_guide_dismissed";
 
 const mobileTitleId = "expert-booking-mobile-modal-title";
 const packageQueryKey = "package";
@@ -486,6 +490,7 @@ const autoSelectSkillFromUrl = (): void => {
 
 onMounted(() => {
   autoSelectSkillFromUrl();
+  showBookingGuide();
 
   const packageId = readPackageIdFromUrl();
 
@@ -514,6 +519,12 @@ onMounted(() => {
   selectedSkillId.value = skillInSubcategory.id;
   void selectPackage(packageFromUrl);
 });
+
+const showBookingGuide = (): void => {
+  if (typeof window !== "undefined" && !localStorage.getItem(DISMISSED_KEY)) {
+    isBookingGuideShown.value = true;
+  }
+};
 
 if (typeof window !== "undefined") {
   window.addEventListener("keydown", handleKeydown);
@@ -691,4 +702,9 @@ defineExpose({
     @select="handleSelectCalendarSlot" />
 
   <LoginModal :show="isLoginModalOpen" @close="isLoginModalOpen = false" />
+
+  <BookingGuideModal
+    :show="isBookingGuideShown"
+    :expert-name="props.expert.name"
+    @close="isBookingGuideShown = false" />
 </template>

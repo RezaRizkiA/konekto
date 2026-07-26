@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
 
@@ -42,6 +43,7 @@ class HandleInertiaRequests extends Middleware
                 'status' => fn () => $request->session()->get('status'),
             ],
             'showLoginModal' => fn () => (bool) $request->session()->get('show_login_modal', false),
+            'asset_url' => config('filesystems.default') === 's3' ? rtrim(substr(Storage::disk('s3')->url('a'), 0, -1), '/') : '',
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->fullUrl(),
@@ -60,12 +62,7 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        $avatarUrl = null;
-        if ($user->avatar) {
-            $avatarUrl = str_starts_with($user->avatar, 'http')
-                ? $user->avatar
-                : "/storage/{$user->avatar}";
-        }
+        $avatarUrl = $user?->avatar_url;
 
         return [
             'id' => $user->id,

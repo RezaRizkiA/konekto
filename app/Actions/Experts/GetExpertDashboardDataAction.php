@@ -42,7 +42,7 @@ final class GetExpertDashboardDataAction
         return [
             'expert' => [
                 'name' => $user->name,
-                'avatar' => $user->avatar ? "/storage/{$user->avatar}" : null,
+                'avatar' => $user->avatar_url,
                 'starting_package_price' => $startingPackagePrice !== null
                     ? (float) $startingPackagePrice
                     : null,
@@ -305,9 +305,7 @@ final class GetExpertDashboardDataAction
             'id' => $appointment->id,
             'title' => $appointment->title,
             'user_name' => $appointment->user?->name,
-            'user_avatar' => $appointment->user?->avatar
-                ? "/storage/{$appointment->user->avatar}"
-                : null,
+            'user_avatar' => $appointment->user?->avatar_url,
             'show_url' => route('expert.appointments.index'),
         ];
     }

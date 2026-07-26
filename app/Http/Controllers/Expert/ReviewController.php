@@ -25,9 +25,7 @@ class ReviewController extends Controller
             ->through(fn ($review) => [
                 'id' => $review->id,
                 'user_name' => $review->user->name,
-                'user_avatar' => $review->user->avatar
-                    ? "/storage/{$review->user->avatar}"
-                    : null,
+                'user_avatar' => $review->user->avatar_url,
                 'rating' => $review->rating,
                 'comment' => $review->comment,
                 'service_title' => $review->appointment?->title,

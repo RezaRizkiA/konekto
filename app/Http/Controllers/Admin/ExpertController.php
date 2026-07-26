@@ -47,9 +47,7 @@ class ExpertController extends Controller
                 'slug' => $expert->slug,
                 'name' => $expert->user->name,
                 'email' => $expert->user->email,
-                'avatar' => $expert->user->avatar
-                    ? "/storage/{$expert->user->avatar}"
-                    : null,
+                'avatar' => $expert->user->avatar_url,
                 'starting_package_price' => $expert->starting_package_price !== null
                     ? (float) $expert->starting_package_price
                     : null,
@@ -102,9 +100,7 @@ class ExpertController extends Controller
                 'user' => [
                     'name' => $expert->user->name,
                     'email' => $expert->user->email,
-                    'avatar' => $expert->user->avatar
-                        ? "/storage/{$expert->user->avatar}"
-                        : null,
+'avatar' => $expert->user->avatar_url,
                     'phone' => $expert->user->phone,
                     'email_verified' => ! is_null($expert->user->email_verified_at),
                 ],

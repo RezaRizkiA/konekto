@@ -17,26 +17,26 @@ defineProps<{
 <template>
     <Head title="Pengaturan Profil" />
 
-    <header class="bg-white border-b border-gray-200">
+    <header class="bg-canvas dark:bg-surface-dark border-b border-hairline">
         <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-            <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+            <h1 class="text-2xl font-bold tracking-tight text-ink dark:text-canvas">
                 Pengaturan Akun & Profil
             </h1>
-            <p class="mt-1 text-sm text-gray-500">
+            <p class="mt-1 text-sm text-muted">
                 Kelola informasi pribadi, foto profil, dan kata sandi akun Anda.
             </p>
         </div>
     </header>
 
-    <div class="py-10 bg-gray-50/50 min-h-[calc(100vh-12rem)]">
+    <div class="py-10 bg-surface dark:bg-surface-dim min-h-[calc(100vh-12rem)]">
         <div class="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
             <!-- Avatar Section -->
-            <div class="bg-white p-6 shadow-sm ring-1 ring-gray-900/5 sm:rounded-xl sm:p-8">
+            <div class="bg-canvas dark:bg-surface-dark p-6 shadow-sm ring-1 ring-outline-variant sm:rounded-xl sm:p-8">
                 <UpdateAvatarForm />
             </div>
 
             <!-- Basic Information Section -->
-            <div class="bg-white p-6 shadow-sm ring-1 ring-gray-900/5 sm:rounded-xl sm:p-8">
+            <div class="bg-canvas dark:bg-surface-dark p-6 shadow-sm ring-1 ring-outline-variant sm:rounded-xl sm:p-8">
                 <UpdateProfileInformationForm
                     :must-verify-email="mustVerifyEmail"
                     :status="status"
@@ -44,12 +44,12 @@ defineProps<{
             </div>
 
             <!-- Security Section -->
-            <div class="bg-white p-6 shadow-sm ring-1 ring-gray-900/5 sm:rounded-xl sm:p-8">
+            <div class="bg-canvas dark:bg-surface-dark p-6 shadow-sm ring-1 ring-outline-variant sm:rounded-xl sm:p-8">
                 <UpdatePasswordForm class="max-w-2xl" />
             </div>
 
             <!-- Danger Zone Section -->
-            <div class="bg-white p-6 shadow-sm ring-1 ring-gray-900/5 sm:rounded-xl sm:p-8 border-l-4 border-red-500">
+            <div class="bg-canvas dark:bg-surface-dark p-6 shadow-sm ring-1 ring-outline-variant sm:rounded-xl sm:p-8 border-l-4 border-red-500">
                 <DeleteUserForm class="max-w-2xl" />
             </div>
         </div>

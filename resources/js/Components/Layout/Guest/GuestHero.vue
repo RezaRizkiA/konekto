@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { Link, router } from "@inertiajs/vue3";
+import { Link, router, usePage } from "@inertiajs/vue3";
 import { Search } from "lucide-vue-next";
 import { useScrollReveal } from "@/Composables/useScrollReveal";
 
 const { reveal } = useScrollReveal();
 const searchQuery = ref<string>("");
+const page = usePage();
 
 const trustedCompanies = [
-  { name: "BRI", logo: "/images/company/bank_bri.svg" },
+  { name: "BRI", logo: (page.props.asset_url as string || "") + "/images/company/bank_bri.svg" },
   {
     name: "Telkomsel",
-    logo: "/images/company/Telkomsel_idIm1_cNgs_1.svg",
+    logo: (page.props.asset_url as string || "") + "/images/company/Telkomsel_idIm1_cNgs_1.svg",
   },
   {
     name: "Indofood",
-    logo: "/images/company/Indofood_id9KXr8AT4_1.svg",
+    logo: (page.props.asset_url as string || "") + "/images/company/Indofood_id9KXr8AT4_1.svg",
   },
 ];
 
@@ -116,7 +117,7 @@ reveal(".hero-visual", {
           <div
             class="overflow-hidden rounded-xl border border-hairline bg-surface-soft">
             <img
-              src="/images/banner.webp"
+              :src="(page.props.asset_url as string || '') + '/images/bg/banner.webp'"
               alt="A consulting team collaborating around project plans in a bright office"
               class="aspect-4/3 h-full w-full object-cover lg:h-125"
               width="1365"
