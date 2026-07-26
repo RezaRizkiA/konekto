@@ -25,9 +25,6 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 
-# Agent rules (private coding guidelines)
-/.agent
-
 # ERD diagrams (optional - remove if you want to track)
 /erd
 
