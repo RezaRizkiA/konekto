@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
 import { Link } from "@inertiajs/vue3";
-import axios from "axios";
 import { ArrowRight, Star } from "lucide-vue-next";
 import ExpertCard from "@/Components/Experts/ExpertCard.vue";
 import { useScrollReveal } from "@/Composables/useScrollReveal";
@@ -19,8 +18,16 @@ const { reveal, animate } = useScrollReveal();
 const activeCategory = ref<string | null>(
   props.categories.length > 0 ? props.categories[0].slug : null,
 );
-const displayedExperts = ref<GuestExpertItem[]>(props.experts);
-const isLoading = ref<boolean>(false);
+
+const displayedExperts = computed<GuestExpertItem[]>(() => {
+  if (activeCategory.value === null) {
+    return props.experts;
+  }
+
+  return props.experts.filter((expert) =>
+    expert.categorySlugs?.includes(activeCategory.value as string),
+  );
+});
 
 const featuredExperts = computed<GuestExpertItem[]>(() =>
   displayedExperts.value.slice(0, 3),
@@ -38,28 +45,7 @@ const selectCategory = async (
 
   activeCategory.value = categorySlug;
 
-  if (categorySlug === null) {
-    displayedExperts.value = props.experts;
-    await animateCards();
-
-    return;
-  }
-
-  isLoading.value = true;
-
-  try {
-    const response = await axios.get<GuestExpertItem[]>(
-      route("api.experts-by-category"),
-      { params: { category: categorySlug } },
-    );
-
-    displayedExperts.value = response.data;
-  } catch {
-    displayedExperts.value = [];
-  } finally {
-    isLoading.value = false;
-    await animateCards();
-  }
+  await animateCards();
 };
 
 const animateCards = async (): Promise<void> => {
@@ -135,29 +121,7 @@ onMounted(() => {
       </div>
 
       <div
-        v-if="isLoading"
-        class="gc-grid grid grid-cols-1 gap-6 md:grid-cols-3"
-        role="status"
-        aria-live="polite"
-        aria-label="Loading experts">
-        <span class="sr-only">Loading experts</span>
-        <div
-          v-for="item in 3"
-          :key="`skeleton-${item}`"
-          class="gc-card overflow-hidden rounded-xl border border-hairline bg-canvas">
-          <div class="aspect-4/3 skeleton-shimmer" />
-          <div class="space-y-4 p-6">
-            <div class="h-3 w-1/3 rounded skeleton-shimmer" />
-            <div class="h-7 w-2/3 rounded skeleton-shimmer" />
-            <div class="h-4 w-full rounded skeleton-shimmer" />
-            <div class="h-4 w-4/5 rounded skeleton-shimmer" />
-            <div class="h-11 w-full rounded-lg skeleton-shimmer" />
-          </div>
-        </div>
-      </div>
-
-      <div
-        v-else-if="featuredExperts.length > 0"
+        v-if="featuredExperts.length > 0"
         class="gc-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
         <ExpertCard
           v-for="expert in featuredExperts"
@@ -172,46 +136,12 @@ onMounted(() => {
         class="gc-grid rounded-xl border border-hairline bg-surface-soft px-6 py-16 text-center"
         role="status">
         <h3 class="text-xl font-normal text-ink">
-          No experts found in this area yet.
+          No experts found for this category
         </h3>
-        <p class="mt-2 text-sm text-muted">
-          Explore all specialists or choose another consultation area.
+        <p class="mt-2 text-sm text-body">
+          Try selecting a different consultation area.
         </p>
-        <Link
-          :href="route('experts.index')"
-          class="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-5 text-sm font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-          Browse all experts
-        </Link>
       </div>
     </div>
   </section>
 </template>
-
-<style scoped>
-.skeleton-shimmer {
-  background: linear-gradient(
-    110deg,
-    var(--color-surface-soft) 8%,
-    var(--color-canvas) 18%,
-    var(--color-surface-soft) 33%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-
-  100% {
-    background-position: -200% 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-shimmer {
-    animation: none;
-  }
-}
-</style>

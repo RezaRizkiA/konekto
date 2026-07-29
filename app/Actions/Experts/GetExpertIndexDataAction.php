@@ -34,7 +34,6 @@ final class GetExpertIndexDataAction
     public function handle(Request $request): array
     {
         $categories = $this->getCategories();
-
         $categoryFilter = $request->query('category');
         $subcategoryFilter = $request->query('subcategory');
         $skillsFilter = $this->resolveSkillsFilter($request->query('skills'));

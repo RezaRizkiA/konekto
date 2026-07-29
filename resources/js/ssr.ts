@@ -7,8 +7,15 @@ import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
-createServer((page) =>
-    createInertiaApp({
+createServer((page) => {
+    if (page.props.is_private) {
+        return Promise.resolve({
+            head: [],
+            body: `<div id="app" data-page="${JSON.stringify(page).replace(/"/g, '&quot;')}"></div>`,
+        });
+    }
+
+    return createInertiaApp({
         page,
         render: renderToString,
         title: (title) => `${title} - ${appName}`,
@@ -25,5 +32,6 @@ createServer((page) =>
                     location: new URL(page.props.ziggy.location),
                 });
         },
-    }),
-);
+    });
+});
+

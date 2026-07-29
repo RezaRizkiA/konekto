@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
                 'warning' => fn () => $request->session()->get('warning'),
                 'status' => fn () => $request->session()->get('status'),
             ],
+            'is_private' => $request->user() !== null || $request->is('user/*') || $request->is('expert/*') || $request->is('admin/*'),
             'showLoginModal' => fn () => (bool) $request->session()->get('show_login_modal', false),
             'asset_url' => config('filesystems.default') === 's3' ? rtrim(substr(Storage::disk('s3')->url('a'), 0, -1), '/') : '',
             'ziggy' => fn () => [

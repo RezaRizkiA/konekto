@@ -12,7 +12,7 @@ final class GetActiveCategoriesAction
     /**
      * @return Collection<int, array{id: int, name: string, slug: string, icon: string|null}>
      */
-    public function execute(): Collection
+    public function handle(): Collection
     {
         return Category::query()
             ->active()

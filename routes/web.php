@@ -41,8 +41,6 @@ Route::get('/', [WelcomeController::class, 'index'])
 Route::get('/terms', [LegalController::class, 'terms'])->name('terms');
 Route::get('/privacy', [LegalController::class, 'privacy'])->name('privacy');
 
-Route::get('/api/experts-by-category', [WelcomeController::class, 'expertsByCategory'])
-    ->name('api.experts-by-category');
 
 // Legacy dashboard route - redirects based on role
 Route::get('/dashboard', DashboardRedirectController::class)
