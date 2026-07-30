@@ -35,7 +35,7 @@ const emit = defineEmits<{
   ): void;
 }>();
 
-const dayHeaders = ["Min", "Sn", "Sl", "Rb", "Km", "Jm", "Sb"];
+const dayHeaders = ["S", "M", "T", "W", "T", "F", "S"];
 
 interface CalendarDay {
   dateStr: string;
@@ -88,7 +88,7 @@ const formatShortDateLabel = (dateStr: string): string => {
     d.getMonth() === today.getMonth() &&
     d.getDate() === today.getDate()
   ) {
-    return "Hari Ini";
+    return "Today";
   }
 
   return d.toLocaleDateString("id-ID", {
@@ -99,7 +99,7 @@ const formatShortDateLabel = (dateStr: string): string => {
 };
 
 const dateDisplayLabel = computed(() => {
-  if (!selectedStartDate.value) return "Pilih Tanggal";
+  if (!selectedStartDate.value) return "Select Date";
   if (selectedStartDate.value && !selectedEndDate.value) {
     return formatShortDateLabel(selectedStartDate.value);
   }
@@ -108,11 +108,11 @@ const dateDisplayLabel = computed(() => {
     const endStr = formatShortDateLabel(selectedEndDate.value);
     return `${startStr} - ${endStr}`;
   }
-  return "Pilih Tanggal";
+  return "Select Date";
 });
 
 const categoryDisplayLabel = computed(() => {
-  if (selectedCategory.value === 'all') return 'Semua Kategori';
+  if (selectedCategory.value === 'all') return 'All Categories';
 
   // Jika ada skill terpilih
   if (selectedSkills.value.length > 0) {
@@ -136,7 +136,7 @@ const categoryDisplayLabel = computed(() => {
 
   // Jika hanya kategori utama terpilih
   const currentCat = props.categories.find(c => c.slug === selectedCategory.value);
-  return currentCat ? currentCat.label : 'Semua Kategori';
+  return currentCat ? currentCat.label : 'All Categories';
 });
 
 const hasSelectedDate = computed(() => Boolean(selectedStartDate.value));
@@ -166,15 +166,15 @@ const popularSearchTags = computed<string[]>(() => {
 
 // Responsive placeholder with rotating effect
 const placeholders = ref<string[]>([
-  "Keahlian atau masalah bisnis (e.g. Scaling, Audit)",
-  "Cari konsultan bisnis...",
-  "Temukan ahli untuk bisnis Anda...",
-  "Mau konsultasi tentang apa?",
+  "Business expertise or issues (e.g. Psychological Counseling, Business/Career Coaching, Financial, Taxes)",
+  "Looking for a business consultant...",
+  "Find experts for your business...",
+  "What do you want to consult about?",
 ]);
 const currentPlaceholderIndex = ref<number>(0);
 const currentPlaceholder = computed(() => {
   if (isMobile.value) {
-    return "Keahlian atau masalah bisnis";
+    return "Business expertise or problem";
   }
   return placeholders.value[currentPlaceholderIndex.value];
 });
@@ -526,10 +526,10 @@ const submitSearch = (): void => {
     <div class="app-container px-6 lg:px-16">
       <div class="max-w-3xl mb-8">
         <h1 class="font-display-xl text-display-xl mb-sm leading-tight">
-          Temukan profesional pilihan Anda. <br />
+          Find your chosen professional. <br />
           <span class="text-ink font-medium"
-            >Cari, pesan jadwal, dan kelola sesi pertemuan instan dalam beberapa
-            klik.</span
+            >Search, book schedules, and manage instant meeting sessions in a few
+            clicks.</span
           >
         </h1>
       </div>
@@ -562,7 +562,7 @@ const submitSearch = (): void => {
                   : 'text-muted/80'
               "
               :placeholder="currentPlaceholder"
-              aria-label="Cari berdasarkan keahlian atau masalah bisnis"
+              aria-label="Search by expertise or business problem"
               type="text" />
 
             <!-- Keyboard Shortcut Hint or Clear Button -->
@@ -572,7 +572,7 @@ const submitSearch = (): void => {
                 type="button"
                 @click="clearSearch"
                 class="w-6 h-6 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200"
-                title="Hapus pencarian">
+                title="Clear search">
                 <Icon icon="lucide:x" class="text-muted text-sm" />
               </button>
               <div
@@ -590,7 +590,7 @@ const submitSearch = (): void => {
             @click.stop>
             <div class="mb-3">
               <span class="text-xs font-bold text-muted uppercase"
-                >Pencarian Populer</span
+                >Popular Searches</span
               >
             </div>
             <div class="flex flex-wrap gap-2">
@@ -639,7 +639,7 @@ const submitSearch = (): void => {
               type="button"
               @click.stop.prevent="clearDate"
               class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 shrink-0"
-              title="Hapus tanggal">
+              title="Clear date">
               <Icon icon="lucide:x" class="text-muted text-sm" />
             </button>
           </button>
@@ -659,7 +659,7 @@ const submitSearch = (): void => {
                     @click="prevMonth"
                     :disabled="isPrevMonthDisabled"
                     class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 border border-hairline disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Bulan sebelumnya">
+                    title="Previous month">
                     <Icon icon="lucide:chevron-left" class="text-ink text-lg" />
                   </button>
                   <span
@@ -714,7 +714,7 @@ const submitSearch = (): void => {
                     type="button"
                     @click="nextMonth"
                     class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 border border-hairline"
-                    title="Bulan berikutnya">
+                    title="Next month">
                     <Icon
                       icon="lucide:chevron-right"
                       class="text-ink text-lg" />
@@ -787,7 +787,7 @@ const submitSearch = (): void => {
                 type="button"
                 @click.stop.prevent="clearCategory"
                 class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 shrink-0"
-                title="Hapus kategori">
+                title="Clear category">
                 <Icon icon="lucide:x" class="text-muted text-sm" />
               </button>
               <Icon v-else icon="lucide:chevron-down" class="text-muted text-sm" />
@@ -813,10 +813,10 @@ const submitSearch = (): void => {
             </div>
             <div class="h-px bg-hairline mb-6"></div>
             <div class="flex flex-col md:flex-row gap-6">
-              <!-- Kolom Kiri: Subkategori -->
+              <!-- Left Column: Subcategory -->
               <div class="flex-1">
                 <div v-if="selectedCategory === 'all'" class="text-sm text-muted italic">
-                  — Pilih Kategori Utama di atas untuk melihat daftar sub-kategori.
+                  — Select a Main Category above to view subcategories.
                 </div>
                 <div v-else class="max-h-55 overflow-y-auto pr-2 space-y-1">
                   <button
@@ -827,7 +827,7 @@ const submitSearch = (): void => {
                     :class="selectedSubcategory === sub.slug ? 'bg-surface-soft' : ''"
                     class="w-full flex items-center justify-between p-3 rounded-lg hover:bg-surface-soft transition-colors text-left text-sm font-medium">
                     <div class="flex items-center gap-2">
-                      <div 
+                      <div
                         :class="selectedSubcategory === sub.slug ? 'border-ink-active bg-ink-active' : 'border-muted/40 bg-canvas'"
                         class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0">
                         <div v-if="selectedSubcategory === sub.slug" class="w-2 h-2 rounded-full bg-canvas"></div>
@@ -838,10 +838,10 @@ const submitSearch = (): void => {
                   </button>
                 </div>
               </div>
-              <!-- Kolom Kanan: Skills -->
+              <!-- Right Column: Skills -->
               <div class="flex-1 pl-0 md:pl-6 border-l-0 md:border-l border-hairline">
                 <div v-if="!selectedSubcategory" class="text-sm text-muted italic">
-                  Pilih Sub-Kategori di sebelah kiri untuk melihat spesifikasi layanan (Opsional).
+                  Select a Subcategory on the left to view specific skills (Optional).
                 </div>
                 <div v-else class="max-h-55 overflow-y-auto pr-2 space-y-1">
                    <button
@@ -862,7 +862,7 @@ const submitSearch = (): void => {
           <button
             type="submit"
             class="w-full md:w-auto bg-ink-active text-on-primary px-xl h-12 md:h-full rounded-xl md:rounded-r-full font-button text-button hover:bg-primary transition-all duration-200 active:scale-95 flex items-center justify-center shrink-0">
-            Cari
+            Search
           </button>
 
           
