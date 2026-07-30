@@ -37,6 +37,11 @@ const sortOptions = [
 
 const visibleLimit = ref<number>(12);
 const showScrollTop = ref<boolean>(false);
+const shouldAutoFocus = ref<boolean>(
+    typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).has("autofocus")
+        : false,
+);
 
 const categories = computed<CategoryFilterOption[]>(
     () => props.categoriesData.categories,
@@ -368,6 +373,7 @@ onUnmounted(() => {
             :initial-skills="activeSkillSlugs"
             :initial-available="filters.available"
             :categories="categories"
+            :auto-focus="shouldAutoFocus"
             @search="handleSearch"
         />
 
