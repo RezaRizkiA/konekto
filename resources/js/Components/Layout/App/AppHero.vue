@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { Icon } from "@iconify/vue";
 import type { CategoryFilterOption } from "@/types";
 
@@ -11,6 +11,7 @@ const props = withDefaults(
     initialSkills?: string[];
     initialAvailable?: string | null;
     categories?: CategoryFilterOption[];
+    autoFocus?: boolean;
   }>(),
   {
     initialSearch: "",
@@ -19,6 +20,7 @@ const props = withDefaults(
     initialSkills: () => [],
     initialAvailable: null,
     categories: () => [],
+    autoFocus: false,
   },
 );
 
@@ -460,6 +462,21 @@ onMounted(() => {
   checkMobile();
   window.addEventListener("resize", checkMobile);
 });
+
+watch(() => props.autoFocus, (val) => {
+  if (val) {
+    nextTick(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("autofocus");
+      window.history.replaceState(null, "", url.pathname + url.search);
+
+      if (!isMobile.value) {
+        searchInputRef.value?.focus();
+        isSearchFocused.value = true;
+      }
+    });
+  }
+}, { immediate: true });
 
 onUnmounted(() => {
   document.removeEventListener("click", handleClickOutside);
