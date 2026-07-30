@@ -11,8 +11,6 @@ export interface ExpertCard {
   image: string | null;
   isTopRated: boolean;
   isTrusted: boolean;
-  category: string | null;
-  categorySlugs: string[];
   bio: string | null;
 }
 

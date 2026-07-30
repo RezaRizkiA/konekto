@@ -1,17 +1,9 @@
-import type { ExpertCard } from "./expert";
+import type { ExpertGroup } from "./expert";
 
-export type GuestExpertItem = ExpertCard;
-
-export interface GuestCategoryItem {
-  id: number;
-  name: string;
-  slug: string;
-  icon: string | null;
-}
+export type { ExpertGroup };
 
 export interface WelcomePageProps {
   canLogin: boolean;
   canRegister: boolean;
-  featuredExperts: GuestExpertItem[];
-  categories: GuestCategoryItem[];
+  expertGroups: ExpertGroup[];
 }

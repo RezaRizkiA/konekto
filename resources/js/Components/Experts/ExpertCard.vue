@@ -2,10 +2,10 @@
 import { Star } from "lucide-vue-next";
 import { Icon } from "@iconify/vue";
 import { Link } from "@inertiajs/vue3";
-import type { ExpertCard, GuestExpertItem } from "@/types";
+import type { ExpertCard } from "@/types";
 
 interface Props {
-  expert: ExpertCard | GuestExpertItem;
+  expert: ExpertCard;
   profileHref?: string;
 }
 
@@ -56,13 +56,8 @@ const fallbackImage = (): string => {
     <!-- Area Detail Info -->
     <div class="flex flex-1 flex-col p-3 md:p-6 min-w-0 justify-between">
       <div>
-        <!-- Kategori & Rating (Mobile Only) -->
-        <div class="flex items-center justify-between md:hidden mb-1">
-          <span
-            v-if="props.expert.category"
-            class="text-[10px] font-bold uppercase tracking-wider text-signature-coral truncate max-w-[70%]">
-            {{ props.expert.category }}
-          </span>
+        <!-- Rating (Mobile Only) -->
+        <div class="flex md:hidden mb-1">
           <div
             class="flex items-center gap-1 text-xs font-semibold text-ink shrink-0">
             <Star
@@ -71,13 +66,6 @@ const fallbackImage = (): string => {
             <span>{{ props.expert.rating.toFixed(1) }}</span>
           </div>
         </div>
-
-        <!-- Kategori (Desktop Only) -->
-        <span
-          v-if="props.expert.category"
-          class="hidden md:block text-xs font-medium uppercase tracking-wider text-signature-coral">
-          {{ props.expert.category }}
-        </span>
 
         <h3
           class="text-sm md:text-2xl font-bold md:font-normal leading-snug text-ink truncate md:whitespace-normal md:line-clamp-2 md:mt-2">

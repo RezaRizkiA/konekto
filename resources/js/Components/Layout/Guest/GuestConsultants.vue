@@ -1,40 +1,44 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
 import { Link } from "@inertiajs/vue3";
-import { ArrowRight, Star } from "lucide-vue-next";
+import { ArrowRight } from "lucide-vue-next";
 import ExpertCard from "@/Components/Experts/ExpertCard.vue";
 import { useScrollReveal } from "@/Composables/useScrollReveal";
-import type { GuestCategoryItem, GuestExpertItem } from "@/types";
+import type { ExpertGroup } from "@/types";
 
 interface Props {
-  experts: GuestExpertItem[];
-  categories: GuestCategoryItem[];
+  expertGroups: ExpertGroup[];
 }
 
 const props = defineProps<Props>();
 
 const { reveal, animate } = useScrollReveal();
 
-const activeCategory = ref<string | null>(
-  props.categories.length > 0 ? props.categories[0].slug : null,
+const categories = computed(() =>
+  props.expertGroups.map((g) => ({ name: g.category, slug: g.categorySlug })),
 );
 
-const displayedExperts = computed<GuestExpertItem[]>(() => {
+const activeCategory = ref<string | null>(
+  categories.value.length > 0 ? categories.value[0].slug : null,
+);
+
+const displayedExperts = computed(() => {
   if (activeCategory.value === null) {
-    return props.experts;
+    return props.expertGroups.flatMap((g) => g.experts);
   }
 
-  return props.experts.filter((expert) =>
-    expert.categorySlugs?.includes(activeCategory.value as string),
+  const group = props.expertGroups.find(
+    (g) => g.categorySlug === activeCategory.value,
   );
+  return group?.experts ?? [];
 });
 
-const featuredExperts = computed<GuestExpertItem[]>(() =>
+const featuredExperts = computed(() =>
   displayedExperts.value.slice(0, 3),
 );
 
 const selectCategory = async (
-  category: GuestCategoryItem | null,
+  category: { name: string; slug: string } | null,
   force = false,
 ): Promise<void> => {
   const categorySlug = category?.slug ?? null;
@@ -63,8 +67,8 @@ onMounted(() => {
   reveal(".gc-subtext", { y: 16, delay: 0.1 });
   reveal(".gc-filters", { y: 12, delay: 0.15 });
   reveal(".gc-grid", { y: 24, delay: 0.2 });
-  if (props.categories.length > 0) {
-    selectCategory(props.categories[0], true);
+  if (categories.value.length > 0) {
+    selectCategory(categories.value[0], true);
   }
 });
 </script>
@@ -97,15 +101,15 @@ onMounted(() => {
       </div>
 
       <div
-        v-if="props.categories.length > 0"
+        v-if="categories.length > 0"
         class="gc-filters mb-10 overflow-x-auto pb-2">
         <div
-          class="flex min-w-max items-center p-2 gap-2"
+          class="flex min-w-max items-center gap-2 p-2"
           role="group"
           aria-label="Filter experts by consultation area">
           <button
-            v-for="category in props.categories"
-            :key="category.id"
+            v-for="category in categories"
+            :key="category.slug"
             type="button"
             class="rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             :class="
@@ -122,7 +126,7 @@ onMounted(() => {
 
       <div
         v-if="featuredExperts.length > 0"
-        class="gc-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        class="gc-grid grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-8">
         <ExpertCard
           v-for="expert in featuredExperts"
           :key="expert.id"

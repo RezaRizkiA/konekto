@@ -33,7 +33,6 @@ final class ExpertCardResource extends JsonResource
       'isTopRated' => (float) ($this->rating ?? 0) >= 4.5,
       'isTrusted' => (bool) $this->is_trusted,
       'bio' => $this->bio !== null ? Str::limit($this->bio, 100) : null,
-      'category' => $this->skills->first()?->subCategory?->category?->name ?? null,
     ];
   }
 }

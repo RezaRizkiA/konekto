@@ -11,8 +11,6 @@ export type {
 export type { CategoryNavItem, GuestNavigation, NavigationItem } from "./navigation";
 
 export type {
-  GuestCategoryItem,
-  GuestExpertItem,
   WelcomePageProps,
 } from "./guest";
 

@@ -25,8 +25,7 @@ const props = defineProps<WelcomePageProps>();
     <GuestHowitWork />
 
     <GuestConsultants
-      :experts="props.featuredExperts ?? []"
-      :categories="props.categories ?? []" />
+      :expert-groups="props.expertGroups ?? []" />
     <GuestTestimonials />
     <GuestFaq />
     <GuestCta />
