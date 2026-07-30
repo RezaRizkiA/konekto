@@ -1,41 +1,55 @@
-# Agent Workflow
+# AGENTS.md
 
-File ini adalah instruksi utama (entrypoint) untuk AI Coding Agent pada repositori ini. 
-Semua proses pengembangan harus tunduk pada sistem **24 Agent-Skills** dan aturan proyek di bawah ini.
+Panduan ini memberikan instruksi kepada AI coding agent (OpenCode, Cursor, Copilot, dll.) saat bekerja di repository proyek Laravel Inertia Vue.js ini.
 
----
-
-## OpenCode Integration & Skill-Driven Execution
+## 🧠 OpenCode Integration & Skill-Driven Execution
 
 Proyek ini menggunakan model eksekusi berbasis skill. AI agent WAJIB mengikuti aturan berikut:
 
 ### Core Rules (Aturan Utama)
 1. Jika sebuah tugas cocok dengan skill yang tersedia, Anda **HARUS** memanggilnya menggunakan tool `skill`.
 2. Skill terletak di direktori `skills/<nama-skill>/SKILL.md`.
-3. **JANGAN** langsung mengimplementasikan kode jika ada skill yang berlaku (misalnya: skill planning atau spec).
+3. **JANGAN** langsung mengimplementasikan kode jika ada skill yang berlaku. Selalu lakukan planning atau spec terlebih dahulu.
 4. Ikuti instruksi skill secara ketat dan berurutan (jangan diterapkan sebagian).
 
-### Intent → Skill Mapping (Pemetaan Niat Otomatis)
-Agent harus secara otomatis memetakan permintaan pengguna ke skill yang tepat:
-- Permintaan ambigu / "Saya punya ide tapi belum jelas" → `interview-me` (Tanya satu per satu sampai 95% yakin)
-- Fitur baru / fungsionalitas → `spec-driven-development`, lalu `incremental-implementation` + `test-driven-development`
-- Perencanaan / pemecahan tugas → `planning-and-task-breakdown`
-- Bug / error / perilaku tidak terduga → `debugging-and-error-recovery`
-- Review kode → `code-review-and-quality`
-- Refactoring / penyederhanaan → `code-simplification`
-- API or interface design → `api-and-interface-design`
-- UI work → `frontend-ui-engineering`
-- Masalah di browser (UI tidak muncul, network error) → `browser-testing-with-devtools`
-- Setiap perubahan kode → `git-workflow-and-versioning` (Atomic commits, trunk-based)
+---
 
-### Lifecycle Mapping (Siklus Pengembangan Implisit)
-OpenCode di proyek ini tidak menggunakan slash command manual (seperti `/plan` atau `/spec`). Sebagai gantinya, agent harus mengikuti siklus ini secara internal:
-1. **DEFINE** → `spec-driven-development`
-2. **PLAN** → `planning-and-task-breakdown`
+### Primary Lifecycle Mapping (Alur Utama)
+Untuk setiap permintaan, ikuti siklus pengembangan implisit ini sebagai default:
+1. **DEFINE** → `spec-driven-development` (Untuk fitur baru/perubahan besar)
+2. **PLAN** → `planning-and-task-breakdown` (Memecah spec menjadi task kecil)
 3. **BUILD** → `incremental-implementation` + `test-driven-development`
 4. **VERIFY** → `debugging-and-error-recovery`
 5. **REVIEW** → `code-review-and-quality`
-6. **SHIP** → `shipping-and-launch`
+6. **SHIP** → `shipping-and-launch` + `git-workflow-and-versioning`
+
+---
+
+### Specialized Skill Triggers (Pemicu Skill Khusus)
+Selain alur utama di atas, WAJIB gunakan skill berikut ketika kondisi spesifik ini terdeteksi:
+
+**Konteks & Pemahaman:**
+- Permintaan ambigu / user bingung → `interview-me`
+- Memulai sesi baru / switch task / output AI menurun → `context-engineering`
+- Ragu dengan keputusan arsitektur yang berisiko tinggi → `doubt-driven-development`
+
+**Backend (Laravel Focus):**
+- Mendesain API, Module Boundary, atau Validasi → `api-and-interface-design`
+- Menangani user input, auth, atau data sensitif → `security-and-hardening`
+
+**Frontend (Inertia Vue.js Focus):**
+- Membangun/modifikasi UI, komponen, state management → `frontend-ui-engineering`
+- Debugging masalah di browser (DOM, network, console) → `browser-testing-with-devtools`
+
+**Kualitas & Maintenance:**
+- Kode sudah jalan tapi kompleks/berantakan → `code-simplification`
+- Menambahkan logging, tracing, atau monitoring → `observability-and-instrumentation`
+- Menghapus fitur lama / migrasi database → `deprecation-and-migration`
+- Menulis dokumentasi arsitektur atau keputusan teknis → `documentation-and-adrs`
+
+*(Catatan: Skill lain seperti `idea-refine`, `ci-cd-and-automation`, dan `performance-optimization` tersedia di folder `skills/` dan akan dipanggil secara otomatis oleh AI jika konteksnya sangat spesifik sesuai deskripsi di `SKILL.md` masing-masing).*
+
+---
 
 ### Anti-Rationalization (Pikiran yang DILARANG)
 Agent TIDAK BOLEH berpikir:
@@ -43,7 +57,7 @@ Agent TIDAK BOLEH berpikir:
 - ❌ "Saya bisa langsung coding saja dengan cepat."
 - ❌ "Saya kumpulkan konteks dulu, baru pakai skill."
 
-**Perilaku yang BENAR:** Selalu cek dan gunakan skill terlebih dahulu sebelum bertindak.
+**Perilaku yang BENAR:** Selalu cek `Primary Lifecycle` dan `Specialized Skill Triggers` di atas. Jika ada kecocokan, panggil tool `skill` terlebih dahulu.
 
 ---
 
