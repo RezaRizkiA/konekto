@@ -113,7 +113,7 @@ final class GetAdminManagementDataAction
         $query = Skill::query()
             ->select(['id', 'sub_category_id', 'name', 'slug', 'description', 'is_active', 'created_at'])
             ->with('subCategory:id,category_id,name')
-            ->withCount([?, 'appointments'])
+            ->withCount(['experts', 'appointments'])
             ->orderBy('name');
 
         if (($filters['search'] ?? null) !== null) {
