@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Actions\Experts\GetExpertIndexDataAction;
+use App\Actions\Experts\GetCatalogCategoriesAction;
+use App\Actions\Experts\GetFilteredExpertsAction;
+use App\Actions\Experts\ResolveExpertIndexFiltersAction;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Enums\AvailabilityStatus;
@@ -111,9 +113,11 @@ final class ExpertIndexFilterTest extends TestCase
     private function expertIdsFor(array $query): array
     {
         $request = Request::create('/experts', 'GET', $query);
-        $data = app(GetExpertIndexDataAction::class)->handle($request);
+        $catalog = app(GetCatalogCategoriesAction::class)->handle();
+        $filters = app(ResolveExpertIndexFiltersAction::class)->handle($request);
+        $experts = app(GetFilteredExpertsAction::class)->handle($catalog['categories'], $filters);
 
-        return collect($data['experts'])
+        return collect($experts)
             ->flatMap(fn (array $group): array => $group['experts'])
             ->pluck('id')
             ->values()
