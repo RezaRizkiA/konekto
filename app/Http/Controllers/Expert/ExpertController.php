@@ -15,25 +15,40 @@ use Inertia\Response;
 
 final class ExpertController extends Controller
 {
+    public function __construct(
+        private readonly GetExpertIndexDataAction $getIndexData,
+        private readonly GetExpertShowDataAction $getShowData,
+    ) {}
+
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request, GetExpertIndexDataAction $action): Response
+    public function index(Request $request): Response
     {
-        return Inertia::render('Experts/Index', array_merge($action->handle($request), [
+        $data = $this->getIndexData->handle($request);
+
+        return Inertia::render('Experts/Index', [
+            'experts' => $data['experts'],
+            'categoriesData' => $data['categoriesData'],
+            'filters' => $data['filters'],
             'canLogin' => Route::has('login'),
             'canRegister' => Route::has('register'),
-        ]));
+        ]);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Expert $expert, GetExpertShowDataAction $action): Response
+    public function show(Expert $expert): Response
     {
-        return Inertia::render('Experts/Show', array_merge($action->handle($expert), [
+        $data = $this->getShowData->handle($expert);
+
+        return Inertia::render('Experts/Show', [
+            'expert' => $data['expert'],
+            'packages' => $data['packages'],
+            'available_slots' => $data['available_slots'],
             'canLogin' => Route::has('login'),
             'canRegister' => Route::has('register'),
-        ]));
+        ]);
     }
 }
