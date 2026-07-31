@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Expert;
 
-use App\Actions\Experts\GetExpertIndexDataAction;
+use App\Actions\Experts\GetCatalogCategoriesAction;
 use App\Actions\Experts\GetExpertShowDataAction;
+use App\Actions\Experts\GetFilteredExpertsAction;
+use App\Actions\Experts\ResolveExpertIndexFiltersAction;
 use App\Http\Controllers\Controller;
 use App\Models\Expert;
 use Illuminate\Http\Request;
@@ -16,7 +18,9 @@ use Inertia\Response;
 final class ExpertController extends Controller
 {
     public function __construct(
-        private readonly GetExpertIndexDataAction $getIndexData,
+        private readonly GetCatalogCategoriesAction $getCatalogCategories,
+        private readonly ResolveExpertIndexFiltersAction $resolveFilters,
+        private readonly GetFilteredExpertsAction $getFilteredExperts,
         private readonly GetExpertShowDataAction $getShowData,
     ) {}
 
@@ -25,12 +29,13 @@ final class ExpertController extends Controller
      */
     public function index(Request $request): Response
     {
-        $data = $this->getIndexData->handle($request);
+        $catalog = $this->getCatalogCategories->handle();
+        $filters = $this->resolveFilters->handle($request);
 
         return Inertia::render('Experts/Index', [
-            'experts' => $data['experts'],
-            'categoriesData' => $data['categoriesData'],
-            'filters' => $data['filters'],
+            'experts' => $this->getFilteredExperts->handle($catalog['categories'], $filters),
+            'categoriesData' => $catalog['categoriesData'],
+            'filters' => $filters,
             'canLogin' => Route::has('login'),
             'canRegister' => Route::has('register'),
         ]);
