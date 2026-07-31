@@ -95,6 +95,5 @@ final class ExpertSearchIndexTest extends TestCase
         $this->assertSame(999999999.0, $searchable['price_sort_asc']);
         $this->assertSame(-1.0, $searchable['price_sort_desc']);
         $this->assertSame('Harga belum tersedia', $resource['price']);
-        $this->assertNull($resource['startingPrice']);
     }
 }

@@ -6,10 +6,8 @@ export interface ExpertCard {
   name: string;
   title: string;
   price: string;
-  startingPrice: number | null;
   rating: number;
   image: string | null;
-  isTopRated: boolean;
   isTrusted: boolean;
   bio: string | null;
 }
