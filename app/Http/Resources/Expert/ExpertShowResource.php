@@ -15,29 +15,29 @@ final class ExpertShowResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
-            'slug' => $this->slug,
-            'name' => $this->user?->name ?? 'Unknown',
-            'avatar' => $this->user?->avatar,
-            'title' => $this->profession ?? 'Expert',
-            'bio' => $this->bio ?? '',
-            'rating' => (float) ($this->rating ?? 0),
-            'totalReviews' => (int) $this->total_reviews,
-            'totalAppointments' => (int) $this->total_appointments,
-            'yearsOfExperience' => (int) ($this->years_of_experience ?? 0),
+            'id' => $this->resource->id,
+            'slug' => $this->resource->slug,
+            'name' => $this->resource->user?->name ?? 'Unknown',
+            'avatar' => $this->resource->user?->avatar_url,
+            'title' => $this->resource->profession ?? 'Expert',
+            'bio' => $this->resource->bio ?? '',
+            'rating' => (float) ($this->resource->rating ?? 0),
+            'totalReviews' => (int) $this->resource->total_reviews,
+            'totalAppointments' => (int) $this->resource->total_appointments,
+            'yearsOfExperience' => (int) ($this->resource->years_of_experience ?? 0),
 
-            'linkedinUrl' => $this->linkedin_url,
-            'portfolioUrl' => $this->portfolio_url,
-            'isTrusted' => (bool) $this->is_trusted,
-            'availabilityStatus' => $this->availability_status?->value,
-            'languages' => $this->languages ?? [],
-            'certifications' => $this->certifications ?? [],
-            'skillsBySubcategory' => $this->skills
+            'linkedinUrl' => $this->resource->linkedin_url,
+            'portfolioUrl' => $this->resource->portfolio_url,
+            'isTrusted' => (bool) $this->resource->is_trusted,
+            'availabilityStatus' => $this->resource->availability_status?->value,
+            'languages' => $this->resource->languages ?? [],
+            'certifications' => $this->resource->certifications ?? [],
+            'skillsBySubcategory' => $this->resource->skills
                 ->filter(fn ($skill) => $skill->subCategory !== null)
                 ->groupBy(fn ($skill) => $skill->subCategory->name)
                 ->map(fn ($skills) => $skills->pluck('name')->values()->toArray())
                 ->toArray(),
-            'skills' => $this->skills->map(fn ($skill) => [
+            'skills' => $this->resource->skills->map(fn ($skill) => [
                 'id' => $skill->id,
                 'name' => $skill->name,
                 'slug' => $skill->slug,
@@ -46,19 +46,19 @@ final class ExpertShowResource extends JsonResource
                 'subcategorySlug' => $skill->subCategory?->slug,
                 'categorySlug' => $skill->subCategory?->category?->slug,
             ])->values()->toArray(),
-            'subCategories' => $this->skills
+            'subCategories' => $this->resource->skills
                 ->map(fn ($skill) => $skill->subCategory?->name)
                 ->filter()
                 ->unique()
                 ->values()
                 ->toArray(),
-            'categories' => $this->skills
+            'categories' => $this->resource->skills
                 ->map(fn ($skill) => $skill->subCategory?->category?->name)
                 ->filter()
                 ->unique()
                 ->values()
                 ->toArray(),
-            'reviews' => $this->reviews->map(fn ($review) => [
+            'reviews' => $this->resource->reviews->map(fn ($review) => [
                 'id' => $review->id,
                 'user' => $review->is_anonymous ? 'Anonymous' : ($review->user?->name ?? 'Anonymous'),
                 'avatar' => $review->is_anonymous ? null : $review->user?->avatar,
