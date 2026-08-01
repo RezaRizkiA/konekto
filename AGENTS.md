@@ -7,7 +7,9 @@ Panduan ini memberikan instruksi kepada AI coding agent (OpenCode, Cursor, Copil
 Proyek ini menggunakan model eksekusi berbasis skill. AI agent WAJIB mengikuti aturan berikut:
 
 ### Core Rules (Aturan Utama)
-1. Jika sebuah tugas cocok dengan skill yang tersedia, Anda **HARUS** memanggilnya menggunakan tool `skill`.
+1. Baca `OPENCODE.md` terlebih dahulu untuk konteks proyek lebih detail ke `PRD.md`.
+2. Baca `RULES.md` terlebih dahulu untuk aturan tech stack.
+3. Jika sebuah tugas cocok dengan skill yang tersedia, Anda **HARUS** memanggilnya menggunakan tool `skill`.
 2. Skill terletak di direktori `skills/<nama-skill>/SKILL.md`.
 3. **JANGAN** langsung mengimplementasikan kode jika ada skill yang berlaku. Selalu lakukan planning atau spec terlebih dahulu.
 4. Ikuti instruksi skill secara ketat dan berurutan (jangan diterapkan sebagian).

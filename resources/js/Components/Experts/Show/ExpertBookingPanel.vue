@@ -185,8 +185,8 @@ const updateBookingNote = (event: Event): void => {
             </option>
           </select>
 
-          <!-- Secondary Selector: Topik Spesifik (Skill) - Only shown if there are multiple skills in this subcategory -->
-          <template v-if="props.selectedSubcategoryId !== null && skillsInSelectedSubcategory.length > 1">
+          <!-- Secondary Selector: Topik Spesifik (Skill) - Always shown when subcategory is selected -->
+          <template v-if="props.selectedSubcategoryId !== null && skillsInSelectedSubcategory.length > 0">
             <div class="pt-3 border-t border-outline-variant/30 mt-3 space-y-2">
               <label for="booking_skill" class="block text-[11px] font-bold uppercase tracking-wider text-secondary">
                 Topik Spesifik Konsultasi <span class="text-error">*</span>
@@ -194,13 +194,28 @@ const updateBookingNote = (event: Event): void => {
               <select
                 id="booking_skill"
                 :value="props.selectedSkillId ?? ''"
-                class="block w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-colors"
+                :disabled="skillsInSelectedSubcategory.length === 1"
+                :aria-describedby="skillsInSelectedSubcategory.length === 1 ? 'skill-auto-selected' : undefined"
+                class="block w-full rounded-lg border border-outline-variant px-3 py-2 text-xs transition-colors"
+                :class="skillsInSelectedSubcategory.length === 1 
+                  ? 'bg-surface-container text-on-surface-variant cursor-not-allowed opacity-75' 
+                  : 'bg-surface-container-lowest text-on-surface focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary'"
                 @change="emit('select-skill-id', Number(($event.target as HTMLSelectElement).value))"
               >
                 <option v-for="skill in skillsInSelectedSubcategory" :key="skill.id" :value="skill.id">
                   {{ skill.name }}
                 </option>
               </select>
+              
+              <!-- Auto-selected indicator for single skill -->
+              <div 
+                v-if="skillsInSelectedSubcategory.length === 1" 
+                id="skill-auto-selected"
+                class="mt-1.5 flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+              >
+                <Icon icon="solar:verified-check-bold" class="h-3 w-3 shrink-0 text-emerald-500" />
+                <span>Topik otomatis terpilih (hanya 1 pilihan tersedia)</span>
+              </div>
             </div>
           </template>
 
