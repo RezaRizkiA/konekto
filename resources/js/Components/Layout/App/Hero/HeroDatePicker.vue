@@ -237,14 +237,17 @@ const handleClear = (e: Event): void => {
       </span>
     </div>
 
-    <button
-      v-if="hasSelectedDate"
-      type="button"
-      @click.stop="handleClear"
-      class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 shrink-0"
-      title="Clear date">
-      <Icon icon="lucide:x" class="text-muted text-sm" />
-    </button>
+    <div class="flex items-center shrink-0 ml-2">
+      <button
+        v-if="hasSelectedDate"
+        type="button"
+        @click.stop="handleClear"
+        class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 shrink-0"
+        title="Clear date">
+        <Icon icon="lucide:x" class="text-muted text-sm" />
+      </button>
+      <Icon v-else icon="lucide:chevron-down" class="text-muted text-sm" />
+    </div>
   </button>
 
   <div

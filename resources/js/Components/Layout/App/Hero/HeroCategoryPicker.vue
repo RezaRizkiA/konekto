@@ -16,12 +16,10 @@ const emit = defineEmits<{
   "update:selectedSubcategory": [value: string | null];
   "update:selectedSkills": [value: string[]];
   toggle: [];
-  close: [];
+  clear: [];
 }>();
 
 const categoryDisplayLabel = computed(() => {
-  if (props.selectedCategory === "all") return "All Categories";
-
   if (props.selectedSkills.length > 0) {
     const allSkills = props.categories
       .flatMap(c => c.subcategories || [])
@@ -44,10 +42,14 @@ const categoryDisplayLabel = computed(() => {
     if (currentSub) return currentSub.label;
   }
 
-  const currentCat = props.categories.find(
-    c => c.slug === props.selectedCategory,
-  );
-  return currentCat ? currentCat.label : "All Categories";
+  if (props.selectedCategory && props.selectedCategory !== "all") {
+    const currentCat = props.categories.find(
+      c => c.slug === props.selectedCategory,
+    );
+    if (currentCat) return currentCat.label;
+  }
+
+  return "All Categories";
 });
 
 const handleCategorySelect = (slug: string): void => {
@@ -68,12 +70,19 @@ const handleSkillToggle = (slug: string): void => {
   emit("update:selectedSkills", updated);
 };
 
+const hasSelectedCategory = computed(
+  () =>
+    (Boolean(props.selectedCategory) && props.selectedCategory !== "all") ||
+    (Boolean(props.selectedSubcategory) && props.selectedSubcategory !== "") ||
+    props.selectedSkills.length > 0,
+);
+
 const handleClear = (e: Event): void => {
   e.stopPropagation();
   emit("update:selectedCategory", "all");
   emit("update:selectedSubcategory", null);
   emit("update:selectedSkills", []);
-  emit("close");
+  emit("clear");
 };
 
 const toggle = (): void => {
@@ -96,14 +105,14 @@ const currentActiveCategory = computed(() =>
         icon="lucide:layout-grid"
         class="text-xl shrink-0 transition-colors duration-200"
         :class="
-          selectedCategory !== 'all' || isOpen
+          hasSelectedCategory || isOpen
             ? 'text-ink-active font-medium'
             : 'text-muted'
         " />
       <span
         class="text-sm md:text-base font-body-md truncate transition-colors duration-200"
         :class="
-          selectedCategory !== 'all' || isOpen
+          hasSelectedCategory || isOpen
             ? 'text-ink-active font-medium'
             : 'text-muted/80'
         ">
@@ -112,7 +121,7 @@ const currentActiveCategory = computed(() =>
     </div>
     <div class="flex items-center shrink-0 ml-2">
       <button
-        v-if="selectedCategory !== 'all'"
+        v-if="hasSelectedCategory"
         type="button"
         @click.stop="handleClear"
         class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container-high transition-colors duration-200 shrink-0"

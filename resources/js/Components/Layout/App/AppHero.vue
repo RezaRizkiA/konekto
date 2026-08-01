@@ -66,7 +66,9 @@ const searchFormRef = ref<HTMLElement | null>(null);
 const searchInputRef = ref<HTMLInputElement | null>(null);
 const isSearchFocused = ref<boolean>(false);
 const isMobile = ref<boolean>(false);
-const selectedSubcategory = ref<string | null>(props.initialSubcategory);
+const selectedSubcategory = ref<string | null>(
+  props.initialSubcategory || null,
+);
 const selectedSkills = ref<string[]>(props.initialSkills);
 
 const placeholders = ref<string[]>([
@@ -172,6 +174,10 @@ const handleQuickTagSelect = (tag: string): void => {
   }, 100);
 };
 
+const handleCategoryClear = (): void => {
+  submitSearch();
+};
+
 const handleDateClear = (): void => {
   submitSearch();
 };
@@ -247,7 +253,7 @@ watch(
   ([newSearch, newCategory, newSubcategory, newSkills, newAvailable]) => {
     searchQuery.value = (newSearch as string) ?? "";
     selectedCategory.value = (newCategory as string) ?? "all";
-    selectedSubcategory.value = (newSubcategory as string | null) ?? null;
+    selectedSubcategory.value = (newSubcategory as string | null) || null;
     selectedSkills.value = (newSkills as string[]) ?? [];
     const dates = parseInitialDates(newAvailable as string | null);
     selectedStartDate.value = dates.start;
@@ -340,6 +346,7 @@ watch(
             :selected-skills="selectedSkills"
             :is-open="isCategoryOpen"
             @toggle="handleCategoryToggle"
+            @clear="handleCategoryClear"
             @update:selected-category="selectedCategory = $event"
             @update:selected-subcategory="selectedSubcategory = $event"
             @update:selected-skills="selectedSkills = $event" />
