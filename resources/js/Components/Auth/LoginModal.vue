@@ -25,6 +25,9 @@ const emit = defineEmits(["close"]);
 
 const page = usePage<MarketingLayoutPageProps>();
 const showPassword = ref(false);
+const remainingSeconds = ref(0);
+const countdownInterval = ref<number | null>(null);
+
 const emailError = computed<string | null>(() => (
   form.errors.email ?? page.props.errors.email ?? null
 ));
@@ -32,15 +35,69 @@ const passwordError = computed<string | null>(() => (
   form.errors.password ?? page.props.errors.password ?? null
 ));
 const loginError = computed<string | null>(() => (
-  emailError.value ?? passwordError.value ?? page.props.errors.oauth ?? null
+  page.props.errors.oauth ?? null
 ));
+
+// Throttle error handling with live countdown
+// Visibility is driven purely by `remainingSeconds`, so the notice always
+// disappears when the countdown reaches zero (never restarts on re-render).
+let lastThrottleMessage = "";
 
 const form = useForm({
   email: "",
   password: "",
   remember: false,
   redirect_to: "",
+  throttle: null as string | null,
 });
+
+const startCountdown = (seconds: number) => {
+  if (countdownInterval.value) {
+    return;
+  }
+
+  remainingSeconds.value = seconds;
+
+  countdownInterval.value = window.setInterval(() => {
+    if (remainingSeconds.value > 1) {
+      remainingSeconds.value--;
+    } else {
+      remainingSeconds.value = 0;
+      stopCountdown();
+    }
+  }, 1000);
+};
+
+const stopCountdown = () => {
+  if (countdownInterval.value) {
+    window.clearInterval(countdownInterval.value);
+    countdownInterval.value = null;
+  }
+  remainingSeconds.value = 0;
+  form.clearErrors("throttle");
+};
+
+// Kick off the countdown exactly once, handling errors already present on the
+// page before this component mounts (immediate). The message may linger in
+// page.props.errors after the countdown finishes, so skip any duplicate.
+watch(
+  [() => form.errors.throttle, () => page.props.errors.throttle],
+  () => {
+    const message = form.errors.throttle ?? page.props.errors.throttle;
+
+    if (!message || message === lastThrottleMessage) {
+      return;
+    }
+
+    const match = message.match(/(\d+)\s*detik/);
+
+    if (match) {
+      lastThrottleMessage = message;
+      startCountdown(parseInt(match[1], 10));
+    }
+  },
+  { immediate: true },
+);
 
 watch(
   () => props.show,
@@ -54,12 +111,16 @@ watch(
       form.reset();
       form.clearErrors();
       showPassword.value = false;
+      // Clear countdown timer when modal closes
+      stopCountdown();
     }
   },
 );
 
 onUnmounted(() => {
   document.body.style.overflow = "unset";
+  // Clean up countdown timer on unmount
+  stopCountdown();
 });
 
 const getCurrentRedirectPath = (): string => {
@@ -177,6 +238,14 @@ const submit = () => {
                 <AlertCircle :size="16" class="mt-0.5 shrink-0" />
                 <span>{{ loginError }}</span>
               </div>
+
+              <!-- Throttle notice with live countdown -->
+              <p
+                v-if="remainingSeconds > 0"
+                class="text-xs font-medium text-error">
+                Terlalu banyak percobaan login. Silakan coba lagi dalam
+                {{ remainingSeconds }} detik.
+              </p>
 
               <!-- Email Input -->
               <AuthField

@@ -47,7 +47,7 @@ final class RegisterUserRequest extends FormRequest
     {
         if (! empty($this->input('website'))) {
             throw ValidationException::withMessages([
-                'email' => 'An error occurred. Please try again.',
+                'email' => $this->messages()['honeypot.detected'],
             ]);
         }
     }
@@ -58,8 +58,15 @@ final class RegisterUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.unique' => 'Email is already registered.',
-            'website.max' => 'An error occurred. Please try again.',
+            'name.required' => 'Nama wajib diisi.',
+            'name.max' => 'Nama tidak boleh lebih dari 255 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar.',
+            'password.required' => 'Password wajib diisi.',
+            'redirect_to.max' => 'URL redirect terlalu panjang.',
+            // Honeypot error message
+            'honeypot.detected' => 'Terjadi kesalahan. Silakan coba lagi.',
         ];
     }
 }

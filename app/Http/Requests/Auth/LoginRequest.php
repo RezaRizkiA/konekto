@@ -32,8 +32,30 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string', 'min:8'],
+            'remember' => ['nullable', 'boolean'],
+        ];
+    }
+
+    /**
+     * Get custom error messages for validation.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email tidak boleh lebih dari 255 karakter.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            // Custom authentication error messages
+            'auth.user_not_found' => 'Email tidak terdaftar dalam sistem.',
+            'auth.wrong_password' => 'Password yang Anda masukkan salah.',
+            'auth.account_blocked' => 'Akun Anda sedang dalam peninjauan atau tidak aktif.',
+            'auth.throttle' => 'Terlalu banyak percobaan login. Silakan coba lagi dalam :seconds detik.',
         ];
     }
 
@@ -52,7 +74,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => $this->messages()['auth.user_not_found'],
             ]);
         }
 
@@ -60,7 +82,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'password' => 'Password yang Anda masukkan salah.',
+                'password' => $this->messages()['auth.wrong_password'],
             ]);
         }
 
@@ -73,7 +95,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => $this->blockedStatusMessage($user),
+                'email' => $this->messages()['auth.account_blocked'],
             ]);
         }
 
@@ -93,15 +115,7 @@ class LoginRequest extends FormRequest
         ], true);
     }
 
-    private function blockedStatusMessage(User $user): string
-    {
-        return match ($user->status) {
-            UserStatus::Inactive => 'Akun Anda sedang tidak aktif. Hubungi support untuk bantuan.',
-            UserStatus::Suspended => 'Akun Anda sedang ditangguhkan. Hubungi support untuk informasi lebih lanjut.',
-            UserStatus::Banned => 'Akun Anda diblokir dan tidak dapat digunakan untuk login.',
-            default => trans('auth.failed'),
-        };
-    }
+
 
     /**
      * Ensure the login request is not rate limited.
@@ -119,10 +133,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'throttle' => str_replace(':seconds', (string)$seconds, $this->messages()['auth.throttle']),
         ]);
     }
 
@@ -131,6 +142,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->string('email')) . '|' . $this->ip());
     }
 }

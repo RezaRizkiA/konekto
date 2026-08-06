@@ -53,6 +53,50 @@ class RegisterExpertRequest extends FormRequest
     }
 
     /**
+     * Get custom error messages for validation.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            // Step 1 messages
+            'name.required' => 'Nama wajib diisi.',
+            'name.max' => 'Nama tidak boleh lebih dari 255 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar.',
+            'password.required' => 'Password wajib diisi.',
+            
+            // Step 2 messages
+            'profession.required' => 'Profesi wajib diisi.',
+            'profession.min' => 'Profesi minimal 5 karakter.',
+            'profession.max' => 'Profesi tidak boleh lebih dari 100 karakter.',
+            'linkedin_url.required' => 'URL LinkedIn wajib diisi.',
+            'linkedin_url.url' => 'Format URL LinkedIn tidak valid.',
+            'linkedin_url.regex' => 'URL harus dari linkedin.com.',
+            'bio.required' => 'Bio wajib diisi.',
+            'bio.min' => 'Bio minimal 50 karakter.',
+            'bio.max' => 'Bio tidak boleh lebih dari 2000 karakter.',
+            'years_of_experience.required' => 'Tahun pengalaman wajib diisi.',
+            'years_of_experience.min' => 'Pengalaman minimal 1 tahun.',
+            'years_of_experience.max' => 'Pengalaman maksimal 50 tahun.',
+            'cv_file.mimes' => 'CV harus berformat PDF.',
+            'cv_file.max' => 'Ukuran CV maksimal 5MB.',
+            'skill_ids.required' => 'Minimal pilih 1 skill.',
+            'skill_ids.max' => 'Maksimal 10 skill.',
+            'detailed_experience.required' => 'Detail pengalaman wajib diisi.',
+            'detailed_experience.min' => 'Detail pengalaman minimal 50 karakter.',
+            'detailed_experience.max' => 'Detail pengalaman maksimal 2000 karakter.',
+            'terms.required' => 'Anda harus menyetujui syarat dan ketentuan.',
+            'terms.accepted' => 'Anda harus menyetujui syarat dan ketentuan.',
+            
+            // Custom error messages
+            'honeypot.detected' => 'Terjadi kesalahan. Silakan coba lagi.',
+        ];
+    }
+
+    /**
      * Prepare the data for validation.
      */
     protected function prepareForValidation(): void
@@ -75,7 +119,7 @@ class RegisterExpertRequest extends FormRequest
         // If honeypot is filled, it's a bot - throw validation exception
         if (! empty($this->website)) {
             throw ValidationException::withMessages([
-                'email' => 'Terjadi kesalahan. Silakan coba lagi.',
+                'email' => $this->messages()['honeypot.detected'],
             ]);
         }
     }

@@ -29,7 +29,8 @@ const { logout } = useLogout();
 const shouldOpenLoginFromServer = computed<boolean>(() => (
   page.props.showLoginModal === true ||
   typeof page.props.errors.email === "string" ||
-  typeof page.props.errors.password === "string"
+  typeof page.props.errors.password === "string" ||
+  typeof page.props.errors.throttle === "string"
 ));
 const isLoginModalOpen = computed<boolean>(() => (
   manualLoginOpen.value ||
