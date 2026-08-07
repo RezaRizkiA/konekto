@@ -1,16 +1,9 @@
 import { hostname, z } from "zod";
-import {
-  emailValidation,
-  nameValidation,
-  passwordValidation,
-} from "../Schemas/common";
+import { registerSchema } from "../Schemas/common";
 
-export const step1Schema = z.object({
-  name: nameValidation,
-  email: emailValidation,
-  password: passwordValidation,
-  website: z.string().optional(),
-});
+// Step 1 (account setup) reuses the shared registration schema so both the
+// user and expert registration flows enforce identical validation rules.
+export const step1Schema = registerSchema;
 
 export const step2Schema = z.object({
     profession: z

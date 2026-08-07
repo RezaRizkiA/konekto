@@ -1,24 +1,36 @@
 import { z } from "zod";
 
-export const emailValidation = z.email({
-  error: "Format email tidak valid (contoh: nama@email.com)",
-});
+export const emailValidation = z
+  .string({ message: "The email field is required." })
+  .email({ message: "The email must be a valid email address." });
 
-// Validasi Password (Min 8, Huruf Besar, Angka, Karakter Spesial)
+// Password Validation (Min 8, Mixed Case, Numbers, Symbols)
 export const passwordValidation = z
-  .string({ error: "Password wajib diisi" })
-  .min(8, { error: "Password minimal 8 karakter" })
+  .string({ message: "The password field is required." })
+  .min(8, { message: "The password must be at least 8 characters." })
   .regex(/[A-Z]/, {
-    error: "Password harus mengandung minimal 1 huruf kapital",
+    message: "The password must contain at least one uppercase letter.",
   })
-  .regex(/[0-9]/, { error: "Password harus mengandung minimal 1 angka" })
+  .regex(/[a-z]/, {
+    message: "The password must contain at least one lowercase letter.",
+  })
+  .regex(/[0-9]/, { 
+    message: "The password must contain at least one number." 
+  })
   .regex(/[^a-zA-Z0-9]/, {
-    error:
-      "Password harus mengandung minimal 1 karakter spesial (contoh: !@#$%)",
+    message: "The password must contain at least one symbol.",
   });
 
-// Validasi Nama Lengkap
+// Full Name Validation
 export const nameValidation = z
-  .string({ error: "Nama wajib diisi" })
-  .min(3, { error: "Nama lengkap minimal 3 karakter" })
-  .max(100, { error: "Nama lengkap maksimal 100 karakter" });
+  .string({ message: "The name field is required." })
+  .min(3, { message: "The name must be at least 3 characters." })
+  .max(255, { message: "The name must not be greater than 255 characters." });
+
+// Shared Registration Schema
+export const registerSchema = z.object({
+  name: nameValidation,
+  email: emailValidation,
+  password: passwordValidation,
+  website: z.string().optional(), // Honeypot field
+});

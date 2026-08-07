@@ -116,7 +116,7 @@ const createAccount = (): void => {
 </script>
 
 <template>
-  <Head title="Join as Expert" />
+  <Head title="Sign Up -  Join as Expert" />
 
   <main
     class="min-h-screen bg-surface-container-lowest font-jakarta text-on-surface selection:bg-primary selection:text-on-primary lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(560px,1.1fr)]">

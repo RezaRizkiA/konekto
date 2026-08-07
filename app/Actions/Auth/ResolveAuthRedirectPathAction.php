@@ -54,6 +54,10 @@ final class ResolveAuthRedirectPathAction
             }
 
             if ($user->hasRole('expert')) {
+                if (! $user->onboarding_completed) {
+                    return route('expert.onboarding');
+                }
+
                 $expert = $user->expert;
                 if ($expert && $expert->isApproved()) {
                     return route('experts.show', $expert->slug);

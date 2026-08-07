@@ -12,6 +12,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
@@ -33,7 +34,7 @@ class LoginRequest extends FormRequest
     {
         return [
             'email' => ['required', 'string', 'email', 'max:255'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', Password::defaults()],
             'remember' => ['nullable', 'boolean'],
         ];
     }
@@ -46,14 +47,13 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'email.max' => 'Email tidak boleh lebih dari 255 karakter.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 8 karakter.',
+            'email.required' => 'The email field is required.',
+            'email.email' => 'The email must be a valid email address.',
+            'email.max' => 'The email must not be greater than 255 characters.',
+            'password.required' => 'The password field is required.',
             // Custom authentication error messages
-            'auth.user_not_found' => 'Email tidak terdaftar dalam sistem.',
-            'auth.wrong_password' => 'Password yang Anda masukkan salah.',
+            'auth.user_not_found' => 'The email address is not registered in the system.',
+            'auth.wrong_password' => 'The password you entered is incorrect.',
             'auth.account_blocked' => 'Akun Anda sedang dalam peninjauan atau tidak aktif.',
             'auth.throttle' => 'Terlalu banyak percobaan login. Silakan coba lagi dalam :seconds detik.',
         ];

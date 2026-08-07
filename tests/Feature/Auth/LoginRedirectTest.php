@@ -34,13 +34,13 @@ final class LoginRedirectTest extends TestCase
         /** @var User $user */
         $user = User::factory()->create([
             'email' => 'user@example.com',
-            'password' => bcrypt('password'),
+            'password' => bcrypt('Password123!'),
         ]);
         $user->assignRole('user');
 
         $response = $this->post(route('login.store'), [
             'email' => 'user@example.com',
-            'password' => 'password',
+            'password' => 'Password123!',
             'redirect_to' => '/',
         ]);
 
@@ -55,14 +55,14 @@ final class LoginRedirectTest extends TestCase
             /** @var User $user */
             $user = User::factory()->create([
                 'email' => "{$status->value}@example.com",
-                'password' => bcrypt('password'),
+                'password' => bcrypt('Password123!'),
                 'status' => $status,
             ]);
             $user->assignRole('user');
 
             $this->post(route('login.store'), [
                 'email' => "{$status->value}@example.com",
-                'password' => 'password',
+                'password' => 'Password123!',
                 'redirect_to' => '/',
             ])
                 ->assertRedirect()
@@ -78,14 +78,14 @@ final class LoginRedirectTest extends TestCase
         /** @var User $user */
         $user = User::factory()->create([
             'email' => 'inactive-admin@example.com',
-            'password' => bcrypt('password'),
+            'password' => bcrypt('Password123!'),
             'status' => UserStatus::Inactive,
         ]);
         $user->assignRole('admin');
 
         $response = $this->post(route('login.store'), [
             'email' => 'inactive-admin@example.com',
-            'password' => 'password',
+            'password' => 'Password123!',
             'redirect_to' => '/',
         ]);
 
@@ -99,13 +99,13 @@ final class LoginRedirectTest extends TestCase
         /** @var User $user */
         $user = User::factory()->create([
             'email' => 'admin@example.com',
-            'password' => bcrypt('password'),
+            'password' => bcrypt('Password123!'),
         ]);
         $user->assignRole('admin');
 
         $response = $this->post(route('login.store'), [
             'email' => 'admin@example.com',
-            'password' => 'password',
+            'password' => 'Password123!',
             'redirect_to' => '/',
         ]);
 
@@ -119,13 +119,13 @@ final class LoginRedirectTest extends TestCase
         /** @var User $user */
         $user = User::factory()->create([
             'email' => 'opadmin@example.com',
-            'password' => bcrypt('password'),
+            'password' => bcrypt('Password123!'),
         ]);
         $user->assignRole('operations_admin');
 
         $response = $this->post(route('login.store'), [
             'email' => 'opadmin@example.com',
-            'password' => 'password',
+            'password' => 'Password123!',
             'redirect_to' => '/',
         ]);
 
@@ -137,9 +137,9 @@ final class LoginRedirectTest extends TestCase
     public function approved_expert_login_from_landing_page_redirects_to_public_profile(): void
     {
         /** @var User $user */
-        $user = User::factory()->create([
+        $user = User::factory()->onboardingCompleted()->create([
             'email' => 'expert@example.com',
-            'password' => bcrypt('password'),
+            'password' => bcrypt('Password123!'),
         ]);
         $user->assignRole('expert');
 
@@ -151,7 +151,7 @@ final class LoginRedirectTest extends TestCase
 
         $response = $this->post(route('login.store'), [
             'email' => 'expert@example.com',
-            'password' => 'password',
+            'password' => 'Password123!',
             'redirect_to' => '/',
         ]);
 
@@ -163,9 +163,9 @@ final class LoginRedirectTest extends TestCase
     public function pending_expert_login_from_landing_page_redirects_to_onboarding_pending(): void
     {
         /** @var User $user */
-        $user = User::factory()->create([
+        $user = User::factory()->onboardingCompleted()->create([
             'email' => 'expert@example.com',
-            'password' => bcrypt('password'),
+            'password' => bcrypt('Password123!'),
         ]);
         $user->assignRole('expert');
 
@@ -177,7 +177,7 @@ final class LoginRedirectTest extends TestCase
 
         $response = $this->post(route('login.store'), [
             'email' => 'expert@example.com',
-            'password' => 'password',
+            'password' => 'Password123!',
             'redirect_to' => '/',
         ]);
 
@@ -191,13 +191,13 @@ final class LoginRedirectTest extends TestCase
         /** @var User $user */
         $user = User::factory()->create([
             'email' => 'user@example.com',
-            'password' => bcrypt('password'),
+            'password' => bcrypt('Password123!'),
         ]);
         $user->assignRole('user');
 
         $response = $this->post(route('login.store'), [
             'email' => 'user@example.com',
-            'password' => 'password',
+            'password' => 'Password123!',
             'redirect_to' => '/experts/some-expert-slug/available-slots',
         ]);
 

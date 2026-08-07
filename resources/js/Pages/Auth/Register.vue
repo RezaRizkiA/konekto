@@ -5,6 +5,9 @@ import { Icon } from "@iconify/vue";
 import PasswordStrengthIndicator from "@/Components/PasswordStrengthIndicator.vue";
 import AuthField from "@/Components/Auth/AuthField.vue";
 import LoginModal from "@/Components/Auth/LoginModal.vue";
+import { useValidator } from "@/Composables/useValidator";
+import { useFormErrorHandler } from "@/Composables/useFormErrorHandler";
+import { registerSchema } from "@/Schemas/common";
 import type { MarketingLayoutPageProps } from "@/types";
 import {
   BadgeCheck,
@@ -37,9 +40,7 @@ interface RegisterForm {
 const showPassword = ref(false);
 const isLoginModalOpen = ref(false);
 const page = usePage<MarketingLayoutPageProps>();
-const oauthError = computed<string | null>(
-  () => page.props.errors?.oauth ?? null,
-);
+const { validate } = useValidator();
 
 const form = useForm<RegisterForm>({
   name: "",
@@ -48,6 +49,11 @@ const form = useForm<RegisterForm>({
   redirect_to: "",
   website: "",
 });
+
+const { clearErrorOnBlur, getError } = useFormErrorHandler(form);
+const oauthError = computed<string | null>(
+  () => page.props.errors?.oauth ?? null,
+);
 
 const getRedirectTo = (): string => {
   if (typeof window === "undefined") {
@@ -70,6 +76,17 @@ const getRedirectTo = (): string => {
 };
 
 const submit = (): void => {
+  const isValid = validate(form, registerSchema, {
+    name: form.name,
+    email: form.email,
+    password: form.password,
+    website: form.website,
+  });
+
+  if (!isValid) {
+    return;
+  }
+
   form.redirect_to = getRedirectTo();
 
   form.post(route("register.store"), {
@@ -172,9 +189,9 @@ const features = [
               label="Full Name"
               placeholder="Johnathan Miller"
               autocomplete="name"
-              required
-              :error="form.errors.name ?? null"
-              :described-by="form.errors.name ? 'name-error' : undefined">
+              :error="getError('name')"
+              :described-by="getError('name') ? 'name-error' : undefined"
+              @blur="clearErrorOnBlur('name')">
               <template #icon>
                 <User class="h-5 w-5" />
               </template>
@@ -190,9 +207,9 @@ const features = [
               label="Email Address"
               placeholder="name@company.com"
               autocomplete="email"
-              required
-              :error="form.errors.email ?? null"
-              :described-by="form.errors.email ? 'email-error' : undefined">
+              :error="getError('email')"
+              :described-by="getError('email') ? 'email-error' : undefined"
+              @blur="clearErrorOnBlur('email')">
               <template #icon>
                 <Mail class="h-5 w-5" />
               </template>
@@ -208,13 +225,13 @@ const features = [
               label="Password"
               placeholder="Create a strong password"
               autocomplete="new-password"
-              required
-              :error="form.errors.password ?? null"
+              :error="getError('password')"
               :described-by="
-                form.errors.password
+                getError('password')
                   ? 'password-strength password-error'
                   : 'password-strength'
-              ">
+              "
+              @blur="clearErrorOnBlur('password')">
               <template #suffix>
                 <button
                   type="button"
