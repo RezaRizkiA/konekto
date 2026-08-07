@@ -26,7 +26,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
 
-final class ExpertOnboardingController extends Controller
+final class OnboardingController extends Controller
 {
     public function __construct(
         private readonly ResolveOnboardingStepAction $resolveStep,
