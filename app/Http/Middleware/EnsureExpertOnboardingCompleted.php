@@ -18,7 +18,7 @@ class EnsureExpertOnboardingCompleted
         $expert       = $user->expert;
 
         if (!$user->hasRole('expert')) {
-            return redirect()->route('home');
+            return redirect()->route('welcome');
         }
 
         if (!$user->onboarding_completed) {

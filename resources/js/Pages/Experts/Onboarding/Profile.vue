@@ -15,7 +15,7 @@ import {
   Loader2,
   LogOut,
 } from "lucide-vue-next";
-import { computed } from "vue";
+import { computed, defineAsyncComponent, ref } from "vue";
 
 interface Props {
   expert: OnboardingExpertProfile;
@@ -42,7 +42,18 @@ const form = useForm<ProfileForm>({
 });
 
 const { clearErrorOnBlur, getError } = useFormErrorHandler(form);
-const bioLength = computed(() => form.bio.length);
+
+// Helper to strip HTML tags for initial character count before TipTap mounts
+const stripHtml = (html: string): string => {
+  return html ? html.replace(/<[^>]*>/g, "").trim() : "";
+};
+
+const bioCharCount = ref(stripHtml(form.bio).length);
+
+// Load RichTextEditor asynchronously for performance
+const RichTextEditor = defineAsyncComponent(
+  () => import("@/Components/Shared/RichTextEditor.vue"),
+);
 
 const fieldClass = (field: keyof ProfileForm): string[] => [
   "h-12 w-full rounded-lg border bg-surface-container-lowest px-4 text-sm text-on-surface placeholder:text-on-surface-variant transition-colors focus:outline-none focus:ring-2",
@@ -52,6 +63,13 @@ const fieldClass = (field: keyof ProfileForm): string[] => [
 ];
 
 const saveProfile = (): void => {
+  if (typeof form.portfolio_url === "string") {
+    form.portfolio_url = form.portfolio_url.trim();
+  }
+  if (typeof form.linkedin_url === "string") {
+    form.linkedin_url = form.linkedin_url.trim();
+  }
+
   const isValid = validate(form, profileSchema, {
     profession: form.profession,
     linkedin_url: form.linkedin_url,
@@ -104,9 +122,10 @@ const saveProfile = (): void => {
         </div>
       </header>
 
-      <form
-        class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-lg sm:p-8"
-        @submit.prevent="saveProfile">
+<form
+          class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-lg sm:p-8"
+          @submit.prevent="saveProfile"
+          novalidate>
         <div class="grid gap-6 sm:grid-cols-3">
           <div class="space-y-2 sm:col-span-2">
             <label for="profession" class="text-sm font-semibold">
@@ -117,7 +136,7 @@ const saveProfile = (): void => {
                 id="profession"
                 v-model="form.profession"
                 type="text"
-                required
+                aria-required="true"
                 autocomplete="organization-title"
                 placeholder="Senior Product Designer"
                 :class="[...fieldClass('profession'), 'pr-11']"
@@ -137,7 +156,7 @@ const saveProfile = (): void => {
                 id="years_of_experience"
                 v-model="form.years_of_experience"
                 type="number"
-                required
+                aria-required="true"
                 min="1"
                 max="50"
                 placeholder="5"
@@ -160,7 +179,7 @@ const saveProfile = (): void => {
                 id="linkedin_url"
                 v-model="form.linkedin_url"
                 type="url"
-                required
+                aria-required="true"
                 autocomplete="url"
                 placeholder="https://linkedin.com/in/your-profile"
                 :class="[...fieldClass('linkedin_url'), 'pr-11']"
@@ -199,21 +218,38 @@ const saveProfile = (): void => {
             </label>
             <span
               class="text-xs text-on-surface-variant"
-              :class="{ 'text-error': bioLength > 2000 }">
-              {{ bioLength }} / 2000
+              :class="{
+                'text-error': bioCharCount > 2000 || (bioCharCount > 0 && bioCharCount < 50),
+                'text-warning': bioCharCount >= 50 && bioCharCount <= 100,
+                'text-success': bioCharCount > 100 && bioCharCount <= 2000
+              }">
+              {{ bioCharCount }} / 2000
             </span>
           </div>
-          <textarea
-            id="bio"
+
+          <RichTextEditor
             v-model="form.bio"
-            required
-            rows="6"
-            maxlength="2000"
             placeholder="Describe your background, achievements, and the problems you help clients solve."
-            :class="[...fieldClass('bio'), 'h-auto resize-y py-3']"
-            @blur="clearErrorOnBlur('bio')"></textarea>
+            :character-limit="2000"
+            :min-characters="50"
+            :disabled="false"
+            :config="{
+              bold: true,
+              italic: true,
+              underline: false,
+              heading: false,
+              textAlign: false,
+              bulletList: true,
+              orderedList: true,
+              clearFormatting: true,
+              headingLevels: [],
+              showFooter: false,
+            }"
+            @character-count="bioCharCount = $event"
+            @blur="clearErrorOnBlur('bio')" />
+
           <p class="text-xs text-on-surface-variant">
-            Minimum 50 characters. This will appear on your public profile.
+            Minimum 50 characters. This will appear on your public profile. Use formatting to highlight your achievements.
           </p>
           <InputError :message="getError('bio')" />
         </div>

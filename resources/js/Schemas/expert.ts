@@ -6,96 +6,152 @@ import { registerSchema } from "../Schemas/common";
 export const step1Schema = registerSchema;
 
 export const step2Schema = z.object({
-    profession: z
-        .string({
-            error: "Jabatan wajib diisi dan harus berupa teks",
-        })
-        .min(5, "Jabatan minimal 5 karakter"),
+  profession: z
+    .string({ error: "Profession is required" })
+    .trim()
+    .min(5, "Profession must be at least 5 characters")
+    .max(100, "Profession must not exceed 100 characters"),
 
-    linkedin_url: z
-        .url({
-            error: "URL LinkedIn wajib diisi dan format tidak valid",
-        })
-        .refine((val) => val.includes("linkedin.com"), {
-            error: "URL LinkedIn harus mengandung 'linkedin.com'",
-        }),
-
-    portfolio_url: z
-        .union([
-            z.url({
-                error: "Format URL tidak valid",
-            }),
-            z.literal(""),
-        ])
-        .optional(),
-
-    years_of_experience: z.coerce
-        .number({
-            error: (iss) => {
-                if (iss.code === "invalid_type") {
-                    return "Tahun pengalaman harus berupa angka";
-                }
-                return undefined;
-            },
-        })
-        .min(1, "Tahun pengalaman minimal 1 tahun")
-        .max(50, "Tahun pengalaman maksimal 50 tahun"),
-
-    bio: z
-        .string({
-            error: "Bio wajib diisi dan harus berupa teks",
-        })
-        .min(
-            50,
-            "Ceritakan diri Anda secara profesional (minimal 50 karakter)",
-        ),
-
-    detailed_experience: z.string().optional(),
-
-    skill_ids: z
-        .array(z.number(), {
-            error: (iss) => {
-                if (iss.code === "invalid_type") {
-                    return "Keahlian harus berupa array";
-                }
-                return undefined;
-            },
-        })
-        .min(1, "Pilih minimal 1 keahlian")
-        .max(10, "Maksimal 10 keahlian"),
-
-    terms: z.boolean({
-        error: () => "Anda harus menyetujui Syarat & Ketentuan",
+  linkedin_url: z
+    .string({ error: "LinkedIn URL is required" })
+    .trim()
+    .min(1, "LinkedIn profile URL is required")
+    .max(255, "LinkedIn URL must not exceed 255 characters")
+    .refine((val) => /^https?:\/\//i.test(val), {
+      message: "LinkedIn URL must start with http:// or https://",
+    })
+    .refine((val) => {
+      try {
+        const parsed = new URL(val);
+        return ["http:", "https:"].includes(parsed.protocol);
+      } catch {
+        return false;
+      }
+    }, {
+      message: "Please enter a valid URL",
+    })
+    .refine((val) => /^https?:\/\/(www\.)?([a-z]{2,3}\.)?linkedin\.com\//i.test(val), {
+      message: "Please enter a valid LinkedIn profile URL (e.g., https://linkedin.com/in/yourprofile)",
     }),
 
-    cv_file: z
-        .instanceof(File, {
-            error: () => "File CV harus diupload",
-        })
-        .nullable(),
+  portfolio_url: z
+    .string()
+    .trim()
+    .max(255, "Portfolio URL must not exceed 255 characters")
+    .optional()
+    .or(z.literal(""))
+    .refine((val) => {
+      if (!val || val.trim() === "") return true;
+      return /^https?:\/\//i.test(val);
+    }, {
+      message: "Portfolio URL must start with http:// or https://",
+    })
+    .refine((val) => {
+      if (!val || val.trim() === "") return true;
+      try {
+        const parsed = new URL(val);
+        return ["http:", "https:"].includes(parsed.protocol);
+      } catch {
+        return false;
+      }
+    }, {
+      message: "Please enter a valid URL for your portfolio",
+    }),
+
+  years_of_experience: z.coerce
+    .number({
+      error: (iss) => {
+        if (iss.code === "invalid_type") {
+          return "Years of experience must be a number";
+        }
+        return undefined;
+      },
+    })
+    .min(1, "Years of experience must be at least 1 year")
+    .max(50, "Years of experience must not exceed 50 years"),
+
+  bio: z
+    .string({ error: "Professional bio is required" })
+    .min(50, "Professional bio must be at least 50 characters")
+    .max(2000, "Professional bio must not exceed 2000 characters"),
+
+  detailed_experience: z.string().optional(),
+
+  skill_ids: z
+    .array(z.number(), {
+      error: (iss) => {
+        if (iss.code === "invalid_type") {
+          return "Skills must be an array of numbers";
+        }
+        return undefined;
+      },
+    })
+    .min(1, "Select at least one skill")
+    .max(10, "Select a maximum of 10 skills"),
 });
 
 export const profileSchema = z.object({
   profession: z
-    .string({ error: "Jabatan wajib diisi" })
-    .min(5, "Jabatan minimal 5 karakter")
-    .max(100),
+    .string({ error: "Profession is required" })
+    .trim()
+    .min(5, "Profession must be at least 5 characters")
+    .max(100, "Profession must not exceed 100 characters"),
+
   linkedin_url: z
-    .url({ error: "URL LinkedIn wajib diisi dan format tidak valid" })
-    .refine((val) => val.toLowerCase().includes("linkedin.com"), {
-      error: "URL harus mengandung linkedin.com",
+    .string({ error: "LinkedIn URL is required" })
+    .trim()
+    .min(1, "LinkedIn profile URL is required")
+    .max(255, "LinkedIn URL must not exceed 255 characters")
+    .refine((val) => /^https?:\/\//i.test(val), {
+      message: "LinkedIn URL must start with http:// or https://",
+    })
+    .refine((val) => {
+      try {
+        const parsed = new URL(val);
+        return ["http:", "https:"].includes(parsed.protocol);
+      } catch {
+        return false;
+      }
+    }, {
+      message: "Please enter a valid URL",
+    })
+    .refine((val) => /^https?:\/\/(www\.)?([a-z]{2,3}\.)?linkedin\.com\//i.test(val), {
+      message: "Please enter a valid LinkedIn profile URL (e.g., https://linkedin.com/in/yourprofile)",
     }),
+
   portfolio_url: z
-    .union([z.url({ error: "Format URL tidak valid" }), z.literal("")])
-    .optional(),
+    .string()
+    .trim()
+    .max(255, "Portfolio URL must not exceed 255 characters")
+    .optional()
+    .or(z.literal(""))
+    .refine((val) => {
+      if (!val || val.trim() === "") return true;
+      return /^https?:\/\//i.test(val);
+    }, {
+      message: "Portfolio URL must start with http:// or https://",
+    })
+    .refine((val) => {
+      if (!val || val.trim() === "") return true;
+      try {
+        const parsed = new URL(val);
+        return ["http:", "https:"].includes(parsed.protocol);
+      } catch {
+        return false;
+      }
+    }, {
+      message: "Please enter a valid URL for your portfolio",
+    }),
+
   years_of_experience: z.coerce
-    .number({ error: () => "Tahun pengalaman harus berupa angka" })
-    .min(1, "Minimal 1 tahun")
-    .max(50, "Maksimal 50 tahun"),
+    .number({ error: () => "Years of experience must be a number" })
+    .min(1, "Years of experience must be at least 1 year")
+    .max(50, "Years of experience must not exceed 50 years"),
+
   bio: z
-    .string({ error: "Bio wajib diisi" })
-    .min(50, "Bio minimal 50 karakter")
-    .max(2000),
+    .string({ error: "Professional bio is required" })
+    .min(50, "Professional bio must be at least 50 characters")
+    .max(2000, "Professional bio must not exceed 2000 characters"),
 });
 
 export const reviewDetailsSchema = z.object({

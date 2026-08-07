@@ -231,7 +231,9 @@ class ExpertRegistrationTest extends TestCase
             'years_of_experience' => 5,
             'bio' => 'Experienced software developer specializing in backend engineering and system architecture.',
         ]);
-        $skill = Skill::factory()->create();
+        $subCategory = \App\Models\SubCategory::factory()->create();
+        $skill = Skill::factory()->create(['sub_category_id' => $subCategory->id]);
+        $expert->update(['sub_category_id' => $subCategory->id]);
         $expert->skills()->attach($skill->id);
         $expert->availabilities()->create([
             'day_of_week' => 1,
@@ -240,6 +242,7 @@ class ExpertRegistrationTest extends TestCase
             'is_available' => true,
         ]);
         $expert->consultationPackages()->create([
+            'subcategory_id' => $subCategory->id,
             'tier' => 'basic',
             'name' => 'Basic Consultation',
             'duration_minutes' => 60,
@@ -263,8 +266,6 @@ class ExpertRegistrationTest extends TestCase
         $user->assignRole('expert');
         Expert::factory()->create(['user_id' => $user->id, 'status' => 'pending']);
 
-        $skills = Skill::factory()->count(3)->create();
-
         $response = $this->actingAs($user)->put(route('expert.onboarding.profile.save'), [
             'profession' => 'Senior Developer',
             'linkedin_url' => 'https://facebook.com/johndoe', // Not LinkedIn!
@@ -274,5 +275,46 @@ class ExpertRegistrationTest extends TestCase
 
         $response->assertRedirect();
         $response->assertSessionHasErrors('linkedin_url');
+    }
+
+    #[Test]
+    public function expert_can_submit_profile_with_empty_or_whitespace_portfolio_url(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->assignRole('expert');
+        $expert = Expert::factory()->create(['user_id' => $user->id, 'status' => 'pending']);
+
+        $response = $this->actingAs($user)->put(route('expert.onboarding.profile.save'), [
+            'profession' => 'Senior Developer',
+            'linkedin_url' => 'https://linkedin.com/in/johndoe',
+            'portfolio_url' => '   ',
+            'bio' => 'I am an experienced developer with 10 years of experience building scalable applications.',
+            'years_of_experience' => 10,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+        $this->assertNull($expert->fresh()->portfolio_url);
+    }
+
+    #[Test]
+    public function expert_cannot_submit_profile_with_invalid_or_unsafe_portfolio_url(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->assignRole('expert');
+        Expert::factory()->create(['user_id' => $user->id, 'status' => 'pending']);
+
+        $response = $this->actingAs($user)->put(route('expert.onboarding.profile.save'), [
+            'profession' => 'Senior Developer',
+            'linkedin_url' => 'https://linkedin.com/in/johndoe',
+            'portfolio_url' => 'javascript:alert(1)',
+            'bio' => 'I am an experienced developer with 10 years of experience building scalable applications.',
+            'years_of_experience' => 10,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('portfolio_url');
     }
 }

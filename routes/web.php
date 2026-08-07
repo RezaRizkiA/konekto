@@ -18,7 +18,7 @@ use App\Http\Controllers\Expert\BankAccountController as ExpertBankAccount;
 use App\Http\Controllers\Expert\ConsultationPackageController as ExpertPackage;
 use App\Http\Controllers\Expert\DashboardController as ExpertDashboard;
 use App\Http\Controllers\Expert\ExpertController;
-use App\Http\Controllers\Expert\ExpertOnboardingController;
+use App\Http\Controllers\Expert\OnboardingController;
 use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfileController;
 use App\Http\Controllers\Auth\GoogleCalendarController;
@@ -186,19 +186,19 @@ Route::middleware(['auth', 'verified', 'role:user,client_owner,employee'])->pref
 
 // Expert Onboarding (requires role:expert)
 Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert')->name('expert.')->group(function () {
-    Route::get('onboarding', [ExpertOnboardingController::class, 'index'])->name('onboarding');
-    Route::get('onboarding/profile', [ExpertOnboardingController::class, 'showProfile'])->name('onboarding.profile');
-    Route::put('onboarding/profile', [ExpertOnboardingController::class, 'saveProfile'])->name('onboarding.profile.save')->middleware('throttle:10,1');
-    Route::get('onboarding/skills', [ExpertOnboardingController::class, 'showSkills'])->name('onboarding.skills');
-    Route::put('onboarding/skills', [ExpertOnboardingController::class, 'saveSkills'])->name('onboarding.skills.save')->middleware('throttle:10,1');
-    Route::get('onboarding/availability', [ExpertOnboardingController::class, 'showAvailability'])->name('onboarding.availability');
-    Route::put('onboarding/availability', [ExpertOnboardingController::class, 'saveAvailability'])->name('onboarding.availability.save')->middleware('throttle:10,1');
-    Route::get('onboarding/packages', [ExpertOnboardingController::class, 'showPackages'])->name('onboarding.packages');
-    Route::put('onboarding/packages', [ExpertOnboardingController::class, 'savePackages'])->name('onboarding.packages.save')->middleware('throttle:10,1');
-    Route::get('onboarding/review', [ExpertOnboardingController::class, 'showReview'])->name('onboarding.review');
-    Route::post('onboarding/submit', [ExpertOnboardingController::class, 'submit'])->name('onboarding.submit')->middleware('throttle:5,1');
-    Route::get('onboarding/pending', [ExpertOnboardingController::class, 'pending'])->name('onboarding.pending');
-    Route::get('onboarding/verify-email', [ExpertOnboardingController::class, 'verifyEmailNotice'])->name('onboarding.verify_email');
+    Route::get('onboarding', [OnboardingController::class, 'index'])->name('onboarding');
+    Route::get('onboarding/profile', [OnboardingController::class, 'showProfile'])->name('onboarding.profile');
+    Route::put('onboarding/profile', [OnboardingController::class, 'saveProfile'])->name('onboarding.profile.save')->middleware('throttle:10,1');
+    Route::get('onboarding/skills', [OnboardingController::class, 'showSkills'])->name('onboarding.skills');
+    Route::put('onboarding/skills', [OnboardingController::class, 'saveSkills'])->name('onboarding.skills.save')->middleware('throttle:10,1');
+    Route::get('onboarding/availability', [OnboardingController::class, 'showAvailability'])->name('onboarding.availability');
+    Route::put('onboarding/availability', [OnboardingController::class, 'saveAvailability'])->name('onboarding.availability.save')->middleware('throttle:10,1');
+    Route::get('onboarding/packages', [OnboardingController::class, 'showPackages'])->name('onboarding.packages');
+    Route::put('onboarding/packages', [OnboardingController::class, 'savePackages'])->name('onboarding.packages.save')->middleware('throttle:10,1');
+    Route::get('onboarding/review', [OnboardingController::class, 'showReview'])->name('onboarding.review');
+    Route::post('onboarding/submit', [OnboardingController::class, 'submit'])->name('onboarding.submit')->middleware('throttle:5,1');
+    Route::get('onboarding/pending', [OnboardingController::class, 'pending'])->name('onboarding.pending');
+    Route::get('onboarding/verify-email', [OnboardingController::class, 'verifyEmailNotice'])->name('onboarding.verify_email');
 });
 
 // Expert Dashboard (requires completed onboarding + verified)
