@@ -1,18 +1,18 @@
 # AGENTS.md
 
-Panduan ini memberikan instruksi kepada AI coding agent (OpenCode, Cursor, Copilot, dll.) saat bekerja di repository proyek Laravel Inertia Vue.js ini.
+Panduan ini memberikan instruksi kepada AI coding agent (OpenCode, dll) saat bekerja di repository proyek Laravel Inertia Vue.js ini.
 
 ## 🧠 OpenCode Integration & Skill-Driven Execution
 
 Proyek ini menggunakan model eksekusi berbasis skill. AI agent WAJIB mengikuti aturan berikut:
 
 ### Core Rules (Aturan Utama)
-1. Baca `OPENCODE.md` terlebih dahulu untuk konteks proyek lebih detail ke `PRD.md`.
-2. Baca `RULES.md` terlebih dahulu untuk aturan tech stack.
-3. Jika sebuah tugas cocok dengan skill yang tersedia, Anda **HARUS** memanggilnya menggunakan tool `skill`.
-2. Skill terletak di direktori `skills/<nama-skill>/SKILL.md`.
-3. **JANGAN** langsung mengimplementasikan kode jika ada skill yang berlaku. Selalu lakukan planning atau spec terlebih dahulu.
-4. Ikuti instruksi skill secara ketat dan berurutan (jangan diterapkan sebagian).
+1. Baca `CLAUDE.md` terlebih dahulu, untuk konteks proyek lebih detail ke `PRD.md`.
+2. Jika sebuah tugas cocok dengan skill yang tersedia, Anda **HARUS** memanggilnya menggunakan tool `skill`.
+3. Skill terletak di direktori `skills/<nama-skill>/SKILL.md`.
+4. **JANGAN** langsung mengimplementasikan kode jika ada skill yang berlaku. Selalu lakukan planning atau spec terlebih dahulu.
+5. Ikuti instruksi skill secara ketat dan berurutan (jangan diterapkan sebagian).
+6. Baca `RULES.md` terlebih dahulu untuk aturan tech stack proyek ini atau saat generate kode baru.
 
 ---
 
@@ -29,21 +29,13 @@ Untuk setiap permintaan, ikuti siklus pengembangan implisit ini sebagai default:
 
 ### Specialized Skill Triggers (Pemicu Skill Khusus)
 Selain alur utama di atas, WAJIB gunakan skill berikut ketika kondisi spesifik ini terdeteksi:
-
-**Konteks & Pemahaman:**
 - Permintaan ambigu / user bingung → `interview-me`
 - Memulai sesi baru / switch task / output AI menurun → `context-engineering`
 - Ragu dengan keputusan arsitektur yang berisiko tinggi → `doubt-driven-development`
-
-**Backend (Laravel Focus):**
 - Mendesain API, Module Boundary, atau Validasi → `api-and-interface-design`
 - Menangani user input, auth, atau data sensitif → `security-and-hardening`
-
-**Frontend (Inertia Vue.js Focus):**
 - Membangun/modifikasi UI, komponen, state management → `frontend-ui-engineering`
 - Debugging masalah di browser (DOM, network, console) → `browser-testing-with-devtools`
-
-**Kualitas & Maintenance:**
 - Kode sudah jalan tapi kompleks/berantakan → `code-simplification`
 - Menambahkan logging, tracing, atau monitoring → `observability-and-instrumentation`
 - Menghapus fitur lama / migrasi database → `deprecation-and-migration`

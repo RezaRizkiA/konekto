@@ -1,6 +1,6 @@
 # Konteks Proyek: Narapatih — Platform Konsultasi Profesional Holistik
 
-> File ini adalah ringkasan keputusan produk dari PRD (`PRD.md`), ditulis khusus untuk dibaca AI coding agent di setiap sesi kerja. Jika ada perubahan keputusan produk, update file ini juga — jangan biarkan file ini basi sementara PRD berubah.
+> File ini adalah ringkasan keputusan produk dari PRD (`PRD.md`), ditulis khusus untuk dibaca AI coding agent (Claude Code) di setiap sesi kerja. Jika ada perubahan keputusan produk, update file ini juga — jangan biarkan file ini basi sementara PRD berubah.
 
 ## Ringkasan Produk
 
@@ -17,19 +17,23 @@ Model bisnis: **komisi per sesi** ke platform (bukan langganan konsultan, bukan 
 
 ## Prinsip Desain Inti — WAJIB Diikuti
 
-### 1. Spektrum urgensi, bukan kategori kaku
-Jangan hardcode "kategori psikologi = flow tenang, kategori pajak = flow transaksional" sebagai aturan mati. Setiap kategori punya **default flow**, tapi pengguna **selalu harus bisa berpindah jalur secara manual**:
+### 1. Transaksional unified untuk semua kategori (model Halodoc) — BUKAN jalur ganda
+Semua 6 kategori pakai **satu model flow**: pilih kategori → isi filter kebutuhan → lihat daftar konsultan relevan → booking langsung. **Tidak ada** tombol/pilihan eksplisit "ngobrol dulu vs langsung transaksional" — ini keputusan final, revisi dari draft PRD sebelumnya.
 
-| Kategori | Default | Catatan |
-|---|---|---|
-| Psikologi | Didengarkan dulu | Konsisten di semua sub-persona |
-| Hipnoterapi | Didengarkan dulu + sesi konsultasi awal wajib sebelum sesi hipnosis | Konsisten |
-| Business/Career Coaching | Campuran — klien pilih di awal | Tidak ada default tunggal |
-| Financial | Transaksional | Sub-persona krisis WAJIB bisa pindah ke "didengarkan dulu" + respons cepat |
-| Pajak | Transaksional | Relatif konsisten |
-| Health/Nutrition | Campuran | Kondisi medis spesifik → didengarkan dulu; preventif → self-serve, boleh skip sesi 1-on-1 |
+Kompensasi untuk kategori sensitif (bukan jalur terpisah, tapi **kedalaman filter berbeda**):
 
-Implementasi Fase 1: deteksi urgensi **manual**, cukup pertanyaan pembuka eksplisit ("Kamu mau cerita dulu, atau sudah tahu butuh apa?") — JANGAN bangun NLP/AI detection otomatis dulu, belum tervalidasi.
+| Kategori | Jenis filter |
+|---|---|
+| Psikologi | Keluhan/gejala (kolom semi-terbuka singkat) + preferensi (gender psikolog, riwayat konsultasi) |
+| Hipnoterapi | Tujuan + penjelasan inline soal proses (kurangi keraguan skeptis) |
+| Business/Career Coaching | Level & tujuan (belum tahu arah / berpengalaman / taktis) — pilihan tunggal terstruktur |
+| Financial | Kondisi & urgensi (baru mulai / optimasi / mendesak) — opsi "mendesak" memicu penanda prioritas, BUKAN flow terpisah |
+| Pajak | Filter teknis murni (jenis usaha, omzet, NPWP) |
+| Health/Nutrition | Tujuan (berat badan / kondisi medis / preventif) |
+
+**Kolom semi-terbuka** (misal "ceritakan singkat keluhan kamu") tetap bagian dari form filter transaksional — BUKAN chat/percakapan bebas dengan admin. Hasilnya otomatis dipakai untuk matching & tersalur ke konsultan sebelum sesi.
+
+Peran admin sebagai "matcher manual" tergantikan sebagian oleh filter ini — admin hanya menangani eskalasi kasus ambigu, bukan matching rutin.
 
 ### 2. Tiga jenis privasi berbeda — jangan disamakan
 - **Privasi sosial** (psikologi, hipnoterapi, financial krisis): nama tampilan generik di notifikasi, opsi sembunyikan riwayat sesi. **Wajib MVP**, bukan nice-to-have.
@@ -47,7 +51,8 @@ Bukan diverifikasi otomatis oleh sistem. Bangun tools untuk admin: checklist ver
 
 ## Yang TIDAK Boleh Dilakukan
 
-- Jangan bangun satu flow booking generik untuk semua kategori — sudah terbukti gagal secara operasional (staff CS harus "menambal" manual).
+- Jangan bangun jalur ganda "ngobrol dulu vs transaksional" — ini keputusan lama yang sudah di-override. Model final: transaksional unified dengan filter berbeda kedalaman per kategori.
+- Jangan buat filter kategori sensitif jadi dropdown spesialisasi kosong tanpa kolom keluhan/gejala — klien butuh merasa "didengar" meski prosesnya transaksional (lihat catatan microcopy di 6.5).
 - Jangan jadikan FAQ/artikel edukasi statis sebagai prioritas tinggi untuk kategori hipnoterapi — klien terbukti jarang membaca, lebih suka bertanya langsung.
 - Jangan asumsikan semua data sensitif butuh perlakuan privasi yang sama — psikologi butuh privasi sosial, pajak butuh keamanan dokumen, ini beda solusi teknis.
 - Jangan retrofit fitur privasi/keamanan di akhir — bangun dari awal arsitektur (autentikasi, enkripsi, akses kontrol).
@@ -56,7 +61,7 @@ Bukan diverifikasi otomatis oleh sistem. Bangun tools untuk admin: checklist ver
 ## Urutan Pengerjaan yang Disarankan
 
 1. Fondasi: struktur proyek, skema data inti (user, konsultan, kategori, booking, sesi, komisi), autentikasi dasar
-2. Flow discovery + titik cabang jalur (didengarkan dulu / transaksional) — berlaku generik lintas kategori, bukan di-hardcode per kategori
+2. Filter kebutuhan per kategori (struktur pilihan + kolom semi-terbuka untuk kategori sensitif) — flow-nya sama untuk semua kategori, yang beda cuma isi/kedalaman filter
 3. Booking & payment dengan split komisi otomatis
 4. Fitur privasi (3 jenis di atas) — built-in sejak awal, bukan modul terpisah belakangan
 5. Dashboard admin: verifikasi konsultan + tools pendukungnya

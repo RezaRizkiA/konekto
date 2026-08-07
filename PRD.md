@@ -93,52 +93,51 @@ Implikasi ke desain & operasional:
 
 ---
 
-## 6. User Journey Utama (Revisi — Berbasis Temuan Riset)
+## 6. User Journey Utama (Revisi v3 — Transaksional Unified, Model Halodoc)
 
-> Direvisi dari versi hipotesis awal. Kerangka lama membagi flow secara kaku per kategori ("psikologi = flow A", "pajak = flow B"). Temuan di bagian 10 (khususnya 10.8) menunjukkan pembeda yang lebih akurat adalah **level urgensi/kebutuhan didengar**, yang muncul di dalam tiap kategori — bukan hanya di antaranya. Journey di bawah ini dirancang mengikuti prinsip itu: **default per kategori, tapi selalu ada jalur pindah manual**.
+> **Keputusan produk terbaru:** Flow dibuat **transaksional untuk semua kategori** (mirip model Halodoc — filter kebutuhan → lihat daftar konsultan relevan → booking langsung), menggantikan pendekatan sebelumnya yang membagi jalur "didengarkan dulu" vs "transaksional" secara terpisah. Ini pivot yang disengaja demi konsistensi UX, kesederhanaan teknis, dan skalabilitas — dengan konsekuensi yang perlu dikompensasi secara eksplisit (lihat 6.1).
 
-### 6.1 Prinsip Desain
+### 6.1 Kenapa Ini Perlu Kompensasi, Bukan Sekadar Disederhanakan
 
-1. Setiap kategori punya **default flow** berdasarkan pola paling umum yang ditemukan di riset (lihat tabel 6.2).
-2. Titik masuk (chat pertama/pesan awal) dipakai sebagai **sinyal awal urgensi** — cara klien membuka percakapan (cerita panjang vs pertanyaan teknis langsung) menjadi indikator, bukan penentu mutlak.
-3. Klien **selalu bisa berpindah jalur secara manual** — baik dari flow "didengarkan dulu" ke transaksional (klien yang sebenarnya sudah tahu kebutuhannya), maupun sebaliknya (klien di kategori "teknis" yang ternyata butuh didengar dulu, misal sub-persona krisis finansial).
-4. Fase 1 (MVP): deteksi urgensi masih **manual/berbasis pilihan eksplisit pengguna**, bukan otomatis dari NLP/AI — ini konsisten dengan catatan bagian 10.8 bahwa deteksi otomatis butuh eksperimen lanjutan, belum siap untuk MVP.
+Temuan riset (bagian 10.8) menunjukkan sebagian klien — terutama psikologi, hipnoterapi, dan sub-persona krisis di financial — selama ini **butuh digali dulu** oleh admin sebelum diarahkan ke konsultan yang tepat, dan beberapa klien nyaris batal booking karena kekhawatiran privasi/kecocokan. Kalau filter transaksional dibuat terlalu dangkal (cuma pilih spesialisasi dari dropdown kosong), risiko nyata: klien salah pilih konsultan, atau merasa tidak "didengar" sehingga mundur di tengah jalan.
 
-### 6.2 Default Flow per Kategori (Titik Awal, Bukan Jalur Kaku)
+**Solusi yang diadopsi:** filter tetap transaksional secara UX (tidak ada pilihan eksplisit "ngobrol dulu vs langsung"), **tapi filter untuk kategori sensitif dibuat kaya** — berbasis keluhan/gejala dengan kombinasi pilihan terstruktur + kolom isian singkat semi-terbuka, bukan sekadar filter kategori/harga/jadwal.
 
-| Kategori | Default awal | Sub-persona yang butuh jalur berbeda dari default |
+### 6.2 Struktur Filter per Kategori
+
+| Kategori | Jenis filter | Contoh field |
 |---|---|---|
-| Psikologi | Didengarkan dulu | — (relatif konsisten butuh didengar) |
-| Hipnoterapi | Didengarkan dulu + sesi konsultasi awal wajib sebelum sesi hipnosis | — (konsisten di 3 sub-persona) |
-| Business/Career Coaching | **Campuran** — tidak ada default tunggal, klien memilih di awal | Founder/berpengalaman → transaksional (portofolio, custom pricing); career switcher → transaksional (paket harga tetap); bingung arah → didengarkan dulu |
-| Financial | Transaksional dengan opsi pindah | Krisis finansial → wajib jalur "didengarkan dulu" + respons cepat, meski kategori defaultnya transaksional |
-| Pajak | Transaksional | — (relatif konsisten transaksional) |
-| Health/Nutrition | **Campuran** | Kondisi medis spesifik → didengarkan dulu + butuh koordinasi dokter; preventif/gaya hidup → self-serve (konten mandiri), bisa skip sesi 1-on-1 sepenuhnya |
+| Psikologi | Keluhan/gejala + preferensi | Keluhan utama (semi-terbuka, teks singkat), preferensi gender psikolog, pernah konsultasi sebelumnya atau belum |
+| Hipnoterapi | Keluhan/gejala + edukasi inline | Tujuan (berhenti merokok, fobia, insomnia, dll — dengan opsi "lainnya" teks bebas), penjelasan singkat inline soal proses (untuk kurangi keraguan skeptis, lihat 10.7) |
+| Business/Career Coaching | Level & tujuan | Pilihan tunggal: "belum tahu arah karier" / "sudah berpengalaman, butuh coach spesifik" / "butuh bantuan taktis (CV/interview)" — menentukan tampilan hasil & default pricing |
+| Financial | Kondisi & urgensi | Pilihan: "baru mulai atur keuangan" / "sudah investasi, butuh optimasi" / "kondisi mendesak" (opsi ini men-trigger **penanda prioritas** untuk respons lebih cepat, bukan flow terpisah) |
+| Pajak | Kebutuhan teknis | Jenis usaha, omzet, status NPWP — filter terstruktur murni, tidak perlu kolom terbuka |
+| Health/Nutrition | Tujuan | Pilihan: "program berat badan" / "kondisi medis spesifik" (memicu pertanyaan tambahan soal koordinasi dokter) / "gaya hidup preventif" (bisa diarahkan ke konten self-serve, opsional skip sesi 1-on-1) |
 
-### 6.3 Alur Umum (Berlaku untuk Semua Kategori, dengan Titik Cabang)
+**Prinsip kunci:** Untuk kategori sensitif, kolom isian semi-terbuka ("ceritakan singkat keluhan kamu") tetap ada di dalam filter transaksional — ini BUKAN chat/percakapan bebas dengan admin seperti sebelumnya, tapi satu kolom teks singkat yang jadi bagian dari form filter, hasilnya langsung dipakai untuk mengurutkan/merekomendasikan konsultan yang relevan.
 
-1. **Entry point** — pengguna memilih kategori layanan, ATAU masuk lewat cerita masalah bebas (chat/form terbuka) yang kemudian diarahkan ke kategori
-2. **Penentuan jalur** — sistem menampilkan default berdasarkan kategori (tabel 6.2), dengan opsi eksplisit dan mudah terlihat: *"Saya ingin ngobrol dulu"* vs *"Saya sudah tahu kebutuhan saya, langsung ke pilihan layanan"*
-3a. **Jalur "didengarkan dulu"**:
-   - Form/chat penggalian kebutuhan (semi-terbuka, bukan pilihan ganda kaku — lihat 10.2)
-   - Sistem/admin mengarahkan ke konsultan yang cocok berdasarkan hasil penggalian
-   - Untuk hipnoterapi: **sesi konsultasi awal wajib** sebelum booking sesi inti
-3b. **Jalur transaksional**:
-   - Filter kebutuhan teknis (jenis usaha, kondisi spesifik, dsb.)
-   - Langsung ke pilihan konsultan/paket
-4. **Profil Konsultan** — kredensial, sertifikasi, pengalaman; untuk business coaching B2 tambahkan portofolio/track record
-5. **Booking** — pilih jadwal, durasi, format (single/paket) — **default paket vs single mengikuti sub-persona**, bukan hanya kategori (lihat ringkasan implikasi 10, poin 5)
-6. **Kontrol privasi & rekaman** — pengguna memilih preferensi rekaman sesi (terutama krusial untuk hipnoterapi & kategori sensitif lain), serta opsi privasi sosial (nama generik di notifikasi) jika relevan
-7. **Pra-sesi** — form intake, dengan kedalaman berbeda sesuai sub-persona (misal financial krisis butuh form minimal + respons cepat, financial stabil bisa isi form lebih detail)
+### 6.3 Alur Umum (Sama untuk Semua Kategori)
+
+1. **Pilih kategori** — 6 kategori tampil setara
+2. **Isi filter kebutuhan** — sesuai struktur di 6.2, termasuk kolom semi-terbuka untuk kategori sensitif
+3. **Lihat daftar konsultan yang direkomendasikan** — diurutkan berdasarkan kecocokan hasil filter (bukan daftar generik semua konsultan kategori tersebut)
+4. **Profil Konsultan** — kredensial, sertifikasi, pengalaman; portofolio/track record untuk business coaching
+5. **Booking** — pilih jadwal, durasi, format (single/paket) — default single/paket mengikuti hasil filter (misal financial "kondisi mendesak" → default sesi tunggal + prioritas jadwal terdekat)
+6. **Kontrol privasi & rekaman** — pilihan eksplisit preferensi rekaman sesi, opsi privasi sosial (nama generik notifikasi, sembunyikan riwayat) jika kategori relevan
+7. **Pra-sesi** — hasil isian filter (termasuk kolom semi-terbuka) **otomatis tersalur ke konsultan** sebelum sesi — ini menggantikan peran admin sebagai "matcher manual", dan tetap memenuhi prinsip kontinuitas data (10.6) supaya klien tidak perlu cerita ulang dari nol
 8. **Sesi** — via video call terintegrasi atau tautan eksternal
-9. **Pasca-sesi** — evaluasi/progress singkat (penting untuk hipnoterapi tujuan spesifik & nutrition), opsi booking ulang/lanjut program, data tersalur otomatis ke sesi berikutnya (lihat 10.6)
+9. **Pasca-sesi** — progress report singkat dari konsultan, opsi booking ulang/lanjut program
 
-### 6.4 Catatan Implementasi Fase 1
+### 6.4 Yang Tetap Dipertahankan dari Peran Admin
 
-Karena deteksi urgensi otomatis belum realistis untuk MVP, cukup dengan:
-- Menyediakan pertanyaan pembuka sederhana di awal setiap kategori: *"Kamu mau cerita dulu, atau sudah tahu butuh apa?"*
-- Memastikan opsi ini **tidak tersembunyi** — mengingat temuan bahwa klien jarang membaca FAQ/konten tertulis dan lebih memilih bertanya langsung (10.7, hipnoterapi)
-- Untuk sub-persona berisiko tinggi terlewat (krisis finansial, kondisi medis spesifik) — pertimbangkan penanda visual/CTA berbeda di kategori tersebut agar jalur "didengarkan dulu" terlihat jelas meski defaultnya transaksional
+Meski matching otomatis lewat filter menggantikan sebagian besar peran "matcher manual" admin, dua hal ini tetap perlu jalur eskalasi ke admin:
+- **Kasus ambigu** — isian kolom semi-terbuka yang tidak jelas cocok ke konsultan mana (lihat panel eskalasi di 7.3)
+- **Verifikasi konsultan** — tetap manual oleh admin (sudah diputuskan sebelumnya, lihat bagian 4.1 & 13)
+
+### 6.5 Risiko yang Perlu Dipantau Pasca-Launch
+
+- Kolom semi-terbuka bisa jadi terlalu singkat untuk menangkap nuansa yang sebelumnya ditangkap admin lewat percakapan panjang — perlu dipantau lewat rating kecocokan konsultan & tingkat reschedule/ganti konsultan di awal peluncuran
+- Klien kategori sensitif yang terbiasa dengan pendekatan "didengar dulu" (dari pengalaman WA manual sebelumnya) mungkin butuh adaptasi ke model self-service — pertimbangkan copy/microcopy yang hangat di sekitar filter (bukan sekadar form kaku) untuk menjaga kesan "didengar" meski prosesnya transaksional
 
 ---
 
@@ -148,9 +147,8 @@ Karena deteksi urgensi otomatis belum realistis untuk MVP, cukup dengan:
 - [ ] Registrasi & login (email, Google/social login)
 - [ ] Pencarian & filter konsultan (kategori, spesialisasi, harga, jadwal, rating)
 - [ ] Halaman profil konsultan (kredensial, sertifikasi, bio, ulasan; untuk business coaching tambahkan portofolio/track record — lihat 10.7)
-- [ ] **Pilihan jalur eksplisit di setiap kategori**: "ngobrol dulu" vs "langsung ke pilihan layanan", dengan default per kategori (lihat 6.2) tapi selalu bisa dipindah manual oleh klien
-- [ ] Form/chat penggalian kebutuhan dengan **input semi-terbuka** (bukan pilihan ganda kaku) untuk jalur "didengarkan dulu"
-- [ ] Form filter kebutuhan teknis terstruktur untuk jalur transaksional (jenis usaha, kondisi medis, dsb.)
+- [ ] **Filter kebutuhan berbasis keluhan/gejala** per kategori (lihat struktur di 6.2) — kombinasi pilihan terstruktur + kolom isian semi-terbuka singkat untuk kategori sensitif (psikologi, hipnoterapi, financial, health/nutrition kondisi medis)
+- [ ] **Penanda prioritas/urgensi** dari hasil filter (misal financial "kondisi mendesak") yang memicu respons/jadwal lebih cepat, tanpa memerlukan flow terpisah
 - [ ] Sistem booking & kalender (pilih tanggal/jam, durasi 60–90 menit)
 - [ ] Pembayaran (single session & paket program) — **CTA default single/paket disesuaikan per sub-persona**, bukan hanya kategori (lihat 10.3, 10.7)
 - [ ] Form intake pra-konsultasi dengan **kedalaman adaptif** — form minimal untuk sub-persona krisis/mendesak (respons cepat), form lebih detail untuk sub-persona yang sudah stabil/berpengalaman
@@ -204,10 +202,10 @@ Karena deteksi urgensi otomatis belum realistis untuk MVP, cukup dengan:
 - **Konversi per kategori:** Rasio booking per jenis layanan (menunjukkan kategori mana yang paling diminati)
 - **Retensi:** % klien yang melanjutkan ke sesi kedua / program berkelanjutan
 - **Kepuasan:** Rating rata-rata pasca sesi, NPS
-- **Waktu ke booking:** Rata-rata waktu dari landing hingga booking selesai — pantau terpisah untuk jalur "didengarkan dulu" vs "transaksional", karena keduanya punya ekspektasi durasi berbeda
+- **Waktu ke booking:** Rata-rata waktu dari landing hingga booking selesai — pantau terpisah per kategori, karena kedalaman filter (sensitif vs teknis) mempengaruhi waktu pengisian
 - **Tingkat verifikasi konsultan:** % konsultan yang lolos proses verifikasi kredensial, serta waktu rata-rata proses verifikasi (SLA admin)
 - **Revenue per komisi:** Total komisi terkumpul per kategori/periode — metrik ini langsung berkorelasi ke retensi (lihat 4.1), jadi penting dipantau bersamaan dengan metrik retensi
-- **Tingkat perpindahan jalur manual:** % klien yang mengganti default jalur kategori (misal financial krisis memilih "ngobrol dulu") — indikator seberapa akurat default per kategori mencerminkan kebutuhan riil, berguna untuk evaluasi Fase 3 (assessment adaptif)
+- **Akurasi matching:** Tingkat reschedule/ganti konsultan di awal (sesi pertama) per kategori — indikator apakah filter berbasis keluhan/gejala cukup menangkap kebutuhan klien tanpa peran manual admin (lihat risiko di 6.5)
 
 ---
 
@@ -268,13 +266,15 @@ Insight paling kritikal dari admin: penyebab utama klien churn (tidak lanjut ses
 
 ### Ringkasan implikasi ke desain produk
 
-1. **Sumbu desain utama adalah spektrum urgensi/emosi, bukan sekadar kategori layanan** (lihat 10.8) — "didengarkan dulu" vs "transaksional" muncul di dalam tiap kategori, bukan hanya di antaranya. Kategori tetap dipakai sebagai default awal, tapi harus selalu ada opsi bagi klien untuk berpindah jalur secara manual.
-2. **Assessment engine perlu adaptif terhadap level urgensi**, tidak cukup bercabang kaku per kategori — dan khusus kategori sensitif, perlu ruang input semi-terbuka + opsi eskalasi ke manusia untuk kasus ambigu.
-3. **Fitur privasi ternyata punya lebih dari 2 jenis** — privasi sosial (psikologi/financial krisis: takut ketahuan orang dekat), keamanan dokumen (pajak/financial: takut data bocor), **dan privasi kerahasiaan bisnis** (business coaching B2/founder: butuh NDA informal) — ketiganya butuh solusi teknis berbeda, bukan satu fitur privasi generik.
-4. **Kontrol atas rekaman/catatan sesi harus jadi pilihan eksplisit pengguna**, karena preferensinya terbukti terbelah bahkan di dalam kategori yang sama (hipnoterapi).
-5. **CTA paket vs sesi tunggal tidak bisa ditentukan hanya dari kategori** — harus mempertimbangkan sub-persona (contoh: dalam financial, klien baru vs krisis vs sudah stabil punya preferensi berbeda meski satu kategori).
-6. **Fitur pendukung non-konsultasi** juga penting untuk sebagian sub-persona — misalnya tracking makanan harian & reminder WA (nutrition), progress report verbal tiap sesi (hipnoterapi tujuan spesifik), dan konten mandiri/self-serve untuk klien preventif (nutrition, mungkin juga business coaching pemula) yang belum butuh sesi 1-on-1 penuh.
-7. **Kontinuitas data intake → konsultan** tetap jadi requirement kritikal (lihat 10.6), makin penting karena sekarang terbukti data intake per sub-persona bisa sangat berbeda kedalamannya (misal financial krisis vs financial stabil).
+> **Catatan pivot:** Poin 1 & 2 di bawah awalnya merekomendasikan jalur bercabang manual ("didengarkan dulu" vs "transaksional") sebagai solusi atas temuan spektrum urgensi (10.8). Keputusan produk terbaru mengambil arah berbeda: **flow dibuat transaksional untuk semua kategori (model Halodoc)**, dengan kompensasi berupa filter berbasis keluhan/gejala yang kaya (kolom semi-terbuka) untuk kategori sensitif — bukan jalur terpisah. Lihat bagian 6 (v3) untuk desain final. Poin 1 & 2 dipertahankan di sini sebagai jejak rasional riset, tapi implementasinya mengacu ke bagian 6, bukan konsep "jalur ganda" lagi.
+
+1. ~~Sumbu desain utama adalah spektrum urgensi/emosi, bukan sekadar kategori layanan~~ → **Diimplementasikan bukan sebagai jalur ganda, melainkan sebagai kedalaman filter yang berbeda per kategori** (lihat 6.2) — kategori sensitif dapat filter kaya, kategori teknis dapat filter murni terstruktur.
+2. ~~Assessment engine perlu adaptif terhadap level urgensi~~ → **Diimplementasikan sebagai kolom semi-terbuka di dalam filter transaksional**, bukan chat/assessment terpisah. Eskalasi ke admin tetap ada untuk kasus ambigu (lihat 6.4, 7.3).
+3. **Fitur privasi ternyata punya lebih dari 2 jenis** — privasi sosial (psikologi/financial krisis: takut ketahuan orang dekat), keamanan dokumen (pajak/financial: takut data bocor), **dan privasi kerahasiaan bisnis** (business coaching B2/founder: butuh NDA informal) — ketiganya butuh solusi teknis berbeda, bukan satu fitur privasi generik. *(Tetap berlaku, tidak terpengaruh pivot.)*
+4. **Kontrol atas rekaman/catatan sesi harus jadi pilihan eksplisit pengguna**, karena preferensinya terbukti terbelah bahkan di dalam kategori yang sama (hipnoterapi). *(Tetap berlaku.)*
+5. **CTA paket vs sesi tunggal tidak bisa ditentukan hanya dari kategori** — harus mempertimbangkan hasil filter/sub-persona (contoh: dalam financial, klien baru vs krisis vs sudah stabil punya preferensi berbeda meski satu kategori). *(Tetap berlaku, kini ditentukan dari hasil filter — lihat 6.3 langkah 5.)*
+6. **Fitur pendukung non-konsultasi** juga penting untuk sebagian sub-persona — misalnya tracking makanan harian & reminder WA (nutrition), progress report verbal tiap sesi (hipnoterapi tujuan spesifik), dan konten mandiri/self-serve untuk klien preventif (nutrition, mungkin juga business coaching pemula) yang belum butuh sesi 1-on-1 penuh. *(Tetap berlaku.)*
+7. **Kontinuitas data intake → konsultan** tetap jadi requirement kritikal (lihat 10.6) — kini perannya makin besar karena **menggantikan sebagian peran admin sebagai matcher manual** (lihat 6.4). Hasil filter, termasuk kolom semi-terbuka, harus tersalur penuh dan akurat ke konsultan.
 
 ### 10.7 Temuan Persona — 4 Kategori Tambahan (Hipnoterapi, Business/Career Coaching, Financial, Health/Nutrition)
 
@@ -342,9 +342,9 @@ Catatan tambahan dari admin (di luar pertanyaan yang diajukan) mengungkap pola y
 
 | Fase | Fokus |
 |---|---|
-| **Fase 1 (MVP)** | Semua 6 kategori aktif untuk segmen individu; booking & payment dasar; form intake sederhana per kategori (disesuaikan sifatnya — percakapan untuk psikologi/hipnoterapi, terstruktur untuk pajak/financial); video call redirect; fitur privasi dasar (nama tampilan generik di notifikasi, sembunyikan riwayat) — **wajib ada sejak MVP**, mengacu temuan 10.4; verifikasi konsultan manual oleh admin |
-| **Fase 2** | Penyaluran data intake otomatis ke konsultan (lihat temuan 10.6); sistem review/rating konsultan; pembedaan nuansa visual per "area" layanan (tenang vs transaksional, lihat temuan 10.5) |
-| **Fase 3** | Assessment/matching semi-otomatis untuk kategori sensitif (psikologi, hipnoterapi) dengan opsi eskalasi ke admin untuk kasus ambigu; dashboard analitik lanjutan; evaluasi kelayakan ekspansi ke segmen B2B |
+| **Fase 1 (MVP)** | Semua 6 kategori aktif untuk segmen individu; booking & payment dasar; **filter kebutuhan berbasis keluhan/gejala per kategori** (kolom semi-terbuka untuk kategori sensitif, filter terstruktur murni untuk pajak/business teknis — lihat 6.2); video call redirect; fitur privasi dasar (nama tampilan generik di notifikasi, sembunyikan riwayat) — **wajib ada sejak MVP**, mengacu temuan 10.4; verifikasi konsultan manual oleh admin |
+| **Fase 2** | Sistem review/rating konsultan; penyempurnaan microcopy/nuansa visual per kategori (tetap transaksional secara struktur, tapi copy lebih hangat untuk kategori sensitif — lihat catatan risiko di 6.5); dashboard komisi lanjutan |
+| **Fase 3** | Peningkatan akurasi filter/matching berbasis data pasca-launch (lihat metrik akurasi matching di bagian 9), kemungkinan machine-assisted recommendation untuk kolom semi-terbuka; sistem review/rating konsultan; dashboard analitik lanjutan; evaluasi kelayakan ekspansi ke segmen B2B |
 
 > ⚠️ **Risiko yang perlu diwaspadai:** Meluncurkan 6 kategori sekaligus berarti kompleksitas operasional (terutama verifikasi konsultan & kurasi awal) juga langsung tinggi sejak hari pertama. Perlu dipastikan ketersediaan konsultan bersertifikat sudah cukup di semua 6 bidang sebelum go-live, agar tidak ada kategori yang launching tapi kosong pilihannya (merusak kepercayaan pengguna sejak awal).
 
