@@ -4,10 +4,13 @@ import { Head, Link } from "@inertiajs/vue3";
 import {
   AlertTriangle,
   ArrowRight,
+  CheckCircle,
   CheckCircle2,
   Clock,
+  Home,
   LogOut,
   Mail,
+  ShieldAlert,
 } from "lucide-vue-next";
 import { computed } from "vue";
 
@@ -25,85 +28,37 @@ const { logout } = useLogout();
 const isPending = computed(() => props.status === "pending");
 const isRejected = computed(() => props.status === "rejected");
 const isSuspended = computed(() => props.status === "suspended");
+const isApproved = computed(() => props.status === "approved");
 
 const pageTitle = computed(() => {
-  if (isPending.value) {
-    return "Application under review";
-  }
-
-  if (isRejected.value) {
-    return "Application needs updates";
-  }
-
-  if (isSuspended.value) {
-    return "Expert account suspended";
-  }
-
-  return "Application approved";
+  if (isPending.value) return "Application Under Review";
+  if (isRejected.value) return "Action Required";
+  if (isSuspended.value) return "Account Suspended";
+  return "Application Approved";
 });
 
-const pageDescription = computed(() => {
-  if (isPending.value) {
-    return "Your expert profile has been submitted. Our team will review it before your public profile goes live.";
-  }
-
-  if (isRejected.value) {
-    return "Your expert profile needs a few updates before it can be approved.";
-  }
-
-  if (isSuspended.value) {
-    return "Your expert access is currently suspended. Please contact support for more information.";
-  }
-
-  return "Your expert profile has been approved.";
+const statusBadgeText = computed(() => {
+  if (isPending.value) return "Review in Progress";
+  if (isRejected.value) return "Updates Needed";
+  if (isSuspended.value) return "Suspended";
+  return "Active & Approved";
 });
 
-const statusHeading = computed(() => {
-  if (isPending.value) {
-    return "Review in progress";
-  }
-
-  if (isRejected.value) {
-    return "Review not approved";
-  }
-
-  if (isSuspended.value) {
-    return "Account access suspended";
-  }
-
-  return "Application approved";
-});
-
-const statusSummary = computed(() => {
-  if (isPending.value) {
-    return "We will notify you when your application status changes.";
-  }
-
-  if (isRejected.value) {
-    return "You can update your profile or contact support for more detail.";
-  }
-
-  if (isSuspended.value) {
-    return "Contact support if you need clarification about this account status.";
-  }
-
-  return "You can continue to your expert dashboard.";
+const statusBadgeClass = computed(() => {
+  if (isPending.value) return "bg-primary/10 text-primary border-primary/20";
+  if (isRejected.value) return "bg-amber-50 text-amber-800 border-amber-300";
+  if (isSuspended.value) return "bg-error/10 text-error border-error/20";
+  return "bg-emerald-50 text-emerald-800 border-emerald-300";
 });
 
 const messageTitle = computed(() => {
-  if (isPending.value) {
+  if (isPending.value)
     return `Thanks, ${props.name}. Your application is being reviewed.`;
-  }
-
-  if (isRejected.value) {
-    return `Sorry, ${props.name}. Your application was not approved yet.`;
-  }
-
-  if (isSuspended.value) {
+  if (isRejected.value)
+    return `Hello ${props.name}, your application needs a few updates.`;
+  if (isSuspended.value)
     return `${props.name}, your expert access is currently suspended.`;
-  }
-
-  return `Thanks, ${props.name}. Your application has been approved.`;
+  return `Congratulations ${props.name}! Your expert profile is live.`;
 });
 </script>
 
@@ -112,134 +67,146 @@ const messageTitle = computed(() => {
 
   <main
     class="min-h-screen bg-surface-container-low font-jakarta text-on-surface selection:bg-primary selection:text-on-primary">
-    <div class="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
-      <header class="mx-auto mb-8 w-full max-w-sm">
+    <div class="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
+      <header class="mx-auto mb-8 w-full max-w-md text-center">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold"
+          :class="statusBadgeClass">
+          <Clock v-if="isPending" class="h-3.5 w-3.5" />
+          <AlertTriangle v-else-if="isRejected" class="h-3.5 w-3.5" />
+          <ShieldAlert v-else-if="isSuspended" class="h-3.5 w-3.5" />
+          <CheckCircle v-else class="h-3.5 w-3.5 text-emerald-600" />
+          {{ statusBadgeText }}
+        </span>
+
         <h1
-          class="text-2xl font-black tracking-tight text-on-surface sm:text-3xl">
+          class="mt-3 text-2xl font-black tracking-tight text-on-surface sm:text-3xl">
           {{ pageTitle }}
         </h1>
-        <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-          {{ pageDescription }}
-        </p>
       </header>
 
       <section
-        class="rounded-2xl border border-outline-variant bg-surface-container p-5 shadow-modern-lg sm:p-8">
-        <div class="mb-6 flex items-start gap-3">
-          <span
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
-            <Clock v-if="isPending" class="h-5 w-5" />
-            <AlertTriangle v-else class="h-5 w-5 text-error" />
-          </span>
-          <div>
-            <h2 class="text-sm font-semibold">
-              {{ statusHeading }}
-            </h2>
-            <p class="mt-1 text-xs leading-5 text-on-surface-variant">
-              {{ statusSummary }}
-            </p>
-          </div>
-        </div>
-
+        class="space-y-6 rounded-2xl border border-outline-variant bg-surface-container p-6 shadow-modern-lg sm:p-8">
+        <!-- Status Hero Banner -->
         <div
-          class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
-          <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+          class="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-6 text-center sm:text-left">
+          <div
+            class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
             <span
-              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg"
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
               :class="
                 isPending
                   ? 'bg-primary/10 text-primary'
+                  : isApproved
+                  ? 'bg-emerald-100 text-emerald-700'
                   : 'bg-error/10 text-error'
               ">
               <Clock v-if="isPending" class="h-6 w-6" />
-              <AlertTriangle v-else class="h-6 w-6" />
+              <AlertTriangle v-else-if="isRejected" class="h-6 w-6" />
+              <ShieldAlert v-else-if="isSuspended" class="h-6 w-6" />
+              <CheckCircle v-else class="h-6 w-6" />
             </span>
 
             <div class="min-w-0 flex-1">
-              <p class="text-base font-semibold">
+              <h2 class="text-base font-bold text-on-surface">
                 {{ messageTitle }}
-              </p>
-              <p class="mt-2 text-sm leading-6 text-on-surface-variant">
+              </h2>
+              <p class="mt-2 text-sm leading-relaxed text-on-surface-variant">
                 <template v-if="isPending">
-                  Our team will check your profile, consultation packages,
-                  availability, and credential document. We will send updates to
-                  <span class="font-semibold text-on-surface">{{ email }}</span>
+                  Our verification team is reviewing your profile, consultation
+                  packages, availability, and credential document. We will send
+                  updates to
+                  <strong class="font-semibold text-on-surface">{{
+                    email
+                  }}</strong>
                   within 1-3 business days.
                 </template>
+                <template v-else-if="isRejected">
+                  Please review the requested changes or update your profile
+                  details to resubmit your application.
+                </template>
+                <template v-else-if="isSuspended">
+                  Your profile is temporarily unavailable for bookings. Please
+                  contact support for more details regarding this status
+                  update.
+                </template>
                 <template v-else>
-                  <span v-if="isRejected">
-                    Please update the information in your expert profile, or
-                    contact our team if you need clarification about the review
-                    result.
-                  </span>
-                  <span v-else-if="isSuspended">
-                    Your profile is not available for bookings while this status
-                    is active. We will send any account updates to {{ email }}.
-                  </span>
-                  <span v-else>
-                    Your expert profile has already been approved. You can
-                    continue from the expert dashboard.
-                  </span>
+                  Your expert profile has been approved and is ready to accept
+                  client bookings.
                 </template>
               </p>
             </div>
           </div>
         </div>
 
+        <!-- Dynamic Content Section -->
         <div
           v-if="isPending"
-          class="mt-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-5">
-          <h3 class="text-sm font-semibold">What happens next</h3>
-          <div class="mt-4 grid gap-3">
-            <div class="flex items-start gap-3">
+          class="space-y-3 rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5">
+          <h3
+            class="text-xs font-bold uppercase tracking-wider text-on-surface">
+            What happens next
+          </h3>
+          <div class="grid gap-3">
+            <div class="flex items-start gap-3 text-xs text-on-surface-variant">
               <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <p class="text-sm leading-6 text-on-surface-variant">
-                We verify your professional details and uploaded credential.
-              </p>
+              <span
+                >We verify your identity and uploaded credential
+                document.</span
+              >
             </div>
-            <div class="flex items-start gap-3">
+            <div class="flex items-start gap-3 text-xs text-on-surface-variant">
               <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <p class="text-sm leading-6 text-on-surface-variant">
-                You receive an email when your profile is approved or needs
-                revision.
-              </p>
+              <span
+                >You will receive an email notification as soon as review
+                completes.</span
+              >
             </div>
-            <div class="flex items-start gap-3">
+            <div class="flex items-start gap-3 text-xs text-on-surface-variant">
               <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <p class="text-sm leading-6 text-on-surface-variant">
-                Once approved, your profile can appear in the expert directory.
-              </p>
+              <span>Once approved, your profile becomes publicly bookable.</span>
             </div>
           </div>
         </div>
 
+        <!-- Action Buttons for Non-Pending States -->
         <div
           v-else
-          class="mt-6 grid gap-3"
+          class="grid gap-3"
           :class="isRejected ? 'sm:grid-cols-2' : 'sm:grid-cols-1'">
           <a
             href="mailto:support@konekto.id"
-            class="flex h-12 items-center justify-center gap-2 rounded-lg border border-outline-variant px-4 text-sm font-semibold text-on-surface-variant transition-colors hover:border-primary hover:text-primary">
+            class="flex h-11 items-center justify-center gap-2 rounded-xl border border-outline-variant px-4 text-xs font-bold text-on-surface-variant transition-colors hover:border-primary hover:text-primary">
             <Mail class="h-4 w-4" />
-            Contact support
+            Contact Support
           </a>
           <Link
             v-if="isRejected"
             :href="route('expert.onboarding.profile')"
-            class="flex h-12 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary active:scale-[0.99]">
-            Update profile
+            class="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-on-primary shadow-modern-sm transition-colors hover:bg-primary/90">
+            Update Profile
             <ArrowRight class="h-4 w-4" />
           </Link>
         </div>
       </section>
 
-      <button
-        type="button"
-        class="mx-auto mt-8 flex items-center gap-2 text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
-        @click="logout">
-        <LogOut class="h-4 w-4" />
-        Sign out
-      </button>
+      <!-- Home & Logout Navigation -->
+      <div class="mt-8 flex items-center justify-center gap-6 text-sm font-semibold text-on-surface-variant">
+        <Link
+          :href="route('welcome')"
+          class="flex items-center gap-2 transition-colors hover:text-primary">
+          <Home class="h-4 w-4" />
+          Back to Home
+        </Link>
+        <span class="h-4 w-[1px] bg-outline-variant/60"></span>
+        <button
+          type="button"
+          class="flex items-center gap-2 transition-colors hover:text-primary"
+          @click="logout">
+          <LogOut class="h-4 w-4" />
+          Sign out
+        </button>
+      </div>
     </div>
   </main>
 </template>
