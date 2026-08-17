@@ -198,10 +198,10 @@ final class LoginRedirectTest extends TestCase
         $response = $this->post(route('login.store'), [
             'email' => 'user@example.com',
             'password' => 'Password123!',
-            'redirect_to' => '/experts/some-expert-slug/available-slots',
+            'redirect_to' => '/expert/some-expert-slug/available-slots',
         ]);
 
-        $response->assertRedirect('/experts/some-expert-slug/available-slots');
+        $response->assertRedirect('/expert/some-expert-slug/available-slots');
         $this->assertAuthenticatedAs($user);
     }
 }

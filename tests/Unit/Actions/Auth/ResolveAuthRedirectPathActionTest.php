@@ -15,11 +15,11 @@ final class ResolveAuthRedirectPathActionTest extends TestCase
     public function it_accepts_local_paths(): void
     {
         $resolved = (new ResolveAuthRedirectPathAction)->handle(
-            '/experts/product-strategy?tab=packages#booking',
+            '/expert/product-strategy?tab=packages#booking',
             '/experts',
         );
 
-        $this->assertSame('/experts/product-strategy?tab=packages#booking', $resolved);
+        $this->assertSame('/expert/product-strategy?tab=packages#booking', $resolved);
     }
 
     #[Test]

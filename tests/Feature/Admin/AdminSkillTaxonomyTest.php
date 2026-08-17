@@ -36,33 +36,32 @@ final class AdminSkillTaxonomyTest extends TestCase
         $this->seed(CategorySeeder::class);
 
         $this->assertDatabaseHas('categories', [
-            'name' => 'Konseling & Terapi',
-            'slug' => 'konseling-terapi',
+            'name' => 'Leadership & Human Capital',
+            'slug' => 'leadership-human-capital',
             'is_active' => true,
         ]);
         $this->assertDatabaseHas('categories', [
-            'name' => 'Coaching',
-            'slug' => 'coaching',
+            'name' => 'Healthcare & Hospital',
+            'slug' => 'healthcare-hospital',
             'is_active' => true,
         ]);
         $this->assertDatabaseHas('categories', [
-            'name' => 'Konsultasi Ahli / Advisory',
-            'slug' => 'konsultasi-ahli-advisory',
+            'name' => 'Corporate & Personal Finance',
+            'slug' => 'corporate-personal-finance',
             'is_active' => true,
         ]);
 
-        $advisory = Category::query()->where('slug', 'konsultasi-ahli-advisory')->firstOrFail();
-        $healthNutrition = SubCategory::query()
-            ->where('category_id', $advisory->id)
-            ->where('slug', 'health-nutrition')
+        $healthcare = Category::query()->where('slug', 'healthcare-hospital')->firstOrFail();
+        $clinicalScience = SubCategory::query()
+            ->where('category_id', $healthcare->id)
+            ->where('slug', 'clinical-medical-science')
             ->firstOrFail();
 
-        $this->assertSame('Health & Nutrition', $healthNutrition->name);
-        $this->assertDatabaseMissing('sub_categories', ['name' => 'Health/Nutrition']);
+        $this->assertSame('Clinical & Medical Science', $clinicalScience->name);
         $this->assertDatabaseHas('skills', [
-            'sub_category_id' => $healthNutrition->id,
-            'name' => 'Nutritional assessment & Dietary planning',
-            'slug' => 'nutritional-assessment-dietary-planning',
+            'sub_category_id' => $clinicalScience->id,
+            'name' => 'Clinical Pharmacy Services',
+            'slug' => 'clinical-pharmacy-services',
         ]);
     }
 

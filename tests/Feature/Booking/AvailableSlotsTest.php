@@ -64,10 +64,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -131,10 +129,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -206,19 +202,15 @@ class AvailableSlotsTest extends TestCase
 
         $standardPackage = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 
         $advancedPackage = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'advanced',
             'name' => 'Advanced Consultation',
             'price' => 1000000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -265,11 +257,9 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'advanced',
             'name' => 'Advanced Consultation',
             'duration_minutes' => 60,
             'price' => 1000000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -394,10 +384,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -456,10 +444,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -499,10 +485,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -559,10 +543,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -601,10 +583,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -637,10 +617,8 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 
@@ -692,11 +670,9 @@ class AvailableSlotsTest extends TestCase
         $otherDomainPackage = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
             'subcategory_id' => $otherSubCategory->id,
-            'tier' => 'standard',
             'name' => 'Other Domain Consultation',
             'duration_minutes' => 60,
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 

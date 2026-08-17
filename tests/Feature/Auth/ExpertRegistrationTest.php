@@ -182,7 +182,7 @@ class ExpertRegistrationTest extends TestCase
     }
 
     #[Test]
-    public function expert_cannot_save_onboarding_skills_across_multiple_service_families(): void
+    public function expert_can_save_onboarding_skills_across_multiple_service_families(): void
     {
         /** @var User $user */
         $user = User::factory()->create([
@@ -209,9 +209,9 @@ class ExpertRegistrationTest extends TestCase
             'skill_ids' => [$counselingSkill->id, $advisorySkill->id],
         ]);
 
-        $response->assertRedirect();
-        $response->assertSessionHasErrors('skill_ids');
-        $this->assertSame(0, $expert->skills()->count());
+        $response->assertRedirect(route('expert.onboarding.availability'));
+        $response->assertSessionHasNoErrors();
+        $this->assertSame(2, $expert->skills()->count());
     }
 
     #[Test]
@@ -243,8 +243,8 @@ class ExpertRegistrationTest extends TestCase
         ]);
         $expert->consultationPackages()->create([
             'subcategory_id' => $subCategory->id,
-            'tier' => 'basic',
             'name' => 'Basic Consultation',
+            'description' => 'Basic consultation package',
             'duration_minutes' => 60,
             'price' => 100000,
             'is_active' => true,
@@ -255,7 +255,7 @@ class ExpertRegistrationTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $response->assertSessionHasErrors('certifications');
+        $response->assertSessionHasErrors('professional_credential_document');
     }
 
     #[Test]
@@ -316,5 +316,49 @@ class ExpertRegistrationTest extends TestCase
 
         $response->assertRedirect();
         $response->assertSessionHasErrors('portfolio_url');
+    }
+
+    #[Test]
+    public function expert_can_submit_profile_with_richtext_bio_and_preserve_safe_html(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->assignRole('expert');
+        $expert = Expert::factory()->create(['user_id' => $user->id, 'status' => 'pending']);
+
+        $richtextBio = '<p>I am a <strong>Senior Product Designer</strong> with over 10 years of experience.</p><ul><li>Design Systems</li><li>User Research</li></ul>';
+
+        $response = $this->actingAs($user)->put(route('expert.onboarding.profile.save'), [
+            'profession'          => 'Senior Product Designer',
+            'linkedin_url'        => 'https://linkedin.com/in/johndoe',
+            'portfolio_url'       => 'https://johndoe.design',
+            'bio'                 => $richtextBio,
+            'years_of_experience' => 10,
+        ]);
+
+        $response->assertRedirect(route('expert.onboarding.skills'));
+        $expert->refresh();
+        $this->assertEquals($richtextBio, $expert->bio);
+    }
+
+    #[Test]
+    public function expert_cannot_bypass_bio_length_validation_with_html_tags(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->assignRole('expert');
+        Expert::factory()->create(['user_id' => $user->id, 'status' => 'pending']);
+
+        // HTML string is >50 chars total, but text content is only 15 chars ('Short bio text')
+        $shortTextHtml = '<p><strong>Short bio text</strong></p><script>alert("xss")</script>';
+
+        $response = $this->actingAs($user)->put(route('expert.onboarding.profile.save'), [
+            'profession'          => 'Senior Product Designer',
+            'linkedin_url'        => 'https://linkedin.com/in/johndoe',
+            'bio'                 => $shortTextHtml,
+            'years_of_experience' => 10,
+        ]);
+
+        $response->assertSessionHasErrors('bio');
     }
 }

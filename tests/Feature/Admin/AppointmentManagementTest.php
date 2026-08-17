@@ -226,11 +226,9 @@ final class AppointmentManagementTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => $packageName,
             'duration_minutes' => 60,
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
 

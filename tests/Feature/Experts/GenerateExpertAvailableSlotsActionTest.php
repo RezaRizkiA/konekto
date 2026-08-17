@@ -50,11 +50,9 @@ final class GenerateExpertAvailableSlotsActionTest extends TestCase
 
         ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'duration_minutes' => 60,
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
             'sort_order' => 1,
         ]);
@@ -115,11 +113,9 @@ final class GenerateExpertAvailableSlotsActionTest extends TestCase
 
         ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'duration_minutes' => 60,
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
             'sort_order' => 1,
         ]);
@@ -149,22 +145,18 @@ final class GenerateExpertAvailableSlotsActionTest extends TestCase
 
         $shortPackage = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'basic',
             'name' => 'Short Consultation',
             'duration_minutes' => 30,
             'price' => 250000,
-            'features' => [],
             'is_active' => true,
             'sort_order' => 1,
         ]);
 
         $longPackage = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'advanced',
             'name' => 'Long Consultation',
             'duration_minutes' => 60,
             'price' => 750000,
-            'features' => [],
             'is_active' => true,
             'sort_order' => 2,
         ]);
@@ -215,22 +207,18 @@ final class GenerateExpertAvailableSlotsActionTest extends TestCase
 
         ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'basic',
             'name' => 'Short Consultation',
             'duration_minutes' => 30,
             'price' => 250000,
-            'features' => [],
             'is_active' => true,
             'sort_order' => 1,
         ]);
 
         ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'advanced',
             'name' => 'Long Consultation',
             'duration_minutes' => 60,
             'price' => 750000,
-            'features' => [],
             'is_active' => true,
             'sort_order' => 2,
         ]);

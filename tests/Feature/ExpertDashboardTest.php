@@ -99,29 +99,23 @@ final class ExpertDashboardTest extends TestCase
         $expert = $this->createExpert();
         ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'standard',
             'name' => 'Standard Consultation',
             'duration_minutes' => 60,
             'price' => 350000,
-            'features' => [],
             'is_active' => true,
         ]);
         ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'advanced',
             'name' => 'Advanced Consultation',
             'duration_minutes' => 90,
             'price' => 500000,
-            'features' => [],
             'is_active' => true,
         ]);
         ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
-            'tier' => 'basic',
             'name' => 'Legacy Consultation',
             'duration_minutes' => 30,
             'price' => 100000,
-            'features' => [],
             'is_active' => false,
         ]);
         $appointment = $this->createAppointment(

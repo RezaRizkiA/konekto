@@ -94,7 +94,7 @@ final class ExpertSkillsTest extends TestCase
     }
 
     #[Test]
-    public function an_expert_cannot_update_skills_across_multiple_service_families(): void
+    public function expert_can_save_skills_across_multiple_categories(): void
     {
         /** @var User $user */
         $user = User::factory()->create(['email_verified_at' => now(), 'onboarding_completed' => true]);
@@ -117,13 +117,13 @@ final class ExpertSkillsTest extends TestCase
             ]);
 
         $response->assertRedirect();
-        $response->assertSessionHasErrors('skill_ids');
+        $response->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('expert_skills', [
             'expert_id' => $expert->id,
             'skill_id' => $currentSkill->id,
         ]);
-        $this->assertDatabaseMissing('expert_skills', [
+        $this->assertDatabaseHas('expert_skills', [
             'expert_id' => $expert->id,
             'skill_id' => $crossFamilySkill->id,
         ]);

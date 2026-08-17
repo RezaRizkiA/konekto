@@ -50,10 +50,10 @@ final class GoogleAuthenticationTest extends TestCase
         ]));
 
         $response = $this
-            ->withSession(['oauth.google.redirect_to' => '/experts/product-strategy'])
+            ->withSession(['oauth.google.redirect_to' => '/expert/product-strategy'])
             ->get(route('auth.google.callback'));
 
-        $response->assertRedirect('/experts/product-strategy');
+        $response->assertRedirect('/expert/product-strategy');
         $this->assertAuthenticated();
 
         $user = User::query()->where('email', 'jane@example.com')->firstOrFail();

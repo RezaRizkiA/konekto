@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\ExpertStatus;
+use App\Actions\Experts\GetFilteredExpertsAction;
 use App\Http\Resources\Expert\ExpertCardResource;
 use App\Models\Category;
 use App\Models\ConsultationPackage;
@@ -12,6 +13,7 @@ use App\Models\Expert;
 use App\Models\Skill;
 use App\Models\SubCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
 use Tests\TestCase;
 
 final class ExpertSearchIndexTest extends TestCase
@@ -95,5 +97,49 @@ final class ExpertSearchIndexTest extends TestCase
         $this->assertSame(999999999.0, $searchable['price_sort_asc']);
         $this->assertSame(-1.0, $searchable['price_sort_desc']);
         $this->assertSame('Harga belum tersedia', $resource['price']);
+    }
+
+    public function test_search_falls_back_to_database_when_meilisearch_is_unreachable(): void
+    {
+        Config::set('scout.driver', 'meilisearch');
+        Config::set('scout.meilisearch.host', 'http://127.0.0.1:1');
+        Config::set('scout.meilisearch.key', '');
+
+        $category = Category::factory()->active()->create([
+            'name' => 'Business',
+            'slug' => 'business',
+        ]);
+        $subCategory = SubCategory::factory()->active()->forCategory($category)->create([
+            'name' => 'Coaching',
+            'slug' => 'coaching',
+        ]);
+        $skill = Skill::factory()->active()->forSubCategory($subCategory)->create([
+            'name' => 'Leadership',
+            'slug' => 'leadership',
+        ]);
+
+        $expert = Expert::withoutSyncingToSearch(fn () => Expert::factory()->approved()->create([
+            'profession' => 'Strategy Coach',
+            'bio' => 'Helps executives with leadership and coaching.',
+        ]));
+        $expert->skills()->attach($skill);
+
+        $result = (new GetFilteredExpertsAction)->handle(
+            Category::query()->get(),
+            [
+                'category' => null,
+                'subcategory' => null,
+                'skills' => [],
+                'sort' => 'recommended',
+                'search' => 'coach',
+                'min_rating' => null,
+                'price' => null,
+                'available' => null,
+            ],
+        );
+
+        $this->assertCount(1, $result);
+        $this->assertSame('Search Results', $result->first()['category']);
+        $this->assertCount(1, $result->first()['experts']);
     }
 }
