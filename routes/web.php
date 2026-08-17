@@ -52,25 +52,20 @@ Route::get('/dashboard', DashboardRedirectController::class)
 | start - Route Pemesanan Konsultasi
 |--------------------------------------------------------------------------
 */
-Route::get('/experts', [ExpertController::class, 'index'])
-    ->name('experts.index');
-
-Route::get('/experts/{expert:slug}', [ExpertController::class, 'show'])
-    ->name('experts.show');
+Route::get('/experts/{category?}/{subcategory?}', [ExpertController::class, 'index'])
+    ->name('experts.index')
+    ->where([
+        'category' => '[a-zA-Z0-9\-]+',
+        'subcategory' => '[a-zA-Z0-9\-]+',
+    ]);
 
 Route::get('/checkout/packages/{package}', [CheckoutRedirectController::class, 'redirect'])
     ->name('packages.checkout');
-
-Route::get('/experts/{expert:slug}/available-slots', [BookingController::class, 'availableSlots'])
-    ->name('experts.available-slots');
 
 Route::post('/payments/midtrans/notification', [MidtransPaymentController::class, 'notification'])
     ->name('payments.midtrans.notification');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::post('/experts/{expert:slug}/bookings', [BookingController::class, 'store'])
-        ->name('experts.bookings.store');
-
     Route::get('/bookings', [BookingController::class, 'index'])
         ->name('bookings.index');
 
@@ -194,8 +189,14 @@ Route::middleware(['auth', 'role:expert', 'expert.onboarding'])->prefix('expert'
     Route::get('onboarding/availability', [OnboardingController::class, 'showAvailability'])->name('onboarding.availability');
     Route::put('onboarding/availability', [OnboardingController::class, 'saveAvailability'])->name('onboarding.availability.save')->middleware('throttle:10,1');
     Route::get('onboarding/packages', [OnboardingController::class, 'showPackages'])->name('onboarding.packages');
-    Route::put('onboarding/packages', [OnboardingController::class, 'savePackages'])->name('onboarding.packages.save')->middleware('throttle:10,1');
-    Route::get('onboarding/review', [OnboardingController::class, 'showReview'])->name('onboarding.review');
+
+    // Per-package API management during onboarding (expert is not approved yet,
+    // so `expert.packages.*` dashboard routes are unreachable here).
+    Route::post('onboarding/packages/item', [ExpertPackage::class, 'store'])->name('onboarding.packages.store')->middleware('throttle:20,1');
+    Route::put('onboarding/packages/item/{package}', [ExpertPackage::class, 'update'])->name('onboarding.packages.update')->middleware('throttle:20,1');
+    Route::patch('onboarding/packages/item/{package}/toggle-active', [ExpertPackage::class, 'toggleActive'])->name('onboarding.packages.toggle-active')->middleware('throttle:20,1');
+    Route::delete('onboarding/packages/item/{package}', [ExpertPackage::class, 'destroy'])->name('onboarding.packages.destroy')->middleware('throttle:20,1');
+    Route::get('onboarding/verification', [OnboardingController::class, 'showVerification'])->name('onboarding.verification');
     Route::post('onboarding/submit', [OnboardingController::class, 'submit'])->name('onboarding.submit')->middleware('throttle:5,1');
     Route::get('onboarding/pending', [OnboardingController::class, 'pending'])->name('onboarding.pending');
     Route::get('onboarding/verify-email', [OnboardingController::class, 'verifyEmailNotice'])->name('onboarding.verify_email');
@@ -282,6 +283,18 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
     Route::put('/profile/password', [ExpertProfileController::class, 'updatePassword'])->name('profile.update-password');
     Route::put('/profile/professional', [ExpertProfessionalProfileController::class, 'update'])->name('profile.update-professional');
     Route::delete('/profile', [ExpertProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+// Public Expert Profile & Booking Routes (Singular /expert/{slug})
+Route::get('/expert/{expert:slug}', [ExpertController::class, 'show'])
+    ->name('experts.show');
+
+Route::get('/expert/{expert:slug}/available-slots', [BookingController::class, 'availableSlots'])
+    ->name('experts.available-slots');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('/expert/{expert:slug}/bookings', [BookingController::class, 'store'])
+        ->name('experts.bookings.store');
 });
 
 require __DIR__.'/auth.php';
