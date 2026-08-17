@@ -111,20 +111,17 @@ onBeforeUnmount(() => {
             aria-modal="true"
             :aria-labelledby="titleId">
             <div class="p-5 sm:p-6">
-              <div class="flex items-start gap-4">
-                <div :class="['flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border sm:h-11 sm:w-11', iconClass]">
-                  <Icon :icon="iconName" class="h-5 w-5 sm:h-5.5 sm:w-5.5" />
+              <div class="flex items-center gap-2.5">
+                <div :class="['flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border', iconClass]">
+                  <Icon :icon="iconName" class="h-4.5 w-4.5" />
                 </div>
-
-                <div class="min-w-0 flex-1">
-                  <h2 :id="titleId" class="text-base font-bold leading-6 text-on-surface sm:text-lg">
-                    {{ title }}
-                  </h2>
-                  <p class="mt-1.5 text-sm leading-6 text-on-surface-variant">
-                    {{ message }}
-                  </p>
-                </div>
+                <h2 :id="titleId" class="text-base font-bold leading-6 text-on-surface sm:text-lg">
+                  {{ title }}
+                </h2>
               </div>
+              <p class="mt-3 text-sm leading-6 text-on-surface-variant">
+                {{ message }}
+              </p>
             </div>
 
             <div class="flex flex-col-reverse gap-2 border-t border-outline-variant bg-surface-container-low px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
