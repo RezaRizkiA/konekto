@@ -5,7 +5,10 @@ import DashboardSidebar, {
   type DashboardNavItem,
   type DashboardPrimaryAction,
 } from "@/Components/Dashboard/DashboardSidebar.vue";
-import DashboardTopbar from "@/Components/Dashboard/DashboardTopbar.vue";
+import DashboardTopbar, {
+  type DashboardHeaderAction,
+  type DashboardUserMenu,
+} from "@/Components/Dashboard/DashboardTopbar.vue";
 import HelpChatbotWidget from "@/Components/HelpChatbot/HelpChatbotWidget.vue";
 import InertiaFlashMessage from "@/Components/Shared/InertiaFlashMessage.vue";
 import type { User } from "@/types";
@@ -17,6 +20,10 @@ interface Props {
   navGroups?: DashboardNavGroup[];
   primaryAction?: DashboardPrimaryAction;
   user: User;
+  headerTitle?: string;
+  headerDescription?: string;
+  userMenu?: DashboardUserMenu;
+  headerActions?: DashboardHeaderAction[];
 }
 
 const props = defineProps<Props>();
@@ -127,6 +134,10 @@ watch(isDesktopSidebarHidden, (isHidden) => {
       <DashboardTopbar
         :user="user"
         :is-sidebar-hidden="isDesktopSidebarHidden"
+        :header-title="headerTitle"
+        :header-description="headerDescription"
+        :user-menu="userMenu"
+        :header-actions="headerActions"
         @toggle-sidebar="toggleSidebar" />
 
       <main class="min-h-[calc(100dvh-4rem)] bg-surface md:min-h-[calc(100dvh-5rem)]">
