@@ -72,6 +72,9 @@ const isOverdue = computed<boolean>(
 const isUrgentH1 = computed<boolean>(
   () => props.session.expertResponseState === "urgent_h1",
 );
+const canOpenSupportCase = computed<boolean>(
+  () => props.session.canOpenSupportCase,
+);
 const canJoin = computed<boolean>(
   () =>
     props.session.primaryAction === "join_meeting" &&
@@ -96,7 +99,7 @@ const shouldShowViewBooking = computed<boolean>(
     shouldShowDisabledPrimary.value,
 );
 const bookingHref = computed<string>(() =>
-  route("bookings.show", { appointment: props.session.id }),
+  route("user.appointment.show", { appointment: props.session.id }),
 );
 const chatHref = computed<string>(
   () => `${bookingHref.value}#appointment-chat`,
@@ -438,7 +441,7 @@ onUnmounted(() => {
           </Link>
 
           <button
-            v-if="isOverdue"
+            v-if="canOpenSupportCase"
             type="button"
             :disabled="isOpeningSupportCase"
             class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary disabled:cursor-wait disabled:bg-surface-container-low disabled:text-on-surface-variant lg:w-auto"
