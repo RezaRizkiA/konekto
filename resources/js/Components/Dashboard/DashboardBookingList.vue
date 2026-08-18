@@ -24,7 +24,7 @@ const hasPrimaryAction = (booking: BookingListItem): boolean => (
 );
 
 const displayStatus = (booking: BookingListItem): { status: string | null; label: string | null } => {
-  if (booking.requiresSupportReview) {
+  if (booking.requiresSupportReview || booking.expertResponseState === "overdue") {
     return {
       status: "overdue",
       label: t("dashboard.upcoming.status.overdue"),
