@@ -48,7 +48,7 @@ class AvailableSlotsTest extends TestCase
     #[Test]
     public function booked_slots_are_returned_as_sold_out_instead_of_hidden(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 09:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 04:00:00', 'Asia/Jakarta'));
 
         $expert = Expert::factory()->approved()->create([
             'slug' => 'product-strategy',
@@ -113,7 +113,7 @@ class AvailableSlotsTest extends TestCase
     #[Test]
     public function pending_reschedule_requested_slots_are_returned_as_sold_out(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 03:00:00', 'Asia/Jakarta'));
 
         $expert = Expert::factory()->approved()->create([
             'slug' => 'reschedule-hold',
@@ -186,7 +186,7 @@ class AvailableSlotsTest extends TestCase
     #[Test]
     public function slot_start_times_use_package_duration_minutes(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 03:00:00', 'Asia/Jakarta'));
 
         $expert = Expert::factory()->approved()->create([
             'slug' => 'growth-strategy',
@@ -241,7 +241,7 @@ class AvailableSlotsTest extends TestCase
     #[Test]
     public function booking_duration_is_stored_from_package_duration_minutes(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 02:00:00', 'Asia/Jakarta'));
 
         $expert = Expert::factory()->approved()->create([
             'slug' => 'career-coach',
@@ -360,7 +360,7 @@ class AvailableSlotsTest extends TestCase
     #[Test]
     public function store_creates_pending_transaction_and_redirects_to_checkout(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 02:00:00', 'Asia/Jakarta'));
 
         PlatformFee::query()->create([
             'fee_type' => 'fixed',
@@ -374,6 +374,9 @@ class AvailableSlotsTest extends TestCase
             'slug' => 'leadership-coach',
         ]);
 
+        $skill = Skill::factory()->create();
+        $expert->skills()->attach($skill);
+
         ExpertAvailability::query()->create([
             'expert_id' => $expert->id,
             'day_of_week' => 1,
@@ -384,6 +387,7 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
+            'subcategory_id' => $skill->sub_category_id,
             'name' => 'Standard Consultation',
             'price' => 500000,
             'is_active' => true,
@@ -396,6 +400,7 @@ class AvailableSlotsTest extends TestCase
             ->actingAs($user)
             ->post(route('experts.bookings.store', $expert), [
                 'consultation_package_id' => $package->id,
+                'skill_id' => $skill->id,
                 'date' => '2026-06-01',
                 'start_time' => '08:00',
                 'description' => 'Need a leadership strategy session.',
@@ -422,7 +427,7 @@ class AvailableSlotsTest extends TestCase
     #[Test]
     public function percentage_platform_fee_is_stored_on_transaction(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 07:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 02:00:00', 'Asia/Jakarta'));
 
         PlatformFee::query()->create([
             'fee_type' => 'percentage',
@@ -469,7 +474,7 @@ class AvailableSlotsTest extends TestCase
     #[Test]
     public function expired_pending_payment_slots_are_available_again(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 09:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 04:00:00', 'Asia/Jakarta'));
 
         $expert = Expert::factory()->approved()->create([
             'slug' => 'finance-coach',
@@ -607,6 +612,9 @@ class AvailableSlotsTest extends TestCase
             'slug' => 'pending-coach',
         ]);
 
+        $skill = Skill::factory()->create();
+        $expert->skills()->attach($skill);
+
         ExpertAvailability::query()->create([
             'expert_id' => $expert->id,
             'day_of_week' => 1,
@@ -617,6 +625,7 @@ class AvailableSlotsTest extends TestCase
 
         $package = ConsultationPackage::query()->create([
             'expert_id' => $expert->id,
+            'subcategory_id' => $skill->sub_category_id,
             'name' => 'Standard Consultation',
             'price' => 500000,
             'is_active' => true,
@@ -629,6 +638,7 @@ class AvailableSlotsTest extends TestCase
             ->actingAs($user)
             ->post(route('experts.bookings.store', $expert), [
                 'consultation_package_id' => $package->id,
+                'skill_id' => $skill->id,
                 'date' => '2026-06-01',
                 'start_time' => '08:00',
                 'description' => 'Test description',
@@ -639,6 +649,118 @@ class AvailableSlotsTest extends TestCase
             'expert_id' => $expert->id,
             'user_id' => $user->id,
         ]);
+    }
+
+    #[Test]
+    public function slots_beginning_within_minimum_lead_time_are_not_offered(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 08:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create();
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '09:00',
+            'end_time' => '16:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'name' => 'Standard Consultation',
+            'price' => 500000,
+            'is_active' => true,
+        ]);
+
+        $response = $this->getJson(route('experts.available-slots', [
+            'expert' => $expert,
+            'consultation_package_id' => $package->id,
+            'days' => 7,
+        ]));
+
+        $response->assertOk();
+
+        $todaySlots = collect($response->json('slots'))->where('dateIso', '2026-06-01');
+
+        $this->assertFalse($todaySlots->contains(fn (array $slot): bool => $slot['startTime'] === '12:00'));
+        $this->assertTrue($todaySlots->contains(fn (array $slot): bool => $slot['startTime'] === '13:00'));
+    }
+
+    #[Test]
+    public function booking_within_minimum_lead_time_is_rejected(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 08:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create();
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '18:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'name' => 'Standard Consultation',
+            'price' => 500000,
+            'is_active' => true,
+        ]);
+
+        try {
+            app(CreateBookingAction::class)->handle(
+                user: User::factory()->create(),
+                expert: $expert,
+                data: [
+                    'consultation_package_id' => $package->id,
+                    'date' => '2026-06-01',
+                    'start_time' => '12:00',
+                    'description' => 'Too early.',
+                ],
+            );
+
+            $this->fail('Expected a validation exception for a booking within the minimum lead time.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('start_time', $exception->errors());
+        }
+    }
+
+    #[Test]
+    public function booking_at_exactly_minimum_lead_time_is_allowed(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 08:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create();
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '08:00',
+            'end_time' => '18:00',
+            'is_available' => true,
+        ]);
+
+        $package = ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'name' => 'Standard Consultation',
+            'price' => 500000,
+            'is_active' => true,
+        ]);
+
+        $appointment = app(CreateBookingAction::class)->handle(
+            user: User::factory()->create(),
+            expert: $expert,
+            data: [
+                'consultation_package_id' => $package->id,
+                'date' => '2026-06-01',
+                'start_time' => '13:00',
+                'description' => 'Exactly H-5.',
+            ],
+        );
+
+        $this->assertSame('13:00', Carbon::parse($appointment->start_time)->format('H:i'));
     }
 
     /**

@@ -28,6 +28,7 @@ final readonly class GenerateExpertAvailableSlotsAction
         $slots = [];
         $timezone = config('app.timezone', 'Asia/Jakarta');
         $now = Carbon::now($timezone);
+        $bookingCutoff = $now->copy()->addHours((int) config('booking.min_lead_hours', 5));
         $expert->loadMissing('consultationPackages');
         $firstActivePackage = $expert->consultationPackages
             ->where('is_active', true)
@@ -93,7 +94,7 @@ final readonly class GenerateExpertAvailableSlotsAction
                 while ($start->copy()->addMinutes($durationMinutes)->lte($end)) {
                     $slotEnd = $start->copy()->addMinutes($durationMinutes);
 
-                    if ($start->lessThanOrEqualTo($now)) {
+                    if ($start->lessThan($bookingCutoff)) {
                         $start->addMinutes($durationMinutes);
 
                         continue;

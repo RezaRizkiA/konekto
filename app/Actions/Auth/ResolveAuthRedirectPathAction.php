@@ -54,6 +54,10 @@ final class ResolveAuthRedirectPathAction
             }
 
             if ($user->hasRole('expert')) {
+                if (! $user->hasVerifiedEmail()) {
+                    return route('expert.onboarding.verify_email');
+                }
+
                 if (! $user->onboarding_completed) {
                     return route('expert.onboarding');
                 }

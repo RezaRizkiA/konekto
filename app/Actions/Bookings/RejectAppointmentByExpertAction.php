@@ -50,7 +50,7 @@ final readonly class RejectAppointmentByExpertAction
                 type: 'appointment_rejected',
                 title: 'Expert menolak booking',
                 message: 'Booking ditolak expert. Tim support akan membantu opsi refund atau reschedule.',
-                actionUrl: route('bookings.show', ['appointment' => $appointment->id], false).'#support-workflow',
+                actionUrl: route('user.appointment.show', ['appointment' => $appointment->id], false).'#support-workflow',
                 actionText: 'Lihat Penanganan',
                 data: [
                     'appointment_id' => $appointment->id,

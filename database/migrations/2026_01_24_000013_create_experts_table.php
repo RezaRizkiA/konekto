@@ -22,8 +22,9 @@ return new class extends Migration
             $table->integer('years_of_experience')->nullable();
             $table->text('bio')->nullable();
 
-            $table->text('education')->nullable();
+            $table->json('education')->nullable();
             $table->json('certifications')->nullable();
+            $table->json('work_experiences')->nullable();
             $table->json('languages')->nullable();
 
             $table->enum('availability_status', ['available', 'busy', 'offline'])->default('available');

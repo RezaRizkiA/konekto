@@ -216,8 +216,8 @@ const handleClear = (e: Event): void => {
     type="button"
     @click="emit('toggle')"
     :class="isOpen ? 'bg-surface-soft' : ''"
-    class="w-full md:w-56 md:h-full flex items-center justify-between gap-2 px-4 md:px-lg py-2 md:py-0 cursor-pointer hover:bg-surface-soft transition-colors duration-200 group">
-    <div class="flex items-center gap-sm min-w-0">
+    class="w-full md:w-56 md:h-full flex items-center justify-between gap-2 px-4 md:px-6 py-2 md:py-0 cursor-pointer hover:bg-surface-soft transition-colors duration-200 group">
+    <div class="flex items-center gap-3 min-w-0">
       <Icon
         icon="lucide:calendar"
         class="text-xl shrink-0 transition-colors duration-200"

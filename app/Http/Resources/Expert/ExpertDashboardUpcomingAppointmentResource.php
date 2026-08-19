@@ -82,8 +82,8 @@ final class ExpertDashboardUpcomingAppointmentResource extends JsonResource
                 $approvedExpertReschedules,
                 $sessionWindow,
             ),
-            'detail_url' => route('bookings.show', ['appointment' => $this->id], false),
-            'chat_url' => route('bookings.show', ['appointment' => $this->id], false).'#appointment-chat',
+            'detail_url' => route('expert.appointment.show', ['appointment' => $this->id], false),
+            'chat_url' => route('expert.appointment.show', ['appointment' => $this->id], false).'#appointment-chat',
         ];
     }
 

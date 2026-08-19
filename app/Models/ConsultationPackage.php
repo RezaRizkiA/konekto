@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\PackageTier;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,27 +13,19 @@ class ConsultationPackage extends Model
     use SoftDeletes;
 
     protected $attributes = [
-        'tier' => 'basic',
         'duration_minutes' => 60,
-        'features' => '[]',
-        'deliverables' => '[]',
+        'is_active' => true,
+        'sort_order' => 0,
     ];
 
     protected $fillable = [
         'expert_id',
         'subcategory_id',
-        'tier',
         'name',
-        'subtitle',
         'description',
         'duration_minutes',
         'price',
-        'features',
-        'revisions_count',
-        'deliverables',
-        'follow_up_days',
         'pre_consultation_questions',
-        'is_popular',
         'sort_order',
         'is_active',
     ];
@@ -43,16 +34,11 @@ class ConsultationPackage extends Model
     {
         return [
             'subcategory_id' => 'integer',
-            'tier' => PackageTier::class,
             'duration_minutes' => 'integer',
-            'features' => 'array',
-            'revisions_count' => 'integer',
-            'deliverables' => 'array',
-            'follow_up_days' => 'integer',
             'pre_consultation_questions' => 'array',
             'price' => 'decimal:2',
-            'is_popular' => 'boolean',
             'is_active' => 'boolean',
+            'sort_order' => 'integer',
         ];
     }
 
@@ -96,18 +82,6 @@ class ConsultationPackage extends Model
         return $query->orderBy('sort_order');
     }
 
-    public function scopePopular($query)
-    {
-        return $query->where('is_popular', true);
-    }
-
-    public function scopeTier($query, PackageTier|string $tier)
-    {
-        $value = $tier instanceof PackageTier ? $tier->value : $tier;
-
-        return $query->where('tier', $value);
-    }
-
     /*
     |--------------------------------------------------------------------------
     | Helpers
@@ -117,20 +91,5 @@ class ConsultationPackage extends Model
     public function getFormattedPriceAttribute(): string
     {
         return 'Rp '.number_format((float) $this->price, 0, ',', '.');
-    }
-
-    public function isBasic(): bool
-    {
-        return $this->tier === PackageTier::Basic;
-    }
-
-    public function isStandard(): bool
-    {
-        return $this->tier === PackageTier::Standard;
-    }
-
-    public function isAdvanced(): bool
-    {
-        return $this->tier === PackageTier::Advanced;
     }
 }

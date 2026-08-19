@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Booking;
+namespace App\Http\Controllers\User;
 
 use App\Actions\Bookings\CreateAppointmentSupportCaseAction;
 use App\Actions\Bookings\CreateAppointmentRescheduleRequestAction;
@@ -48,15 +48,21 @@ final class AppointmentWorkflowController extends Controller
             appointment: $appointment,
             type: $validated['type'] ?? 'manual_support',
             openedBy: $request->user(),
-            description: isset($validated['description']) ? trim($validated['description']) : null,
+            description: trim((string) ($validated['description'] ?? '')),
             category: $validated['category'] ?? null,
+        );
+
+        AppointmentAuditLogger::log(
+            appointment: $appointment,
+            eventType: AppointmentAuditLogger::SUPPORT_OPENED,
+            actor: $request->user(),
+            actorRole: 'user',
+            metadata: ['support_case_id' => $supportCase->id, 'type' => $supportCase->type],
         );
 
         return response()->json([
             'supportCase' => [
                 'id' => $supportCase->id,
-                'type' => $supportCase->type,
-                'category' => $supportCase->category,
                 'status' => $supportCase->status,
             ],
         ], $supportCase->wasRecentlyCreated ? 201 : 200);
@@ -66,8 +72,7 @@ final class AppointmentWorkflowController extends Controller
         Request $request,
         Appointment $appointment,
         CreateAppointmentRescheduleRequestAction $action,
-    ): JsonResponse
-    {
+    ): JsonResponse {
         Gate::authorize('view', $appointment);
         abort_unless($appointment->user_id === $request->user()->id, 403);
         $this->authorizePaidAppointment($appointment);
@@ -96,7 +101,6 @@ final class AppointmentWorkflowController extends Controller
         $this->authorizePaidAppointment($appointment);
         abort_unless(
             in_array($appointment->status, [
-                AppointmentStatus::PendingExpert,
                 AppointmentStatus::Rejected,
                 AppointmentStatus::Cancelled,
                 AppointmentStatus::Expired,
@@ -139,7 +143,7 @@ final class AppointmentWorkflowController extends Controller
             type: 'refund_request_created',
             title: 'Refund request dikirim',
             message: 'Tim support akan meninjau refund sebelum proses payment gateway.',
-            actionUrl: route('bookings.show', ['appointment' => $appointment->id], false).'#support-workflow',
+            actionUrl: route('user.appointment.show', ['appointment' => $appointment->id], false).'#support-workflow',
             actionText: 'Lihat Request',
             data: [
                 'appointment_id' => $appointment->id,

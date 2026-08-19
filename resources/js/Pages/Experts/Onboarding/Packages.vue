@@ -1,92 +1,144 @@
 <script setup lang="ts">
-import InputError from "@/Components/InputError.vue";
-import { useFormErrorHandler } from "@/Composables/useFormErrorHandler";
-import { useValidator } from "@/Composables/useValidator";
-import { packagesSchema } from "@/Schemas/expert";
-import { useLogout } from "@/composables/auth/useLogout";
-import type {
-  OnboardingPackage,
-  OnboardingProgress,
-} from "@/types/expert-onboarding";
-import { Head, router, useForm } from "@inertiajs/vue3";
+import { computed, ref } from "vue";
+import { Head, router } from "@inertiajs/vue3";
 import {
   ArrowRight,
+  Layers,
   Loader2,
   LogOut,
   Package,
   Plus,
-  X,
 } from "lucide-vue-next";
-import { ref } from "vue";
+import InputError from "@/Components/InputError.vue";
+import { useLogout } from "@/composables/auth/useLogout";
+import type { OnboardingProgress } from "@/types/expert-onboarding";
+import PackageCard from "@/Components/Expert/PackageCard.vue";
+import PackageFormModal from "@/Components/Expert/PackageFormModal.vue";
+import DeleteConfirmModal from "./Partials/DeleteConfirmModal.vue";
+
+interface SubCategoryItem {
+  id: number;
+  name: string;
+  category_id?: number;
+  category_name?: string;
+}
 
 interface Props {
   progress: OnboardingProgress;
-  packages: OnboardingPackage[];
-}
-
-interface PackageItemForm {
-  key: "basic" | "standard" | "advanced";
-  price: number | null;
-  features: string[];
-  is_active: boolean;
-}
-
-interface PackagesForm {
-  packages: PackageItemForm[];
+  subcategories: SubCategoryItem[];
+  packages: any[];
 }
 
 const props = defineProps<Props>();
 const { logout } = useLogout();
-const { validate } = useValidator();
 
-const form = useForm<PackagesForm>({
-  packages: props.packages.map((pkg) => ({
-    key: pkg.key,
-    price: pkg.price,
-    features: [...pkg.features],
-    is_active: pkg.is_active,
-  })),
+// Active tab for subcategory filtering:
+// If expert has only 1 subcategory, select its ID directly so the single tab is visually active.
+// If expert has multiple subcategories, default to 'all' so all packages are visible.
+const activeSubcategoryId = ref<number | "all">(
+  props.subcategories.length === 1 ? props.subcategories[0].id : "all"
+);
+
+const validationError = ref<string>("");
+
+// Modal State
+const isModalOpen = ref<boolean>(false);
+const isEditing = ref<boolean>(false);
+const packageToEdit = ref<any | null>(null);
+
+// Delete confirm modal state
+const isDeleteModalOpen = ref<boolean>(false);
+const packageToDelete = ref<any | null>(null);
+const isDeleting = ref<boolean>(false);
+
+// API endpoints during onboarding — `expert.packages.*` (dashboard) is
+// unreachable while the expert is not approved yet.
+const packageStoreUrl = computed(() => route("expert.onboarding.packages.store"));
+const packageUpdateUrl = computed(() =>
+  packageToEdit.value?.id
+    ? route("expert.onboarding.packages.update", packageToEdit.value.id)
+    : ""
+);
+
+// Filter packages by selected subcategory tab
+const filteredPackages = computed(() => {
+  if (activeSubcategoryId.value === "all") {
+    return props.packages;
+  }
+  return props.packages.filter((pkg) => {
+    const subId = pkg.subcategory_id ?? pkg.subcategoryId;
+    return Number(subId) === Number(activeSubcategoryId.value);
+  });
 });
 
-const { getError } = useFormErrorHandler(form);
-
-const newFeatures = ref<string[]>(props.packages.map(() => ""));
-
-const formatPrice = (price: number): string =>
-  "Rp " + price.toLocaleString("id-ID");
-
-const addFeature = (packageIndex: number): void => {
-  const value = newFeatures.value[packageIndex].trim();
-  const features = form.packages[packageIndex].features;
-
-  if (value === "" || features.length >= 10) return;
-
-  features.push(value);
-  newFeatures.value[packageIndex] = "";
+const getSubcategoryName = (id: number): string => {
+  const sub = props.subcategories.find((s) => s.id === id);
+  return sub ? sub.name : `Subcategory #${id}`;
 };
 
-const removeFeature = (packageIndex: number, featureIndex: number): void => {
-  form.packages[packageIndex].features.splice(featureIndex, 1);
+const openAddModal = () => {
+  isEditing.value = false;
+  packageToEdit.value = null;
+  isModalOpen.value = true;
 };
 
-const togglePackage = (index: number): void => {
-  form.packages[index].is_active = !form.packages[index].is_active;
+const openEditModal = (pkgItem: any) => {
+  isEditing.value = true;
+  packageToEdit.value = pkgItem;
+  isModalOpen.value = true;
 };
 
-const skipPackages = (): void => {
-  router.visit(route("expert.onboarding.review"));
+const deletePackage = (pkgItem: any) => {
+  if (!pkgItem?.id) return;
+  packageToDelete.value = pkgItem;
+  isDeleteModalOpen.value = true;
 };
 
-const savePackages = (): void => {
-  const isValid = validate(form, packagesSchema, {
-    packages: form.packages,
-  });
+const closeDeleteModal = () => {
+  isDeleteModalOpen.value = false;
+  packageToDelete.value = null;
+};
 
-  if (!isValid) return;
+const executeDelete = () => {
+  if (!packageToDelete.value?.id) return;
+  isDeleting.value = true;
+  router.delete(
+    route("expert.onboarding.packages.destroy", packageToDelete.value.id),
+    {
+      preserveScroll: true,
+      onFinish: () => {
+        isDeleting.value = false;
+        closeDeleteModal();
+      },
+    }
+  );
+};
 
-  form.put(route("expert.onboarding.packages.save"), {
-    preserveScroll: true,
-  });
+const togglePackageActive = (pkgItem: any) => {
+  if (!pkgItem?.id) return;
+  router.patch(
+    route("expert.onboarding.packages.toggle-active", pkgItem.id),
+    {},
+    {
+      preserveScroll: true,
+    }
+  );
+};
+
+const handlePackageSaved = (subcategoryId: number) => {
+  if (subcategoryId && activeSubcategoryId.value !== "all") {
+    activeSubcategoryId.value = subcategoryId;
+  }
+};
+
+const nextStep = () => {
+  const activeCount = props.packages.filter((p) => p.is_active).length;
+  if (activeCount === 0) {
+    validationError.value = "At least 1 active consultation package is required.";
+    return;
+  }
+  validationError.value = "";
+  router.get(route("expert.onboarding.verification"));
 };
 </script>
 
@@ -95,17 +147,18 @@ const savePackages = (): void => {
 
   <main
     class="min-h-screen bg-surface-container-low font-jakarta text-on-surface selection:bg-primary selection:text-on-primary">
-    <div class="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
-      <header class="mx-auto mb-8 w-full max-w-sm">
+    <div class="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
+      <!-- Header -->
+      <header class="mx-auto mb-8 w-full max-w-lg text-center">
         <h1
           class="text-2xl font-black tracking-tight text-on-surface sm:text-3xl">
           Set your packages
         </h1>
         <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-          Choose the consultation packages clients can book and set clear
-          pricing for each active option.
+            Create packages and set pricing for each consultation service you offer.
         </p>
 
+        <!-- Onboarding Progress -->
         <div class="mt-5 w-full">
           <p class="text-xs font-semibold text-on-surface-variant">
             Step 4 of 5
@@ -121,212 +174,149 @@ const savePackages = (): void => {
               v-for="step in 4"
               :key="`complete-${step}`"
               class="h-1 rounded-full bg-primary"></span>
-            <span
-              v-for="step in 1"
-              :key="`remaining-${step}`"
-              class="h-1 rounded-full bg-outline-variant"></span>
+            <span class="h-1 rounded-full bg-surface-container-high"></span>
           </div>
         </div>
       </header>
 
-      <form
-        class="rounded-2xl border border-outline-variant bg-surface-container p-5 shadow-modern-lg sm:p-8"
-        @submit.prevent="savePackages">
-        <div class="mb-5 flex items-start gap-3">
-          <span
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
-            <Package class="h-5 w-5" />
-          </span>
-          <div>
-            <h2 class="text-sm font-semibold">Consultation packages</h2>
-            <p class="mt-1 text-xs leading-5 text-on-surface-variant">
-              Enable the packages you want to offer, add a price, and list what
-              clients receive.
-            </p>
-          </div>
-        </div>
-
+      <!-- Main Content Wrapper -->
+      <form @submit.prevent="nextStep">
+        <!-- Subcategory Tabs Pill Selector -->
         <div
-          class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
-          <div
-            v-for="(pkg, packageIndex) in form.packages"
-            :key="pkg.key"
-            class="border-b border-outline-variant p-4 last:border-b-0">
-            <div class="flex items-start gap-3">
-              <button
-                type="button"
-                role="switch"
-                :aria-checked="pkg.is_active"
-                :aria-label="`Toggle ${props.packages[packageIndex]?.name ?? pkg.key}`"
-                class="relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20"
-                :class="
-                  pkg.is_active ? 'bg-primary' : 'bg-outline-variant'
-                "
-                @click="togglePackage(packageIndex)">
-                <span
-                  class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform"
-                  :class="
-                    pkg.is_active ? 'translate-x-5' : 'translate-x-0'
-                  "></span>
-              </button>
+          v-if="props.subcategories.length > 0"
+          class="mb-6 flex flex-wrap items-center gap-2 border-b border-outline-variant/50 pb-4">
+           <button
+            v-if="props.subcategories.length > 1"
+            type="button"
+            :class="[
+              'rounded-xl px-4 py-2 text-xs font-bold transition-all',
+              activeSubcategoryId === 'all'
+                ? 'bg-primary text-on-primary shadow-sm'
+                : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+            ]"
+            @click="activeSubcategoryId = 'all'">
+            All Services ({{ props.packages.length }})
+          </button>
 
-              <div class="min-w-0 flex-1">
-                <div
-                  class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <h3
-                      class="text-sm font-semibold"
-                      :class="
-                        pkg.is_active
-                          ? 'text-on-surface'
-                          : 'text-on-surface-variant'
-                      ">
-                      {{ props.packages[packageIndex]?.name ?? pkg.key }}
-                    </h3>
-                    <p
-                      v-if="props.packages[packageIndex]?.subtitle"
-                      class="mt-1 text-xs leading-5 text-on-surface-variant">
-                      {{ props.packages[packageIndex]?.subtitle }}
-                    </p>
-                  </div>
-                  <span
-                    class="w-fit rounded-full bg-surface-container px-2.5 py-1 text-[11px] font-semibold uppercase text-on-surface-variant">
-                    {{
-                      props.packages[packageIndex]?.difficulty_level ?? pkg.key
-                    }}
-                  </span>
-                </div>
-
-                <Transition name="fade" mode="out-in">
-                  <div
-                    v-if="pkg.is_active"
-                    :key="`active-${pkg.key}`"
-                    class="mt-4 space-y-4">
-                    <div class="space-y-2">
-                      <label
-                        :for="`price_${pkg.key}`"
-                        class="text-xs font-semibold text-on-surface-variant">
-                        Price
-                      </label>
-                      <div class="relative">
-                        <span
-                          class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm font-semibold text-on-surface-variant">
-                          Rp
-                        </span>
-                        <input
-                          :id="`price_${pkg.key}`"
-                          v-model.number="form.packages[packageIndex].price"
-                          type="number"
-                          min="50000"
-                          step="10000"
-                          placeholder="50000"
-                          class="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-10 pr-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15" />
-                      </div>
-                      <p
-                        v-if="pkg.price !== null && pkg.price > 0"
-                        class="text-xs text-on-surface-variant">
-                        {{ formatPrice(pkg.price) }}
-                      </p>
-                    </div>
-
-                    <div class="space-y-2">
-                      <label
-                        :for="`feature_${pkg.key}`"
-                        class="text-xs font-semibold text-on-surface-variant">
-                        Features
-                      </label>
-                      <ul
-                        v-if="pkg.features.length > 0"
-                        class="flex flex-wrap gap-2">
-                        <li
-                          v-for="(feature, featureIndex) in pkg.features"
-                          :key="`${pkg.key}-${featureIndex}`"
-                          class="flex min-w-0 max-w-full items-center gap-2 rounded-full bg-surface-container px-3 py-1.5 text-xs font-medium text-on-surface">
-                          <span class="truncate">{{ feature }}</span>
-                          <button
-                            type="button"
-                            class="shrink-0 text-on-surface-variant transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                            :aria-label="`Remove feature ${feature}`"
-                            @click="
-                              removeFeature(packageIndex, featureIndex)
-                            ">
-                            <X class="h-3.5 w-3.5" />
-                          </button>
-                        </li>
-                      </ul>
-
-                      <div class="grid grid-cols-[1fr_auto] gap-2">
-                        <input
-                          :id="`feature_${pkg.key}`"
-                          v-model="newFeatures[packageIndex]"
-                          type="text"
-                          placeholder="Add a feature"
-                          :disabled="pkg.features.length >= 10"
-                          class="h-11 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15 disabled:cursor-not-allowed disabled:opacity-60"
-                          @keydown.enter.prevent="addFeature(packageIndex)" />
-                        <button
-                          type="button"
-                          :disabled="pkg.features.length >= 10"
-                          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
-                          :aria-label="`Add feature to ${props.packages[packageIndex]?.name ?? pkg.key}`"
-                          @click="addFeature(packageIndex)">
-                          <Plus class="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                  <p
-                    v-else
-                    :key="`inactive-${pkg.key}`"
-                    class="mt-4 text-sm text-on-surface-variant">
-                    Not offered
-                  </p>
-                </Transition>
-              </div>
-            </div>
-          </div>
+          <button
+            v-for="sub in props.subcategories"
+            :key="sub.id"
+            type="button"
+            :class="[
+              'flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all',
+              activeSubcategoryId === sub.id
+                ? 'bg-primary text-on-primary shadow-sm'
+                : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+            ]"
+            @click="activeSubcategoryId = sub.id">
+            <span>{{ sub.name }}</span>
+            <span
+              :class="[
+                'rounded-full px-1.5 py-0.5 text-[10px] font-extrabold',
+                activeSubcategoryId === sub.id
+                  ? 'bg-on-primary/20 text-on-primary'
+                  : 'bg-surface-container-high text-on-surface-variant',
+              ]">
+              {{
+                props.packages.filter((p) => Number(p.subcategory_id ?? p.subcategoryId) === sub.id).length
+              }}
+            </span>
+          </button>
         </div>
 
-        <InputError :message="getError('packages')" class="mt-4" />
+        <!-- Action Bar: Add Package Button -->
+        <div class="mb-6 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <Layers class="h-4 w-4 text-tertiary" />
+            <h2 class="text-sm font-bold text-on-surface">
+              {{
+                activeSubcategoryId === "all"
+                  ? "All Packages"
+                  : getSubcategoryName(Number(activeSubcategoryId))
+              }}
+            </h2>
+          </div>    
 
+          <button
+            type="button"
+            class="flex items-center gap-1.5 rounded-xl bg-tertiary/10 px-4 py-2 text-xs font-bold text-tertiary transition hover:bg-tertiary/20"
+            @click="openAddModal">
+            <Plus class="h-4 w-4" /> Add Package
+          </button>
+        </div>
+
+        <!-- Reusable Package Card Grid -->
+        <div
+          v-if="filteredPackages.length > 0"
+          class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <PackageCard
+            v-for="(pkg, idx) in filteredPackages"
+            :key="pkg.id ? `pkg-${pkg.id}` : `pkg-${idx}`"
+            :package-item="pkg"
+            :subcategories="props.subcategories"
+            :show-subcategory-label="activeSubcategoryId === 'all'"
+            @edit="openEditModal"
+            @delete="deletePackage"
+            @toggle-active="togglePackageActive" />
+        </div>
+
+        <!-- Empty State -->
+        <div
+          v-else
+          class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-outline-variant/80 bg-surface-container-lowest p-12 text-center">
+          <Package class="h-12 w-12 text-outline-variant" />
+          <h3 class="mt-3 text-sm font-bold text-on-surface">
+            No packages added yet
+          </h3>
+          <p class="mt-1 text-xs text-on-surface-variant">
+            Create at least one consultation package to allow clients to book sessions with you.
+          </p>
+        </div>
+
+        <!-- Inline Validation Error -->
+        <InputError :message="validationError" class="mt-4" />
+
+        <!-- Footer Next Step Button -->
         <button
           type="submit"
-          :disabled="form.processing"
-          class="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-lg bg-primary px-6 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
-          <Loader2 v-if="form.processing" class="h-5 w-5 animate-spin" />
-          <span>
-            {{ form.processing ? "Saving packages..." : "Next Step" }}
-          </span>
-          <ArrowRight v-if="!form.processing" class="h-5 w-5" />
+          class="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-xl bg-primary px-6 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
+          <span>Next Step</span>
+          <ArrowRight class="h-5 w-5" />
         </button>
 
+        <!-- Logout Button -->
         <button
           type="button"
-          class="mx-auto mt-5 flex text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
-          @click="skipPackages">
-          Skip for now
+          class="mx-auto mt-6 flex items-center gap-2 text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
+          @click="logout">
+          <LogOut class="h-4 w-4" />
+          Sign out
         </button>
       </form>
-
-      <button
-        type="button"
-        class="mx-auto mt-8 flex items-center gap-2 text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
-        @click="logout">
-        <LogOut class="h-4 w-4" />
-        Sign out
-      </button>
     </div>
+
+    <!-- Reusable Package Modal Form -->
+    <PackageFormModal
+      :is-open="isModalOpen"
+      :is-editing="isEditing"
+      :package-item="packageToEdit"
+      :subcategories="props.subcategories"
+      :store-url="packageStoreUrl"
+      :update-url="packageUpdateUrl"
+      :default-subcategory-id="
+        activeSubcategoryId === 'all'
+          ? props.subcategories[0]?.id ?? 1
+          : Number(activeSubcategoryId)
+      "
+      @close="isModalOpen = false"
+      @save-success="handlePackageSaved" />
+
+    <!-- Delete Confirmation Modal -->
+    <DeleteConfirmModal
+      :is-open="isDeleteModalOpen"
+      :package-item="packageToDelete"
+      :is-deleting="isDeleting"
+      @close="closeDeleteModal"
+      @confirm="executeDelete" />
   </main>
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.15s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>

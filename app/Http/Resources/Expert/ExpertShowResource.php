@@ -32,6 +32,8 @@ final class ExpertShowResource extends JsonResource
             'availabilityStatus' => $this->resource->availability_status?->value,
             'languages' => $this->resource->languages ?? [],
             'certifications' => $this->resource->certifications ?? [],
+            'education' => $this->resource->education ?? [],
+            'workExperiences' => $this->resource->work_experiences ?? [],
             'skillsBySubcategory' => $this->resource->skills
                 ->filter(fn ($skill) => $skill->subCategory !== null)
                 ->groupBy(fn ($skill) => $skill->subCategory->name)
@@ -61,7 +63,7 @@ final class ExpertShowResource extends JsonResource
             'reviews' => $this->resource->reviews->map(fn ($review) => [
                 'id' => $review->id,
                 'user' => $review->is_anonymous ? 'Anonymous' : ($review->user?->name ?? 'Anonymous'),
-                'avatar' => $review->is_anonymous ? null : $review->user?->avatar,
+                'avatar' => $review->is_anonymous ? null : $review->user?->avatar_url,
                 'rating' => (float) $review->rating,
                 'comment' => $review->comment ?? '',
                 'date' => $review->created_at?->diffForHumans(),

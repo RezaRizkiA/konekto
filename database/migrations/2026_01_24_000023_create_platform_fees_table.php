@@ -13,9 +13,10 @@ return new class extends Migration
     {
         Schema::create('platform_fees', function (Blueprint $table) {
             $table->id();
+            $table->string('name')->nullable();
             $table->enum('fee_type', ['percentage', 'fixed', 'tiered'])->default('percentage');
-            $table->decimal('fee_value', 5, 2);
-            $table->enum('applies_to', ['all', 'b2c', 'b2b'])->default('all');
+            $table->decimal('fee_value', 12, 2);
+            $table->enum('applies_to', ['all', 'b2c', 'b2b', 'payment_gateway', 'payment_gateway_vat'])->default('all');
             $table->decimal('min_transaction_amount', 12, 2)->nullable();
             $table->decimal('max_transaction_amount', 12, 2)->nullable();
             $table->boolean('is_active')->default(true);
@@ -25,6 +26,7 @@ return new class extends Migration
 
             $table->index('is_active');
             $table->index('effective_from');
+            $table->index('applies_to');
         });
     }
 

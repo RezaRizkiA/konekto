@@ -295,7 +295,7 @@ final class AppointmentDecisionOperationsTest extends TestCase
     #[Test]
     public function admin_can_approve_refund_request_for_gateway_processing(): void
     {
-        [$appointment, $user] = $this->createPaidAppointment();
+        [$appointment, $user] = $this->createPaidAppointment(AppointmentStatus::Rejected);
         $admin = User::factory()->create();
         $admin->assignRole('admin');
         $transaction = $appointment->transaction()->firstOrFail();
@@ -345,7 +345,7 @@ final class AppointmentDecisionOperationsTest extends TestCase
     #[Test]
     public function failed_refund_gateway_can_be_retried_with_same_refund_key(): void
     {
-        [$appointment, $user] = $this->createPaidAppointment();
+        [$appointment, $user] = $this->createPaidAppointment(AppointmentStatus::Rejected);
         $admin = User::factory()->create();
         $admin->assignRole('admin');
         $transaction = $appointment->transaction()->firstOrFail();
@@ -401,7 +401,7 @@ final class AppointmentDecisionOperationsTest extends TestCase
     #[Test]
     public function midtrans_refund_notification_finalizes_refund_request_and_transaction(): void
     {
-        [$appointment, $user] = $this->createPaidAppointment();
+        [$appointment, $user] = $this->createPaidAppointment(AppointmentStatus::Rejected);
         $admin = User::factory()->create();
         $admin->assignRole('admin');
         $transaction = $appointment->transaction()->firstOrFail();

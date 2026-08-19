@@ -277,7 +277,7 @@ const buildQuery = (overrides: DiscoveryOverrides = {}): ExpertIndexQuery => {
 };
 
 const navigateDiscovery = (overrides: DiscoveryOverrides = {}): void => {
-    router.get(route("experts.index"), buildQuery(overrides), {
+    router.get(route("experts.index", buildQuery(overrides) as Record<string, unknown>), {}, {
         preserveScroll: true,
         preserveState: true,
         replace: true,
@@ -373,6 +373,7 @@ onUnmounted(() => {
             :initial-skills="activeSkillSlugs"
             :initial-available="filters.available"
             :categories="categories"
+            :popular-searches="props.popularSearches"
             :auto-focus="shouldAutoFocus"
             @search="handleSearch"
         />
@@ -429,7 +430,7 @@ onUnmounted(() => {
                     <!-- empty State -->
                     <div
                         v-else
-                        class="flex min-h-dvh flex-col items-center justify-center rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-14 text-center"
+                        class="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-14 text-center"
                     >
                         <div
                             class="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-surface-container text-on-surface-variant"

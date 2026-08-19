@@ -28,8 +28,6 @@ export function useValidator() {
 
       form.setError(formattedErrors as any);
 
-      console.warn("Zod validation failed:", formattedErrors);
-
       return false;
     }
 

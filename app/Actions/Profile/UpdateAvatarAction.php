@@ -24,6 +24,6 @@ final readonly class UpdateAvatarAction
         $path = $file->store('avatars', $disk);
         $user->update(['avatar' => $path]);
 
-        return $path;
+        return (string) $path;
     }
 }

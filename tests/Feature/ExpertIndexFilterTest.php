@@ -75,7 +75,7 @@ final class ExpertIndexFilterTest extends TestCase
 
     public function test_available_today_filter_requires_a_remaining_unbooked_slot_today(): void
     {
-        Carbon::setTestNow(Carbon::create(2026, 1, 5, 9, 0, 0, config('app.timezone')));
+        Carbon::setTestNow(Carbon::create(2026, 1, 5, 5, 0, 0, config('app.timezone')));
 
         try {
             $available = $this->createExpert([
@@ -101,6 +101,32 @@ final class ExpertIndexFilterTest extends TestCase
             $this->assertContains($available->id, $ids);
             $this->assertNotContains($fullyBooked->id, $ids);
             $this->assertNotContains($offline->id, $ids);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_available_today_filter_excludes_slots_within_minimum_lead_time(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 1, 5, 9, 0, 0, config('app.timezone')));
+
+        try {
+            $tooSoon = $this->createExpert([
+                'rating' => 4.5,
+                'availability_status' => AvailabilityStatus::Available,
+            ], 500000);
+            $bookable = $this->createExpert([
+                'rating' => 4.5,
+                'availability_status' => AvailabilityStatus::Available,
+            ], 500000);
+
+            $this->createAvailability($tooSoon, '10:00', '12:00');
+            $this->createAvailability($bookable, '15:00', '17:00');
+
+            $ids = $this->expertIdsFor(['available' => 'today']);
+
+            $this->assertNotContains($tooSoon->id, $ids);
+            $this->assertContains($bookable->id, $ids);
         } finally {
             Carbon::setTestNow();
         }

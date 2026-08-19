@@ -264,6 +264,41 @@ class UserDashboardTest extends TestCase
             );
     }
 
+    #[Test]
+    public function active_support_case_disables_support_review_flag_on_dashboard(): void
+    {
+        Carbon::setTestNow('2026-06-08 09:00:00');
+
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $appointment = $this->createAppointmentWithTransaction(
+            user: $user,
+            status: AppointmentStatus::PendingExpert,
+            paymentStatus: PaymentStatus::Paid,
+            appointmentDate: '2026-06-07',
+            startTime: '10:00',
+            endTime: '11:00',
+        );
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.support-cases.store', $appointment), [
+                'type' => 'expert_no_response',
+            ])
+            ->assertCreated();
+
+        $this
+            ->actingAs($user)
+            ->get(route('user.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('recentBookings.0.id', $appointment->id)
+                ->where('recentBookings.0.expertResponseState', 'overdue')
+                ->where('recentBookings.0.requiresSupportReview', false)
+            );
+    }
+
     private function createAppointmentWithTransaction(
         User $user,
         AppointmentStatus $status,

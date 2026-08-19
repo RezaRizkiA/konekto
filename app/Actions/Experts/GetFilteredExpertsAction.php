@@ -17,6 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Laravel\Scout\Builder as ScoutBuilder;
 use RuntimeException;
+use Throwable;
 
 final class GetFilteredExpertsAction
 {
@@ -123,6 +124,57 @@ final class GetFilteredExpertsAction
         ?string $priceFilter,
         ?string $availableFilter,
     ): Collection {
+        try {
+            $experts = $this->searchExpertsViaMeilisearch(
+                searchFilter: $searchFilter,
+                categoryFilter: $categoryFilter,
+                subcategoryFilter: $subcategoryFilter,
+                skillsFilter: $skillsFilter,
+                sortFilter: $sortFilter,
+                minRatingFilter: $minRatingFilter,
+                priceFilter: $priceFilter,
+                availableFilter: $availableFilter,
+            );
+        } catch (Throwable) {
+            // Meilisearch is unreachable or the index is missing. Fall back to a
+            // database keyword search so searching never fails silently.
+            $experts = $this->searchExpertsViaDatabase(
+                searchFilter: $searchFilter,
+                categoryFilter: $categoryFilter,
+                subcategoryFilter: $subcategoryFilter,
+                skillsFilter: $skillsFilter,
+                minRatingFilter: $minRatingFilter,
+                priceFilter: $priceFilter,
+                availableFilter: $availableFilter,
+            );
+        }
+
+        if ($experts->isEmpty()) {
+            return collect();
+        }
+
+        return collect([
+            [
+                'category' => 'Search Results',
+                'categorySlug' => 'search-results',
+                'experts' => ExpertCardResource::collection($experts)->resolve(),
+            ],
+        ]);
+    }
+
+    /**
+     * @param  array<int, string>  $skillsFilter
+     */
+    private function searchExpertsViaMeilisearch(
+        string $searchFilter,
+        ?string $categoryFilter,
+        ?string $subcategoryFilter,
+        array $skillsFilter,
+        string $sortFilter,
+        ?float $minRatingFilter,
+        ?string $priceFilter,
+        ?string $availableFilter,
+    ): Collection {
         if (Config::get('scout.driver') !== 'meilisearch') {
             throw new RuntimeException('Expert search requires SCOUT_DRIVER=meilisearch.');
         }
@@ -148,28 +200,70 @@ final class GetFilteredExpertsAction
         $experts = $builder
             ->take(100)
             ->get()
-            ->load([
-                'user:id,name,avatar',
-                'skills.subCategory',
-                'availabilities',
-                'consultationPackages' => fn ($packageQuery) => $packageQuery
-                    ->active()
-                    ->ordered(),
-            ]);
+            ->load($this->searchRelations());
 
-        $experts = $this->filterExperts($experts, $minRatingFilter, $priceFilter, $availableFilter);
+        return $this->filterExperts($experts, $minRatingFilter, $priceFilter, $availableFilter);
+    }
 
-        if ($experts->isEmpty()) {
-            return collect();
+    /**
+     * @param  array<int, string>  $skillsFilter
+     */
+    private function searchExpertsViaDatabase(
+        string $searchFilter,
+        ?string $categoryFilter,
+        ?string $subcategoryFilter,
+        array $skillsFilter,
+        ?float $minRatingFilter,
+        ?string $priceFilter,
+        ?string $availableFilter,
+    ): Collection {
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $searchFilter);
+        $term = '%'.$escaped.'%';
+
+        $query = Expert::query()
+            ->where('status', ExpertStatus::Approved->value)
+            ->where(function ($query) use ($term): void {
+                $query->where('profession', 'like', $term)
+                    ->orWhere('bio', 'like', $term)
+                    ->orWhereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', $term))
+                    ->orWhereHas('skills', fn ($skillQuery) => $skillQuery->where('name', 'like', $term))
+                    ->orWhereHas('skills.subCategory', fn ($subQuery) => $subQuery->where('name', 'like', $term))
+                    ->orWhereHas('skills.subCategory.category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', $term));
+            });
+
+        if ($categoryFilter !== null && $categoryFilter !== 'all') {
+            $query->whereHas('skills.subCategory.category', fn ($categoryQuery) => $categoryQuery->where('slug', $categoryFilter));
         }
 
-        return collect([
-            [
-                'category' => 'Search Results',
-                'categorySlug' => 'search-results',
-                'experts' => ExpertCardResource::collection($experts)->resolve(),
-            ],
-        ]);
+        if ($subcategoryFilter !== null) {
+            $query->whereHas('skills.subCategory', fn ($subQuery) => $subQuery->where('slug', $subcategoryFilter));
+        }
+
+        if ($skillsFilter !== []) {
+            $query->whereHas('skills', fn ($skillQuery) => $skillQuery->whereIn('slug', $skillsFilter));
+        }
+
+        $experts = $query
+            ->with($this->searchRelations())
+            ->take(100)
+            ->get();
+
+        return $this->filterExperts($experts, $minRatingFilter, $priceFilter, $availableFilter);
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private function searchRelations(): array
+    {
+        return [
+            'user:id,name,avatar',
+            'skills.subCategory',
+            'availabilities',
+            'consultationPackages' => fn ($packageQuery) => $packageQuery
+                ->active()
+                ->ordered(),
+        ];
     }
 
     private function applySearchFilters(ScoutBuilder $builder, ?float $minRatingFilter, ?string $priceFilter): void
@@ -343,6 +437,7 @@ final class GetFilteredExpertsAction
     {
         $timezone = config('app.timezone', 'Asia/Jakarta');
         $now = Carbon::now($timezone);
+        $bookingCutoff = $now->copy()->addHours((int) config('booking.min_lead_hours', 5));
 
         if ($targetDate->lt($now->copy()->startOfDay())) {
             return false;
@@ -392,7 +487,7 @@ final class GetFilteredExpertsAction
             while ($slotStart->copy()->addMinutes($durationMinutes)->lte($availableEnd)) {
                 $slotEnd = $slotStart->copy()->addMinutes($durationMinutes);
 
-                if ($slotStart->lessThanOrEqualTo($now)) {
+                if ($slotStart->lessThan($bookingCutoff)) {
                     $slotStart->addMinutes($durationMinutes);
 
                     continue;

@@ -427,7 +427,7 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.supportCase.category', 'technical_issue')
@@ -442,7 +442,7 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.viewerRole', 'user')
@@ -461,7 +461,7 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($expert->user)
-            ->get(route('bookings.show', $pendingAppointment))
+            ->get(route('expert.appointment.show', $pendingAppointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.viewerRole', 'expert')
@@ -480,7 +480,7 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($expert->user)
-            ->get(route('bookings.show', $pastPendingAppointment))
+            ->get(route('expert.appointment.show', $pastPendingAppointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.viewerRole', 'expert')
@@ -499,7 +499,7 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($expert->user)
-            ->get(route('bookings.show', $confirmedAppointment))
+            ->get(route('expert.appointment.show', $confirmedAppointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.viewerRole', 'expert')
@@ -529,7 +529,7 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($admin)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('admin.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.viewerRole', 'admin')
@@ -562,7 +562,7 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.viewerRole', 'user')
@@ -571,7 +571,7 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($expert->user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('expert.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.viewerRole', 'expert')
@@ -620,6 +620,24 @@ final class AppointmentWorkflowTest extends TestCase
     }
 
     #[Test]
+    public function reschedule_to_a_slot_within_minimum_lead_time_is_rejected(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment();
+
+        $leadHours = (int) config('booking.min_lead_hours', 5);
+
+        $this
+            ->actingAs($user)
+            ->postJson(route('bookings.reschedule-requests.store', $appointment), $this->reschedulePayload([
+                'requested_appointment_date' => now()->toDateString(),
+                'requested_start_time' => now()->addHours(2)->format('H:i'),
+                'requested_end_time' => now()->addHours(3)->format('H:i'),
+            ]))
+            ->assertUnprocessable()
+            ->assertSee("Jadwal baru wajib minimal {$leadHours} jam dari sekarang.");
+    }
+
+    #[Test]
     public function booking_show_exposes_action_reasons_and_workflow_status_labels(): void
     {
         [$appointment, $user] = $this->createPaidAppointment();
@@ -633,7 +651,7 @@ final class AppointmentWorkflowTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.availableActions.1.key', 'request_reschedule')

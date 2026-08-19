@@ -49,7 +49,7 @@ final class SupportQueueController extends Controller
                     'createdAt' => $case->created_at?->diffForHumans(),
                     'slaState' => $this->slaState($case->created_at),
                     'latestInternalNote' => $case->notes->first()?->body,
-                    'bookingUrl' => route('bookings.show', ['appointment' => $case->appointment_id], false),
+                    'bookingUrl' => route('admin.appointment.show', ['appointment' => $case->appointment_id], false),
                 ])->values(),
             'rescheduleRequests' => AppointmentRescheduleRequest::query()
                 ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
@@ -71,7 +71,7 @@ final class SupportQueueController extends Controller
                     'requestedSchedule' => $this->scheduleLabel($request->requested_appointment_date, $request->requested_start_time, $request->requested_end_time),
                     'reason' => $request->reason,
                     'slaState' => $this->slaState($request->created_at),
-                    'bookingUrl' => route('bookings.show', ['appointment' => $request->appointment_id], false),
+                    'bookingUrl' => route('admin.appointment.show', ['appointment' => $request->appointment_id], false),
                 ])->values(),
             'refundRequests' => AppointmentRefundRequest::query()
                 ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
@@ -95,7 +95,7 @@ final class SupportQueueController extends Controller
                     'gatewayError' => $request->gateway_error,
                     'canRetryGateway' => in_array($request->status, ['processing_gateway', 'failed_gateway'], true),
                     'slaState' => $this->slaState($request->created_at),
-                    'bookingUrl' => route('bookings.show', ['appointment' => $request->appointment_id], false),
+                    'bookingUrl' => route('admin.appointment.show', ['appointment' => $request->appointment_id], false),
                 ])->values(),
         ]);
     }

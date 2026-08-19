@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Expert;
 
 use App\Actions\Experts\GetExpertAvailabilityAction;
 use App\Actions\Experts\Onboarding\ResolveOnboardingStepAction;
-use App\Actions\Experts\Onboarding\SavePackagesAction;
 use App\Actions\Experts\Onboarding\SaveProfileAction;
 use App\Actions\Experts\Onboarding\SaveSkillsAction;
 use App\Actions\Experts\Onboarding\SubmitApplicationAction;
@@ -14,7 +13,6 @@ use App\Actions\Experts\UpdateAvailabilityAction;
 use App\Enums\ExpertStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Expert\Onboarding\SaveAvailabilityRequest;
-use App\Http\Requests\Expert\Onboarding\SavePackagesRequest;
 use App\Http\Requests\Expert\Onboarding\SaveProfileRequest;
 use App\Http\Requests\Expert\Onboarding\SaveSkillsRequest;
 use App\Http\Requests\Expert\Onboarding\SubmitApplicationRequest;
@@ -22,6 +20,7 @@ use App\Models\Category;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -33,7 +32,6 @@ final class OnboardingController extends Controller
         private readonly SaveProfileAction $saveProfile,
         private readonly SaveSkillsAction $saveSkills,
         private readonly UpdateAvailabilityAction $updateAvailability,
-        private readonly SavePackagesAction $savePackages,
         private readonly SubmitApplicationAction $submitApplication,
         private readonly GetExpertAvailabilityAction $getExpertAvailability,
     ) {}
@@ -41,6 +39,10 @@ final class OnboardingController extends Controller
     public function index(Request $request): RedirectResponse
     {
         $user = $request->user();
+
+        if (!$user->hasVerifiedEmail()) {
+            return redirect()->route('expert.onboarding.verify_email');
+        }
 
         if ($user->onboarding_completed) {
             return redirect()->route('expert.onboarding.pending');
@@ -75,17 +77,11 @@ final class OnboardingController extends Controller
 
     public function showSkills(Request $request): Response
     {
-        $user   = $request->user();
-        $expert = $user->expert;
-
-        $categories  = Category::with('subCategories.skills')->get();
-        $selectedIds = $expert
-            ? $expert->skills()->pluck('skills.id')->toArray()
-            : [];
-
+        $categories = Category::with('subCategories.skills:id,sub_category_id,name,is_active')->get();
+        // dump($categories);
         return Inertia::render('Experts/Onboarding/Skills', [
             'categories'        => $categories,
-            'selected_skill_ids' => $selectedIds,
+            'selected_skill_ids' => [],
         ]);
     }
 
@@ -122,73 +118,57 @@ final class OnboardingController extends Controller
         $user   = $request->user();
         $expert = $user->expert;
 
-        $packageDefaults = [
-            'basic' => [
-                'key'        => 'basic',
-                'name'       => 'Basic Review',
-                'subtitle'   => 'Untuk masalah ringan / pertanyaan spesifik',
-                'sort_order' => 1,
-            ],
-            'standard' => [
-                'key'        => 'standard',
-                'name'       => 'Standard Strategy',
-                'subtitle'   => 'Untuk masalah sedang / butuh analisis',
-                'sort_order' => 2,
-            ],
-            'advanced' => [
-                'key'        => 'advanced',
-                'name'       => 'Advanced Solution',
-                'subtitle'   => 'Untuk masalah kompleks / butuh arahan mendalam',
-                'sort_order' => 3,
-            ],
-        ];
+        $subcategories = $expert
+            ? $expert->skills()
+                ->with('subCategory.category')
+                ->get()
+                ->map(fn ($skill) => $skill->subCategory)
+                ->filter(fn ($subCategory) => $subCategory !== null && $subCategory->is_active)
+                ->unique('id')
+                ->values()
+                ->map(fn ($sub) => [
+                    'id'            => $sub->id,
+                    'name'          => $sub->name,
+                    'category_id'   => $sub->category_id,
+                    'category_name' => $sub->category?->name,
+                ])
+                ->toArray()
+            : [];
 
         $existingPackages = $expert
-            ? $expert->consultationPackages()->get()->keyBy('tier')
-            : collect();
-
-        $packages = collect($packageDefaults)
-            ->map(function (array $default) use ($existingPackages): array {
-                $existing = $existingPackages->get($default['key']);
-
-                return [
-                    'key'        => $default['key'],
-                    'name'       => $default['name'],
-                    'subtitle'   => $default['subtitle'],
-                    'sort_order' => $default['sort_order'],
-                    'is_active'  => $existing !== null,
-                    'price'      => $existing !== null ? (float) $existing->price : null,
-                    'features'   => $existing !== null ? ($existing->features ?? []) : [],
-                ];
-            })
-            ->values()
-            ->toArray();
+            ? $expert->consultationPackages()
+                ->with('subCategory')
+                ->get()
+                ->map(fn ($pkg) => [
+                    'id'               => $pkg->id,
+                    'subcategory_id'   => $pkg->subcategory_id,
+                    'name'             => $pkg->name,
+                    'description'      => $pkg->description ?? '',
+                    'price'            => (float) $pkg->price,
+                    'is_active'        => (bool) $pkg->is_active,
+                    'duration_minutes' => $pkg->duration_minutes ?? 60,
+                ])
+                ->toArray()
+            : [];
 
         return Inertia::render('Experts/Onboarding/Packages', [
-            'progress' => $this->resolveProgress($user),
-            'packages' => $packages,
+            'progress'      => $this->resolveProgress($user),
+            'subcategories' => $subcategories,
+            'packages'      => $existingPackages,
         ]);
     }
 
-    public function savePackages(SavePackagesRequest $request): RedirectResponse
-    {
-        $this->savePackages->handle($request->validated(), $request->user());
-
-        return redirect()
-            ->route('expert.onboarding.review')
-            ->with('success', 'Paket konsultasi berhasil disimpan.');
-    }
-
-    public function showReview(Request $request): Response
+    public function showVerification(Request $request): Response
     {
         $user   = $request->user();
         $expert = $user->expert;
 
-        return Inertia::render('Experts/Onboarding/Review', [
+        return Inertia::render('Experts/Onboarding/Verification', [
             'expert'           => [
                 'email'                 => $user->email,
-                'education'             => $expert?->education,
+                'education'             => $expert?->education ?? [],
                 'certifications'        => $expert?->certifications ?? [],
+                'work_experiences'      => $expert?->work_experiences ?? [],
                 'languages'             => $expert?->languages ?? [],
                 'verification_doc_name' => $expert?->verification_doc !== null
                     ? basename($expert->verification_doc)

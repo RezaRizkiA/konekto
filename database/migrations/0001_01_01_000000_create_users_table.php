@@ -14,10 +14,28 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('username', 100)->unique();
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('phone', 20)->nullable();
+            $table->string('avatar', 255)->nullable();
+            $table->enum('gender', ['male', 'female', 'other'])->nullable();
+            $table->text('address')->nullable();
+            $table->boolean('calendar_connected')->default(false);
+            $table->string('timezone', 50)->default('Asia/Jakarta');
+            $table->string('locale', 5)->default('id');
+            $table->enum('status', ['active', 'inactive', 'suspended', 'banned'])->default('active');
+            $table->timestamp('inactive_at')->nullable();
+            $table->timestamp('suspended_at')->nullable();
+            $table->text('suspension_reason')->nullable();
+            $table->timestamp('banned_at')->nullable();
+            $table->text('banned_reason')->nullable();
+            $table->timestamp('last_login_at')->nullable();
+            $table->boolean('onboarding_completed')->default(false);
+            $table->json('interests')->nullable();
             $table->rememberToken();
+            $table->softDeletes();
             $table->timestamps();
         });
 

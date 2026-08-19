@@ -26,7 +26,7 @@ final class ResolveOnboardingStepAction
             return 'expert.onboarding.skills';
         }
 
-        if ($expert->availabilities()->count() === 0) {
+        if ($expert->availabilities()->where('is_available', true)->count() === 0) {
             return 'expert.onboarding.availability';
         }
 
@@ -34,6 +34,6 @@ final class ResolveOnboardingStepAction
             return 'expert.onboarding.packages';
         }
 
-        return 'expert.onboarding.review';
+        return 'expert.onboarding.verification';
     }
 }

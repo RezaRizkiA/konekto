@@ -189,7 +189,7 @@ const syncPaymentStatusAndVisitBooking = async (): Promise<void> => {
     try {
         await syncPaymentStatus();
     } finally {
-        router.visit(route("bookings.show", { appointment: props.booking.id }));
+        router.visit(route("user.appointment.show", { appointment: props.booking.id }));
     }
 };
 

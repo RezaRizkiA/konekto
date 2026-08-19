@@ -13,7 +13,7 @@ final class ChatbotHelpCta
     {
         return [
             'experts.index',
-            'bookings.index',
+            'user.appointments.index',
             'profile.edit',
         ];
     }

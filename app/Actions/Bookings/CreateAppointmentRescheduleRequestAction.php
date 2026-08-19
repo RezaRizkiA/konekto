@@ -95,7 +95,9 @@ final readonly class CreateAppointmentRescheduleRequestAction
         $requestedStart = Carbon::parse($data['requested_appointment_date'].' '.$data['requested_start_time'], config('app.timezone'));
         $requestedEnd = Carbon::parse($data['requested_appointment_date'].' '.$data['requested_end_time'], config('app.timezone'));
 
-        abort_unless($requestedStart->isFuture(), 422, 'Jadwal baru harus lebih besar dari waktu saat ini.');
+        $minLeadHours = (int) config('booking.min_lead_hours', 5);
+
+        abort_unless($requestedStart->gte(now()->addHours($minLeadHours)), 422, "Jadwal baru wajib minimal {$minLeadHours} jam dari sekarang.");
         abort_unless($this->isWithinExpertAvailability($appointment, $requestedStart, $requestedEnd), 422, 'Jadwal baru tidak tersedia untuk expert ini.');
         abort_if($this->hasScheduleConflict($appointment, $requestedStart, $requestedEnd), 422, 'Slot waktu ini sudah dibooking atau sedang di-hold.');
     }

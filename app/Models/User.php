@@ -192,6 +192,10 @@ class User extends Authenticatable implements MustVerifyEmail
                     return Storage::disk('s3')->url($path);
                 }
 
+                if (Str::startsWith($path, 'storage/')) {
+                    return "/{$path}";
+                }
+
                 return "/storage/{$path}";
             }
         );

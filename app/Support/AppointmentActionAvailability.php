@@ -38,7 +38,8 @@ final class AppointmentActionAvailability
     ): bool {
         return self::isPaid($appointment)
             && $appointment->status === AppointmentStatus::PendingExpert
-            && $sessionWindow->expertResponseState($appointment->status) === 'overdue';
+            && $sessionWindow->expertResponseState($appointment->status) === 'overdue'
+            && ! self::hasActiveSupportCase($appointment);
     }
 
     /**

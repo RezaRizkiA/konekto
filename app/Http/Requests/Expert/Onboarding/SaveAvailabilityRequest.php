@@ -24,10 +24,24 @@ final class SaveAvailabilityRequest extends FormRequest
         ];
     }
 
+    public function withValidator(\Illuminate\Validation\Validator $validator): void
+    {
+        $validator->after(function (\Illuminate\Validation\Validator $validator): void {
+            $availability = $this->input('availability');
+
+            if (is_array($availability) && ! collect($availability)->contains('is_available', true)) {
+                $validator->errors()->add(
+                    'availability',
+                    'Set at least one available day before continuing.'
+                );
+            }
+        });
+    }
+
     public function messages(): array
     {
         return [
-            'availability.*.end_time.after' => 'Jam selesai harus setelah jam mulai.',
+            'availability.*.end_time.after' => 'End time must be after start time.',
         ];
     }
 }

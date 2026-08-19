@@ -8,7 +8,6 @@ use App\Actions\Bookings\CancelBookingAction;
 use App\Actions\Bookings\CreateBookingAction;
 use App\Actions\Bookings\ExpirePendingPaymentAppointmentsAction;
 use App\Actions\Bookings\GetAvailableSlotsAction;
-use App\Actions\Bookings\GetBookingIndexDataAction;
 use App\Actions\Bookings\GetBookingShowDataAction;
 use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
@@ -18,43 +17,13 @@ use App\Models\Appointment;
 use App\Models\Expert;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
-use Throwable;
 
-final class BookingController extends Controller
+final class AppointmentBookingController extends Controller
 {
-    public function index(Request $request, GetBookingIndexDataAction $action): Response|RedirectResponse
-    {
-        $filters = [
-            'status' => $request->query('status'),
-            'search' => $request->query('search'),
-            'sort' => $request->query('sort'),
-            'date' => $request->query('date'),
-            'view' => $request->query('view'),
-            'calendar_view' => $request->query('calendar_view'),
-            'anchor_date' => $request->query('anchor_date'),
-            'page' => $request->query('page'),
-        ];
-
-        try {
-            $data = $action->handle(
-                user: $request->user(),
-                filters: $filters,
-            );
-
-            return Inertia::render('Bookings/Index', $data);
-        } catch (Throwable $exception) {
-            report($exception);
-
-            return redirect()
-                ->route('user.dashboard')
-                ->with('error', 'Data booking gagal dimuat. Silakan coba lagi.');
-        }
-    }
-
     public function availableSlots(
         GetAvailableSlotsRequest $request,
         Expert $expert,
@@ -72,8 +41,11 @@ final class BookingController extends Controller
         ]);
     }
 
-    public function store(StoreBookingRequest $request, Expert $expert, CreateBookingAction $action): RedirectResponse
-    {
+    public function store(
+        StoreBookingRequest $request,
+        Expert $expert,
+        CreateBookingAction $action,
+    ): RedirectResponse {
         $appointment = $action->handle(
             user: $request->user(),
             expert: $expert,
@@ -89,8 +61,7 @@ final class BookingController extends Controller
         Appointment $appointment,
         GetBookingShowDataAction $action,
         ExpirePendingPaymentAppointmentsAction $expirePendingPayments,
-    ): Response|RedirectResponse
-    {
+    ): Response|RedirectResponse {
         Gate::authorize('view', $appointment);
 
         abort_unless($appointment->user_id === request()->user()?->id, 403);
@@ -99,9 +70,11 @@ final class BookingController extends Controller
         $appointment->refresh();
 
         if ($appointment->status !== AppointmentStatus::PendingPayment) {
+            [$tone, $message] = $this->checkoutRedirectNotice($appointment->status);
+
             return redirect()
-                ->route('bookings.show', ['appointment' => $appointment->id])
-                ->with('warning', 'Batas pembayaran pesanan ini sudah berakhir.');
+                ->route('user.appointment.show', ['appointment' => $appointment->id])
+                ->with($tone, $message);
         }
 
         return Inertia::render('Bookings/Checkout', array_merge($action->handle(
@@ -125,24 +98,30 @@ final class BookingController extends Controller
         );
 
         return redirect()
-            ->route('bookings.show', ['appointment' => $appointment->id])
+            ->route('user.appointment.show', ['appointment' => $appointment->id])
             ->with('success', 'Pesanan berhasil dibatalkan.');
     }
 
-    public function show(
-        Appointment $appointment,
-        GetBookingShowDataAction $action,
-        ExpirePendingPaymentAppointmentsAction $expirePendingPayments,
-    ): Response
+    /**
+     * @return array{0: 'warning'|'success', 1: string}
+     */
+    private function checkoutRedirectNotice(AppointmentStatus $status): array
     {
-        Gate::authorize('view', $appointment);
-
-        $expirePendingPayments->expireAppointmentIfPastDue($appointment);
-        $appointment->refresh();
-
-        return Inertia::render('Bookings/Show', $action->handle(
-            user: request()->user(),
-            appointment: $appointment,
-        ));
+        return match ($status) {
+            AppointmentStatus::PendingExpert,
+            AppointmentStatus::Confirmed,
+            AppointmentStatus::InProgress,
+            AppointmentStatus::Completed => [
+                'success',
+                'Pembayaran pesanan ini sudah berhasil.',
+            ],
+            AppointmentStatus::Cancelled => ['warning', 'Pesanan ini sudah dibatalkan.'],
+            AppointmentStatus::Rejected => ['warning', 'Pesanan ini sudah ditolak.'],
+            AppointmentStatus::Expired,
+            AppointmentStatus::PendingPayment => [
+                'warning',
+                'Batas pembayaran pesanan ini sudah berakhir.',
+            ],
+        };
     }
 }

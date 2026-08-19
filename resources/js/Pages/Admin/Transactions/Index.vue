@@ -188,7 +188,7 @@ const resetFilters = (): void => {
                     <div class="text-xs text-on-surface-variant mt-0.5 inline-flex items-center gap-1 flex-wrap">
                       <span>Booking</span>
                       <Link
-                        :href="route('admin.appointments.show', { appointment: transaction.appointmentId })"
+                        :href="route('admin.appointment.show', { appointment: transaction.appointmentId })"
                         class="text-primary hover:text-primary-hover hover:underline inline-flex items-center gap-0.5 font-medium"
                       >
                         <span>#{{ transaction.appointmentId }}</span>

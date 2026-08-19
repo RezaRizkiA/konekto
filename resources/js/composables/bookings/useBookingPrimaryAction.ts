@@ -17,7 +17,7 @@ export const getBookingPrimaryAction = (
     detail: string;
   },
 ): BookingPrimaryAction => {
-  if (booking.requiresSupportReview) {
+  if (booking.requiresSupportReview || booking.expertResponseState === "overdue") {
     return {
       href: `${booking.showUrl}#support-workflow`,
       label: labels.review,

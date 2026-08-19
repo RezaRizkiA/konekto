@@ -42,7 +42,7 @@ final class ExpertAppointmentListResource extends JsonResource
             'paymentStatusLabel' => $transaction?->payment_status?->label(),
             'expert' => [
                 'name' => $this->user?->name,
-                'avatar' => $this->user?->avatar,
+                'avatar' => $this->user?->avatar_url,
                 'profession' => 'Client',
             ],
             'dateLabel' => $this->appointment_date?->translatedFormat('d F Y'),
@@ -61,8 +61,8 @@ final class ExpertAppointmentListResource extends JsonResource
                 meetingLink: $this->meeting_link,
                 paymentIsPaid: $paymentIsPaid,
             ),
-            'showUrl' => route('bookings.show', ['appointment' => $this->id], false),
-            'checkoutUrl' => route('bookings.show', ['appointment' => $this->id], false),
+            'showUrl' => route('expert.appointment.show', ['appointment' => $this->id], false),
+            'checkoutUrl' => route('expert.appointment.show', ['appointment' => $this->id], false),
         ];
     }
 }

@@ -64,7 +64,7 @@ final class AppointmentPreparationTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.preparation.brief', 'Saya butuh validasi strategi peluncuran produk.')
@@ -90,7 +90,7 @@ final class AppointmentPreparationTest extends TestCase
 
         $this
             ->actingAs($expert->user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('expert.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.preparation.brief', 'Brief visible to assigned expert.')
@@ -198,7 +198,7 @@ final class AppointmentPreparationTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.preparation.brief', $preparation->brief)
@@ -228,7 +228,7 @@ final class AppointmentPreparationTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.status', AppointmentStatus::PendingPayment->value)

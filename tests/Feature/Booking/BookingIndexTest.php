@@ -40,7 +40,7 @@ class BookingIndexTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->get(route('bookings.index'));
+            ->get(route('user.appointments.index'));
 
         $response
             ->assertOk()
@@ -59,7 +59,7 @@ class BookingIndexTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->get(route('bookings.index', ['status' => AppointmentStatus::Confirmed->value]));
+            ->get(route('user.appointments.index', ['status' => AppointmentStatus::Confirmed->value]));
 
         $response
             ->assertOk()
@@ -84,7 +84,7 @@ class BookingIndexTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.index', ['search' => 'Aris']))
+            ->get(route('user.appointments.index', ['search' => 'Aris']))
             ->assertInertia(fn ($page) => $page
                 ->where('bookings.0.id', $booking->id)
                 ->where('pagination.total', 1)
@@ -92,7 +92,7 @@ class BookingIndexTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.index', ['search' => 'Leadership']))
+            ->get(route('user.appointments.index', ['search' => 'Leadership']))
             ->assertInertia(fn ($page) => $page
                 ->where('bookings.0.id', $booking->id)
                 ->where('pagination.total', 1)
@@ -100,7 +100,7 @@ class BookingIndexTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.index', ['search' => 'BK-'.$booking->id]))
+            ->get(route('user.appointments.index', ['search' => 'BK-'.$booking->id]))
             ->assertInertia(fn ($page) => $page
                 ->where('bookings.0.id', $booking->id)
                 ->where('pagination.total', 1)
@@ -118,7 +118,7 @@ class BookingIndexTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->get(route('bookings.index'));
+            ->get(route('user.appointments.index'));
 
         $response
             ->assertOk()
@@ -131,6 +131,22 @@ class BookingIndexTest extends TestCase
     }
 
     #[Test]
+    public function owner_can_view_own_booking_detail(): void
+    {
+        $owner = $this->user();
+        $booking = $this->booking($owner, status: AppointmentStatus::Confirmed);
+
+        $this
+            ->actingAs($owner)
+            ->get(route('user.appointment.show', $booking))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('User/Appointments/Show')
+                ->where('booking.id', $booking->id)
+            );
+    }
+
+    #[Test]
     public function non_owner_cannot_see_booking_detail(): void
     {
         $owner = $this->user();
@@ -139,7 +155,7 @@ class BookingIndexTest extends TestCase
 
         $this
             ->actingAs($otherUser)
-            ->get(route('bookings.show', $booking))
+            ->get(route('user.appointment.show', $booking))
             ->assertForbidden();
     }
 
@@ -156,7 +172,7 @@ class BookingIndexTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.index'))
+            ->get(route('user.appointments.index'))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('bookings.0.id', $booking->id)

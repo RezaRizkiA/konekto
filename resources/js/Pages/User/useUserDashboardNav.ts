@@ -25,9 +25,9 @@ export function useUserDashboardNav() {
         },
         {
           label: "Daftar Konsultasi",
-          href: route("bookings.index"),
+          href: route("user.appointments.index"),
           icon: Calendar,
-          active: route().current("bookings.*"),
+          active: route().current("user.appointments.*"),
         },
       ],
     },
@@ -60,9 +60,9 @@ export function useUserDashboardNav() {
     },
     {
       label: "Daftar Konsultasi",
-      href: route("bookings.index"),
+      href: route("user.appointments.index"),
       icon: Calendar,
-      active: route().current("bookings.*"),
+      active: route().current("user.appointments.*"),
     },
     {
       label: "Profil Saya",

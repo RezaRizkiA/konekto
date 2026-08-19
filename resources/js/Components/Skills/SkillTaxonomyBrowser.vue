@@ -311,12 +311,12 @@ watch(
           v-model="searchQuery"
           type="search"
           class="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low px-4 pl-10 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
-          placeholder="Cari kategori, subkategori, atau skill" />
+          placeholder="Search category, subcategory, or skill" />
       </div>
       <p v-if="props.mode === 'manage'" class="mt-2 text-xs text-on-surface-variant flex items-center gap-1.5 select-none">
         <Sparkles class="h-3.5 w-3.5 text-primary shrink-0" />
-        <span v-if="!searchQuery">Drag & drop item untuk mengubah urutan tampil secara instan.</span>
-        <span v-else class="text-warning-600 font-medium">Pencarian aktif. Harap bersihkan kata kunci untuk mengaktifkan drag & drop.</span>
+        <span v-if="!searchQuery">Drag & drop items to instantly change their display order.</span>
+        <span v-else class="text-warning-600 font-medium">Search is active. Please clear the keyword to enable drag &amp; drop.</span>
       </p>
     </div>
 
@@ -325,10 +325,10 @@ watch(
       class="flex min-h-72 flex-col items-center justify-center px-6 py-12 text-center">
       <Search class="h-8 w-8 text-on-surface-variant" />
       <p class="mt-3 text-sm font-semibold text-on-surface">
-        Tidak ada taxonomy yang cocok
+        No matching taxonomy
       </p>
       <p class="mt-1 max-w-sm text-xs leading-5 text-on-surface-variant">
-        Coba gunakan kata kunci lain atau periksa status kategori dan skill.
+        Try a different keyword or check the status of categories and skills.
       </p>
     </div>
 
@@ -422,7 +422,7 @@ watch(
             <div
               v-if="filteredSubCategories.length === 0"
               class="rounded-lg border border-dashed border-outline-variant p-5 text-center text-sm text-on-surface-variant">
-              Belum ada subkategori.
+              No subcategories yet.
             </div>
             <div v-else class="flex gap-2 overflow-x-auto pb-1 xl:block xl:space-y-2 xl:overflow-visible xl:pb-0">
               <button
@@ -472,7 +472,7 @@ watch(
               class="flex min-h-64 flex-col items-center justify-center p-6 text-center">
               <Layers3 class="h-8 w-8 text-on-surface-variant" />
               <p class="mt-3 text-sm font-semibold text-on-surface">
-                Pilih subkategori
+                Select a subcategory
               </p>
             </div>
 
@@ -506,7 +506,7 @@ watch(
                 class="flex min-h-48 flex-col items-center justify-center p-6 text-center">
                 <Sparkles class="h-8 w-8 text-on-surface-variant" />
                 <p class="mt-3 text-sm font-semibold text-on-surface">
-                  Belum ada skill
+                  No skills yet
                 </p>
               </div>
 
@@ -564,7 +564,7 @@ watch(
                       <span
                         v-else-if="mode === 'select' && !canSelectSkill(skill)"
                         class="mt-1 block text-xs font-semibold text-error">
-                        Maksimal {{ maxSelected }} keahlian
+                        Maximum {{ maxSelected }} skills
                       </span>
                     </span>
                   </button>

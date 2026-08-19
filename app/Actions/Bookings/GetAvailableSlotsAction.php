@@ -73,6 +73,7 @@ final readonly class GetAvailableSlotsAction
         $slots = [];
         $timezone = config('app.timezone', 'Asia/Jakarta');
         $now = Carbon::now($timezone);
+        $bookingCutoff = $now->copy()->addHours((int) config('booking.min_lead_hours', 5));
 
         $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
         $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -153,7 +154,7 @@ final readonly class GetAvailableSlotsAction
                 while ($slotStart->copy()->addMinutes($durationMinutes)->lte($availableEnd)) {
                     $slotEnd = $slotStart->copy()->addMinutes($durationMinutes);
 
-                    if ($slotStart->lessThanOrEqualTo($now)) {
+                    if ($slotStart->lessThan($bookingCutoff)) {
                         $slotStart->addMinutes($durationMinutes);
 
                         continue;

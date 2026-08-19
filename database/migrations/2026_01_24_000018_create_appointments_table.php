@@ -57,12 +57,23 @@ return new class extends Migration
                 'expired',
             ])->default('pending_payment');
 
+            $table->timestamp('payment_expires_at')->nullable()->index();
+            $table->timestamp('expert_payment_notified_at')->nullable();
+            $table->timestamp('expert_h24_notified_at')->nullable();
+            $table->timestamp('expert_h1_notified_at')->nullable();
+            $table->timestamp('user_h15_notified_at')->nullable();
+            $table->timestamp('meeting_opened_notified_at')->nullable();
+            $table->timestamp('support_escalated_at')->nullable();
+            $table->timestamp('post_session_checked_at')->nullable();
+
             $table->timestamp('expert_responded_at')->nullable();
             $table->text('expert_rejection_reason')->nullable();
 
             $table->text('notes')->nullable();
+            $table->json('pre_consultation_answers')->nullable();
 
             $table->string('meeting_link', 255)->nullable();
+            $table->string('google_calendar_event_id', 255)->nullable();
             $table->enum('meeting_platform', [
                 'zoom',
                 'google_meet',
@@ -92,6 +103,7 @@ return new class extends Migration
             $table->index('appointment_date');
             $table->index(['expert_id', 'appointment_date']);
             $table->index(['user_id', 'status']);
+            $table->index(['expert_id', 'status', 'appointment_date'], 'appointments_expert_status_date_index');
         });
     }
 

@@ -27,7 +27,7 @@ const breadcrumb = computed<{ label: string; href: string }>(() => {
 
   return {
     label: t("dashboard.nav.myBookings"),
-    href: route("bookings.index"),
+    href: route("user.appointments.index"),
   };
 });
 </script>

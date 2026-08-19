@@ -19,6 +19,7 @@ import {
     Video,
 } from "lucide-vue-next";
 import DashboardBookingList from "@/Components/Dashboard/DashboardBookingList.vue";
+import DashboardSessionPrepCard from "@/Components/Dashboard/DashboardSessionPrepCard.vue";
 import DashboardShell from "@/Components/Dashboard/DashboardShell.vue";
 import DashboardUpcomingSessionCard from "@/Components/Dashboard/DashboardUpcomingSessionCard.vue";
 import { useLogout } from "@/composables/auth/useLogout";
@@ -38,13 +39,6 @@ interface DashboardActionItem {
     icon: Component;
     external?: boolean;
     tone?: "danger" | "warning" | "success" | "primary";
-}
-
-interface DashboardActivityItem {
-    id: string;
-    title: string;
-    description: string;
-    tone: "danger" | "warning" | "success" | "primary";
 }
 
 const props = defineProps<{
@@ -70,12 +64,8 @@ const pendingPaymentBookings = computed<BookingListItem[]>(() =>
     props.recentBookings.filter((booking) => booking.canContinuePayment),
 );
 
-const paidBookings = computed<BookingListItem[]>(() =>
-    props.recentBookings.filter((booking) => booking.paymentStatus === "paid"),
-);
-
 const supportReviewBookings = computed<BookingListItem[]>(() =>
-    props.recentBookings.filter((booking) => booking.requiresSupportReview),
+    props.recentBookings.filter((booking) => booking.requiresSupportReview || booking.expertResponseState === "overdue"),
 );
 
 const dashboardActions = computed<DashboardActionItem[]>(() => {
@@ -192,64 +182,6 @@ const dashboardActionIconClasses = (
 const dashboardActionMetaClasses = (
     _tone: DashboardActionItem["tone"] = "primary",
 ): string => "text-on-surface-variant";
-
-const accountMetricClasses = (tone: "warning" | "success"): string => {
-    const classes = {
-        warning: "border-warning/35 bg-surface-container-lowest/80",
-        success: "border-success/25 bg-surface-container-lowest/80",
-    };
-
-    return classes[tone];
-};
-
-const activityTone = (
-    booking: BookingListItem,
-): DashboardActivityItem["tone"] => {
-    if (
-        booking.requiresSupportReview ||
-        booking.expertResponseState === "overdue" ||
-        booking.paymentStatus === "expired"
-    ) {
-        return "danger";
-    }
-
-    if (
-        booking.canContinuePayment ||
-        booking.expertResponseState === "urgent_h1" ||
-        booking.status === "pending_payment" ||
-        booking.paymentStatus === "pending"
-    ) {
-        return "warning";
-    }
-
-    if (booking.paymentStatus === "paid" || booking.canJoinMeeting) {
-        return "success";
-    }
-
-    return "primary";
-};
-
-const accountActivityDotClasses = (
-    tone: DashboardActivityItem["tone"],
-): string => {
-    const classes = {
-        danger: "bg-error",
-        warning: "bg-warning",
-        success: "bg-success",
-        primary: "bg-primary",
-    };
-
-    return classes[tone];
-};
-
-const activityItems = computed<DashboardActivityItem[]>(() =>
-    props.recentBookings.slice(0, 5).map((booking) => ({
-        id: String(booking.id),
-        title: booking.statusLabel ?? t("dashboard.bookingList.unknownStatus"),
-        description: `${booking.code} • ${booking.expert.name ?? t("dashboard.bookingList.unknownExpert")}`,
-        tone: activityTone(booking),
-    })),
-);
 
 const appointmentChannelName = computed<string | null>(() => {
     if (!localUpcomingSession.value) {
@@ -387,7 +319,6 @@ onUnmounted(() => {
 
             <section class="mt-6 grid gap-5 xl:grid-cols-12 xl:items-start">
                 <div class="grid min-w-0 gap-5 xl:col-span-8">
-
                     <!-- upcoming bookings -->
                     <section
                         class="flex min-h-92 min-w-0 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm"
@@ -501,6 +432,7 @@ onUnmounted(() => {
                 </div>
 
                 <aside class="grid gap-5 xl:col-span-4">
+                    <!-- appointment action center -->
                     <section
                         class="flex min-h-76 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm"
                     >
@@ -640,127 +572,10 @@ onUnmounted(() => {
                         </div>
                     </section>
 
-                    <section
-                        class="flex min-h-88 flex-col rounded-lg border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm"
-                    >
-                        <div class="flex items-center justify-between gap-3">
-                            <div>
-                                <p
-                                    class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant"
-                                >
-                                    {{
-                                        t("dashboard.bento.accountStatus.title")
-                                    }}
-                                </p>
-                                <h2
-                                    class="mt-1 text-lg font-semibold tracking-normal text-on-surface"
-                                >
-                                    {{
-                                        t(
-                                            "dashboard.bento.accountStatus.heading",
-                                        )
-                                    }}
-                                </h2>
-                            </div>
-                            <div
-                                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
-                            >
-                                <CreditCard
-                                    class="h-4 w-4 shrink-0 text-primary"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="mt-4 grid grid-cols-2 gap-3">
-                            <div
-                                :class="[
-                                    'rounded-lg border p-3',
-                                    accountMetricClasses('warning'),
-                                ]"
-                            >
-                                <p
-                                    class="text-2xl font-semibold text-on-surface"
-                                >
-                                    {{ pendingPaymentBookings.length }}
-                                </p>
-                                <p class="mt-1 text-sm text-on-surface-variant">
-                                    {{
-                                        t(
-                                            "dashboard.bento.accountStatus.pending",
-                                        )
-                                    }}
-                                </p>
-                            </div>
-                            <div
-                                :class="[
-                                    'rounded-lg border p-3',
-                                    accountMetricClasses('success'),
-                                ]"
-                            >
-                                <p
-                                    class="text-2xl font-semibold text-on-surface"
-                                >
-                                    {{ paidBookings.length }}
-                                </p>
-                                <p class="mt-1 text-sm text-on-surface-variant">
-                                    {{
-                                        t("dashboard.bento.accountStatus.paid")
-                                    }}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="mt-4 border-t border-outline-variant pt-4">
-                            <p
-                                class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant"
-                            >
-                                {{ t("dashboard.bento.accountStatus.updates") }}
-                            </p>
-                        </div>
-
-                        <div class="mt-3 flex flex-1 flex-col gap-3">
-                            <div
-                                v-for="item in activityItems"
-                                :key="item.id"
-                                class="flex min-h-11 gap-3"
-                            >
-                                <span
-                                    :class="[
-                                        'mt-1 h-2 w-2 shrink-0 rounded-full',
-                                        accountActivityDotClasses(item.tone),
-                                    ]"
-                                ></span>
-                                <span class="min-w-0">
-                                    <span
-                                        class="block truncate text-sm font-semibold text-on-surface"
-                                        >{{ item.title }}</span
-                                    >
-                                    <span
-                                        class="mt-0.5 block truncate text-sm text-on-surface-variant"
-                                        >{{ item.description }}</span
-                                    >
-                                </span>
-                            </div>
-
-                            <p
-                                v-if="activityItems.length === 0"
-                                class="flex min-h-16 items-center rounded-lg bg-surface-container-low p-3 text-sm leading-6 text-on-surface-variant"
-                            >
-                                {{
-                                    t(
-                                        "dashboard.bento.accountStatus.emptyUpdates",
-                                    )
-                                }}
-                            </p>
-                        </div>
-
-                        <Link
-                            :href="route('user.appointments.index')"
-                            class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-tertiary active:text-tertiary"
-                        >
-                            {{ t("dashboard.bento.accountStatus.action") }}
-                        </Link>
-                    </section>
+                    <!-- session preparation guide -->
+                    <DashboardSessionPrepCard
+                        :has-upcoming-session="!!localUpcomingSession"
+                    />
                 </aside>
             </section>
         </div>

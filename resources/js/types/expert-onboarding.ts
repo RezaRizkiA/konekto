@@ -37,20 +37,35 @@ export interface OnboardingAvailabilitySlot {
 }
 
 export interface OnboardingPackage {
-  key: 'basic' | 'standard' | 'advanced';
+  id?: number;
+  subcategory_id: number;
   name: string;
-  subtitle: string;
-  difficulty_level: string;
+  description: string;
+  duration_minutes: number;
   price: number | null;
-  features: string[];
   is_active: boolean;
-  sort_order: number;
+}
+
+export interface EducationItem {
+  institution: string;
+  degree: string;
+  start_year: string;
+  end_year: string;
+}
+
+export interface WorkExperienceItem {
+  job_title: string;
+  company_name: string;
+  start_year: string;
+  end_year: string;
+  summary?: string;
 }
 
 export interface ReviewExpert {
   email: string;
-  education: string | null;
+  education: EducationItem[];
   certifications: string[];
+  work_experiences: WorkExperienceItem[];
   languages: string[];
   verification_doc_name: string | null;
 }

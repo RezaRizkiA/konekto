@@ -12,110 +12,13 @@ class CategorySeeder extends Seeder
 {
     public function run(): void
     {
-        // Structure: service families -> bookable domains -> skills/topics.
-        $data = [
-            'Konseling & Terapi' => [
-                'Psychological Counseling' => [
-                    'Cognitive Behavioral Therapy',
-                    'Acceptance & Commitment Therapy',
-                    'Person-Centered Therapy',
-                    'Narrative therapy',
-                    'Solution-Focused Brief Therapy',
-                    'Psychoeducation',
-                    'Mental health',
-                    'Trauma',
-                    'Phobia',
-                    'Disorder',
-                    'Mental status assessment',
-                    'Psychological tests',
-                    'Case formulation',
-                    'Risk assessment',
-                    'Differential diagnosis',
-                    'Crisis intervention',
-                    'Case management',
-                    'Community mental health',
-                    'Listening & Empathic communication',
-                    'Boundary setting',
-                ],
-                'Hypnotherapy' => [
-                    'Clinical Hypnotherapy',
-                    'Neuro-Linguistic Programming',
-                    'Mindfulness-Based Cognitive Therapy',
-                    'Eye Movement Desensitization and Reprocessing',
-                    'Art therapy',
-                    'Play therapy',
-                ],
-            ],
-
-            'Coaching' => [
-                'Business/Career Coaching' => [
-                    'Strategic planning & Visioning',
-                    'Business model analysis',
-                    'Risk management',
-                    'Performance monitoring',
-                    'Team motivation & Leadership',
-                    'Conflict resolution',
-                    'Delegation & supervision',
-                    'Change management',
-                    'One-on-one coaching & Mentoring',
-                    'Career guidance',
-                    'Growth mindset facilitation',
-                    'Negotiation & Sales conversion',
-                    'Sales funnel management',
-                    'Market analysis & Brand positioning',
-                    'Digital marketing',
-                    'Talent acquisition & HR development',
-                    'Performance appraisal',
-                ],
-            ],
-
-            'Konsultasi Ahli / Advisory' => [
-                'Financial' => [
-                    'Personal Budgeting & saving',
-                    'Debt & Insurance planning',
-                    'Retirement planning',
-                    'Fundamental & Technical investment analysis',
-                    'Portfolio management & Asset allocation',
-                    'Corporate Capital structure optimization',
-                    'Valuation methods',
-                    'M&A analysis',
-                    'Financial modeling & forecasting',
-                    'Cost control & Cash flow management',
-                    'IFRS/GAAP standards',
-                    'Internal & External audit procedures',
-                    'Forensic accounting',
-                    'Financial Risk Management',
-                ],
-                'Taxes' => [
-                    'Personal Tax planning & compliance',
-                    'Corporate tax compliance',
-                    'Transfer pricing',
-                    'International taxation',
-                    'Tax dispute resolution',
-                    'VAT & customs law',
-                    'Import/export documentation & Customs clearance',
-                    'Trade compliance & Incoterms',
-                ],
-                'Health & Nutrition' => [
-                    'Patient assessment & Clinical documentation',
-                    'Vital sign monitoring',
-                    'Patient education',
-                    'Nutritional assessment & Dietary planning',
-                    'Weight & Clinical nutrition management',
-                    'Sports nutrition',
-                    'Epidemiology & Health promotion',
-                    'Physiotherapy techniques',
-                    'Occupational & Speech therapy',
-                    'Functional rehabilitation',
-                ],
-            ],
-        ];
+        $data = $this->getDefaultTaxonomy();
 
         $displayOrder = 0;
 
         foreach ($data as $catName => $subCats) {
-            // 1. Buat Category
-            $category = Category::firstOrCreate(
+            // 1. Buat / Update Category
+            $category = Category::updateOrCreate(
                 ['slug' => Str::slug($catName)],
                 [
                     'name' => $catName,
@@ -124,20 +27,22 @@ class CategorySeeder extends Seeder
                 ]
             );
 
+            $subDisplayOrder = 0;
             foreach ($subCats as $subCatName => $skills) {
-                // 2. Buat Sub Category
-                $subCategory = SubCategory::firstOrCreate(
+                // 2. Buat / Update Sub Category
+                $subCategory = SubCategory::updateOrCreate(
                     ['slug' => Str::slug($subCatName)],
                     [
                         'category_id' => $category->id,
                         'name' => $subCatName,
                         'is_active' => true,
+                        'display_order' => $subDisplayOrder++,
                     ]
                 );
 
                 foreach ($skills as $skillName) {
-                    // 3. Buat Skills
-                    Skill::firstOrCreate(
+                    // 3. Buat / Update Skills
+                    Skill::updateOrCreate(
                         ['slug' => Str::slug($skillName)],
                         [
                             'sub_category_id' => $subCategory->id,
@@ -148,5 +53,127 @@ class CategorySeeder extends Seeder
                 }
             }
         }
+
+        // Clean up obsolete categories, subcategories, and skills not in current taxonomy
+        $validCatSlugs = array_map(fn ($k) => Str::slug($k), array_keys($data));
+        Category::whereNotIn('slug', $validCatSlugs)->delete();
+
+        $validSubCatSlugs = [];
+        foreach ($data as $cat) {
+            foreach (array_keys($cat) as $sub) {
+                $validSubCatSlugs[] = Str::slug($sub);
+            }
+        }
+        SubCategory::whereNotIn('slug', $validSubCatSlugs)->delete();
+
+        $validSkillSlugs = [];
+        foreach ($data as $cat) {
+            foreach ($cat as $sub => $skills) {
+                foreach ($skills as $sk) {
+                    $validSkillSlugs[] = Str::slug($sk);
+                }
+            }
+        }
+        Skill::whereNotIn('slug', $validSkillSlugs)->delete();
+    }
+
+    protected function getDefaultTaxonomy(): array
+    {
+        return [
+            'Career & Professional' => [
+                'Career Consultation' => [
+                    'Career Planning',
+                    'Career Transition',
+                    'Career Roadmap',
+                    'Promotion Preparation',
+                    'Career Decision Making',
+                ],
+                'Interview & Professional Preparation' => [
+                    'Job Interview Preparation',
+                    'CV & Professional Profile',
+                    'Personal Branding',
+                    'Interview Communication',
+                    'Professional Grooming',
+                ],
+                'Talent & Competency Consultation' => [
+                    'Talent Mapping',
+                    'Assessment Result Review',
+                    'Competency Gap Analysis',
+                    'Individual Development Plan',
+                    'Strength-Based Development',
+                ],
+            ],
+            'Leadership & Personal Development' => [
+                'Leadership Consultation' => [
+                    'Self Leadership',
+                    'Situational Leadership',
+                    'Transformational Leadership',
+                    'Delegation & Team Management',
+                    'Decision Making & Problem Solving',
+                    'Leadership Communication',
+                ],
+                'Personal Development Consultation' => [
+                    'Emotional Intelligence',
+                    'Self Confidence',
+                    'Positive Mindset & Motivation',
+                    'Stress Management',
+                    'Mindfulness',
+                    'Neuro-Linguistic Programming (NLP)',
+                    'Self Development',
+                ],
+            ],
+            'Communication' => [
+                'Communication Consultation' => [
+                    'Public Speaking',
+                    'Presentation Skills',
+                    'Assertive Communication',
+                    'Negotiation',
+                    'Professional Communication',
+                    'Conflict Communication',
+                ],
+            ],
+            'Business & Financial' => [
+                'Business Coaching' => [
+                    'SME Business Coaching',
+                    'Entrepreneurship',
+                    'Startup Mentoring',
+                    'Business Development',
+                    'Sales Strategy',
+                    'Business Decision Making',
+                ],
+                'Financial Consultation' => [
+                    'Personal Financial Planning',
+                    'Financial Goal Planning',
+                    'Personal Financial Risk & Insurance',
+                    'Retirement Financial Planning',
+                ],
+                'Tax Consultation' => [
+                    'Personal Tax Consultation',
+                    'Tax Planning',
+                    'Tax Filing & Reporting',
+                ],
+            ],
+            'Wellbeing' => [
+                'Psychological Counseling' => [
+                    'Stress & Emotional Concerns',
+                    'Personal Adjustment',
+                    'Personal Counseling',
+                    'Self Development Counseling',
+                ],
+                'Hypnotherapy' => [
+                    'General Hypnotherapy',
+                    'Hypnotherapy for Stress Management',
+                    'Hypnotherapy for Emotional Regulation',
+                    'Hypnotherapy for Habit Change',
+                    'Hypnotherapy for Self-Confidence',
+                    'Hypnotherapy for Self Transformation',
+                ],
+                'Health & Nutrition Consultation' => [
+                    'Nutrition Consultation',
+                    'Healthy Lifestyle Planning',
+                    'Personal Wellbeing',
+                ],
+            ],
+        ];
     }
 }

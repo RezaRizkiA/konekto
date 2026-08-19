@@ -28,7 +28,7 @@ const isExpertPortal = computed(() => route().current('expert.*'));
 const isCompleted = computed(() => props.booking.status === 'completed');
 
 const displayStatus = (): { status: string | null; label: string | null } => {
-  if (props.booking.requiresSupportReview) {
+  if (props.booking.requiresSupportReview || props.booking.expertResponseState === "overdue") {
     return {
       status: "overdue",
       label: t("dashboard.upcoming.status.overdue"),
@@ -116,7 +116,7 @@ const primaryAction = () => getBookingPrimaryAction(props.booking, {
       </div>
 
       <p
-        v-if="props.booking.requiresSupportReview"
+        v-if="props.booking.requiresSupportReview || props.booking.expertResponseState === 'overdue'"
         class="mt-3 rounded-lg bg-error-container px-3 py-2 text-xs font-medium leading-5 text-on-error-container">
         {{ t("dashboard.bookingList.reviewMessage") }}
       </p>

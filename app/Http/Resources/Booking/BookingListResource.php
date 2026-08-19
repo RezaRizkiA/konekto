@@ -46,7 +46,7 @@ final class BookingListResource extends JsonResource
             'paymentStatusLabel' => $transaction?->payment_status?->label(),
             'expert' => [
                 'name' => $this->expert?->user?->name,
-                'avatar' => $this->expert?->user?->avatar,
+                'avatar' => $this->expert?->user?->avatar_url,
                 'profession' => $this->expert?->profession,
             ],
             'dateLabel' => $this->appointment_date?->translatedFormat('d F Y'),
@@ -68,7 +68,7 @@ final class BookingListResource extends JsonResource
                 meetingLink: $this->meeting_link,
                 paymentIsPaid: $paymentIsPaid,
             ),
-            'showUrl' => route('bookings.show', ['appointment' => $this->id], false),
+            'showUrl' => route('user.appointment.show', ['appointment' => $this->id], false),
             'checkoutUrl' => route('bookings.checkout', ['appointment' => $this->id], false),
         ];
     }

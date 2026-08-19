@@ -160,7 +160,7 @@ const navItems = computed<DashboardNavItem[]>(() => {
         label: "Appointments",
         href: route("admin.appointments.index"),
         icon: ClipboardList,
-        active: route().current("admin.appointments.*") || route().current("bookings.show"),
+        active: route().current("admin.appointments.*"),
       },
       {
         label: "Support Queue",
@@ -201,7 +201,7 @@ const navItems = computed<DashboardNavItem[]>(() => {
         label: "Daftar Konsultasi",
         href: route("expert.appointments.index"),
         icon: ClipboardList,
-        active: route().current("expert.appointments.*") || route().current("bookings.show"),
+        active: route().current("expert.appointments.*"),
       },
       {
         label: "Availability",
@@ -233,9 +233,9 @@ const navItems = computed<DashboardNavItem[]>(() => {
     },
     {
       label: t("dashboard.nav.myBookings"),
-      href: route("bookings.index"),
+      href: route("user.appointments.index"),
       icon: Calendar,
-      active: route().current("bookings.*"),
+      active: route().current("user.appointments.*"),
     },
     {
       label: t("dashboard.nav.profile"),

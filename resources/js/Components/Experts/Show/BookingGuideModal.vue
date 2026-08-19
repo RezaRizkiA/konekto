@@ -38,32 +38,32 @@ onMounted(() => {
 const steps = [
   {
     number: 1,
-    title: "Pilih Bidang & Paket",
-    description: "Pilih bidang layanan yang dibutuhkan, lalu pilih paket konsultasi yang sesuai dengan kebutuhan Anda.",
+    title: "Select Domain & Package",
+    description: "Choose the required service domain, then select a consultation package suited to your needs.",
     icon: "solar:clipboard-list-bold-duotone",
   },
   {
     number: 2,
-    title: "Pilih Jadwal",
-    description: "Lihat jadwal yang tersedia dan pilih waktu yang paling nyaman untuk Anda.",
+    title: "Choose Schedule",
+    description: "View available time slots and pick the date and time most convenient for you.",
     icon: "solar:calendar-bold-duotone",
   },
   {
     number: 3,
-    title: "Bayar & Konfirmasi",
-    description: "Lakukan pembayaran, lalu tunggu konfirmasi dari konsultan ahli.",
+    title: "Pay & Confirm",
+    description: "Complete your payment, then await confirmation from your expert consultant.",
     icon: "solar:wallet-bold-duotone",
   },
   {
     number: 4,
-    title: "Masuk ke Ruang Konsultasi",
-    description: "Pada hari yang ditentukan, masuk ke ruang konsultasi virtual sesuai jadwal yang sudah dipesan.",
+    title: "Join Consultation Room",
+    description: "On the scheduled date, enter the virtual consultation room at your booked time.",
     icon: "solar:video-frame-bold-duotone",
   },
 ];
 
 const closeLabel = computed<string>(() => {
-  return dontShowAgain.value ? "Mengerti, jangan tampilkan lagi" : "Mengerti";
+  return dontShowAgain.value ? "Got it, don't show again" : "Got it";
 });
 </script>
 
@@ -110,10 +110,10 @@ const closeLabel = computed<string>(() => {
                 id="booking-guide-title"
                 class="text-xl font-bold text-on-primary"
               >
-                Cara Booking Konsultasi
+                How to Book a Consultation
               </h2>
               <p class="mt-2 text-sm text-on-primary/80">
-                {{ props.expertName ? `Booking dengan ${props.expertName}` : "Ikuti langkah berikut untuk booking konsultasi" }}
+                {{ props.expertName ? `Booking session with ${props.expertName}` : "Follow these steps to book a consultation" }}
               </p>
             </div>
 
@@ -160,10 +160,9 @@ const closeLabel = computed<string>(() => {
                     />
                   </div>
                   <p class="text-xs leading-relaxed text-on-surface-variant">
-                    Anda bisa booking kapan saja selama jadwal masih tersedia.
-                    Pembayaran harus dilakukan dalam waktu
-                    <span class="font-semibold text-on-surface">30 menit</span>
-                    setelah booking untuk mengkonfirmasi jadwal.
+                    You can book anytime while slots are available. Payment must be completed within
+                    <span class="font-semibold text-on-surface">30 minutes</span>
+                    after booking to confirm your schedule.
                   </p>
                 </div>
               </div>
@@ -178,7 +177,7 @@ const closeLabel = computed<string>(() => {
                   type="checkbox"
                   class="h-4 w-4 rounded border-outline focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-lowest"
                 />
-                <span>Jangan tampilkan panduan ini lagi</span>
+                <span>Don't show this guide again</span>
               </label>
 
               <button

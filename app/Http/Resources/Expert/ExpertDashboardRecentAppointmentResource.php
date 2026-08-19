@@ -31,7 +31,7 @@ final class ExpertDashboardRecentAppointmentResource extends JsonResource
             'status_label' => $this->status?->label() ?? 'Status belum tersedia',
             'price' => $this->price,
             'created_at' => $this->created_at?->diffForHumans(),
-            'detail_url' => route('bookings.show', ['appointment' => $this->id], false),
+            'detail_url' => route('expert.appointment.show', ['appointment' => $this->id], false),
         ];
     }
 }

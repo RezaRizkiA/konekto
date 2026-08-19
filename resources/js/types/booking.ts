@@ -194,14 +194,9 @@ export interface BookingShow {
   package: {
     id: number | null;
     name: string | null;
-    tier: string | null;
-    tierLabel: string | null;
     price: number;
     durationMinutes: number;
-    features: string[];
-    revisionsCount: number;
-    deliverables: string[];
-    followUpDays: number;
+    description?: string | null;
   } | null;
   expert: BookingExpert;
   user: {
@@ -272,6 +267,10 @@ export interface BookingShow {
   }>;
   activityTimeline: BookingAuditTimelineEvent[];
   preConsultationAnswers?: Record<string, string> | null;
+  skill?: {
+    id: number;
+    name: string;
+  } | null;
 }
 
 export interface DashboardUpcomingSession {
@@ -299,6 +298,7 @@ export interface DashboardUpcomingSession {
   countdownTarget: string | null;
   urgencyState: string;
   expertResponseState: string;
+  canOpenSupportCase: boolean;
   primaryAction: "view_booking" | "join_meeting" | "disabled";
 }
 

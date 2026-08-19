@@ -27,7 +27,7 @@ defineProps<Props>();
 
         <div>
           <p class="text-xs font-medium text-on-surface-variant">
-            Mohon tunggu sebentar.
+            Please wait a moment.
           </p>
         </div>
       </div>

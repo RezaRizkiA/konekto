@@ -16,6 +16,17 @@ use Illuminate\Support\Str;
  */
 final class ExpertCardResource extends JsonResource
 {
+    private function plainTextBio(): string
+    {
+        $bio = trim(html_entity_decode(
+            strip_tags((string) $this->resource->bio),
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8',
+        ));
+
+        return (string) preg_replace('/\s+/', ' ', $bio);
+    }
+
     public function toArray(Request $request): array
     {
         $startingPrice = $this->resource->consultationPackages
@@ -33,7 +44,9 @@ final class ExpertCardResource extends JsonResource
             'rating' => (float) ($this->resource->rating ?? 0),
             'image' => $this->resource->user?->avatar_url,
             'isTrusted' => (bool) $this->resource->is_trusted,
-            'bio' => $this->resource->bio !== null ? Str::limit($this->bio, 100) : null,
+            'bio' => $this->resource->bio !== null
+                ? Str::limit($this->plainTextBio(), 100)
+                : null,
         ];
     }
 }

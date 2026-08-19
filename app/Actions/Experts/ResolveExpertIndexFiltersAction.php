@@ -18,10 +18,10 @@ final class ResolveExpertIndexFiltersAction
     /**
      * @return array{category: string|null, subcategory: string|null, skills: array<int, string>, sort: string, search: string|null, min_rating: float|null, price: string|null, available: string|null}
      */
-    public function handle(Request $request): array
+    public function handle(Request $request, ?string $routeCategory = null, ?string $routeSubcategory = null): array
     {
-        $categoryFilter = $request->query('category');
-        $subcategoryFilter = $request->query('subcategory');
+        $categoryFilter = $request->route('category') ?? $routeCategory ?? $request->query('category');
+        $subcategoryFilter = $request->route('subcategory') ?? $routeSubcategory ?? $request->query('subcategory');
         $skillsFilter = $this->resolveSkillsFilter($request->query('skills'));
         $sortFilter = (string) $request->query('sort', 'recommended');
         $searchFilter = $this->resolveSearchFilter($request->query('search'));

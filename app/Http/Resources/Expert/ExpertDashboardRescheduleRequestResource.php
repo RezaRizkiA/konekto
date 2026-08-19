@@ -33,7 +33,7 @@ final class ExpertDashboardRescheduleRequestResource extends JsonResource
             ),
             'reason' => $this->reason,
             'detail_url' => route(
-                'bookings.show',
+                'expert.appointment.show',
                 ['appointment' => $this->appointment_id],
                 false,
             ),

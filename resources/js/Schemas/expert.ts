@@ -123,77 +123,12 @@ export const profileSchema = z.object({
         ),
 });
 
-export const reviewDetailsSchema = z.object({
-    education: z
-        .string()
-        .max(500, "Education must not exceed 500 characters")
-        .optional(),
-    certifications: z
-        .array(z.string().min(1, "Certification cannot be empty").max(200))
-        .min(
-            1,
-            "Add at least one certification or professional credential",
-        )
-        .max(10, "Maximum 10 certifications"),
-    languages: z
-        .array(z.string().min(1, "Language cannot be empty").max(50))
-        .min(1, "Add at least one language")
-        .max(10, "Maximum 10 languages"),
-    professional_credential_document: z
-        .unknown()
-        .refine((file) => file instanceof File, {
-            error: "Professional credential document is required",
-        })
-        .refine(
-            (file) => file instanceof File && file.type === "application/pdf",
-            {
-                error: "Professional credential document must be a PDF",
-            },
-        )
-        .refine(
-            (file) => file instanceof File && file.size <= 5 * 1024 * 1024,
-            {
-                error: "PDF size must not exceed 5 MB",
-            },
-        ),
-});
-
 export const skillsSchema = z.object({
     skill_ids: z
         .array(z.number())
         .min(1, "Select at least 1 skill")
         .max(10, "Maximum 10 skills allowed"),
 });
-
-export const packageItemSchema = z.object({
-    subcategory_id: z.number({ error: "Package subcategory is required" }),
-    name: z
-        .string({ error: "Package name is required" })
-        .trim()
-        .min(1, "Package name is required")
-        .max(150, "Package name must not exceed 150 characters"),
-    description: z
-        .string({ error: "Package description is required" })
-        .trim()
-        .min(10, "Package description must be at least 10 characters"),
-    duration_minutes: z
-        .number({ error: "Package duration is required" })
-        .min(15, "Minimum duration is 15 minutes")
-        .max(480, "Maximum duration is 480 minutes"),
-    price: z
-        .number({ error: "Package price is required" })
-        .min(10000, "Minimum price is Rp 10,000"),
-    pre_consultation_questions: z.array(z.string()).optional(),
-    is_active: z.boolean().default(true),
-    sort_order: z.number().int().default(0),
-});
-
-export const packagesSchema = z
-    .object({
-        packages: z
-            .array(packageItemSchema)
-            .min(1, "At least 1 consultation package is required"),
-    });
 
 export const availabilitySchema = z
     .object({
@@ -209,7 +144,7 @@ export const availabilitySchema = z
     .refine(
         (data) => data.availability.some((slot) => slot.is_available),
         {
-            error: "At least one day must be available",
+            message: "At least one day must be available",
             path: ["availability"],
         },
     )
@@ -221,7 +156,7 @@ export const availabilitySchema = z
             return active.every((time) => time !== null && time !== "");
         },
         {
-            error: "Set the start and end time for every available day",
+            message: "Set the start and end time for every available day",
             path: ["availability"],
         },
     )
@@ -235,7 +170,105 @@ export const availabilitySchema = z
                         slot.end_time > slot.start_time),
             ),
         {
-            error: "End time must be after the start time for every available day",
+            message: "End time must be after the start time for every available day",
             path: ["availability"],
         },
     );
+
+
+export const packageItemSchema = z.object({
+    subcategory_id: z.coerce
+        .number({ error: "Package subcategory is required" })
+        .min(1, "Package subcategory is required"),
+    name: z
+        .string({ error: "Package name is required" })
+        .trim()
+        .min(1, "Package name is required")
+        .max(150, "Package name must not exceed 150 characters"),
+    description: z
+        .string({ error: "Package description is required" })
+        .refine(
+            (val) => htmlToPlainText(val).length >= 10,
+            { message: "Package description must be at least 10 characters" },
+        )
+        .refine(
+            (val) => htmlToPlainText(val).length <= 1000,
+            { message: "Package description must not exceed 1000 characters" },
+        ),
+    duration_minutes: z.coerce
+        .number({ error: "Package duration is required" })
+        .min(15, "Minimum duration is 15 minutes")
+        .max(480, "Maximum duration is 480 minutes"),
+    price: z.coerce
+        .number({ error: "Package price is required" })
+        .min(10000, "Minimum price is Rp 10,000")
+        .max(100000000, "Maximum price is Rp 100,000,000"),
+    pre_consultation_questions: z.array(z.string()).optional(),
+    is_active: z.boolean().default(true),
+    sort_order: z.coerce.number().int().default(0),
+});
+
+export const packagesSchema = z
+    .object({
+        packages: z
+            .array(packageItemSchema)
+            .min(1, "At least 1 consultation package is required"),
+    });
+
+
+export const educationItemSchema = z.object({
+    institution: z.string().trim().min(1, "Institution name is required").max(200),
+    degree: z.string().trim().min(1, "Degree / Field of study is required").max(200),
+    start_year: z.string().trim().min(1, "Start year is required").max(20),
+    end_year: z.string().trim().min(1, "End year is required").max(20),
+});
+
+export const certificationItemSchema = z.object({
+    title: z.string().trim().min(1, "Certification title is required").max(200),
+    issuer: z.string().trim().max(200).optional().or(z.literal("")),
+    year: z.string().trim().max(20).optional().or(z.literal("")),
+});
+
+export const workExperienceItemSchema = z.object({
+    job_title: z.string().trim().min(1, "Job title is required").max(200),
+    company_name: z.string().trim().min(1, "Company name is required").max(200),
+    start_year: z.string().trim().min(1, "Start year is required").max(20),
+    end_year: z.string().trim().min(1, "End year is required").max(20),
+    summary: z.string().trim().max(1000).optional().or(z.literal("")),
+});
+
+export const reviewDetailsSchema = z.object({
+    education: z
+        .array(educationItemSchema)
+        .max(10, "Maximum 10 education entries")
+        .optional(),
+    certifications: z
+        .array(z.string().trim().max(200))
+        .max(10, "Maximum 10 certifications")
+        .optional(),
+    work_experiences: z
+        .array(workExperienceItemSchema)
+        .max(10, "Maximum 10 work experience entries")
+        .optional(),
+    languages: z
+        .array(z.string().trim().max(50))
+        .max(10, "Maximum 10 languages")
+        .optional(),
+    professional_credential_document: z
+        .unknown()
+        .refine((file) => file instanceof File, {
+            message: "Professional credential document is required",
+        })
+        .refine(
+            (file) => file instanceof File && file.type === "application/pdf",
+            {
+                message: "Professional credential document must be a PDF",
+            },
+        )
+        .refine(
+            (file) => file instanceof File && file.size <= 5 * 1024 * 1024,
+            {
+                message: "PDF size must not exceed 5 MB",
+            },
+        ),
+});

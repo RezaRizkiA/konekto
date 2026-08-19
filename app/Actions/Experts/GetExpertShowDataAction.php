@@ -24,7 +24,7 @@ final readonly class GetExpertShowDataAction
         abort_unless($expert->status === ExpertStatus::Approved, 404);
 
         $expert->load([
-            'user:id,name,avatar,email',
+            'user:id,name,avatar',
             'skills.subCategory.category',
             'reviews.user:id,name,avatar',
             'consultationPackages' => fn ($query) => $query->active()->ordered(),

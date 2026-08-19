@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Actions\Experts\Onboarding\ResolveOnboardingStepAction;
 use App\Enums\ExpertStatus;
 use Closure;
 use Illuminate\Http\Request;
@@ -11,104 +12,92 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureExpertOnboardingCompleted
 {
+    public function __construct(
+        private readonly ResolveOnboardingStepAction $resolveOnboardingStep
+    ) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $user         = $request->user();
-        $currentRoute = $request->route()->getName();
-        $expert       = $user->expert;
+        $currentRoute = $request->route()?->getName();
+        $expert       = $user?->expert;
 
-        if (!$user->hasRole('expert')) {
+        if (!$user?->hasRole('expert')) {
             return redirect()->route('welcome');
         }
 
+        if (!$user->hasVerifiedEmail()) {
+            if ($currentRoute !== 'expert.onboarding.verify_email') {
+                return redirect()->route('expert.onboarding.verify_email');
+            }
+
+            return $next($request);
+        }
+
+        if ($currentRoute === 'expert.onboarding.verify_email') {
+            return redirect()->route('expert.onboarding');
+        }
+
         if (!$user->onboarding_completed) {
-            $profileIsComplete = $expert !== null
-                && filled($expert->profession)
-                && filled($expert->linkedin_url)
-                && $expert->years_of_experience !== null
-                && filled($expert->bio);
+            $activeStepRoute = $this->resolveOnboardingStep->handle($user);
 
-            $routesAfterProfile = [
-                'expert.onboarding.skills',
-                'expert.onboarding.skills.save',
-                'expert.onboarding.availability',
-                'expert.onboarding.availability.save',
-                'expert.onboarding.packages',
-                'expert.onboarding.packages.save',
-                'expert.onboarding.review',
-                'expert.onboarding.submit',
+            $allowedRoutesPerStep = [
+                'expert.onboarding.profile' => [
+                    'expert.onboarding',
+                    'expert.onboarding.profile',
+                    'expert.onboarding.profile.save',
+                    'expert.onboarding.verify_email',
+                ],
+                'expert.onboarding.skills' => [
+                    'expert.onboarding',
+                    'expert.onboarding.skills',
+                    'expert.onboarding.skills.save',
+                    'expert.onboarding.verify_email',
+                ],
+                'expert.onboarding.availability' => [
+                    'expert.onboarding',
+                    'expert.onboarding.availability',
+                    'expert.onboarding.availability.save',
+                    'expert.onboarding.verify_email',
+                ],
+                'expert.onboarding.packages' => [
+                    'expert.onboarding',
+                    'expert.onboarding.packages',
+                    'expert.onboarding.packages.store',
+                    'expert.onboarding.packages.update',
+                    'expert.onboarding.packages.toggle-active',
+                    'expert.onboarding.packages.destroy',
+                    'expert.onboarding.verify_email',
+                ],
+                'expert.onboarding.verification' => [
+                    'expert.onboarding',
+                    'expert.onboarding.verification',
+                    'expert.onboarding.submit',
+                    'expert.onboarding.packages',
+                    'expert.onboarding.packages.store',
+                    'expert.onboarding.packages.update',
+                    'expert.onboarding.packages.toggle-active',
+                    'expert.onboarding.packages.destroy',
+                    'expert.onboarding.verify_email',
+                ],
             ];
 
-            if (
-                !$profileIsComplete &&
-                in_array($currentRoute, $routesAfterProfile, true)
-            ) {
-                return redirect()->route('expert.onboarding.profile');
-            }
-
-            $routesAfterSkills = [
-                'expert.onboarding.availability',
-                'expert.onboarding.availability.save',
-                'expert.onboarding.packages',
-                'expert.onboarding.packages.save',
-                'expert.onboarding.review',
-                'expert.onboarding.submit',
-            ];
-
-            if (
-                $expert !== null &&
-                $expert->skills()->count() === 0 &&
-                in_array($currentRoute, $routesAfterSkills, true)
-            ) {
-                return redirect()->route('expert.onboarding.skills');
-            }
-
-            $routesAfterAvailability = [
-                'expert.onboarding.packages',
-                'expert.onboarding.packages.save',
-                'expert.onboarding.review',
-                'expert.onboarding.submit',
-            ];
-
-            if (
-                $expert !== null &&
-                $expert->availabilities()->count() === 0 &&
-                in_array($currentRoute, $routesAfterAvailability, true)
-            ) {
-                return redirect()->route('expert.onboarding.availability');
-            }
-
-            $routesAfterPackages = [
-                'expert.onboarding.review',
-                'expert.onboarding.submit',
-            ];
-
-            if (
-                $expert !== null &&
-                $expert->consultationPackages()->active()->whereNotNull('subcategory_id')->count() === 0 &&
-                in_array($currentRoute, $routesAfterPackages, true)
-            ) {
-                return redirect()->route('expert.onboarding.packages');
-            }
-
-            $allowedRoutes = [
+            $allowedForActiveStep = $allowedRoutesPerStep[$activeStepRoute] ?? [
                 'expert.onboarding',
-                'expert.onboarding.profile',
-                'expert.onboarding.profile.save',
-                'expert.onboarding.skills',
-                'expert.onboarding.skills.save',
-                'expert.onboarding.availability',
-                'expert.onboarding.availability.save',
-                'expert.onboarding.packages',
-                'expert.onboarding.packages.save',
-                'expert.onboarding.review',
-                'expert.onboarding.submit',
-                'expert.onboarding.pending',
+                $activeStepRoute,
                 'expert.onboarding.verify_email',
             ];
 
-            if (!in_array($currentRoute, $allowedRoutes, true)) {
-                return redirect()->route('expert.onboarding');
+            if (!in_array($currentRoute, $allowedForActiveStep, true)) {
+                return redirect()->route($activeStepRoute);
+            }
+
+            return $next($request);
+        }
+
+        if ($expert !== null && $expert->status === ExpertStatus::Approved) {
+            if (str_starts_with((string) $currentRoute, 'expert.onboarding')) {
+                return redirect()->route('expert.dashboard');
             }
 
             return $next($request);

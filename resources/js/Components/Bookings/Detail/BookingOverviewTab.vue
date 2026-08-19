@@ -287,7 +287,10 @@ const expertTone = computed<OverviewTone>(() => {
 });
 
 const expertTitle = computed<string>(() => {
-  if (props.booking.requiresSupportReview) {
+  if (
+    props.booking.requiresSupportReview ||
+    props.booking.expertResponseState === "overdue"
+  ) {
     return t("bookingDetails.expert.needsReview");
   }
 
@@ -538,9 +541,9 @@ const latestActivityItems = computed<
           </p>
         </div>
 
-        <div class="flex flex-col gap-3 sm:flex-row lg:flex-col">
+        <div v-if="props.primaryAction" class="flex flex-col gap-3 sm:flex-row lg:flex-col">
           <a
-            v-if="props.primaryAction.external && props.primaryAction.href"
+            v-if="props.primaryAction?.external && props.primaryAction?.href"
             :href="props.primaryAction.href"
             target="_blank"
             rel="noopener noreferrer"
@@ -551,7 +554,7 @@ const latestActivityItems = computed<
             {{ props.primaryAction.label }}
           </a>
           <Link
-            v-else-if="props.primaryAction.href"
+            v-else-if="props.primaryAction?.href"
             :href="props.primaryAction.href"
             :class="[
               'inline-flex min-h-14 items-center justify-center rounded-lg px-6 py-3 text-base font-semibold shadow-modern-sm transition-colors',
@@ -765,9 +768,9 @@ const latestActivityItems = computed<
             </div>
           </article>
 
-          <!-- Scope of Work (from package snapshot) -->
+          <!-- Scope of Work (from package description) -->
           <article
-            v-if="props.booking.package && ((props.booking.package.revisionsCount ?? 0) > 0 || (props.booking.package.deliverables && props.booking.package.deliverables.length > 0) || (props.booking.package.followUpDays ?? 0) > 0)"
+            v-if="props.booking.package && props.booking.package.description"
             class="rounded-lg border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
             <div class="flex h-full flex-col">
               <div class="flex items-center gap-3">
@@ -777,33 +780,15 @@ const latestActivityItems = computed<
                 </span>
                 <p
                   class="text-xs font-semibold uppercase tracking-widest text-on-surface-variant">
-                  Cakupan Kerja
+                  Cakupan Layanan
                 </p>
               </div>
 
               <div class="mt-5 space-y-3">
-                <div class="flex flex-wrap gap-2">
-                  <span
-                    v-if="(props.booking.package.revisionsCount ?? 0) > 0"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-blue-500/10 px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-400 border border-blue-500/20">
-                    {{ props.booking.package.revisionsCount }}x Revisi
-                  </span>
-                  <span
-                    v-if="(props.booking.package.followUpDays ?? 0) > 0"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                    {{ props.booking.package.followUpDays }} Hari Follow-up
-                  </span>
+                <div
+                  class="text-xs leading-relaxed text-on-surface prose prose-xs dark:prose-invert max-w-none"
+                  v-html="props.booking.package.description">
                 </div>
-
-                <ul v-if="props.booking.package.deliverables && props.booking.package.deliverables.length > 0" class="space-y-2">
-                  <li
-                    v-for="(item, idx) in props.booking.package.deliverables"
-                    :key="idx"
-                    class="flex items-start gap-2 text-sm text-on-surface">
-                    <ClipboardList class="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <span>{{ item }}</span>
-                  </li>
-                </ul>
               </div>
 
               <p class="mt-auto pt-4 truncate text-xs font-semibold text-primary">

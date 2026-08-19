@@ -32,7 +32,9 @@ return new class extends Migration
             $table->boolean('deducted_from_balance')->default(false);
             $table->string('payment_gateway', 50)->nullable();
             $table->string('payment_gateway_ref', 255)->nullable();
+            $table->string('payment_gateway_order_id', 255)->nullable()->index();
             $table->timestamp('paid_at')->nullable();
+            $table->timestamp('expires_at')->nullable()->index();
             $table->text('payment_url')->nullable();
 
             // Payout to expert
@@ -53,6 +55,8 @@ return new class extends Migration
             $table->index('appointment_id');
             $table->index('payment_status');
             $table->index('payout_status');
+            $table->index(['expert_id', 'payment_status', 'paid_at'], 'transactions_expert_payment_paid_at_index');
+            $table->index(['expert_id', 'payment_status', 'payout_status'], 'transactions_expert_payment_payout_index');
         });
     }
 

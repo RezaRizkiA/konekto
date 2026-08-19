@@ -51,9 +51,10 @@ final class SubmitApplicationAction
 
             $user->update(['onboarding_completed' => true]);
             $expert->update([
-                'education' => $data['education'] ?? null,
-                'certifications' => $data['certifications'],
-                'languages' => $data['languages'],
+                'education' => $data['education'] ?? [],
+                'certifications' => $data['certifications'] ?? [],
+                'work_experiences' => $data['work_experiences'] ?? [],
+                'languages' => $data['languages'] ?? [],
                 'verification_doc' => $credentialPath,
                 'status' => ExpertStatus::Pending,
             ]);

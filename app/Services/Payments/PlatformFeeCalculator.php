@@ -47,4 +47,34 @@ final class PlatformFeeCalculator
             'percentage' => $fee->fee_type === 'percentage' ? (float) $fee->fee_value : 0.0,
         ];
     }
+
+    /**
+     * @return array{base:float,vat_rate:float,vat_amount:float,total:float}
+     */
+    public function getPaymentGatewayFee(): array
+    {
+        $baseFeeRecord = PlatformFee::query()
+            ->active()
+            ->where('applies_to', 'payment_gateway')
+            ->orderByDesc('effective_from')
+            ->first();
+
+        $vatRateRecord = PlatformFee::query()
+            ->active()
+            ->where('applies_to', 'payment_gateway_vat')
+            ->orderByDesc('effective_from')
+            ->first();
+
+        $base = $baseFeeRecord ? (float) $baseFeeRecord->fee_value : 4000.0;
+        $vatRate = $vatRateRecord ? (float) $vatRateRecord->fee_value : 11.0;
+        $vatAmount = $base * ($vatRate / 100);
+        $total = $base + $vatAmount;
+
+        return [
+            'base' => $base,
+            'vat_rate' => $vatRate,
+            'vat_amount' => $vatAmount,
+            'total' => $total,
+        ];
+    }
 }

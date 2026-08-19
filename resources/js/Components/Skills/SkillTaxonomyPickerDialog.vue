@@ -19,9 +19,9 @@ const props = withDefaults(
   }>(),
   {
     maxSelected: 10,
-    title: "Pilih keahlian",
+    title: "Choose skills",
     description:
-      "Telusuri taxonomy skill dan pilih bidang yang paling mewakili kepakaran Anda.",
+      "Browse the skill taxonomy to pick the areas that best represent your expertise.",
   },
 );
 
@@ -39,39 +39,9 @@ const taxonomy = computed<SkillTaxonomyCategory[]>(() =>
 const selectedSkills = computed(() =>
   localSelected.value.map((skillId) => ({
     id: skillId,
-    name: findSkillById(taxonomy.value, skillId)?.name ?? "Keahlian tidak tersedia",
+    name: findSkillById(taxonomy.value, skillId)?.name ?? "Skill not available",
   })),
 );
-
-const selectedCategory = computed<SkillTaxonomyCategory | null>(() => {
-  const firstSelectedSkillId = localSelected.value[0];
-  if (firstSelectedSkillId === undefined) return null;
-
-  for (const category of taxonomy.value) {
-    if (
-      category.subCategories.some((subCategory) =>
-        subCategory.skills.some((skill) => skill.id === firstSelectedSkillId),
-      )
-    ) {
-      return category;
-    }
-  }
-
-  return null;
-});
-
-const disabledSkillIds = computed<number[]>(() => {
-  const category = selectedCategory.value;
-  if (!category) return [];
-
-  return taxonomy.value
-    .filter((item) => item.id !== category.id)
-    .flatMap((item) =>
-      item.subCategories.flatMap((subCategory) =>
-        subCategory.skills.map((skill) => skill.id),
-      ),
-    );
-});
 
 const toggleSkill = (skillId: number): void => {
   const existingIndex = localSelected.value.indexOf(skillId);
@@ -82,7 +52,6 @@ const toggleSkill = (skillId: number): void => {
   }
 
   if (localSelected.value.length >= props.maxSelected) return;
-  if (disabledSkillIds.value.includes(skillId)) return;
 
   localSelected.value.push(skillId);
 };
@@ -123,7 +92,7 @@ watch(
         </div>
         <button
           type="button"
-          aria-label="Tutup pemilih keahlian"
+          aria-label="Close skill picker"
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-on-surface"
           @click="emit('close')">
           <X class="h-5 w-5" />
@@ -137,8 +106,6 @@ watch(
           mode="select"
           :max-selected="maxSelected"
           :show-inactive="false"
-          :disabled-skill-ids="disabledSkillIds"
-          disabled-skill-reason="Pilih skill dari kategori layanan utama yang sama"
           @toggle-skill="toggleSkill" />
       </div>
 
@@ -149,19 +116,14 @@ watch(
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-3">
               <p class="text-sm font-semibold text-on-surface">
-                {{ localSelected.length }} / {{ maxSelected }} keahlian dipilih
+                {{ localSelected.length }} / {{ maxSelected }} skills selected
               </p>
               <p
                 v-if="localSelected.length >= maxSelected"
                 class="text-xs font-semibold text-error">
-                Maksimal {{ maxSelected }} keahlian
+                Maximum {{ maxSelected }} skills
               </p>
             </div>
-            <p
-              v-if="selectedCategory"
-              class="mt-2 text-xs font-medium text-on-surface-variant">
-              Kategori layanan utama: {{ selectedCategory.name }}. Hapus semua pilihan untuk mengganti kategori.
-            </p>
             <div
               v-if="selectedSkills.length > 0"
               class="mt-3 flex max-h-20 flex-wrap gap-2 overflow-y-auto pr-1">
@@ -173,14 +135,14 @@ watch(
                 <button
                   type="button"
                   class="rounded-full p-0.5 transition-colors hover:bg-on-primary/15"
-                  :aria-label="`Hapus ${skill.name}`"
+                  :aria-label="`Remove ${skill.name}`"
                   @click="removeSkill(skill.id)">
                   <X class="h-3.5 w-3.5" />
                 </button>
               </span>
             </div>
             <p v-else class="mt-2 text-xs text-on-surface-variant">
-              Pilih minimal satu keahlian dari taxonomy.
+              Select at least one skill from the taxonomy.
             </p>
           </div>
 
@@ -189,7 +151,7 @@ watch(
               type="button"
               class="h-12 rounded-lg border border-outline-variant px-6 text-sm font-semibold transition-colors hover:bg-surface-container-low"
               @click="emit('close')">
-              Batal
+              Cancel
             </button>
             <button
               type="button"
@@ -197,7 +159,7 @@ watch(
               :disabled="localSelected.length === 0"
               @click="saveSelection">
               <Check class="h-5 w-5" />
-              Simpan pilihan
+              Save selection
             </button>
           </div>
         </div>

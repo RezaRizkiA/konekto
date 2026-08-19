@@ -34,7 +34,7 @@ final class GetExpertDashboardDataAction
             'consultationPackages' => fn ($query) => $query
                 ->active()
                 ->withCount('clickLogs')
-                ->select(['id', 'expert_id', 'price', 'name', 'tier']),
+                ->select(['id', 'expert_id', 'price', 'name']),
         ]);
         $activePackages = $expert->consultationPackages;
         $startingPackagePrice = $activePackages->min('price');
@@ -59,7 +59,6 @@ final class GetExpertDashboardDataAction
                 'id' => $pkg->id,
                 'name' => $pkg->name,
                 'price' => (float) $pkg->price,
-                'tier' => $pkg->tier instanceof \App\Enums\PackageTier ? $pkg->tier->value : $pkg->tier,
                 'checkout_url' => route('packages.checkout', ['package' => $pkg->id]),
                 'clicks_count' => (int) $pkg->click_logs_count,
             ])->toArray(),

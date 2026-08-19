@@ -36,7 +36,7 @@ final class GenerateExpertAvailableSlotsActionTest extends TestCase
 
     public function test_it_includes_remaining_available_slots_today_for_profile_preview(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 06:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 02:00:00', 'Asia/Jakarta'));
 
         $expert = Expert::factory()->approved()->create();
 
@@ -129,7 +129,7 @@ final class GenerateExpertAvailableSlotsActionTest extends TestCase
 
     public function test_it_generates_package_specific_preview_slots_using_package_duration(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 08:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 04:00:00', 'Asia/Jakarta'));
 
         $expert = Expert::factory()->approved()->create();
 
@@ -191,7 +191,7 @@ final class GenerateExpertAvailableSlotsActionTest extends TestCase
 
     public function test_expert_show_payload_attaches_nearest_available_slot_to_each_package(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-06-01 08:00:00', 'Asia/Jakarta'));
+        Carbon::setTestNow(Carbon::parse('2026-06-01 04:00:00', 'Asia/Jakarta'));
 
         $expert = Expert::factory()->approved()->create();
 
@@ -247,5 +247,39 @@ final class GenerateExpertAvailableSlotsActionTest extends TestCase
         $this->assertSame('2026-06-02', $packages['Long Consultation']['nearestAvailableSlot']['dateIso']);
         $this->assertSame('09:00', $packages['Long Consultation']['nearestAvailableSlot']['startTime']);
         $this->assertSame(60, $packages['Long Consultation']['nearestAvailableSlot']['durationMinutes']);
+    }
+
+    public function test_it_hides_today_slots_that_start_within_minimum_lead_time(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-06-01 08:00:00', 'Asia/Jakarta'));
+
+        $expert = Expert::factory()->approved()->create();
+
+        ExpertAvailability::query()->create([
+            'expert_id' => $expert->id,
+            'day_of_week' => 1,
+            'start_time' => '07:00',
+            'end_time' => '16:00',
+            'is_available' => true,
+        ]);
+
+        ConsultationPackage::query()->create([
+            'expert_id' => $expert->id,
+            'name' => 'Standard Consultation',
+            'duration_minutes' => 60,
+            'price' => 500000,
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        $slots = collect(app(GenerateExpertAvailableSlotsAction::class)->handle($expert, 1))
+            ->where('dateIso', '2026-06-01')
+            ->values();
+
+        $this->assertFalse($slots->contains(fn (array $slot): bool => $slot['startTime'] === '12:00'));
+        $this->assertTrue($slots->contains(fn (array $slot): bool => (
+            $slot['startTime'] === '13:00' &&
+            $slot['isAvailable'] === true
+        )));
     }
 }

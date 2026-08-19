@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import InputError from "@/Components/InputError.vue";
+import { useValidator } from "@/Composables/useValidator";
+import { useFormErrorHandler } from "@/Composables/useFormErrorHandler";
 import { useLogout } from "@/composables/auth/useLogout";
+import { availabilitySchema } from "@/Schemas/expert";
 import type { OnboardingAvailabilitySlot } from "@/types/expert-onboarding";
 import { Head, useForm } from "@inertiajs/vue3";
 import { ArrowRight, Clock, Copy, Loader2, LogOut } from "lucide-vue-next";
+import { computed } from "vue";
 
 interface Props {
   availability: OnboardingAvailabilitySlot[];
@@ -21,6 +26,7 @@ interface AvailabilityForm {
 
 const props = defineProps<Props>();
 const { logout } = useLogout();
+const { validate } = useValidator();
 
 const form = useForm<AvailabilityForm>({
   availability: props.availability.map((slot) => ({
@@ -31,9 +37,16 @@ const form = useForm<AvailabilityForm>({
   })),
 });
 
+const { getError } = useFormErrorHandler(form);
+
+const activeSlotsCount = computed<number>(
+  () => form.availability.filter((slot) => slot.is_available).length,
+);
+
 const toggleAvailability = (index: number): void => {
   form.availability[index].is_available =
     !form.availability[index].is_available;
+  form.clearErrors("availability");
 };
 
 const copyAvailability = (sourceIndex: number): void => {
@@ -45,9 +58,17 @@ const copyAvailability = (sourceIndex: number): void => {
     slot.start_time = source.start_time;
     slot.end_time = source.end_time;
   });
+
+  form.clearErrors("availability");
 };
 
 const saveAvailability = (): void => {
+  const isValid = validate(form, availabilitySchema, {
+    availability: form.availability,
+  });
+
+  if (!isValid) return;
+
   form.put(route("expert.onboarding.availability.save"), {
     preserveScroll: true,
   });
@@ -94,21 +115,28 @@ const saveAvailability = (): void => {
       </header>
 
       <form
-        class="rounded-2xl border border-outline-variant bg-surface-container p-5 shadow-modern-lg sm:p-8"
+        class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-lg sm:p-8"
         @submit.prevent="saveAvailability">
         <!-- header -->
-        <div class="mb-5 flex items-start gap-3">
-          <span
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
-            <Clock class="h-5 w-5" />
-          </span>
-          <div>
-            <h2 class="text-sm font-semibold">Weekly schedule</h2>
-            <p class="mt-1 text-xs leading-5 text-on-surface-variant">
-              Enable the days you accept sessions and set the available time
-              range.
-            </p>
+        <div class="mb-5 flex items-start justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <span
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-low text-primary">
+              <Clock class="h-5 w-5" />
+            </span>
+            <div>
+              <h2 class="text-sm font-semibold text-on-surface">Weekly schedule</h2>
+              <p class="mt-1 text-xs leading-5 text-on-surface-variant">
+                Enable the days you accept sessions and set the available time
+                range.
+              </p>
+            </div>
           </div>
+          <span
+            class="shrink-0 rounded-full bg-surface-container px-3 py-1 text-xs font-semibold text-on-surface-variant"
+            :class="{ 'text-success': activeSlotsCount > 0 }">
+            {{ activeSlotsCount }} / 7 days available
+          </span>
         </div>
 
         <div
@@ -156,35 +184,38 @@ const saveAvailability = (): void => {
               <div
                 v-if="slot.is_available"
                 :key="`time-${slot.day_of_week}`"
-                class="grid flex-1 grid-cols-[1fr_auto_1fr_auto] items-center gap-3">
-                <label class="sr-only" :for="`start_${slot.day_of_week}`">
-                  Start time
-                </label>
-                <input
-                  :id="`start_${slot.day_of_week}`"
-                  v-model="form.availability[index].start_time"
-                  type="time"
-                  required
-                  class="h-11 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15" />
-                <span class="text-xs font-medium text-on-surface-variant">
-                  to
-                </span>
-                <label class="sr-only" :for="`end_${slot.day_of_week}`">
-                  End time
-                </label>
-                <input
-                  :id="`end_${slot.day_of_week}`"
-                  v-model="form.availability[index].end_time"
-                  type="time"
-                  required
-                  class="h-11 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15" />
-                <button
-                  type="button"
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  :aria-label="`Copy ${props.availability[index]?.day_name ?? `day ${slot.day_of_week}`} hours to other active days`"
-                  @click="copyAvailability(index)">
-                  <Copy class="h-4 w-4" />
-                </button>
+                class="flex-1 space-y-1">
+                <div class="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-3">
+                  <label class="sr-only" :for="`start_${slot.day_of_week}`">
+                    Start time
+                  </label>
+                  <input
+                    :id="`start_${slot.day_of_week}`"
+                    v-model="form.availability[index].start_time"
+                    type="time"
+                    required
+                    class="h-11 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15" />
+                  <span class="text-xs font-medium text-on-surface-variant">
+                    to
+                  </span>
+                  <label class="sr-only" :for="`end_${slot.day_of_week}`">
+                    End time
+                  </label>
+                  <input
+                    :id="`end_${slot.day_of_week}`"
+                    v-model="form.availability[index].end_time"
+                    type="time"
+                    required
+                    class="h-11 min-w-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-sm focus:border-tertiary focus:outline-none focus:ring-2 focus:ring-tertiary/15" />
+                  <button
+                    type="button"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    :aria-label="`Copy ${props.availability[index]?.day_name ?? `day ${slot.day_of_week}`} hours to other active days`"
+                    @click="copyAvailability(index)">
+                    <Copy class="h-4 w-4" />
+                  </button>
+                </div>
+                <InputError :message="(form.errors as Record<string, string | undefined>)[`availability.${index}.end_time`] || (form.errors as Record<string, string | undefined>)[`availability.${index}.start_time`]" />
               </div>
               <p
                 v-else
@@ -195,6 +226,8 @@ const saveAvailability = (): void => {
             </Transition>
           </div>
         </div>
+
+        <InputError class="mt-3" :message="getError('availability')" />
 
         <button
           type="submit"

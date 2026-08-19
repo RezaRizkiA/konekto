@@ -178,7 +178,25 @@ class MidtransPaymentTest extends TestCase
             ->actingAs($user)
             ->get(route('bookings.checkout', $appointment));
 
-        $response->assertRedirect(route('bookings.show', $appointment));
+        $response
+            ->assertRedirect(route('user.appointment.show', $appointment))
+            ->assertSessionHas('success', 'Pembayaran pesanan ini sudah berhasil.');
+    }
+
+    #[Test]
+    public function checkout_page_redirects_with_deadline_message_when_payment_expired(): void
+    {
+        [$user, $appointment] = $this->createPendingPaymentAppointment();
+
+        $appointment->update(['status' => AppointmentStatus::Expired]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get(route('bookings.checkout', $appointment));
+
+        $response
+            ->assertRedirect(route('user.appointment.show', $appointment))
+            ->assertSessionHas('warning', 'Batas pembayaran pesanan ini sudah berakhir.');
     }
 
     #[Test]
@@ -207,7 +225,7 @@ class MidtransPaymentTest extends TestCase
             ->actingAs($user)
             ->post(route('bookings.cancel', $appointment));
 
-        $response->assertRedirect(route('bookings.show', $appointment, absolute: false));
+        $response->assertRedirect(route('user.appointment.show', $appointment, absolute: false));
 
         $appointment->refresh();
         $transaction = $appointment->transaction()->firstOrFail();
@@ -406,7 +424,7 @@ class MidtransPaymentTest extends TestCase
             );
 
         $this->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.transaction.paymentStatus', 'failed')
@@ -620,7 +638,7 @@ class MidtransPaymentTest extends TestCase
             ->actingAs($user)
             ->get(route('bookings.checkout', $appointment));
 
-        $response->assertRedirect(route('bookings.show', $appointment));
+        $response->assertRedirect(route('user.appointment.show', $appointment));
     }
 
     #[Test]
@@ -681,8 +699,7 @@ class MidtransPaymentTest extends TestCase
 
         $response->assertRedirect();
 
-        Http::assertSent(fn (Request $request): bool =>
-            $request->url() === "https://api.sandbox.midtrans.com/v2/{$orderId}/cancel"
+        Http::assertSent(fn (Request $request): bool => $request->url() === "https://api.sandbox.midtrans.com/v2/{$orderId}/cancel"
             && $request->method() === 'POST'
         );
     }

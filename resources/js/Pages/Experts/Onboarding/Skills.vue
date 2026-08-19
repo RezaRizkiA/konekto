@@ -48,7 +48,7 @@ const getSkillName = (skillId: number): string => {
     }
   }
 
-  return "Keahlian tidak tersedia";
+  return "Skill not available";
 };
 
 const removeSkill = (skillId: number): void => {
@@ -75,7 +75,7 @@ const saveSkills = (): void => {
 </script>
 
 <template>
-  <Head title="Pilih Keahlian" />
+  <Head title="Choose Your Skills" />
 
   <main
     class="min-h-screen bg-surface-container-low font-jakarta text-on-surface selection:bg-primary selection:text-on-primary">
@@ -83,16 +83,16 @@ const saveSkills = (): void => {
       <header class="mx-auto mb-8 w-full max-w-sm">
         <h1
           class="text-2xl font-black tracking-tight text-on-surface sm:text-3xl">
-          Pilih keahlian Anda
+          Choose your skills
         </h1>
         <p class="mt-2 text-sm leading-6 text-on-surface-variant">
-          Pilih topik yang paling menggambarkan bidang yang bisa Anda bantu
-          dengan percaya diri.
+          Choose the topics that best describe the areas you can help clients
+          with confidently.
         </p>
 
         <div class="mt-5 w-full">
           <p class="text-xs font-semibold text-on-surface-variant">
-            Langkah 2 dari 5
+            Step 2 of 5
           </p>
           <div
             class="mt-2 grid grid-cols-5 gap-1.5"
@@ -119,10 +119,10 @@ const saveSkills = (): void => {
         <div class="flex items-start justify-between gap-4">
           <div>
             <h2 class="text-sm font-semibold text-on-surface">
-              Keahlian terpilih
+              Selected skills
             </h2>
             <p class="mt-1 text-xs leading-5 text-on-surface-variant">
-              Pilih minimal satu dan maksimal sepuluh keahlian.
+              Select at least one and up to ten skills.
             </p>
           </div>
           <span
@@ -161,10 +161,10 @@ const saveSkills = (): void => {
             class="flex min-h-24 flex-col items-center justify-center text-center">
             <Sparkles class="h-6 w-6 text-on-surface-variant" />
             <p class="mt-2 text-sm font-semibold text-on-surface">
-              Belum ada keahlian yang dipilih
+              No skills selected yet
             </p>
             <p class="mt-1 text-xs text-on-surface-variant">
-              Buka taxonomy skill untuk menambahkan bidang kepakaran Anda.
+              Open the skill taxonomy to add your areas of expertise.
             </p>
           </div>
         </div>
@@ -175,7 +175,7 @@ const saveSkills = (): void => {
           class="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-outline-variant text-sm font-semibold transition-colors hover:border-tertiary hover:bg-surface-container-low"
           @click="isSkillModalOpen = true">
           <Plus class="h-4 w-4" />
-          {{ selectedCount > 0 ? "Ubah pilihan keahlian" : "Pilih keahlian" }}
+          {{ selectedCount > 0 ? "Change skills" : "Choose skills" }}
         </button>
 
         <button
@@ -183,7 +183,7 @@ const saveSkills = (): void => {
           :disabled="form.processing"
           class="mt-8 flex h-14 w-full items-center justify-center gap-3 rounded-lg bg-primary px-6 text-sm font-semibold text-on-primary shadow-modern-sm transition-colors hover:bg-tertiary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
           <Loader2 v-if="form.processing" class="h-5 w-5 animate-spin" />
-          <span>{{ form.processing ? "Menyimpan..." : "Langkah Berikutnya" }}</span>
+          <span>{{ form.processing ? "Saving..." : "Next Step" }}</span>
           <ArrowRight v-if="!form.processing" class="h-5 w-5" />
         </button>
       </form>
@@ -193,7 +193,7 @@ const saveSkills = (): void => {
         class="mx-auto mt-8 flex items-center gap-2 text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
         @click="logout">
         <LogOut class="h-4 w-4" />
-        Keluar
+        Sign out
       </button>
     </div>
 
@@ -201,8 +201,8 @@ const saveSkills = (): void => {
       :show="isSkillModalOpen"
       :categories="categories"
       :initial-selected="form.skill_ids"
-      title="Pilih keahlian"
-      description="Gunakan taxonomy skill untuk memilih maksimal 10 bidang yang paling relevan dengan layanan konsultasi Anda."
+      title="Choose skills"
+      description="Browse the skill taxonomy to choose up to 10 areas that best match your consultation services."
       @close="isSkillModalOpen = false"
       @save="onModalSave" />
   </main>

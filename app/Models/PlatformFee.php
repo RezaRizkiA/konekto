@@ -10,6 +10,7 @@ class PlatformFee extends Model
     use HasFactory;
 
     protected $fillable = [
+        'name',
         'fee_type',
         'fee_value',
         'applies_to',

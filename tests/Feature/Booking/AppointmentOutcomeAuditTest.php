@@ -67,7 +67,7 @@ final class AppointmentOutcomeAuditTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.outcome.summary', 'Sesi membahas strategi validasi pasar dan prioritas eksperimen minggu ini.')
@@ -176,7 +176,7 @@ final class AppointmentOutcomeAuditTest extends TestCase
 
         $this
             ->actingAs($admin)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('admin.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.canManageOutcome', false)
@@ -227,7 +227,7 @@ final class AppointmentOutcomeAuditTest extends TestCase
 
         $this
             ->actingAs($user)
-            ->get(route('bookings.show', $appointment))
+            ->get(route('user.appointment.show', $appointment))
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->where('booking.outcome.review.rating', 5)

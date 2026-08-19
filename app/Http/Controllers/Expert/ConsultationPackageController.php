@@ -52,7 +52,7 @@ final class ConsultationPackageController extends Controller
         $expert->consultationPackages()->create($request->validated());
 
         return redirect()
-            ->route('expert.packages.index')
+            ->back(fallback: route('expert.packages.index'))
             ->with('success', 'Paket layanan berhasil dibuat.');
     }
 
@@ -64,7 +64,7 @@ final class ConsultationPackageController extends Controller
         $package->update($request->validated());
 
         return redirect()
-            ->route('expert.packages.index')
+            ->back(fallback: route('expert.packages.index'))
             ->with('success', 'Paket layanan berhasil diperbarui.');
     }
 
@@ -78,7 +78,7 @@ final class ConsultationPackageController extends Controller
         $status = $package->is_active ? 'diaktifkan' : 'dinonaktifkan';
 
         return redirect()
-            ->route('expert.packages.index')
+            ->back(fallback: route('expert.packages.index'))
             ->with('success', "Paket layanan berhasil {$status}.");
     }
 
@@ -90,7 +90,7 @@ final class ConsultationPackageController extends Controller
         $package->delete();
 
         return redirect()
-            ->route('expert.packages.index')
+            ->back(fallback: route('expert.packages.index'))
             ->with('success', 'Paket layanan berhasil dihapus.');
     }
 

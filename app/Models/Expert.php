@@ -30,6 +30,7 @@ class Expert extends Model
         'bio',
         'education',
         'certifications',
+        'work_experiences',
         'languages',
 
         'availability_status',
@@ -47,7 +48,9 @@ class Expert extends Model
     {
         return [
             'rating' => 'decimal:2',
+            'education' => 'array',
             'certifications' => 'array',
+            'work_experiences' => 'array',
             'languages' => 'array',
 
             'is_trusted' => 'boolean',
@@ -227,12 +230,24 @@ class Expert extends Model
             return null;
         }
 
+        if (\Illuminate\Support\Str::startsWith($this->verification_doc, ['http://', 'https://'])) {
+            return $this->verification_doc;
+        }
+
+        if (Storage::disk('s3-private')->exists($this->verification_doc)) {
+            return Storage::disk('s3-private')->temporaryUrl($this->verification_doc, now()->addMinutes(60));
+        }
+
         return Storage::disk('public')->url($this->verification_doc);
     }
 
     public function hasVerificationDoc(): bool
     {
-        return $this->verification_doc !== null &&
+        if (! $this->verification_doc) {
+            return false;
+        }
+
+        return Storage::disk('s3-private')->exists($this->verification_doc) ||
             Storage::disk('public')->exists($this->verification_doc);
     }
 }

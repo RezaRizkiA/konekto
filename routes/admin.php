@@ -175,9 +175,9 @@ Route::middleware(['auth', 'verified', 'role:admin,operations_admin'])->prefix('
         ->middleware('permission:appointments.view')
         ->name('appointments.index');
 
-    Route::get('/appointments/{appointment}', [AppointmentController::class, 'show'])
+    Route::get('/appointment/{appointment}', [AppointmentController::class, 'show'])
         ->middleware('permission:appointments.view')
-        ->name('appointments.show');
+        ->name('appointment.show');
 
     Route::post('/appointments/{appointment}/force-cancel', [AppointmentController::class, 'forceCancel'])
         ->middleware('permission:appointments.update')

@@ -51,7 +51,7 @@ final readonly class ApproveAppointmentByExpertAction
                 type: 'appointment_confirmed',
                 title: 'Booking dikonfirmasi expert',
                 message: 'Expert sudah mengonfirmasi sesi Anda. Link meeting akan tersedia setelah expert menambahkannya.',
-                actionUrl: route('bookings.show', ['appointment' => $appointment->id], false),
+                actionUrl: route('user.appointment.show', ['appointment' => $appointment->id], false),
                 actionText: 'Lihat Booking',
                 data: ['appointment_id' => $appointment->id],
                 priority: 'high',

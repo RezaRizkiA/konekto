@@ -205,7 +205,7 @@ const submitProfessionalProfile = () => {
 
                             <div class="relative flex rounded-lg border border-outline-variant bg-surface-container-lowest overflow-hidden focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-colors">
                                 <span class="inline-flex items-center px-3.5 bg-surface-container-low text-on-surface-variant text-xs font-mono border-r border-outline-variant select-none">
-                                    konekto.com/experts/
+                                    konekto.com/expert/
                                 </span>
                                 <input
                                     id="slug"

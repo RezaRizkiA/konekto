@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Expert;
 
-use App\Rules\SkillsWithinSingleCategory;
 use Illuminate\Foundation\Http\FormRequest;
 
 final class UpdateExpertSkillsRequest extends FormRequest
@@ -20,7 +19,7 @@ final class UpdateExpertSkillsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'skill_ids' => ['required', 'array', 'min:1', 'max:10', new SkillsWithinSingleCategory()],
+            'skill_ids' => ['required', 'array', 'min:1', 'max:10'],
             'skill_ids.*' => ['integer', 'exists:skills,id'],
         ];
     }
@@ -31,9 +30,9 @@ final class UpdateExpertSkillsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'skill_ids.required' => 'Pilih minimal 1 keahlian.',
-            'skill_ids.min' => 'Pilih minimal 1 keahlian.',
-            'skill_ids.max' => 'Maksimal 10 keahlian.',
+            'skill_ids.required' => 'Select at least 1 skill.',
+            'skill_ids.min' => 'Select at least 1 skill.',
+            'skill_ids.max' => 'Maximum 10 skills allowed.',
         ];
     }
 }

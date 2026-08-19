@@ -39,7 +39,7 @@ final class AppointmentRealtimePayload
             'id' => $appointment->id,
             'code' => $appointment->bookingCode(),
             'expertName' => $appointment->expert?->user?->name ?? __('appointments.expert_fallback'),
-            'expertAvatar' => $appointment->expert?->user?->avatar,
+            'expertAvatar' => $appointment->expert?->user?->avatar_url,
             'sessionTitle' => $appointment->consultationPackage?->name ?? $appointment->title,
             'dateLabel' => $appointment->appointment_date?->translatedFormat('d F Y'),
             'timeRange' => trim(($startTime ?? '').' - '.($endTime ?? ''), ' -'),
@@ -60,6 +60,7 @@ final class AppointmentRealtimePayload
             'countdownTarget' => $showCountdown ? $sessionWindow->startsAt->toISOString() : null,
             'urgencyState' => $sessionWindow->urgencyState($appointment->status),
             'expertResponseState' => $sessionWindow->expertResponseState($appointment->status),
+            'canOpenSupportCase' => AppointmentActionAvailability::requiresSupportReview($appointment, $sessionWindow),
             'primaryAction' => $canJoinMeeting ? 'join_meeting' : 'view_booking',
         ];
     }
@@ -80,7 +81,7 @@ final class AppointmentRealtimePayload
             'authorName' => $message->type === 'system'
                 ? 'Sistem'
                 : ($message->user?->name ?? 'Konekto User'),
-            'authorAvatar' => $message->user?->avatar,
+            'authorAvatar' => $message->user?->avatar_url,
             'authorRole' => $message->type === 'system'
                 ? 'system'
                 : ($message->user?->hasRole('expert') ? 'expert' : 'user'),

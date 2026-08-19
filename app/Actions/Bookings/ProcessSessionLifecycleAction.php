@@ -249,7 +249,7 @@ final readonly class ProcessSessionLifecycleAction
             type: $type,
             title: $title,
             message: $message,
-            actionUrl: route('bookings.show', ['appointment' => $appointment->id], false),
+            actionUrl: route('user.appointment.show', ['appointment' => $appointment->id], false),
             actionText: 'Lihat Booking',
             data: ['appointment_id' => $appointment->id],
             priority: $priority,

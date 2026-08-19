@@ -32,6 +32,25 @@ class ExpertFactory extends Factory
             'bio' => null,
             'years_of_experience' => $this->faker->numberBetween(1, 30),
             'verification_doc' => null,
+            'education' => [
+                [
+                    'institution' => 'Universitas Indonesia',
+                    'degree' => 'Sarjana Psikologi (S.Psi)',
+                    'start_year' => '2016',
+                    'end_year' => '2020',
+                ],
+            ],
+            'certifications' => ['Certified Professional Coach (CPC)'],
+            'work_experiences' => [
+                [
+                    'job_title' => 'Senior Consultant',
+                    'company_name' => 'Konekto Professional Group',
+                    'start_year' => '2020',
+                    'end_year' => 'Present',
+                    'summary' => 'Memberikan konsultasi profesional.',
+                ],
+            ],
+            'languages' => ['Indonesia', 'English'],
 
             'availability_status' => AvailabilityStatus::Available,
             'rating' => 0,

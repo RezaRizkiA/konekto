@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Expert;
+use Database\Seeders\DataProviders\ExpertData;
 use Database\Seeders\Services\ExpertSeederService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -29,37 +30,45 @@ class ExpertSeeder extends Seeder
 
             if ($validCategories->isEmpty()) {
                 $command?->warn('Need at least 1 category with skills. Please run CategorySeeder first.');
+
                 return;
             }
 
-            $avatarImages = $this->service->getAvatarImages();
-            $expertCount = count($avatarImages);
+            $consultantsData = ExpertData::getConsultantsData();
+            $consultantCount = count($consultantsData);
 
-            $command?->info("Found {$expertCount} avatar images.");
+            $command?->info("Found {$consultantCount} consultants to seed.");
 
             Expert::withoutSyncingToSearch(function () use (
-                $validCategories,
-                $avatarImages,
-                $expertCount,
+                $consultantsData,
+                $consultantCount,
                 $command
             ) {
-                $command?->info("Creating {$expertCount} experts (matching avatar count).");
+                $command?->info("Creating {$consultantCount} taxonomy consultants.");
 
-                foreach ($avatarImages as $expertIndex => $imageData) {
-                    $expert = $this->service->createExpertWithUser($imageData, $expertIndex);
+                $usedAvatarPaths = [];
+                $expertIndex = 0;
+
+                foreach ($consultantsData as $consultantName => $consultantInfo) {
+                    $expert = $this->service->createExpertForConsultant($consultantInfo, $usedAvatarPaths);
 
                     if ($expert->user) {
                         $expert->user->assignRole('expert');
+                        $expert->user->update(['onboarding_completed' => true]);
                     }
 
-                    $pickedSubcategories = $this->service->attachRandomSkills($expert, $validCategories);
+                    $matchedSubcategories = $this->service->attachTaxonomySkills($expert, $consultantInfo);
 
-                    $this->service->updateExpertProfile($expert, $pickedSubcategories);
+                    $this->service->updateConsultantProfile($expert, $consultantInfo, $expertIndex);
 
-                    $this->service->createConsultationPackages($expert, $pickedSubcategories, $expertIndex);
+                    $this->service->createDefaultAvailability($expert, $expertIndex);
+
+                    $this->service->createConsultationPackages($expert, $matchedSubcategories, $expertIndex);
+
+                    $expertIndex++;
                 }
 
-                $command?->info("Successfully seeded {$expertCount} experts with avatars, skills, and packages!");
+                $command?->info("Successfully seeded {$consultantCount} consultants with skills and packages!");
             });
         });
     }

@@ -22,10 +22,6 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class CreateBookingAction
 {
-    private const PAYMENT_GATEWAY_FEE_BASE = 4000.0;
-
-    private const PAYMENT_GATEWAY_FEE_VAT_RATE = 11.0;
-
     public function __construct(
         private PlatformFeeCalculator $platformFeeCalculator,
     ) {}
@@ -94,13 +90,9 @@ final readonly class CreateBookingAction
                 'package_snapshot' => [
                     'id' => $package->id,
                     'name' => $package->name,
-                    'tier' => $package->tier->value,
                     'price' => $package->price,
                     'duration_minutes' => $package->duration_minutes,
-                    'features' => $package->features,
-                    'revisions_count' => $package->revisions_count ?? 0,
-                    'deliverables' => $package->deliverables,
-                    'follow_up_days' => $package->follow_up_days ?? 0,
+                    'description' => $package->description,
                 ],
                 'type' => AppointmentType::Consultation,
                 'title' => $package->name,
@@ -120,8 +112,11 @@ final readonly class CreateBookingAction
             $price = (float) $package->price;
             $platformFeeBreakdown = $this->platformFeeCalculator->breakdown($price);
             $platformFee = $platformFeeBreakdown['amount'];
-            $paymentGatewayFeeVat = self::PAYMENT_GATEWAY_FEE_BASE * (self::PAYMENT_GATEWAY_FEE_VAT_RATE / 100);
-            $paymentGatewayFee = self::PAYMENT_GATEWAY_FEE_BASE + $paymentGatewayFeeVat;
+            $pgFeeData = $this->platformFeeCalculator->getPaymentGatewayFee();
+            $paymentGatewayFeeBase = $pgFeeData['base'];
+            $paymentGatewayFeeVatRate = $pgFeeData['vat_rate'];
+            $paymentGatewayFeeVat = $pgFeeData['vat_amount'];
+            $paymentGatewayFee = $pgFeeData['total'];
 
             Transaction::create([
                 'appointment_id' => $appointment->id,
@@ -136,9 +131,9 @@ final readonly class CreateBookingAction
                 'payment_status' => PaymentStatus::Pending,
                 'expires_at' => $paymentExpiresAt,
                 'metadata' => [
-                    'payment_gateway_fee_base' => self::PAYMENT_GATEWAY_FEE_BASE,
+                    'payment_gateway_fee_base' => $paymentGatewayFeeBase,
                     'payment_gateway_fee_vat' => $paymentGatewayFeeVat,
-                    'payment_gateway_fee_vat_rate' => self::PAYMENT_GATEWAY_FEE_VAT_RATE,
+                    'payment_gateway_fee_vat_rate' => $paymentGatewayFeeVatRate,
                 ],
             ]);
 
@@ -161,15 +156,16 @@ final readonly class CreateBookingAction
     private function ensureStartsInFuture(Carbon $date, Carbon $startTime): void
     {
         $timezone = config('app.timezone', 'Asia/Jakarta');
+        $minLeadHours = (int) config('booking.min_lead_hours', 5);
         $appointmentStartsAt = Carbon::createFromFormat(
             'Y-m-d H:i',
             $date->toDateString().' '.$startTime->format('H:i'),
             $timezone,
         );
 
-        if ($appointmentStartsAt->lessThanOrEqualTo(now($timezone))) {
+        if ($appointmentStartsAt->lessThan(now($timezone)->addHours($minLeadHours))) {
             throw ValidationException::withMessages([
-                'start_time' => 'Waktu booking harus lebih besar dari waktu saat ini.',
+                'start_time' => "Booking wajib dilakukan minimal {$minLeadHours} jam sebelum sesi dimulai.",
             ]);
         }
     }

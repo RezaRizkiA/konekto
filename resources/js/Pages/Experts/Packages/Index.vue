@@ -25,7 +25,7 @@ import { useExpertDashboardNav } from "@/Pages/Experts/useExpertDashboardNav";
 import type { ConsultationPackage } from "@/types/expert";
 import type { PageProps, User } from "@/types";
 
-import PackageFormModal from "./Partials/PackageFormModal.vue";
+import PackageFormModal from "@/Components/Expert/PackageFormModal.vue";
 import DeleteConfirmModal from "./Partials/DeleteConfirmModal.vue";
 
 const props = defineProps<{
@@ -70,18 +70,12 @@ const activePackagesCount = computed<number>(
   () => props.packages.filter((pkg) => pkg.isActive ?? true).length,
 );
 
-const popularPackageName = computed<string | null>(() => {
-  const pop = props.packages.find((pkg) => pkg.isPopular ?? pkg.popular);
-  return pop ? pop.name : null;
-});
-
 // Computed filtered packages list
 const filteredPackagesList = computed(() => {
   return props.packages.filter((pkg) => {
     const matchesSearch =
       pkg.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      (pkg.description && pkg.description.toLowerCase().includes(searchQuery.value.toLowerCase())) ||
-      (pkg.subtitle && pkg.subtitle.toLowerCase().includes(searchQuery.value.toLowerCase()));
+      (pkg.description && pkg.description.toLowerCase().includes(searchQuery.value.toLowerCase()));
     
     const matchesSubcategory =
       selectedSubcategoryFilter.value === "all" ||
@@ -166,6 +160,12 @@ const closeModal = (): void => {
   isModalOpen.value = false;
 };
 
+const handlePackageSaved = (subcategoryId: number): void => {
+  if (subcategoryId && selectedSubcategoryFilter.value !== "all") {
+    selectedSubcategoryFilter.value = subcategoryId;
+  }
+};
+
 const toggleActive = (pkg: ConsultationPackage): void => {
   togglingId.value = pkg.id;
   router.patch(
@@ -211,20 +211,6 @@ const formatPrice = (price: number): string => {
   }).format(price);
 };
 
-const getTierBadgeColor = (tier?: string | null): string => {
-  switch (tier?.toLowerCase()) {
-    case "basic":
-      return "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20";
-    case "standard":
-      return "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20";
-    case "advanced":
-      return "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20";
-    case "custom":
-      return "bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20";
-    default:
-      return "bg-surface-container-high text-on-surface-variant border-outline-variant";
-  }
-};
 </script>
 
 <template>
@@ -288,9 +274,9 @@ const getTierBadgeColor = (tier?: string | null): string => {
             <Sparkles class="h-5 w-5" />
           </div>
           <div>
-            <p class="text-xs font-medium text-on-surface-variant">Paket Populer</p>
-            <p class="mt-0.5 text-sm font-bold text-on-surface truncate max-w-[180px]">
-              {{ popularPackageName ?? "Belum ada" }}
+            <p class="text-xs font-medium text-on-surface-variant">Total Paket</p>
+            <p class="mt-0.5 text-xl font-bold text-on-surface">
+              {{ props.packages.length }}
             </p>
           </div>
         </div>
@@ -401,7 +387,7 @@ const getTierBadgeColor = (tier?: string | null): string => {
                     class="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary cursor-pointer"
                     @change="toggleSelectAll" />
                 </th>
-                <th class="py-4 px-4">Tier / Paket</th>
+                <th class="py-4 px-4">Nama Paket Layanan</th>
                 <th class="py-4 px-4">Subkategori</th>
                 <th class="py-4 px-4">Durasi & Harga</th>
                 <th class="py-4 px-4 text-center">Kuesioner</th>
@@ -415,7 +401,7 @@ const getTierBadgeColor = (tier?: string | null): string => {
                 :key="pkg.id"
                 class="hover:bg-surface-container-low/20 transition-colors"
                 :class="{ 'bg-primary/5 hover:bg-primary/10': selectedIds.includes(pkg.id) }">
-                
+
                 <!-- Checkbox -->
                 <td class="py-4 px-4 text-center">
                   <input
@@ -425,21 +411,10 @@ const getTierBadgeColor = (tier?: string | null): string => {
                     @change="toggleSelectRow(pkg.id)" />
                 </td>
 
-                <!-- Package Tier & Name -->
+                <!-- Package Name -->
                 <td class="py-4 px-4">
-                  <div class="flex items-center gap-2">
-                    <span
-                      class="inline-flex items-center rounded-lg px-2 py-0.5 text-[10px] font-bold border uppercase tracking-wider shrink-0"
-                      :class="getTierBadgeColor(pkg.tier)">
-                      {{ pkg.tier }}
-                    </span>
-                    <span v-if="pkg.isPopular || pkg.popular" class="inline-flex items-center text-amber-500" title="Paket Populer">
-                      <Sparkles class="h-3.5 w-3.5 fill-current" />
-                    </span>
-                  </div>
-                  <div class="font-bold text-on-surface mt-1.5">{{ pkg.name }}</div>
-                  <div v-if="pkg.subtitle" class="text-xs text-on-surface-variant mt-0.5 line-clamp-1 max-w-sm">
-                    {{ pkg.subtitle }}
+                  <div class="font-bold text-on-surface text-sm">{{ pkg.name }}</div>
+                  <div v-if="pkg.description" class="text-xs text-on-surface-variant mt-1 line-clamp-2 max-w-md prose prose-xs prose-p:my-0" v-html="pkg.description">
                   </div>
                 </td>
 
@@ -453,10 +428,8 @@ const getTierBadgeColor = (tier?: string | null): string => {
                 <!-- Duration & Price -->
                 <td class="py-4 px-4">
                   <div class="font-bold text-on-surface text-sm">{{ formatPrice(pkg.price) }}</div>
-                  <div class="text-xs text-on-surface-variant mt-1">
+                  <div class="text-xs text-on-surface-variant mt-0.5">
                     {{ pkg.durationMinutes }} Menit
-                    <span v-if="pkg.revisionsCount" class="mx-1">•</span>
-                    <span v-if="pkg.revisionsCount">{{ pkg.revisionsCount }}x revisi</span>
                   </div>
                 </td>
 
@@ -537,6 +510,7 @@ const getTierBadgeColor = (tier?: string | null): string => {
       :packages-count="props.packages.length"
       :subcategories="props.subcategories"
       @close="closeModal"
+      @save-success="handlePackageSaved"
     />
 
     <!-- Delete Confirmation Modal -->

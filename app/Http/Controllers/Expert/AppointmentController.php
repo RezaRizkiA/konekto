@@ -32,6 +32,16 @@ final class AppointmentController extends Controller
         ));
     }
 
+    public function show(Request $request, Appointment $appointment, GetBookingShowDataAction $action): Response
+    {
+        abort_unless($appointment->expert?->user_id === $request->user()->id, 403);
+
+        return Inertia::render('Experts/Appointments/Show', $action->handle(
+            user: $request->user(),
+            appointment: $appointment,
+        ));
+    }
+
     public function showJson(Request $request, Appointment $appointment, GetBookingShowDataAction $action): JsonResponse
     {
         abort_unless($appointment->expert?->user_id === $request->user()->id, 403);

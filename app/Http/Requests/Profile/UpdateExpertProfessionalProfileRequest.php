@@ -61,4 +61,19 @@ final class UpdateExpertProfessionalProfileRequest extends FormRequest
             'years_of_experience.max' => 'Pengalaman kerja tidak boleh lebih dari 60 tahun.',
         ];
     }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('bio')) {
+            $this->merge([
+                'bio' => clean((string) $this->input('bio'), 'expert_bio'),
+            ]);
+        }
+
+        if ($this->has('profession')) {
+            $this->merge([
+                'profession' => trim(strip_tags((string) $this->input('profession', ''))),
+            ]);
+        }
+    }
 }

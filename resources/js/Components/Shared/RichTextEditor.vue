@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from "vue";
+import type { CSSProperties } from "vue";
 import { EditorContent, useEditor } from "@tiptap/vue-3";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
@@ -55,6 +56,8 @@ interface RichTextEditorConfig {
   footerText?: string;
   /** Whether to show character count in footer */
   showCharacterCount?: boolean;
+  /** Max height (px) of the editable area. When set, it scrolls vertically once taller. */
+  maxHeight?: number;
 }
 
 const props = withDefaults(defineProps<{
@@ -91,6 +94,14 @@ const mergedConfig = computed<RichTextEditorConfig>(() => ({
   ...defaultConfig,
   ...props.config,
 }));
+
+// Wrap editor with max-height + vertical scroll when a maxHeight is configured,
+// so content taller than the wrapper scrolls instead of growing the layout.
+const editorWrapStyle = computed<CSSProperties | undefined>(() =>
+  mergedConfig.value.maxHeight
+    ? { maxHeight: `${mergedConfig.value.maxHeight}px`, overflowY: "auto" }
+    : undefined,
+);
 
 const emit = defineEmits<{
   "update:modelValue": [value: string];
@@ -336,7 +347,9 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <EditorContent :editor="editor" />
+    <div :style="editorWrapStyle">
+      <EditorContent :editor="editor" />
+    </div>
 
     <div
       v-if="mergedConfig.showFooter"

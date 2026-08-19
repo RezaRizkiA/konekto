@@ -90,7 +90,7 @@ const emit = defineEmits<{
           :icon="Search"
           :action="{
             label: props.hasActiveDate || props.search ? (props.emptyActionLabel ?? 'Lihat Semua Booking') : (props.emptyFallbackLabel ?? 'Cari Expert'),
-            href: props.hasActiveDate || props.search ? (props.allHref ?? route('bookings.index')) : (props.emptyFallbackHref ?? route('experts.index')),
+            href: props.hasActiveDate || props.search ? (props.allHref ?? route('user.appointments.index')) : (props.emptyFallbackHref ?? route('experts.index')),
             icon: props.hasActiveDate || props.search ? Calendar : Search,
           }" />
       </div>

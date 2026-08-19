@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import axios from "axios";
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { Link } from "@inertiajs/vue3";
 import { Bot, MessageCircle, X } from "lucide-vue-next";
 import type {
@@ -8,6 +8,22 @@ import type {
   HelpChatbotQuestion,
   HelpChatbotResponse,
 } from "@/types";
+
+interface Props {
+  position?: "left" | "right";
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  position: "left",
+});
+
+const fabPositionClasses = computed<string>(() =>
+  props.position === "right" ? "right-5 sm:right-6" : "left-5 sm:left-6",
+);
+
+const panelPositionClasses = computed<string>(() =>
+  props.position === "right" ? "sm:left-auto sm:right-6" : "sm:left-6 sm:right-auto",
+);
 
 const isOpen = ref(false);
 const isLoading = ref(false);
@@ -70,10 +86,22 @@ watch(isOpen, (open) => {
     void loadHelp();
   }
 });
+
+const handleOpenEvent = (): void => {
+  openWidget();
+};
+
+onMounted(() => {
+  window.addEventListener("open-help-chatbot", handleOpenEvent);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("open-help-chatbot", handleOpenEvent);
+});
 </script>
 
 <template>
-  <div class="fixed bottom-40 left-5 z-60 sm:left-6 lg:bottom-24">
+  <div class="fixed bottom-40 z-60 lg:bottom-24" :class="fabPositionClasses">
     <button
       v-if="!isOpen"
       type="button"
@@ -85,7 +113,8 @@ watch(isOpen, (open) => {
 
     <section
       v-else
-      class="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] flex h-[min(640px,calc(100dvh-8rem))] overflow-hidden rounded-lg border border-outline dark:border-hairline bg-canvas dark:bg-surface-dark shadow-2xl sm:inset-x-auto sm:left-6 sm:right-auto sm:w-100 lg:bottom-24 lg:h-150 lg:w-102.5"
+      class="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] flex h-[min(640px,calc(100dvh-8rem))] overflow-hidden rounded-lg border border-outline dark:border-hairline bg-canvas dark:bg-surface-dark shadow-2xl sm:inset-x-auto sm:w-100 lg:bottom-24 lg:h-150 lg:w-102.5"
+      :class="panelPositionClasses"
       aria-label="Chatbot bantuan klien">
       <div class="flex min-h-0 w-full flex-col">
         <header class="flex items-center justify-between bg-slate-950 px-4 py-4 text-white">

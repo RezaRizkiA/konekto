@@ -270,7 +270,7 @@ final class HandleMidtransNotificationAction
                 type: 'payment_success',
                 title: 'Pembayaran berhasil',
                 message: 'Booking Anda sudah dibayar and sedang menunggu konfirmasi expert.',
-                actionUrl: route('bookings.show', ['appointment' => $appointment->id], false),
+                actionUrl: route('user.appointment.show', ['appointment' => $appointment->id], false),
                 actionText: 'Lihat Booking',
                 data: ['appointment_id' => $appointment->id],
                 priority: 'normal',

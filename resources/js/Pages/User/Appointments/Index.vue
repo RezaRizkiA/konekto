@@ -141,7 +141,7 @@ const visitWithFilters = (updates: Partial<BookingIndexFilters>): void => {
     anchorDate: updates.anchorDate ?? props.filters.anchorDate,
   };
 
-  router.get(route("bookings.index"), {
+  router.get(route("user.appointments.index"), {
     status: nextFilters.status === "all" ? undefined : nextFilters.status,
     search: nextFilters.search || undefined,
     sort: nextFilters.sort === "schedule_asc" ? undefined : nextFilters.sort,

@@ -144,6 +144,6 @@ watch(isDesktopSidebarHidden, (isHidden) => {
         <slot />
       </main>
     </div>
-    <HelpChatbotWidget v-if="showPublicHelpChatbot" />
+    <HelpChatbotWidget v-if="showPublicHelpChatbot" position="right" />
   </div>
 </template>

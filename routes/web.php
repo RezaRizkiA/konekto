@@ -2,13 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Booking\AppointmentDeliverableController;
-use App\Http\Controllers\Booking\AppointmentMessageController;
-use App\Http\Controllers\Booking\AppointmentPreparationController;
-use App\Http\Controllers\Booking\AppointmentReviewController;
-use App\Http\Controllers\Booking\AppointmentWorkflowController as BookingAppointmentWorkflow;
-use App\Http\Controllers\Booking\BookingController;
-use App\Http\Controllers\Booking\CheckoutRedirectController;
+use App\Http\Controllers\Auth\GoogleCalendarController;
+use App\Http\Controllers\Booking\AppointmentBookingController;
 use App\Http\Controllers\DashboardRedirectController;
 use App\Http\Controllers\Expert\AppointmentController as ExpertAppointment;
 use App\Http\Controllers\Expert\AppointmentOutcomeController as ExpertAppointmentOutcome;
@@ -21,7 +16,6 @@ use App\Http\Controllers\Expert\ExpertController;
 use App\Http\Controllers\Expert\OnboardingController;
 use App\Http\Controllers\Expert\PayoutController as ExpertPayout;
 use App\Http\Controllers\Expert\ProfileController as ExpertProfileController;
-use App\Http\Controllers\Auth\GoogleCalendarController;
 use App\Http\Controllers\Expert\ReviewController as ExpertReview;
 use App\Http\Controllers\Expert\SkillController as ExpertSkill;
 use App\Http\Controllers\Guest\LegalController;
@@ -30,6 +24,13 @@ use App\Http\Controllers\HelpChatbotController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Payment\MidtransPaymentController;
 use App\Http\Controllers\Profile\ExpertProfessionalProfileController;
+use App\Http\Controllers\User\AppointmentController as UserAppointment;
+use App\Http\Controllers\User\AppointmentDeliverableController;
+use App\Http\Controllers\User\AppointmentMessageController;
+use App\Http\Controllers\User\AppointmentPreparationController;
+use App\Http\Controllers\User\AppointmentReviewController;
+use App\Http\Controllers\User\AppointmentWorkflowController as UserAppointmentWorkflow;
+use App\Http\Controllers\User\CheckoutRedirectController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\DashboardController as UserDashboard;
 use App\Http\Controllers\User\ProfileController as UserProfileController;
@@ -40,7 +41,6 @@ Route::get('/', [WelcomeController::class, 'index'])
 
 Route::get('/terms', [LegalController::class, 'terms'])->name('terms');
 Route::get('/privacy', [LegalController::class, 'privacy'])->name('privacy');
-
 
 // Legacy dashboard route - redirects based on role
 Route::get('/dashboard', DashboardRedirectController::class)
@@ -66,33 +66,18 @@ Route::post('/payments/midtrans/notification', [MidtransPaymentController::class
     ->name('payments.midtrans.notification');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/bookings', [BookingController::class, 'index'])
-        ->name('bookings.index');
-
-    Route::get('/bookings/{appointment}/checkout', [BookingController::class, 'checkout'])
+    // appointment booking
+    Route::get('/bookings/{appointment}/checkout', [AppointmentBookingController::class, 'checkout'])
         ->name('bookings.checkout');
 
-    Route::post('/bookings/{appointment}/cancel', [BookingController::class, 'cancel'])
+    Route::post('/bookings/{appointment}/cancel', [AppointmentBookingController::class, 'cancel'])
         ->name('bookings.cancel');
-});
-/*
-|--------------------------------------------------------------------------
-| end - Route Pemesanan Konsultasi
-|--------------------------------------------------------------------------
-*/
 
-Route::get('/help-chatbot', [HelpChatbotController::class, 'index'])
-    ->name('help-chatbot.index');
+    Route::post('/bookings/{appointment}/payments/midtrans/snap-token', [MidtransPaymentController::class, 'snapToken'])
+        ->name('bookings.midtrans.snap-token');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::put('/profile/basic', [ProfileController::class, 'updateBasic'])->name('profile.update-basic');
-    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.update-avatar');
-    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.update-password');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-
-    Route::get('/bookings/{appointment}', [BookingController::class, 'show'])
-        ->name('bookings.show');
+    Route::post('/bookings/{appointment}/payments/midtrans/sync-status', [MidtransPaymentController::class, 'syncStatus'])
+        ->name('bookings.midtrans.sync-status');
 
     Route::get('/bookings/{appointment}/messages', [AppointmentMessageController::class, 'index'])
         ->name('bookings.messages.index');
@@ -124,26 +109,36 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/bookings/{appointment}/review', [AppointmentReviewController::class, 'store'])
         ->name('bookings.review.store');
 
-    Route::post('/bookings/{appointment}/support-cases', [BookingAppointmentWorkflow::class, 'support'])
+    Route::post('/bookings/{appointment}/support-cases', [UserAppointmentWorkflow::class, 'support'])
         ->name('bookings.support-cases.store');
 
-    Route::post('/bookings/{appointment}/reschedule-requests', [BookingAppointmentWorkflow::class, 'reschedule'])
+    Route::post('/bookings/{appointment}/reschedule-requests', [UserAppointmentWorkflow::class, 'reschedule'])
         ->name('bookings.reschedule-requests.store');
 
-    Route::post('/bookings/reschedule-requests/{rescheduleRequest}/approve', [BookingAppointmentWorkflow::class, 'approveReschedule'])
+    Route::post('/bookings/reschedule-requests/{rescheduleRequest}/approve', [UserAppointmentWorkflow::class, 'approveReschedule'])
         ->name('bookings.reschedule-requests.approve');
 
-    Route::post('/bookings/reschedule-requests/{rescheduleRequest}/decline', [BookingAppointmentWorkflow::class, 'declineReschedule'])
+    Route::post('/bookings/reschedule-requests/{rescheduleRequest}/decline', [UserAppointmentWorkflow::class, 'declineReschedule'])
         ->name('bookings.reschedule-requests.decline');
 
-    Route::post('/bookings/{appointment}/refund-requests', [BookingAppointmentWorkflow::class, 'refund'])
+    Route::post('/bookings/{appointment}/refund-requests', [UserAppointmentWorkflow::class, 'refund'])
         ->name('bookings.refund-requests.store');
+});
+/*
+|--------------------------------------------------------------------------
+| end - Route Pemesanan Konsultasi
+|--------------------------------------------------------------------------
+*/
 
-    Route::post('/bookings/{appointment}/payments/midtrans/snap-token', [MidtransPaymentController::class, 'snapToken'])
-        ->name('bookings.midtrans.snap-token');
+Route::get('/help-chatbot', [HelpChatbotController::class, 'index'])
+    ->name('help-chatbot.index');
 
-    Route::post('/bookings/{appointment}/payments/midtrans/sync-status', [MidtransPaymentController::class, 'syncStatus'])
-        ->name('bookings.midtrans.sync-status');
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile/basic', [ProfileController::class, 'updateBasic'])->name('profile.update-basic');
+    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.update-avatar');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.update-password');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('/notifications', [NotificationController::class, 'index'])
         ->name('notifications.index');
@@ -164,6 +159,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // User Dashboard & Profile (role:user only)
 Route::middleware(['auth', 'verified', 'role:user,client_owner,employee'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [UserDashboard::class, 'index'])->name('dashboard');
+
+    // Appointments Management
+    Route::get('/appointments', [UserAppointment::class, 'index'])->name('appointments.index');
+    Route::get('/appointment/{appointment}', [UserAppointment::class, 'show'])->name('appointment.show');
 
     // Profile Management
     Route::get('/profile', [UserProfileController::class, 'edit'])->name('profile.edit');
@@ -215,6 +214,9 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
     // expert appointments management.
     Route::get('/appointments', [ExpertAppointment::class, 'index'])
         ->name('appointments.index');
+
+    Route::get('/appointment/{appointment}', [ExpertAppointment::class, 'show'])
+        ->name('appointment.show');
 
     Route::get('/appointments/{appointment}/json', [ExpertAppointment::class, 'showJson'])
         ->name('appointments.show-json');
@@ -289,12 +291,12 @@ Route::middleware(['auth', 'verified', 'role:expert', 'expert.onboarding', 'expe
 Route::get('/expert/{expert:slug}', [ExpertController::class, 'show'])
     ->name('experts.show');
 
-Route::get('/expert/{expert:slug}/available-slots', [BookingController::class, 'availableSlots'])
+Route::get('/expert/{expert:slug}/available-slots', [AppointmentBookingController::class, 'availableSlots'])
     ->name('experts.available-slots');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::post('/expert/{expert:slug}/bookings', [BookingController::class, 'store'])
+    Route::post('/expert/{expert:slug}/bookings', [AppointmentBookingController::class, 'store'])
         ->name('experts.bookings.store');
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

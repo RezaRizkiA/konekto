@@ -159,11 +159,11 @@ const selectedScheduleSummary = computed(() => {
 });
 
 const mobileTriggerLabel = computed<string>(() => {
-  return selectedPackage.value === null ? "Pilih Layanan" : "Lanjut Booking";
+  return selectedPackage.value === null ? "Select Service" : "Continue Booking";
 });
 
 const mobileTriggerMeta = computed<string>(() => {
-  return selectedPackage.value?.formattedPrice ?? `${props.packages.length} paket tersedia`;
+  return selectedPackage.value?.formattedPrice ?? `${props.packages.length} packages available`;
 });
 
 const closeMobileBooking = (): void => {
@@ -248,7 +248,7 @@ const fetchAvailableSlots = async (pkg: ConsultationPackage): Promise<void> => {
     if (slotFetchRequestId.value === requestId) {
       availableSlots.value = [];
       slotLoadError.value =
-        "Koneksi ke server jadwal bermasalah. Silakan coba lagi sebentar.";
+        "Connection to schedule server failed. Please try again shortly.";
     }
   } finally {
     if (slotFetchRequestId.value === requestId) {
@@ -289,7 +289,7 @@ const selectPackageAndSlot = async (pkg: ConsultationPackage, slot: AvailableSlo
   if (slotIndex === -1) {
     selectedSlotIndex.value = null;
     slotSelectionNotice.value =
-      "Slot terdekat baru saja tidak tersedia. Silakan pilih jadwal lain.";
+      "Nearest slot is no longer available. Please select another time slot.";
     return;
   }
 
@@ -634,10 +634,10 @@ defineExpose({
                   <h2
                     :id="mobileTitleId"
                     class="text-lg font-black tracking-normal text-on-surface">
-                    Pilih Layanan
+                    Select Service
                   </h2>
                   <p class="mt-1 text-sm leading-5 text-on-surface-variant">
-                    Pilih paket, jadwal, dan konfirmasi booking konsultasi.
+                    Choose package, schedule, and confirm your consultation booking.
                   </p>
                 </div>
               </div>

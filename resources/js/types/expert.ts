@@ -50,10 +50,22 @@ export interface ExpertIndexFilters {
   available: string | null;
 }
 
+export interface PopularSearchTag {
+  label: string;
+  slug: string;
+  count: number;
+}
+
+export interface PopularSearchesData {
+  categories: PopularSearchTag[];
+  skills: PopularSearchTag[];
+}
+
 export interface ExpertIndexPageProps {
   experts: ExpertGroup[];
   categoriesData: CategoriesData;
   filters: ExpertIndexFilters;
+  popularSearches: PopularSearchesData;
 }
 
 export interface ExpertIndexQuery extends Record<string, FormDataConvertible> {
@@ -65,6 +77,21 @@ export interface ExpertIndexQuery extends Record<string, FormDataConvertible> {
   min_rating?: number;
   price?: string;
   available?: string;
+}
+
+export interface ExpertEducation {
+  institution: string;
+  degree: string;
+  start_year: string;
+  end_year: string;
+}
+
+export interface ExpertWorkExperience {
+  job_title: string;
+  company_name: string;
+  start_year: string;
+  end_year: string;
+  summary?: string;
 }
 
 export interface ExpertReview {
@@ -95,6 +122,8 @@ export interface ExpertShow {
   availabilityStatus: string | null;
   languages: string[];
   certifications: string[];
+  education: ExpertEducation[];
+  workExperiences: ExpertWorkExperience[];
   skillsBySubcategory: Record<string, string[]>;
   skills: Array<{
     id: number;
@@ -112,33 +141,18 @@ export interface ExpertShow {
 
 export interface ConsultationPackage {
   id: number;
-  tier: string;
-  key?: string;
+  expertId?: number;
+  subcategoryId?: number | null;
+  subcategoryName?: string | null;
   name: string;
-  subtitle: string | null;
   description: string | null;
   durationMinutes?: number;
-  tierLabel?: string | null;
-  tierDescription?: string | null;
-  tierColor?: string | null;
-  difficultyLevel?: string | null;
-  difficultyLabel?: string | null;
-  difficultyDescription?: string | null;
-  difficultyColor?: string | null;
   price: number;
   formattedPrice: string;
-  features: string[];
-  revisionsCount: number;
-  deliverables: string[];
-  followUpDays: number;
-  subcategoryName?: string | null;
-  subcategoryId?: number | null;
   preConsultationQuestions?: string[];
-  popular: boolean;
-  isPopular?: boolean;
-  sortOrder?: number;
   isActive?: boolean;
-  nearestAvailableSlot: AvailableSlot | null;
+  sortOrder?: number;
+  nearestAvailableSlot?: AvailableSlot | null;
 }
 
 export interface AvailableSlot {

@@ -184,7 +184,7 @@ const resetFilters = (): void => {
                   <!-- Booking Info -->
                   <td class="px-6 py-4">
                     <Link
-                      :href="route('admin.appointments.show', { appointment: appointment.id })"
+                      :href="route('admin.appointment.show', { appointment: appointment.id })"
                       class="inline-flex items-center gap-1 font-semibold text-primary hover:text-primary-hover hover:underline"
                     >
                       <span>{{ appointment.bookingCode }}</span>

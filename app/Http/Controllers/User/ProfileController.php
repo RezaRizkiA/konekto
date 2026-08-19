@@ -42,7 +42,7 @@ final class ProfileController extends Controller
                 'name' => $user?->name,
                 'email' => $user?->email,
                 'phone' => $user?->phone,
-                'avatar_url' => $user?->avatar ? "/storage/{$user->avatar}" : null,
+                'avatar_url' => $user?->avatar_url,
             ],
         ]);
     }

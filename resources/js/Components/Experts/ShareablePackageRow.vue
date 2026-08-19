@@ -7,7 +7,6 @@ const props = defineProps<{
     id: number;
     name: string;
     price: number;
-    tier: string;
     checkout_url: string;
     clicks_count: number;
   };
@@ -40,12 +39,9 @@ const copyLink = async () => {
   <div class="flex items-center justify-between p-3 rounded-xl border border-outline-variant bg-surface-container-low hover:bg-surface-container-medium transition duration-200">
     <div class="min-w-0 flex-1 mr-3">
       <div class="flex items-center gap-1.5 mb-1">
-        <span class="text-xs font-bold px-2 py-0.5 rounded bg-primary/10 text-primary uppercase">
-          {{ packageItem.tier }}
-        </span>
         <span class="text-xs text-on-surface-variant flex items-center gap-1">
           <BarChart2 class="h-3.5 w-3.5 text-indigo-500" />
-          {{ packageItem.clicks_count }} klik
+          {{ packageItem.clicks_count }} diklik
         </span>
       </div>
       <h4 class="text-sm font-semibold text-on-surface truncate">
@@ -58,13 +54,10 @@ const copyLink = async () => {
 
     <button
       @click="copyLink"
-      :class="[
-        'flex h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-modern-sm transition active:scale-[0.97]',
-        copied ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-primary text-white hover:bg-primary-hover'
-      ]">
-      <Check v-if="copied" class="h-3.5 w-3.5" />
-      <Copy v-else class="h-3.5 w-3.5" />
-      {{ copied ? 'Tersalin!' : 'Salin Link' }}
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border border-outline-variant text-on-surface hover:bg-surface-container-high transition"
+    >
+      <component :is="copied ? Check : Copy" class="h-3.5 w-3.5" :class="{ 'text-emerald-600': copied }" />
+      <span>{{ copied ? 'Tersalin' : 'Salin Checkout' }}</span>
     </button>
   </div>
 </template>

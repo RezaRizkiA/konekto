@@ -51,7 +51,7 @@ class HelpChatbotAdminTest extends TestCase
                 'answer' => 'Gunakan Midtrans Snap.',
                 'steps' => ['Buka booking', 'Lanjutkan pembayaran'],
                 'cta_label' => 'Lihat booking',
-                'cta_route_name' => 'bookings.index',
+                'cta_route_name' => 'user.appointments.index',
                 'sort_order' => 10,
                 'is_active' => true,
             ])
@@ -60,7 +60,7 @@ class HelpChatbotAdminTest extends TestCase
         $this->assertDatabaseHas('chatbot_help_questions', [
             'chatbot_help_category_id' => $category->id,
             'question' => 'Bagaimana cara bayar?',
-            'cta_route_name' => 'bookings.index',
+            'cta_route_name' => 'user.appointments.index',
             'created_by' => $admin->id,
             'updated_by' => $admin->id,
             'is_active' => true,

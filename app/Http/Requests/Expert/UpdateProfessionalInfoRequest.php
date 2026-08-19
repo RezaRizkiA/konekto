@@ -42,4 +42,13 @@ class UpdateProfessionalInfoRequest extends FormRequest
             'languages.required' => 'Pilih minimal 1 bahasa yang Anda kuasai.',
         ];
     }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('bio')) {
+            $this->merge([
+                'bio' => clean((string) $this->input('bio'), 'expert_bio'),
+            ]);
+        }
+    }
 }

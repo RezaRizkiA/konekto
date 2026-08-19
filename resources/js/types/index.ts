@@ -29,6 +29,8 @@ export type {
   ExpertShow,
   ExpertShowPageProps,
   ExpertShowTabKey,
+  PopularSearchTag,
+  PopularSearchesData,
   SkillFilterOption,
   SubcategoryFilterOption,
 } from "./expert";

@@ -59,7 +59,7 @@ final class AppointmentManagementTest extends TestCase
         $booking = $this->booking($user, 'Expert Setiawan');
 
         $response = $this->actingAs($admin)
-            ->get(route('admin.appointments.show', $booking))
+            ->get(route('admin.appointment.show', $booking))
             ->assertOk();
 
         $response->assertInertia(fn ($page) => $page

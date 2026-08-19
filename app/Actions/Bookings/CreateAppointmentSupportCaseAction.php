@@ -61,7 +61,7 @@ final readonly class CreateAppointmentSupportCaseAction
                 type: 'support_case_opened',
                 title: 'Support case dibuka',
                 message: 'Tim support akan membantu menindaklanjuti booking ini.',
-                actionUrl: route('bookings.show', ['appointment' => $appointment->id], false).'#support-workflow',
+                actionUrl: route('user.appointment.show', ['appointment' => $appointment->id], false).'#support-workflow',
                 actionText: 'Lihat Support',
                 data: [
                     'appointment_id' => $appointment->id,
