@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\User;
 
-use App\Actions\Bookings\CreateAppointmentSupportCaseAction;
 use App\Actions\Bookings\CreateAppointmentRescheduleRequestAction;
+use App\Actions\Bookings\CreateAppointmentSupportCaseAction;
 use App\Actions\Bookings\DecideAppointmentRescheduleRequestAction;
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentStatus;
 use App\Events\RefundRequestUpdated;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Booking\StoreAppointmentSupportCaseRequest;
 use App\Models\Appointment;
 use App\Models\AppointmentRefundRequest;
 use App\Models\AppointmentRescheduleRequest;
@@ -25,24 +26,11 @@ use Illuminate\Support\Facades\Gate;
 final class AppointmentWorkflowController extends Controller
 {
     public function support(
-        Request $request,
+        StoreAppointmentSupportCaseRequest $request,
         Appointment $appointment,
         CreateAppointmentSupportCaseAction $supportCases,
     ): JsonResponse {
-        Gate::authorize('view', $appointment);
-        abort_unless($appointment->user_id === $request->user()->id, 403);
-        $this->authorizePaidAppointment($appointment);
-        abort_unless(
-            ! $this->hasActiveSupportCase($appointment),
-            422,
-            'Support case aktif sedang ditinjau.',
-        );
-
-        $validated = $request->validate([
-            'type' => ['nullable', 'string', 'in:expert_no_response,expert_rejected,reschedule_request,refund_request,manual_support'],
-            'category' => ['required_without:type', 'required_if:type,manual_support', 'nullable', 'string', 'in:expert_response,meeting_access,payment,technical_issue,refund,reschedule,other'],
-            'description' => ['required_without:type', 'required_if:type,manual_support', 'nullable', 'string', 'min:10', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         $supportCase = $supportCases->handle(
             appointment: $appointment,
@@ -207,13 +195,6 @@ final class AppointmentWorkflowController extends Controller
         $appointment->loadMissing('transaction');
 
         abort_unless($appointment->transaction?->payment_status === PaymentStatus::Paid, 403);
-    }
-
-    private function hasActiveSupportCase(Appointment $appointment): bool
-    {
-        return $appointment->supportCases()
-            ->whereIn('status', AppointmentWorkflowStatus::activeRequestStatuses())
-            ->exists();
     }
 
     private function hasActiveRefundRequest(Appointment $appointment): bool
