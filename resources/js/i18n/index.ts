@@ -85,7 +85,7 @@ const messages = {
         },
         countdownLabel: "Countdown",
         countdownText: "Sesi akan dimulai sebentar lagi",
-        joinAvailableFallback: "Bisa join H-5 menit",
+        joinAvailableFallback: "Bisa join H-15 menit",
         joinAvailableAt: "Bisa join {time} WIB",
         joinMeeting: "Join Meeting",
         viewBooking: "Lihat Booking",
@@ -211,7 +211,7 @@ const messages = {
         },
         countdown: {
           title: "Sesi segera dimulai",
-          message: "Pastikan brief dan dokumen pendukung sudah siap. Tombol Join Meeting aktif pada window H-5 menit.",
+          message: "Pastikan brief dan dokumen pendukung sudah siap. Tombol Join Meeting aktif pada window H-15 menit.",
         },
         overdue: {
           title: "Butuh eskalasi support",
@@ -260,7 +260,7 @@ const messages = {
       meeting: {
         fallback: "Meeting",
         joinAvailable: "Join aktif mulai {time}.",
-        joinFallback: "H-5 menit",
+        joinFallback: "H-15 menit",
         linkAvailable: "Link meeting tersedia",
         pendingDescription: "Meeting link akan tampil setelah expert mengonfirmasi sesi.",
         readyDescription: "{platform} bisa dibuka sekarang.",
@@ -417,7 +417,7 @@ const messages = {
         },
         countdownLabel: "Countdown",
         countdownText: "Your session will start soon",
-        joinAvailableFallback: "Join opens H-5 minutes",
+        joinAvailableFallback: "Join opens H-15 minutes",
         joinAvailableAt: "Join opens at {time} WIB",
         joinMeeting: "Join Meeting",
         viewBooking: "View Booking",
@@ -543,7 +543,7 @@ const messages = {
         },
         countdown: {
           title: "Session starts soon",
-          message: "Make sure your brief and supporting documents are ready. Join Meeting opens in the H-5 minute window.",
+          message: "Make sure your brief and supporting documents are ready. Join Meeting opens in the H-15 minute window.",
         },
         overdue: {
           title: "Support escalation needed",
@@ -592,7 +592,7 @@ const messages = {
       meeting: {
         fallback: "Meeting",
         joinAvailable: "Join opens at {time}.",
-        joinFallback: "H-5 minutes",
+        joinFallback: "H-15 minutes",
         linkAvailable: "Meeting link available",
         pendingDescription: "The meeting link appears after the expert confirms the session.",
         readyDescription: "{platform} is ready to open now.",

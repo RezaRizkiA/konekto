@@ -32,8 +32,12 @@ const toneForStatus = (status: string | null, kind: "booking" | "payment"): Stat
     return "neutral";
   }
 
-  if (["confirmed", "in_progress", "completed"].includes(status ?? "")) {
+  if (status === "completed") {
     return "success";
+  }
+
+  if (["confirmed", "in_progress"].includes(status ?? "")) {
+    return "info";
   }
 
   if (status === "overdue") {

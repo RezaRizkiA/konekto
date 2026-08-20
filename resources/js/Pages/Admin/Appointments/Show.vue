@@ -289,7 +289,7 @@ const handleUpdateMeetingLink = () => {
               @click="showCancelModal = true"
             >
               <XCircle class="h-4 w-4" />
-              Batalkan Sesi (Force Cancel)
+              Batalkan Sesi & Refund (Force Cancel)
             </button>
             <button
               type="button"

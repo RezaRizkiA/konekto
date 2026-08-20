@@ -155,9 +155,9 @@ class UserDashboardTest extends TestCase
     }
 
     #[Test]
-    public function confirmed_session_counts_down_at_h15_but_only_joins_at_h5(): void
+    public function confirmed_session_counts_down_at_h30_but_only_joins_at_h15(): void
     {
-        Carbon::setTestNow('2026-06-07 09:46:00');
+        Carbon::setTestNow('2026-06-07 09:40:00');
 
         $user = User::factory()->create();
         $user->assignRole('user');
@@ -185,7 +185,7 @@ class UserDashboardTest extends TestCase
                 ->where('upcomingSession.primaryAction', 'view_booking')
             );
 
-        Carbon::setTestNow('2026-06-07 09:56:00');
+        Carbon::setTestNow('2026-06-07 09:46:00');
 
         $response = $this
             ->actingAs($user)

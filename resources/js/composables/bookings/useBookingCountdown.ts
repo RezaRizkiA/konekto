@@ -9,7 +9,7 @@ export const useBookingCountdown = (booking: BookingShow) => {
     const timestamp = Date.parse(booking.joinAvailableAt);
 
     if (Number.isNaN(timestamp)) {
-      return "pada H-5 menit";
+      return "pada H-15 menit";
     }
 
     return `mulai ${new Intl.DateTimeFormat("id-ID", {

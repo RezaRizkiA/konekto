@@ -10,6 +10,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Appointment;
 use App\Models\AppointmentRefundRequest;
 use App\Models\AppointmentRescheduleRequest;
+use App\Models\AppointmentSupportCase;
 use App\Models\Expert;
 use App\Models\ExpertAvailability;
 use App\Models\Transaction;
@@ -362,8 +363,8 @@ final class AppointmentDecisionOperationsTest extends TestCase
         Http::fake([
             'api.sandbox.midtrans.com/v2/*/refund' => Http::sequence()
                 ->push([
-                'status_code' => '412',
-                'status_message' => 'Merchant cannot modify the status of the transaction',
+                    'status_code' => '412',
+                    'status_message' => 'Merchant cannot modify the status of the transaction',
                 ])
                 ->push([
                     'status_code' => '200',
@@ -528,6 +529,42 @@ final class AppointmentDecisionOperationsTest extends TestCase
             'appointment_id' => $appointment->id,
             'event_type' => AppointmentAuditLogger::SUPPORT_RESOLVED,
             'actor_role' => 'admin',
+        ]);
+    }
+
+    #[Test]
+    public function admin_can_resolve_expert_no_response_support_case_with_force_cancel_refund(): void
+    {
+        [$appointment, $user] = $this->createPaidAppointment(status: AppointmentStatus::PendingExpert);
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $supportCase = AppointmentSupportCase::query()->create([
+            'appointment_id' => $appointment->id,
+            'user_id' => $user->id,
+            'expert_id' => $appointment->expert_id,
+            'type' => 'expert_no_response',
+            'status' => 'open',
+            'subject' => 'Expert tidak merespons',
+            'description' => 'Expert tidak merespons hingga H-1',
+        ]);
+
+        $this
+            ->actingAs($admin)
+            ->post(route('admin.support-cases.resolve', $supportCase), [
+                'reason' => 'Expert tidak merespons. Membatalkan booking dan mengembalikan dana 100%.',
+                'resolution_action' => 'force_cancel_refund',
+            ])
+            ->assertRedirect();
+
+        $supportCase->refresh();
+        $appointment->refresh();
+
+        $this->assertSame('resolved', $supportCase->status);
+        $this->assertSame(AppointmentStatus::Cancelled, $appointment->status);
+        $this->assertDatabaseHas('appointment_refund_requests', [
+            'appointment_id' => $appointment->id,
+            'status' => 'in_review',
         ]);
     }
 

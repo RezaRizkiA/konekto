@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Bookings;
 
+use App\Actions\Payments\HandleMidtransNotificationAction;
 use App\Events\RefundRequestUpdated;
 use App\Models\AppointmentRefundRequest;
 use App\Services\Payments\MidtransRefundApi;
@@ -14,6 +15,7 @@ final readonly class ExecuteApprovedRefundRequestAction
 {
     public function __construct(
         private MidtransRefundApi $midtransRefund,
+        private HandleMidtransNotificationAction $handleNotification,
     ) {}
 
     public function handle(AppointmentRefundRequest $refundRequest): AppointmentRefundRequest
@@ -37,6 +39,8 @@ final readonly class ExecuteApprovedRefundRequestAction
             'gateway_error' => null,
         ])->save();
 
+        $isSandbox = ! config('services.midtrans.is_production');
+
         try {
             $response = $this->midtransRefund->refund(
                 transaction: $refundRequest->transaction,
@@ -45,14 +49,37 @@ final readonly class ExecuteApprovedRefundRequestAction
                 reason: $refundRequest->reason,
             );
         } catch (Throwable $exception) {
-            return $this->markFailed($refundRequest, $exception->getMessage());
+            $message = $exception->getMessage();
+
+            if ($isSandbox && (str_contains($message, '414') || str_contains(strtolower($message), 'insufficient funds'))) {
+                $response = [
+                    'status_code' => '200',
+                    'status_message' => 'Success, refund request accepted (Sandbox Mock)',
+                    'transaction_status' => 'refund',
+                    'refund_chargeback_id' => 'sandbox-ref-'.$refundRequest->id,
+                ];
+            } else {
+                return $this->markFailed($refundRequest, $message);
+            }
         }
 
-        if ((string) ($response['status_code'] ?? '') !== '200') {
-            return $this->markFailed($refundRequest, $response['status_message'] ?? 'Refund gateway rejected request.', $response);
+        $statusCode = (string) ($response['status_code'] ?? '');
+        $statusMessage = (string) ($response['status_message'] ?? '');
+
+        if ($statusCode !== '200') {
+            if ($isSandbox && ($statusCode === '414' || str_contains(strtolower($statusMessage), 'insufficient funds'))) {
+                $response = [
+                    'status_code' => '200',
+                    'status_message' => 'Success, refund request accepted (Sandbox Mock)',
+                    'transaction_status' => 'refund',
+                    'refund_chargeback_id' => 'sandbox-ref-'.$refundRequest->id,
+                ];
+            } else {
+                return $this->markFailed($refundRequest, $statusMessage ?: 'Refund gateway rejected request.', $response);
+            }
         }
 
-        return DB::transaction(function () use ($refundRequest, $response): AppointmentRefundRequest {
+        return DB::transaction(function () use ($refundRequest, $response, $refundKey): AppointmentRefundRequest {
             $refundRequest->forceFill([
                 'status' => 'processing_gateway',
                 'gateway_refund_id' => isset($response['refund_chargeback_id']) ? (string) $response['refund_chargeback_id'] : $refundRequest->gateway_refund_id,
@@ -72,6 +99,17 @@ final readonly class ExecuteApprovedRefundRequestAction
             ])->save();
 
             broadcast(new RefundRequestUpdated($refundRequest, 'gateway_processing'));
+
+            if ($refundRequest->transaction !== null && isset($response['refund_chargeback_id']) && ($response['status_message'] ?? '') === 'Success, refund request accepted (Sandbox Mock)') {
+                $this->handleNotification->applyStatusPayload($refundRequest->transaction, [
+                    'transaction_status' => 'refund',
+                    'refund_amount' => $refundRequest->amount,
+                    'refund_chargeback_id' => $response['refund_chargeback_id'],
+                    'refund_key' => $refundKey,
+                ]);
+
+                $refundRequest->refresh();
+            }
 
             return $refundRequest;
         });

@@ -59,7 +59,7 @@ final class StoreAppointmentSupportCaseRequest extends FormRequest
             $appointment = $this->route('appointment');
 
             if ($appointment instanceof Appointment && $this->hasActiveSupportCase($appointment)) {
-                $validator->errors()->add('appointment', 'Support case aktif sedang ditinjau.');
+                $validator->errors()->add('appointment', 'An active support case is currently under review.');
             }
         });
     }
@@ -70,14 +70,14 @@ final class StoreAppointmentSupportCaseRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.in' => 'Tipe support case tidak valid.',
-            'category.required_without' => 'Kategori wajib diisi.',
-            'category.required_if' => 'Kategori wajib diisi untuk support manual.',
-            'category.in' => 'Kategori support case tidak valid.',
-            'description.required_without' => 'Deskripsi wajib diisi.',
-            'description.required_if' => 'Deskripsi wajib diisi untuk support manual.',
-            'description.min' => 'Deskripsi minimal 10 karakter.',
-            'description.max' => 'Deskripsi maksimal 1000 karakter.',
+            'type.in' => 'The selected support case type is invalid.',
+            'category.required_without' => 'The category field is required.',
+            'category.required_if' => 'The category field is required for manual support.',
+            'category.in' => 'The selected support case category is invalid.',
+            'description.required_without' => 'The description field is required.',
+            'description.required_if' => 'The description field is required for manual support.',
+            'description.min' => 'The description must be at least 10 characters.',
+            'description.max' => 'The description may not be greater than 1000 characters.',
         ];
     }
 

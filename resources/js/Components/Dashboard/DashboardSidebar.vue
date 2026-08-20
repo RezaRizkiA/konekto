@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, watch } from "vue";
+import { computed, nextTick, ref, onMounted, watch } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
 import { CircleHelp, LogOut, ChevronDown } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
@@ -105,7 +105,46 @@ const isGroupCollapsed = (group: DashboardNavGroup, index: number): boolean => {
   return !!collapsedGroups.value[key];
 };
 
+const navRef = ref<HTMLElement | null>(null);
 const sidebarStorageKey = "konekto.dashboard.collapsedGroups";
+const scrollStorageKey = "konekto.dashboard.sidebarScrollTop";
+
+const saveSidebarScroll = (): void => {
+  if (navRef.value && typeof window !== "undefined") {
+    sessionStorage.setItem(scrollStorageKey, String(navRef.value.scrollTop));
+  }
+};
+
+const handleScroll = (): void => {
+  saveSidebarScroll();
+};
+
+const restoreScroll = (): void => {
+  nextTick(() => {
+    if (!navRef.value || typeof window === "undefined") return;
+    const savedScroll = sessionStorage.getItem(scrollStorageKey);
+    if (savedScroll !== null) {
+      navRef.value.scrollTop = parseInt(savedScroll, 10);
+    }
+    const activeEl = navRef.value.querySelector(".bg-tertiary-container") as HTMLElement | null;
+    if (activeEl) {
+      activeEl.scrollIntoView({ block: "nearest" });
+    }
+  });
+};
+
+const handleItemClick = (e: MouseEvent, item: DashboardNavItem): void => {
+  saveSidebarScroll();
+  if (item.active) {
+    e.preventDefault();
+  }
+  emit("close");
+};
+
+const handleHelpCenterClick = (e: MouseEvent): void => {
+  e.preventDefault();
+  emit("close");
+};
 
 onMounted(() => {
   if (typeof window !== "undefined") {
@@ -118,7 +157,15 @@ onMounted(() => {
       console.error("Failed to parse collapsed groups from localStorage", e);
     }
   }
+  restoreScroll();
 });
+
+watch(
+  () => page.url,
+  () => {
+    restoreScroll();
+  }
+);
 
 watch(
   collapsedGroups,
@@ -150,6 +197,9 @@ watch(
     </div>
 
     <nav
+      ref="navRef"
+      scroll-region
+      @scroll="handleScroll"
       :class="[
         'flex-1 overflow-y-auto py-8 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]',
         props.collapsed ? 'px-3' : 'px-5',
@@ -194,7 +244,7 @@ watch(
                         : 'text-on-surface hover:bg-surface-container hover:text-primary',
                     ]"
                     :title="props.collapsed ? (item.labelKey ? t(item.labelKey) : item.label) : undefined"
-                    @click="emit('close')">
+                    @click="(e) => handleItemClick(e, item)">
                     <component :is="item.icon" class="h-5 w-5 shrink-0" />
                     <span v-if="!props.collapsed">
                       {{ item.labelKey ? t(item.labelKey) : item.label }}
@@ -236,7 +286,7 @@ watch(
             props.collapsed ? 'justify-center px-0' : 'gap-4 px-5',
           ]"
           :title="props.collapsed ? t('dashboard.sidebar.helpCenter') : undefined"
-          @click="emit('close')">
+          @click="handleHelpCenterClick">
           <CircleHelp class="h-5 w-5" />
           <span v-if="!props.collapsed">{{ t("dashboard.sidebar.helpCenter") }}</span>
         </Link>

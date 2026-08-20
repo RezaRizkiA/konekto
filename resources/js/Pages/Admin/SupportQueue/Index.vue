@@ -14,6 +14,7 @@ interface Filters {
 interface SupportCaseItem {
   id: number;
   appointmentId: number;
+  type?: string;
   subject: string | null;
   categoryLabel: string;
   statusLabel: string;
@@ -51,6 +52,8 @@ interface RefundItem {
   gatewayStatus: string | null;
   gatewayError: string | null;
   canRetryGateway: boolean;
+  canApprove?: boolean;
+  canDecline?: boolean;
   slaState: string;
   bookingUrl: string;
 }
@@ -153,23 +156,55 @@ const addSupportNote = (supportCase: SupportCaseItem): void => {
   });
 };
 
-const resolveSupport = (supportCase: SupportCaseItem): void => {
-  const reason = window.prompt("Alasan resolve support case:");
+const selectedSupportCase = ref<SupportCaseItem | null>(null);
+const showResolveModal = ref<boolean>(false);
+const resolveForm = ref<{
+  reason: string;
+  resolution_action: "force_cancel_refund" | "resolve_only";
+}>({
+  reason: "",
+  resolution_action: "force_cancel_refund",
+});
 
-  if (reason === null || reason.trim().length < 3) {
+const openResolveModal = (supportCase: SupportCaseItem): void => {
+  selectedSupportCase.value = supportCase;
+  resolveForm.value = {
+    reason: "",
+    resolution_action: supportCase.type === "expert_no_response" ? "force_cancel_refund" : "resolve_only",
+  };
+  showResolveModal.value = true;
+};
+
+const handleResolveSubmit = (): void => {
+  if (!selectedSupportCase.value || resolveForm.value.reason.trim().length < 3) {
     return;
   }
 
-  processingKey.value = `support-${supportCase.id}`;
-  router.post(route("admin.support-cases.resolve", { supportCase: supportCase.id }), { reason: reason.trim() }, {
-    preserveScroll: true,
-    onFinish: () => {
-      processingKey.value = null;
+  const caseId = selectedSupportCase.value.id;
+  processingKey.value = `support-${caseId}`;
+  router.post(
+    route("admin.support-cases.resolve", { supportCase: caseId }),
+    {
+      reason: resolveForm.value.reason.trim(),
+      resolution_action: resolveForm.value.resolution_action,
     },
-  });
+    {
+      preserveScroll: true,
+      onSuccess: () => {
+        showResolveModal.value = false;
+        selectedSupportCase.value = null;
+      },
+      onFinish: () => {
+        processingKey.value = null;
+      },
+    }
+  );
 };
 
-const slaBadgeClasses = (sla: string): string => {
+const slaBadgeClasses = (sla?: string): string => {
+  if (!sla) {
+    return "bg-success/10 text-success border border-success/20";
+  }
   const s = sla.toLowerCase();
   if (s === "overdue" || s === "urgent") {
     return "bg-error/10 text-error border border-error/20";
@@ -190,80 +225,77 @@ const slaBadgeClasses = (sla: string): string => {
         <!-- Header -->
         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 class="text-3xl font-extrabold tracking-tight text-on-surface">Support Queue</h1>
-            <p class="mt-1 text-sm text-on-surface-variant">
-              Tindak lanjuti support case, refund, dan reschedule yang masih aktif.
+            <h1 class="text-2xl font-extrabold tracking-tight text-on-surface">Support & Queue Monitoring</h1>
+            <p class="mt-1 text-xs text-on-surface-variant">
+              Pusat pemantauan dan tindakan antrean support case, refund, dan pengajuan reschedule.
             </p>
           </div>
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+            class="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
             @click="resetFilters"
           >
-            <RefreshCw class="h-4 w-4" />
+            <RefreshCw class="h-3.5 w-3.5" />
             Reset Filter
           </button>
         </div>
 
-        <!-- Dashboard Cards -->
-        <div class="mb-6 grid gap-4 sm:grid-cols-3">
-          <!-- Support Cases Active -->
-          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm flex items-center justify-between">
+        <!-- Dashboard KPI Summary Cards -->
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm flex items-center justify-between">
             <div>
-              <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Support Aktif</p>
-              <h3 class="mt-2 text-3xl font-extrabold text-on-surface">{{ props.supportCases.length }}</h3>
+              <p class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Support Case Aktif</p>
+              <h3 class="mt-1 text-2xl font-extrabold text-on-surface">{{ props.supportCases.length }}</h3>
             </div>
-            <div class="rounded-xl bg-primary/10 p-3 text-primary">
-              <HelpCircle class="h-6 w-6" />
+            <div class="rounded-lg bg-primary/10 p-2.5 text-primary">
+              <HelpCircle class="h-5 w-5" />
             </div>
           </div>
 
-          <!-- Reschedule requests Active -->
-          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm flex items-center justify-between">
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm flex items-center justify-between">
             <div>
-              <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Reschedule Aktif</p>
-              <h3 class="mt-2 text-3xl font-extrabold text-on-surface">{{ props.rescheduleRequests.length }}</h3>
+              <p class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Reschedule Request</p>
+              <h3 class="mt-1 text-2xl font-extrabold text-on-surface">{{ props.rescheduleRequests.length }}</h3>
             </div>
-            <div class="rounded-xl bg-warning/10 p-3 text-warning">
-              <CalendarRange class="h-6 w-6" />
+            <div class="rounded-lg bg-warning/10 p-2.5 text-warning">
+              <CalendarRange class="h-5 w-5" />
             </div>
           </div>
 
-          <!-- Refund active -->
-          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm flex items-center justify-between">
+          <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm flex items-center justify-between">
             <div>
-              <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Refund Aktif</p>
-              <h3 class="mt-2 text-3xl font-extrabold text-on-surface">{{ props.refundRequests.length }}</h3>
+              <p class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Refund Request</p>
+              <h3 class="mt-1 text-2xl font-extrabold text-on-surface">{{ props.refundRequests.length }}</h3>
             </div>
-            <div class="rounded-xl bg-error/10 p-3 text-error">
-              <Landmark class="h-6 w-6" />
+            <div class="rounded-lg bg-error/10 p-2.5 text-error">
+              <Landmark class="h-5 w-5" />
             </div>
           </div>
         </div>
 
         <!-- Filter Form -->
-        <div class="mb-6 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-modern-sm">
-          <form class="grid gap-4 md:grid-cols-3" @change="applyFilters" @submit.prevent>
-            <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Tipe Antrean</label>
+        <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 shadow-modern-sm">
+          <form class="grid gap-3 md:grid-cols-3" @change="applyFilters" @submit.prevent>
+            <div class="flex flex-col gap-1">
+              <label class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Tipe Antrean</label>
               <select
                 name="type"
                 :value="props.filters.type"
-                class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs text-on-surface focus:border-primary focus:outline-none"
               >
-                <option value="all">Semua Antrean</option>
-                <option value="support">Support Cases</option>
-                <option value="refund">Refund Requests</option>
+                <option value="all">Semua Tipe Antrean</option>
                 <option value="reschedule">Reschedule Requests</option>
+                <option value="refund">Refund Requests</option>
+                <option value="support">Support Cases</option>
               </select>
             </div>
 
-            <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Menunggu Respons</label>
+            <div class="flex flex-col gap-1">
+              <label class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Menunggu Respon</label>
               <select
                 name="waiting_on"
                 :value="props.filters.waiting_on"
-                class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs text-on-surface focus:border-primary focus:outline-none"
               >
                 <option value="all">Semua Pihak</option>
                 <option value="user">User / Klien</option>
@@ -272,12 +304,12 @@ const slaBadgeClasses = (sla: string): string => {
               </select>
             </div>
 
-            <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Status SLA</label>
+            <div class="flex flex-col gap-1">
+              <label class="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Status SLA</label>
               <select
                 name="sla"
                 :value="props.filters.sla"
-                class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-0"
+                class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs text-on-surface focus:border-primary focus:outline-none"
               >
                 <option value="all">Semua SLA</option>
                 <option value="normal">Normal</option>
@@ -288,277 +320,415 @@ const slaBadgeClasses = (sla: string): string => {
           </form>
         </div>
 
-        <!-- Lists of Items -->
-        <div class="space-y-8">
+        <!-- Monitoring Tables Section -->
+        <div class="space-y-6">
           <!-- 1. Reschedule Requests Section -->
           <section v-if="props.rescheduleRequests.length > 0 || props.filters.type === 'reschedule' || props.filters.type === 'all'" class="rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-sm overflow-hidden">
-            <div class="bg-surface-container-low border-b border-outline-variant px-6 py-4 flex items-center justify-between">
-              <h2 class="font-bold text-on-surface text-lg inline-flex items-center gap-2">
-                <CalendarRange class="h-5 w-5 text-warning" />
+            <div class="bg-surface-container-low border-b border-outline-variant px-5 py-3 flex items-center justify-between">
+              <h2 class="font-bold text-on-surface text-sm inline-flex items-center gap-2">
+                <CalendarRange class="h-4 w-4 text-warning" />
                 Reschedule Requests
               </h2>
-              <span class="rounded-full bg-warning/10 border border-warning/20 px-2.5 py-0.5 text-xs font-semibold text-warning">
+              <span class="rounded-full bg-warning/10 border border-warning/20 px-2.5 py-0.5 text-[11px] font-bold text-warning">
                 {{ props.rescheduleRequests.length }} Aktif
               </span>
             </div>
-            <div class="divide-y divide-outline-variant/60">
-              <article
-                v-for="request in props.rescheduleRequests"
-                :key="request.id"
-                class="p-6 transition-colors hover:bg-surface-container-lowest"
-              >
-                <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <p class="font-bold text-on-surface text-base">
-                        {{ request.userName }} → {{ request.expertName }}
-                      </p>
-                      <span :class="['rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wider', slaBadgeClasses(request.slaState)]">
-                        SLA: {{ request.slaState }}
-                      </span>
-                    </div>
-                    <p class="mt-1.5 text-sm text-on-surface-variant flex items-center gap-1.5">
-                      <span class="font-semibold text-on-surface">{{ request.statusLabel }}</span>
-                      <span v-if="request.waitingOnLabel" class="text-xs bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">Menunggu: {{ request.waitingOnLabel }}</span>
-                    </p>
-
-                    <dl class="mt-4 grid gap-3 text-sm md:grid-cols-2 max-w-2xl">
-                      <div class="rounded-xl border border-outline-variant bg-surface-container-low p-3.5">
-                        <dt class="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Jadwal Lama</dt>
-                        <dd class="mt-1 text-on-surface font-medium">{{ request.currentSchedule }}</dd>
+            
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-left text-xs">
+                <thead class="bg-surface-container-low/60 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant">
+                  <tr>
+                    <th class="px-4 py-3">Pihak (Client & Expert)</th>
+                    <th class="px-4 py-3">Perubahan Jadwal</th>
+                    <th class="px-4 py-3">Status & SLA</th>
+                    <th class="px-4 py-3">Alasan Reschedule</th>
+                    <th class="px-4 py-3 text-right">Aksi Superadmin</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant/60">
+                  <tr
+                    v-for="request in props.rescheduleRequests"
+                    :key="request.id"
+                    class="transition-colors hover:bg-surface-container-low/40"
+                  >
+                    <td class="px-4 py-3 align-top whitespace-nowrap">
+                      <div class="font-bold text-on-surface text-xs">
+                        {{ request.userName ?? '-' }}
                       </div>
-                      <div class="rounded-xl border border-primary/20 bg-primary/5 p-3.5">
-                        <dt class="text-xs font-bold uppercase tracking-wider text-primary">Jadwal Baru Diminta</dt>
-                        <dd class="mt-1 text-on-surface font-semibold">{{ request.requestedSchedule }}</dd>
+                      <div class="text-[11px] text-on-surface-variant">
+                        → {{ request.expertName ?? '-' }}
                       </div>
-                    </dl>
-
-                    <div class="mt-4 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant relative">
-                      <span class="absolute -top-2.5 left-3 bg-surface-container-lowest px-2 text-xs font-semibold text-on-surface-variant">Alasan Reschedule</span>
-                      <p class="leading-relaxed font-normal mt-1">{{ request.reason }}</p>
-                    </div>
-                  </div>
-
-                  <!-- Actions -->
-                  <div class="flex flex-row lg:flex-col gap-2 shrink-0 self-end lg:self-start">
-                    <Link
-                      :href="request.bookingUrl"
-                      class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low"
-                    >
-                      <span>Detail Booking</span>
-                      <ArrowUpRight class="h-3.5 w-3.5" />
-                    </Link>
-                    <button
-                      v-if="canUpdateAppointments"
-                      type="button"
-                      :disabled="processingKey === `reschedule-${request.id}`"
-                      class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-success px-3.5 py-2 text-xs font-bold text-on-success transition-colors hover:bg-success/90 disabled:opacity-60"
-                      @click="approveReschedule(request)"
-                    >
-                      <CheckCircle2 class="h-3.5 w-3.5" />
-                      Approve
-                    </button>
-                    <button
-                      v-if="canUpdateAppointments"
-                      type="button"
-                      :disabled="processingKey === `reschedule-${request.id}`"
-                      class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-error/30 text-error bg-error/5 px-3.5 py-2 text-xs font-bold transition-colors hover:bg-error/10 disabled:opacity-60"
-                      @click="declineReschedule(request)"
-                    >
-                      <XCircle class="h-3.5 w-3.5" />
-                      Decline
-                    </button>
-                  </div>
-                </div>
-              </article>
-              <p
-                v-if="props.rescheduleRequests.length === 0"
-                class="p-8 text-center text-sm text-on-surface-variant font-medium bg-surface-container-lowest"
-              >
-                Tidak ada permintaan reschedule aktif.
-              </p>
+                    </td>
+                    <td class="px-4 py-3 align-top whitespace-nowrap">
+                      <div class="text-[11px] text-on-surface-variant">
+                        Saat Ini: <span class="font-medium text-on-surface">{{ request.currentSchedule }}</span>
+                      </div>
+                      <div class="text-[11px] font-semibold text-warning">
+                        Diminta: {{ request.requestedSchedule }}
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 align-top whitespace-nowrap">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-bold text-on-surface">{{ request.statusLabel }}</span>
+                        <span :class="['rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider', slaBadgeClasses(request.slaState)]">
+                          {{ request.slaState }}
+                        </span>
+                      </div>
+                      <div v-if="request.waitingOnLabel" class="text-[10px] text-on-surface-variant mt-0.5">
+                        Menunggu: <span class="font-semibold">{{ request.waitingOnLabel }}</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 align-top max-w-xs">
+                      <p class="text-xs text-on-surface line-clamp-2" :title="request.reason">{{ request.reason }}</p>
+                    </td>
+                    <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-1.5">
+                        <Link
+                          :href="request.bookingUrl"
+                          class="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+                          title="Lihat Detail Booking"
+                        >
+                          <span>Booking</span>
+                          <ArrowUpRight class="h-3 w-3" />
+                        </Link>
+                        <button
+                          v-if="canUpdateAppointments"
+                          type="button"
+                          :disabled="processingKey === `reschedule-${request.id}`"
+                          class="inline-flex items-center gap-1 rounded-lg bg-success px-2.5 py-1.5 text-xs font-bold text-on-success transition-colors hover:bg-success/90 disabled:opacity-60"
+                          @click="approveReschedule(request)"
+                        >
+                          <CheckCircle2 class="h-3 w-3" />
+                          Approve
+                        </button>
+                        <button
+                          v-if="canUpdateAppointments"
+                          type="button"
+                          :disabled="processingKey === `reschedule-${request.id}`"
+                          class="inline-flex items-center gap-1 rounded-lg border border-error/30 text-error bg-error/5 px-2.5 py-1.5 text-xs font-bold transition-colors hover:bg-error/10 disabled:opacity-60"
+                          @click="declineReschedule(request)"
+                        >
+                          <XCircle class="h-3 w-3" />
+                          Decline
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr v-if="props.rescheduleRequests.length === 0">
+                    <td colspan="5" class="px-4 py-6 text-center text-xs text-on-surface-variant font-medium">
+                      Tidak ada permintaan reschedule aktif.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </section>
 
           <!-- 2. Refund Requests Section -->
           <section v-if="props.refundRequests.length > 0 || props.filters.type === 'refund' || props.filters.type === 'all'" class="rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-sm overflow-hidden">
-            <div class="bg-surface-container-low border-b border-outline-variant px-6 py-4 flex items-center justify-between">
-              <h2 class="font-bold text-on-surface text-lg inline-flex items-center gap-2">
-                <Landmark class="h-5 w-5 text-error" />
+            <div class="bg-surface-container-low border-b border-outline-variant px-5 py-3 flex items-center justify-between">
+              <h2 class="font-bold text-on-surface text-sm inline-flex items-center gap-2">
+                <Landmark class="h-4 w-4 text-error" />
                 Refund Requests
               </h2>
-              <span class="rounded-full bg-error/10 border border-error/20 px-2.5 py-0.5 text-xs font-semibold text-error">
+              <span class="rounded-full bg-error/10 border border-error/20 px-2.5 py-0.5 text-[11px] font-bold text-error">
                 {{ props.refundRequests.length }} Aktif
               </span>
             </div>
-            <div class="divide-y divide-outline-variant/60">
-              <article
-                v-for="request in props.refundRequests"
-                :key="request.id"
-                class="p-6 transition-colors hover:bg-surface-container-lowest"
-              >
-                <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <p class="font-bold text-on-surface text-base">
-                        {{ request.userName }} · <span class="text-error font-extrabold">{{ request.amountLabel }}</span>
-                      </p>
-                      <span :class="['rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wider', slaBadgeClasses(request.slaState)]">
-                        SLA: {{ request.slaState }}
-                      </span>
-                    </div>
-                    <p class="mt-1.5 text-sm text-on-surface-variant flex items-center gap-1.5">
-                      <span class="font-semibold text-on-surface">{{ request.statusLabel }}</span>
-                      <span v-if="request.waitingOnLabel" class="text-xs bg-surface-container px-2 py-0.5 rounded text-on-surface-variant">Menunggu: {{ request.waitingOnLabel }}</span>
-                    </p>
 
-                    <div v-if="request.gatewayStatus || request.gatewayError" class="mt-3 inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs font-mono text-on-surface-variant">
-                      <ShieldAlert class="h-3.5 w-3.5 text-warning" />
-                      <span>Gateway: {{ request.gatewayStatus ?? '-' }}</span>
-                      <span v-if="request.gatewayError" class="text-error">· {{ request.gatewayError }}</span>
-                    </div>
-
-                    <div class="mt-4 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3 text-sm text-on-surface-variant relative">
-                      <span class="absolute -top-2.5 left-3 bg-surface-container-lowest px-2 text-xs font-semibold text-on-surface-variant">Alasan Refund</span>
-                      <p class="leading-relaxed font-normal mt-1">{{ request.reason }}</p>
-                    </div>
-                  </div>
-
-                  <!-- Actions -->
-                  <div class="flex flex-row lg:flex-col gap-2 shrink-0 self-end lg:self-start">
-                    <Link
-                      :href="request.bookingUrl"
-                      class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low"
-                    >
-                      <span>Detail Booking</span>
-                      <ArrowUpRight class="h-3.5 w-3.5" />
-                    </Link>
-                    <button
-                      v-if="request.canRetryGateway && canRefundTransactions"
-                      type="button"
-                      :disabled="processingKey === `refund-${request.id}`"
-                      class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-warning px-3.5 py-2 text-xs font-bold text-on-warning transition-colors hover:bg-warning/90 disabled:opacity-60"
-                      @click="retryRefund(request)"
-                    >
-                      <RefreshCw class="h-3.5 w-3.5" />
-                      Retry Gateway
-                    </button>
-                    <button
-                      v-if="canRefundTransactions"
-                      type="button"
-                      :disabled="processingKey === `refund-${request.id}`"
-                      class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-success px-3.5 py-2 text-xs font-bold text-on-success transition-colors hover:bg-success/90 disabled:opacity-60"
-                      @click="approveRefund(request)"
-                    >
-                      <CheckCircle2 class="h-3.5 w-3.5" />
-                      Approve
-                    </button>
-                    <button
-                      v-if="canRefundTransactions"
-                      type="button"
-                      :disabled="processingKey === `refund-${request.id}`"
-                      class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-error/30 text-error bg-error/5 px-3.5 py-2 text-xs font-bold transition-colors hover:bg-error/10 disabled:opacity-60"
-                      @click="declineRefund(request)"
-                    >
-                      <XCircle class="h-3.5 w-3.5" />
-                      Decline
-                    </button>
-                  </div>
-                </div>
-              </article>
-              <p
-                v-if="props.refundRequests.length === 0"
-                class="p-8 text-center text-sm text-on-surface-variant font-medium bg-surface-container-lowest"
-              >
-                Tidak ada permintaan refund aktif.
-              </p>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-left text-xs">
+                <thead class="bg-surface-container-low/60 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant">
+                  <tr>
+                    <th class="px-4 py-3">Pemohon / Klien</th>
+                    <th class="px-4 py-3">Jumlah Refund</th>
+                    <th class="px-4 py-3">Status & Gateway</th>
+                    <th class="px-4 py-3">Alasan Refund</th>
+                    <th class="px-4 py-3 text-right">Aksi Superadmin</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant/60">
+                  <tr
+                    v-for="request in props.refundRequests"
+                    :key="request.id"
+                    class="transition-colors hover:bg-surface-container-low/40"
+                  >
+                    <td class="px-4 py-3 align-top whitespace-nowrap">
+                      <div class="font-bold text-on-surface text-xs">
+                        {{ request.userName ?? '-' }}
+                      </div>
+                      <div class="text-[11px] text-on-surface-variant">
+                        Expert: {{ request.expertName ?? '-' }}
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 align-top whitespace-nowrap">
+                      <div class="font-extrabold text-error text-xs">
+                        {{ request.amountLabel }}
+                      </div>
+                      <div class="text-[10px] text-on-surface-variant">
+                        #ID-{{ request.id }}
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 align-top whitespace-nowrap">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-bold text-on-surface">{{ request.statusLabel }}</span>
+                        <span :class="['rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider', slaBadgeClasses(request.slaState)]">
+                          {{ request.slaState }}
+                        </span>
+                      </div>
+                      <div v-if="request.gatewayStatus || request.gatewayError" class="mt-1 inline-flex items-center gap-1 font-mono text-[11px]">
+                        <ShieldAlert class="h-3 w-3 text-warning shrink-0" />
+                        <span class="text-on-surface-variant">Gateway: {{ request.gatewayStatus ?? '-' }}</span>
+                        <span v-if="request.gatewayError" class="text-error font-medium" :title="request.gatewayError">· Error</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 align-top max-w-xs">
+                      <p class="text-xs text-on-surface line-clamp-2" :title="request.reason">{{ request.reason }}</p>
+                    </td>
+                    <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-1.5">
+                        <Link
+                          :href="request.bookingUrl"
+                          class="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+                          title="Lihat Detail Booking"
+                        >
+                          <span>Booking</span>
+                          <ArrowUpRight class="h-3 w-3" />
+                        </Link>
+                        <button
+                          v-if="request.canRetryGateway && canRefundTransactions"
+                          type="button"
+                          :disabled="processingKey === `refund-${request.id}`"
+                          class="inline-flex items-center gap-1 rounded-lg bg-warning px-2.5 py-1.5 text-xs font-bold text-on-warning transition-colors hover:bg-warning/90 disabled:opacity-60"
+                          @click="retryRefund(request)"
+                        >
+                          <RefreshCw class="h-3 w-3" />
+                          Retry Gateway
+                        </button>
+                        <button
+                          v-if="canRefundTransactions && (request.canApprove ?? true)"
+                          type="button"
+                          :disabled="processingKey === `refund-${request.id}`"
+                          class="inline-flex items-center gap-1 rounded-lg bg-success px-2.5 py-1.5 text-xs font-bold text-on-success transition-colors hover:bg-success/90 disabled:opacity-60"
+                          @click="approveRefund(request)"
+                        >
+                          <CheckCircle2 class="h-3 w-3" />
+                          Approve
+                        </button>
+                        <button
+                          v-if="canRefundTransactions && (request.canDecline ?? true)"
+                          type="button"
+                          :disabled="processingKey === `refund-${request.id}`"
+                          class="inline-flex items-center gap-1 rounded-lg border border-error/30 text-error bg-error/5 px-2.5 py-1.5 text-xs font-bold transition-colors hover:bg-error/10 disabled:opacity-60"
+                          @click="declineRefund(request)"
+                        >
+                          <XCircle class="h-3 w-3" />
+                          Decline
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr v-if="props.refundRequests.length === 0">
+                    <td colspan="5" class="px-4 py-6 text-center text-xs text-on-surface-variant font-medium">
+                      Tidak ada permintaan refund aktif.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </section>
 
           <!-- 3. Support Cases Section -->
           <section v-if="props.supportCases.length > 0 || props.filters.type === 'support' || props.filters.type === 'all'" class="rounded-xl border border-outline-variant bg-surface-container-lowest shadow-modern-sm overflow-hidden">
-            <div class="bg-surface-container-low border-b border-outline-variant px-6 py-4 flex items-center justify-between">
-              <h2 class="font-bold text-on-surface text-lg inline-flex items-center gap-2">
-                <HelpCircle class="h-5 w-5 text-primary" />
+            <div class="bg-surface-container-low border-b border-outline-variant px-5 py-3 flex items-center justify-between">
+              <h2 class="font-bold text-on-surface text-sm inline-flex items-center gap-2">
+                <HelpCircle class="h-4 w-4 text-primary" />
                 Support Cases
               </h2>
-              <span class="rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-xs font-semibold text-primary">
+              <span class="rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-[11px] font-bold text-primary">
                 {{ props.supportCases.length }} Aktif
               </span>
             </div>
-            <div class="divide-y divide-outline-variant/60">
-              <article
-                v-for="supportCase in props.supportCases"
-                :key="supportCase.id"
-                class="p-6 transition-colors hover:bg-surface-container-lowest"
-              >
-                <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <p class="font-bold text-on-surface text-base">
+
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-left text-xs">
+                <thead class="bg-surface-container-low/60 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant border-b border-outline-variant">
+                  <tr>
+                    <th class="px-4 py-3">Case ID & Subjek</th>
+                    <th class="px-4 py-3">Pihak (User & Expert)</th>
+                    <th class="px-4 py-3">Kategori & SLA</th>
+                    <th class="px-4 py-3">Catatan Internal Terakhir</th>
+                    <th class="px-4 py-3 text-right">Aksi Superadmin</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant/60">
+                  <tr
+                    v-for="supportCase in props.supportCases"
+                    :key="supportCase.id"
+                    class="transition-colors hover:bg-surface-container-low/40"
+                  >
+                    <td class="px-4 py-3 align-top whitespace-nowrap">
+                      <div class="font-bold text-on-surface text-xs">
+                        #CASE-{{ supportCase.id }}
+                      </div>
+                      <div class="text-[11px] text-on-surface-variant font-medium max-w-xs truncate" :title="supportCase.subject ?? supportCase.categoryLabel">
                         {{ supportCase.subject ?? supportCase.categoryLabel }}
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 align-top whitespace-nowrap">
+                      <div class="font-medium text-on-surface text-xs">
+                        {{ supportCase.userName ?? '-' }}
+                      </div>
+                      <div class="text-[11px] text-on-surface-variant">
+                        → {{ supportCase.expertName ?? '-' }}
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 align-top whitespace-nowrap">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-bold text-on-surface">{{ supportCase.categoryLabel }}</span>
+                        <span :class="['rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider', slaBadgeClasses(supportCase.slaState)]">
+                          {{ supportCase.slaState }}
+                        </span>
+                      </div>
+                      <div class="text-[10px] text-on-surface-variant mt-0.5">
+                        Diajukan: {{ supportCase.createdAt }}
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 align-top max-w-xs">
+                      <p v-if="supportCase.latestInternalNote" class="text-xs text-on-surface line-clamp-2" :title="supportCase.latestInternalNote">
+                        {{ supportCase.latestInternalNote }}
                       </p>
-                      <span :class="['rounded px-2 py-0.5 text-xs font-semibold uppercase tracking-wider', slaBadgeClasses(supportCase.slaState)]">
-                        SLA: {{ supportCase.slaState }}
-                      </span>
-                    </div>
-                    <p class="mt-1 text-xs text-on-surface-variant">
-                      Kategori: <span class="font-semibold text-on-surface">{{ supportCase.categoryLabel }}</span> · Status: <span class="font-semibold text-on-surface">{{ supportCase.statusLabel }}</span> · Diajukan: {{ supportCase.createdAt }}
-                    </p>
-                    <p class="mt-2 text-sm text-on-surface-variant font-medium">
-                      {{ supportCase.userName }} → {{ supportCase.expertName }}
-                    </p>
-
-                    <div v-if="supportCase.latestInternalNote" class="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-on-surface-variant relative">
-                      <span class="absolute -top-2.5 left-3 bg-surface-container-lowest px-2 text-xs font-bold text-primary inline-flex items-center gap-1">
-                        <MessageSquare class="h-3 w-3" />
-                        Catatan Internal Terakhir
-                      </span>
-                      <p class="leading-relaxed font-normal mt-1">{{ supportCase.latestInternalNote }}</p>
-                    </div>
-                  </div>
-
-                  <!-- Actions -->
-                  <div class="flex flex-row lg:flex-col gap-2 shrink-0 self-end lg:self-start">
-                    <Link
-                      :href="supportCase.bookingUrl"
-                      class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low"
-                    >
-                      <span>Detail Booking</span>
-                      <ArrowUpRight class="h-3.5 w-3.5" />
-                    </Link>
-                    <button
-                      v-if="canUpdateAppointments"
-                      type="button"
-                      :disabled="processingKey === `support-${supportCase.id}`"
-                      class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
-                      @click="addSupportNote(supportCase)"
-                    >
-                      <Clipboard class="h-3.5 w-3.5 text-on-surface-variant" />
-                      Add Note
-                    </button>
-                    <button
-                      v-if="canUpdateAppointments"
-                      type="button"
-                      :disabled="processingKey === `support-${supportCase.id}`"
-                      class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-60"
-                      @click="resolveSupport(supportCase)"
-                    >
-                      <CheckCircle2 class="h-3.5 w-3.5" />
-                      Resolve
-                    </button>
-                  </div>
-                </div>
-              </article>
-              <p
-                v-if="props.supportCases.length === 0"
-                class="p-8 text-center text-sm text-on-surface-variant font-medium bg-surface-container-lowest"
-              >
-                Tidak ada support case aktif.
-              </p>
+                      <span v-else class="text-xs text-on-surface-variant/60 italic">- Belum ada catatan -</span>
+                    </td>
+                    <td class="px-4 py-3 align-top text-right whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-1.5">
+                        <Link
+                          :href="supportCase.bookingUrl"
+                          class="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+                          title="Lihat Detail Booking"
+                        >
+                          <span>Booking</span>
+                          <ArrowUpRight class="h-3 w-3" />
+                        </Link>
+                        <button
+                          v-if="canUpdateAppointments"
+                          type="button"
+                          :disabled="processingKey === `support-${supportCase.id}`"
+                          class="inline-flex items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
+                          @click="addSupportNote(supportCase)"
+                        >
+                          <Clipboard class="h-3 w-3 text-on-surface-variant" />
+                          Note
+                        </button>
+                        <button
+                          v-if="canUpdateAppointments"
+                          type="button"
+                          :disabled="processingKey === `support-${supportCase.id}`"
+                          class="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-bold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-60"
+                          @click="openResolveModal(supportCase)"
+                        >
+                          <CheckCircle2 class="h-3 w-3" />
+                          Resolve
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr v-if="props.supportCases.length === 0">
+                    <td colspan="5" class="px-4 py-6 text-center text-xs text-on-surface-variant font-medium">
+                      Tidak ada support case aktif.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </section>
         </div>
+      </div>
+    </div>
+
+    <!-- Modal Box for Resolving Support Case -->
+    <div
+      v-if="showResolveModal && selectedSupportCase"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-on-surface/40 backdrop-blur-sm"
+    >
+      <div class="w-full max-w-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-6 shadow-modern-lg space-y-4">
+        <div class="flex items-start gap-3">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <CheckCircle2 class="h-5 w-5" />
+          </span>
+          <div>
+            <h3 class="text-lg font-bold text-on-surface">Selesaikan Support Case #{{ selectedSupportCase.id }}</h3>
+            <p class="text-xs text-on-surface-variant mt-0.5">
+              Subjek: {{ selectedSupportCase.subject ?? selectedSupportCase.categoryLabel }}
+            </p>
+          </div>
+        </div>
+
+        <form @submit.prevent="handleResolveSubmit" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-on-surface-variant mb-2">Tindakan Eksekusi Resolusi</label>
+            <div class="space-y-2">
+              <label class="flex items-start gap-3 rounded-lg border border-outline-variant p-3 cursor-pointer transition-colors hover:bg-surface-container-low">
+                <input
+                  v-model="resolveForm.resolution_action"
+                  type="radio"
+                  value="force_cancel_refund"
+                  class="mt-1 text-primary focus:ring-primary"
+                />
+                <div>
+                  <p class="text-sm font-bold text-on-surface">Batalkan Sesi & Refund 100% (Force Cancel & Refund)</p>
+                  <p class="text-xs text-on-surface-variant mt-0.5">
+                    Otomatis membatalkan janji temu ini dan membuat pengajuan refund 100% untuk dikembalikan ke klien via payment gateway. (Rekomendasi untuk Expert No Response).
+                  </p>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-3 rounded-lg border border-outline-variant p-3 cursor-pointer transition-colors hover:bg-surface-container-low">
+                <input
+                  v-model="resolveForm.resolution_action"
+                  type="radio"
+                  value="resolve_only"
+                  class="mt-1 text-primary focus:ring-primary"
+                />
+                <div>
+                  <p class="text-sm font-bold text-on-surface">Hanya Selesaikan Tiket Support (Resolve Only)</p>
+                  <p class="text-xs text-on-surface-variant mt-0.5">
+                    Hanya menutup tiket support ini tanpa mengubah status janji temu (Gunakan jika masalah diselesaikan secara manual/luar aplikasi).
+                  </p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-on-surface-variant mb-1">Catatan Resolusi (Min. 3 Karakter)</label>
+            <textarea
+              v-model="resolveForm.reason"
+              placeholder="Jelaskan alasan atau tindakan yang telah diambil untuk menyelesaikan tiket ini..."
+              rows="3"
+              class="w-full rounded-lg border border-outline-variant bg-surface-container-low px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
+              required
+            ></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              class="rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+              @click="showResolveModal = false"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              :disabled="resolveForm.reason.trim().length < 3 || processingKey === `support-${selectedSupportCase.id}`"
+              class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:opacity-60"
+            >
+              <CheckCircle2 class="h-4 w-4" />
+              Konfirmasi Selesai
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </AdminLayout>

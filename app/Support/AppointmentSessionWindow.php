@@ -36,8 +36,8 @@ final class AppointmentSessionWindow
         return new self(
             startsAt: $startsAt,
             endsAt: $endsAt,
-            joinAvailableAt: $startsAt->copy()->subMinutes(5),
-            countdownAvailableAt: $startsAt->copy()->subMinutes(15),
+            joinAvailableAt: $startsAt->copy()->subMinutes(15),
+            countdownAvailableAt: $startsAt->copy()->subMinutes(30),
             serverNow: $serverNow,
         );
     }

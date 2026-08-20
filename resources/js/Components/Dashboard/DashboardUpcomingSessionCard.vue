@@ -222,6 +222,14 @@ const displayState = computed<DisplayState>(() => {
     };
   }
 
+  if (props.session.status === "completed") {
+    return {
+      label: props.session.statusLabel ?? t("dashboard.upcoming.status.fallback"),
+      description: t("dashboard.upcoming.helper.fallback"),
+      tone: "success",
+    };
+  }
+
   return {
     label: props.session.statusLabel ?? t("dashboard.upcoming.status.fallback"),
     description: t("dashboard.upcoming.helper.fallback"),
